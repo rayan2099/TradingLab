@@ -73,10 +73,20 @@ def poll(job):
         if fid: (f/name).write_bytes(api.files.content(fid).content)
 def validate(job):
     f,m,_=load(job); seen=set(); errors=[]; valid=[]; usage=[]
-    for line in (f/"output.jsonl").read_text().splitlines():
-        x=json.loads(line);cid=x.get("custom_id")
+    duplicates=set()
+    for line_no,line in enumerate((f/"output.jsonl").read_text().splitlines(),1):
         try:
-            if cid not in m["mapping"] or cid in seen: raise ValueError("Unknown or duplicate ID")
+            x=json.loads(line)
+            if not isinstance(x,dict) or not isinstance(x.get("custom_id"),str): raise ValueError("Invalid response envelope")
+            cid=x["custom_id"]
+        except (ValueError,TypeError) as e:
+            errors.append({"id":None,"line":line_no,"reason":str(e)})
+            continue
+        try:
+            if cid in seen:
+                duplicates.add(cid)
+                raise ValueError("Duplicate ID")
+            if cid not in m["mapping"]: raise ValueError("Unknown ID")
             seen.add(cid);response=x["response"];b=response["body"];usage.append(b.get("usage",{}))
             if response["status_code"]!=200 or b.get("status")!="completed": raise ValueError("Incomplete response")
             if b.get("model")!=old.MODEL: raise ValueError("Unexpected response model")
@@ -94,9 +104,10 @@ def validate(job):
                     if set(c)!={"message_id","quote","interpretation","status"} or type(c["message_id"])!=int or c["status"] not in ("conditional","confirmed","rejected","unclear") or not isinstance(c["interpretation"],str): raise ValueError("Invalid claim")
                     src=mp["sources"].get(str(c["message_id"]),{})
                     if src.get("expert") not in p.EXPERTS or not isinstance(c["quote"],str) or not c["quote"].strip() or c["quote"] not in (src.get("text") or ""): raise ValueError("Unverifiable quote or author")
-            valid.append(dict(y,photo_id=mp["photo_ids"][0],path=mp["path"],qa_status="pending"))
-        except (ValueError,KeyError,TypeError) as e: errors.append({"id":cid,"reason":str(e)})
+            valid.append(dict(y,custom_id=cid,photo_id=mp["photo_ids"][0],path=mp["path"],qa_status="pending"))
+        except (ValueError,KeyError,TypeError,AttributeError) as e: errors.append({"id":cid,"reason":str(e)})
     errors.extend({"id":cid,"reason":"Missing response"} for cid in m["mapping"].keys()-seen)
+    valid=[v for v in valid if v["custom_id"] not in duplicates]
     write(f/"candidates.json",valid);write(f/"validation.json",{"valid":len(valid),"errors":errors,"usage":usage})
     print(json.dumps({"valid":len(valid),"errors":errors},ensure_ascii=False))
     if errors: raise SystemExit("Validation incomplete; no approval")
