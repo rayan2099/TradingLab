@@ -567,3 +567,20 @@
   controls on the existing data. The intent logic is currently a placeholder (always abstain); wiring the
   multi-timeframe interpretation into the intent decision is the next refinement.
 - **Evidence:** `scripts/replay_session.py`; 37 chained journal entries; readiness JSON.
+
+### D-054 · Integrated replay: terminal Lab + multi-timeframe interpretation -> evidence-based paper intents
+- **Decision:** `scripts/replay_integrated.py` closes the C+D loop: at each advance step it reads
+  5m/15m/60m from the terminal Lab, computes deterministic facts, asks deepseek-v4-pro, and journals
+  the REAL paper_intent (23 SHA256-chained entries, 9 intents across 3 steps x 3 symbols). All intents
+  are `abstain` with correct reasons (insufficient data at higher timeframes / no completed pattern /
+  weak signals) — fail-closed, no forced trade, rules cited where relevant (zone.uptrend/downtrend).
+- **Evidence:** `scripts/replay_integrated.py`; `/tmp/replay2.jsonl` (23 chained entries).
+
+### D-055 · True autonomous navigation: agent selects what to investigate next
+- **Decision:** `scripts/autonomous_navigation.py` lets deepseek-v4-pro DRIVE the investigation loop
+  (no fixed sequence). Over 6 steps it correctly prioritized higher timeframes first (AAPL 60m ->
+  AAPL 15m), then explored market-wide context (MSFT 60m -> 15m -> 5m), then returned to AAPL 5m,
+  each step with a hypothesis (e.g. "check if the 60m downtrend is rebounding on 15m"). Evidence
+  recorded per (symbol,timeframe). This is the autonomous-navigation core — the agent independently
+  selects instruments/timeframes and builds a multi-timeframe picture.
+- **Evidence:** `scripts/autonomous_navigation.py`; `registries/autonomous_navigation.json`.
