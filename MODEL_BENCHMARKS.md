@@ -55,3 +55,13 @@ Semantic accuracy (zone/pattern/decision against frozen labels) is still `null`:
 - DeepSeek vs alternatives on: structured knowledge extraction (§4 mission), gate qualification,
   Arabic rationale correctness, error analysis, code generation.
 - Vision: chart reconstruction / candle+zone reading accuracy (specialist + deterministic cross-check).
+
+## Vision optimization (A/B, 2026-12-02)
+
+Baseline prompt ("identify rules from a list") → rule recognition 5.6 %. A **structured** prompt
+(explicit gaps / volume candles / engulfing / zones + the measurement convention) improves specific
+recognition — it correctly identified B001-018's bullish engulfing and B001-007's annotated zones —
+but still misses precise conventions (B001-001's gap measured open-to-close). Conclusion: the deficit
+is **methodological recognition** (applying the teacher's convention to the specific detail), not raw
+vision; the fix is structured inspection + targeted rule retrieval + deterministic cross-check where
+OHLCV exists, not merely a different prompt.
