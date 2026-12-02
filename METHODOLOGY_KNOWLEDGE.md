@@ -43,12 +43,21 @@ Two teachers in scope (from the channel «الـمـلـخـص ٩»):
 | engulf bull/bear (body / full-range) | `methodology_v12.engulf` | geometry only |
 | inside / fakey | `methodology_v12.mother_sequence` | geometry only |
 | false break | `methodology_v12.false_break` | geometry only |
+| false breakout (الاختراق الوهمي) | `methodology_v12.false_breakout` | geometry only; CVR L240 |
+| close above a selling candle (الإغلاق أعلى شمعة بيعية) | `methodology_v12.close_above_sell` | geometry only; CVR L166 |
+| close below a buying candle (انتفاء الإيجابية) | `methodology_v12.close_below_buy` | geometry only; CVR L112/L245 |
+| broken buying candle (كسر شمعة شرائية ثم الإغلاق أعلاها) | `methodology_v12.broken_buy` | geometry only; CVR L173/L192 |
 | qualification state machine | `methodology_v12.qualify` | tri-state, never authorizes |
 | zone/obstruction/volume hypotheses | `reasoning.assess` | `not_adjudicated` / `expert_qualified: None` |
 | candle classes (شمعة شرائية/بيعية, gap variants, engulf) | `terms_v53` / `chart_v53` | descriptive labels, volume never labelled |
 
-**Not implemented:** all other registry patterns (pin, shooting, doji, above_sell, below_buy,
-broken_buy, div_*, …) — `agent.py` scope is explicitly *"engulf only"*. See `NEXT_ACTIONS.md` B3.
+**Implemented as primitives (12 tests, `test_patterns.py`), not yet wired into `scan()`/`qualification`:** the
+four candle-class-derived patterns above. Wiring them end-to-end requires extending the candidate schema
+(multi-candle patterns) in `agent.scan` + `qualification_v52/v5` + `derive_side` — see `NEXT_ACTIONS.md` B3.
+
+**Not implemented:** pin, shooting, doji, volume.above/below (needs a "volume candle" — an expert visual
+call the code does not make), and RSI divergence (needs RSI, not in the engine). These are gaps, not
+silently fabricated rules.
 
 ## 4. Fidelity rules (enforced)
 

@@ -57,6 +57,81 @@ def false_break(bars, prior_low, break_reference=None):
         if c.c>break_reference:return {'state':'complete','pattern':'false_break','index':i,'course_rule':'pattern.false_break','reference':break_reference}
     return {'state':'pending'}
 
+# --- candle-class-derived patterns -------------------------------------------------
+# These operate on closed bar dicts (o,h,l,c) in time order. The close-to-close
+# threshold for a "buying" / "selling" candle is the teacher's per-timeframe value
+# from terms_v53.THRESHOLD (sourced to docs/CANDLES_VOLUME_RULES.md L38/L44/L173/L192):
+# 1% on 5m/15m, 3% on 1h/daily, 10% on weekly. The caller supplies it; nothing here
+# invents a threshold. All are source_interpretation, not empirically validated.
+# Session filtering (auction / short_session_bar candles "count for nothing") is the
+# caller's responsibility, matching how discover() already filters before engulf.
+
+def _close_change(prev, cur):
+    """Close-to-close percent change, or None when the previous close is unavailable."""
+    if prev is None or not prev.get('c'):
+        return None
+    return (cur['c'] - prev['c']) / prev['c'] * 100.0
+
+def close_above_sell(bars, threshold):
+    """CVR L166 — a selling candle (close-to-close <= -threshold) then a later close above its HIGH."""
+    for i in range(1, len(bars)):
+        chg = _close_change(bars[i - 1], bars[i])
+        if chg is not None and chg <= -threshold:
+            sell = bars[i]
+            for j in range(i + 1, len(bars)):
+                if bars[j]['c'] > sell['h']:
+                    return {'state': 'complete', 'pattern': 'above_sell', 'reference': sell['h'],
+                            'course_rule': 'pattern.above_sell', 'index': j, 'sell_index': i}
+    return {'state': 'pending', 'pattern': 'above_sell'}
+
+def close_below_buy(bars, threshold):
+    """CVR L112/L245 — a buying candle (close-to-close >= +threshold) then a later close below its LOW
+    (the "positivity cancelled" exit, negative)."""
+    for i in range(1, len(bars)):
+        chg = _close_change(bars[i - 1], bars[i])
+        if chg is not None and chg >= threshold:
+            buy = bars[i]
+            for j in range(i + 1, len(bars)):
+                if bars[j]['c'] < buy['l']:
+                    return {'state': 'complete', 'pattern': 'below_buy', 'reference': buy['l'],
+                            'course_rule': 'pattern.below_buy', 'index': j, 'buy_index': i}
+    return {'state': 'pending', 'pattern': 'below_buy'}
+
+def broken_buy(bars, threshold):
+    """CVR L173/L192 — a buying candle (>= +threshold) broken below its LOW (wick or body),
+    then a later close above its HIGH."""
+    for i in range(1, len(bars)):
+        chg = _close_change(bars[i - 1], bars[i])
+        if chg is not None and chg >= threshold:
+            buy = bars[i]
+            broken = None
+            for j in range(i + 1, len(bars)):
+                if broken is None and bars[j]['l'] < buy['l']:
+                    broken = j
+                if broken is not None and bars[j]['c'] > buy['h']:
+                    return {'state': 'complete', 'pattern': 'broken_buy', 'reference': buy['h'],
+                            'course_rule': 'pattern.broken_buy', 'index': j, 'buy_index': i, 'break_index': broken}
+    return {'state': 'pending', 'pattern': 'broken_buy'}
+
+def false_breakout(bars, prior_high):
+    """CVR L240 — a prior top broken (h > prior_high, even by wick), then a close below the
+    breakout candle's LOW. Bearish mirror of false_break."""
+    if not bars or not math.isfinite(prior_high) or prior_high <= 0:
+        return {'state': 'unknown', 'pattern': 'false_breakout'}
+    breakout = None
+    for i, b in enumerate(bars):
+        if b['h'] > prior_high:
+            breakout = i
+            break
+    if breakout is None:
+        return {'state': 'pending', 'pattern': 'false_breakout'}
+    line = bars[breakout]['l']
+    for j in range(breakout + 1, len(bars)):
+        if bars[j]['c'] < line:
+            return {'state': 'complete', 'pattern': 'false_breakout', 'reference': line,
+                    'course_rule': 'pattern.false_breakout', 'index': j, 'break_index': breakout}
+    return {'state': 'pending', 'pattern': 'false_breakout'}
+
 def qualify(positive=None, negativity_removed=None, historical_buyer_zone=None, pattern_complete=None, intraday=None, conditions_checked=None, blocker=None):
     values=(positive,negativity_removed,historical_buyer_zone,pattern_complete,intraday,conditions_checked,blocker)
     if any(x is not None and type(x) is not bool for x in values):raise ValueError('Tri-state inputs required')

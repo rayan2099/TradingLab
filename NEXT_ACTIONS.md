@@ -22,7 +22,7 @@
 |---|---|---|---|
 | B1 | Entailment checker: verify a gate claim (zone/obstruction/volume/entry) is *supported by* the cited deterministic evidence, not merely that the ref exists | A5 | IMPLEMENTED + TESTED (`runtime/entail.py`, `runtime/test_entail.py`) |
 | B2 | Wire entailment into `semantic_v53.py` validation (record `entailment`/`entailment_validation`; fail-closed flags `overclaim`/`contradicts`) | B1 | IMPLEMENTED + TESTED (129 pass / 4 skip) |
-| B3 | Expand deterministic pattern/candle detection beyond engulf/inside/fakey/failed-bear, driven **only** by registry `condition` fields + `docs/CANDLES_VOLUME_RULES.md` | A5 | **next executable** |
+| B3 | Expand deterministic pattern/candle detection beyond engulf/inside/fakey/failed-bear, driven **only** by registry `condition` fields + `docs/CANDLES_VOLUME_RULES.md` | A5 | **primitives IMPLEMENTED + TESTED** (false_breakout, close_above_sell, close_below_buy, broken_buy in `methodology_v12.py`; 12 tests in `test_patterns.py`). **Wiring into `scan()` + `qualification_v52/v5` + `derive_side` pending** (needs multi-candle candidate-schema extension) |
 | B4 | Autonomous candidate selection (scan all timeframes, rank by methodology-relevant criteria) replacing first-candidate-only | B3 | pending |
 
 ## Phase C — Knowledge retrieval & semantic validation
