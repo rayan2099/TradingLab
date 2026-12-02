@@ -683,3 +683,13 @@
   classification AND clean symbol/timeframe/date/OHLC extraction where tesseract and DeepSeek vision
   both failed.
 - **Evidence:** `scripts/paddleocr_eval.py`, `registries/paddleocr_eval.json` (15 cases).
+
+### D-067 · Unified perception comparison (20 B001 cases, 8 dimensions)
+- **Decision:** compared Tesseract vs PaddleOCR vs (prior) DeepSeek vision on all 20 B001 cases.
+  PaddleOCR: market 10/20 (US 1 / crypto 1 / Saudi 8 / unknown 10 — honest unknowns), OHLC 8/20,
+  timeframe ~10/20, date 3/20, full identity ~8/20. Tesseract (specific markers) ~25% market and
+  near-zero clean OHLC; its ara+eng "any-Arabic" run over-classified 20/20 Saudi (a classifier bug).
+  DeepSeek vision ~0-10% on the hard cases. Conclusion: PaddleOCR is the perception answer — ~2x the
+  classification AND clean symbol/timeframe/date/OHLC extraction, with appropriate UNKNOWN on the rest.
+  The 10 unknown are the genuine image-quality floor for free tools.
+- **Evidence:** `registries/paddleocr_eval.json` (20 cases) vs `registries/corpus_inventory.json`.
