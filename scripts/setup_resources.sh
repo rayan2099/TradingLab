@@ -177,6 +177,13 @@ ENV_LINES=()
 [ -n "$NEW_DEEPSEEK" ] && ENV_LINES+=("DEEPSEEK_API_KEY=$NEW_DEEPSEEK")
 [ -n "$NEW_ALPACA_KEY" ] && ENV_LINES+=("ALPACA_API_KEY=$NEW_ALPACA_KEY")
 [ -n "$NEW_ALPACA_SECRET" ] && ENV_LINES+=("ALPACA_SECRET_KEY=$NEW_ALPACA_SECRET")
+# Also persist keys that are ALREADY exported in this shell (e.g. DEEPSEEK_API_KEY),
+# so a later session (or the harness) can source runtime/.env and reuse them.
+for _v in DEEPSEEK_API_KEY ALPACA_API_KEY ALPACA_SECRET_KEY; do
+  if [ -n "${!_v:-}" ] && ! printf '%s\n' "${ENV_LINES[@]}" | grep -q "^${_v}="; then
+    ENV_LINES+=("${_v}=${!_v}")
+  fi
+done
 if [ "$WRITE_ENV" -eq 1 ]; then
   printf '%s\n' "${ENV_LINES[@]}" > "$ENV_FILE"
   chmod 600 "$ENV_FILE"
