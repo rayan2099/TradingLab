@@ -237,3 +237,15 @@
   measurement point ("الشمعة ذات الفجوة تحدد من افتتاحها وحتى إغلاقها"), which the vision reading
   does not yet reproduce; that gap is the adjudication work, not a vision failure.
 - **Evidence:** `scripts/test_deepseek_api.py`, `scripts/examine_chart_image.py`; B001-001 reading above.
+
+### D-021 · First-pass benchmark adjudication (B001): 11 corrections mapped to rules
+- **Decision:** `scripts/adjudicate_b001.py` performs the source-grounded mapping step
+  (ANNOTATION_PROTOCOL step 4) over the 20 B001 teacher replies. Result: **11 corrections,
+  4 praise/ack, 2 questions, 3 other; 13 cases map to registry rules** (gap candle, volume candle,
+  zone boundaries, "تحقق الإيجابية not entry"). Keyword mapping is deliberately a first pass — it has
+  false positives/negatives (e.g. B001-007's "تحقق الإيجابية" is shadowed by the praise keyword), so
+  no label is frozen; the owner's adjudication remains the final step.
+- **Rationale:** this begins "systematic methodology validation" by confirming the teacher's
+  corrections map to the codified registry/glossary, and quantifies how many benchmark cases are
+  corrections vs praise/questions.
+- **Evidence:** `scripts/adjudicate_b001.py`; first-pass table above.
