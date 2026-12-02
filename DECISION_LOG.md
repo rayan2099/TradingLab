@@ -584,3 +584,11 @@
   recorded per (symbol,timeframe). This is the autonomous-navigation core — the agent independently
   selects instruments/timeframes and builds a multi-timeframe picture.
 - **Evidence:** `scripts/autonomous_navigation.py`; `registries/autonomous_navigation.json`.
+
+### D-056 · Full autonomous loop: navigation -> multi-timeframe evidence -> correct abstain
+- **Decision:** appended the final-conclusion step to the autonomous navigation: given the gathered
+  evidence (AAPL 60m sideways/15m up/5m sideways; MSFT 60m down/15m up/5m sideways), deepseek-v4-pro
+  correctly concluded ABSTAIN — "No completed MM zone with aligned intraday pattern across timeframes".
+  This completes the autonomous-intelligence loop: agent selects what to investigate -> gathers
+  multi-timeframe evidence -> reaches a fail-closed, evidence-based conclusion. No forced trade.
+- **Evidence:** conclusion over `registries/autonomous_navigation.json`.
