@@ -503,3 +503,12 @@
   blocked on: (1) Alpaca/Polygon historical US OHLCV credentials, or (2) a Saudi provider with >1-year
   intraday history (SAHMK 90-day limit excludes the corpus).
 - **Evidence:** data range 2026-11-02..11-29; no ALPACA_* in env/secrets; docs/INDEPENDENT_EVALUATION_PROTOCOL.md.
+
+### D-047 · Full 100-case corpus inventory (identity, not answers)
+- **Decision:** `scripts/corpus_inventory.py` OCR'd the header of all 100 benchmark images (B002/B003
+  answers stay frozen; identity only). Result: market Saudi 26 / US 6 / crypto 1 (TetherUS-Binance) /
+  diagram 1 (fakey teaching slide) / 68 unresolved (OCR noise). Years span 2020-2026, concentrated 2025
+  (~1.5 years old) -> confirms SAHMK 90-day intraday cannot reconstruct the corpus. The corpus is a
+  heterogeneous mix needing MULTIPLE sources (SAHMK Saudi + Alpaca/Polygon US + Binance crypto), and the
+  68 unresolved need better OCR (PaddleOCR) or vision-identity fallback before reconstruction.
+- **Evidence:** `registries/corpus_inventory.json` (100 cases); `scripts/corpus_inventory.py`.
