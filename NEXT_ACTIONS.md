@@ -79,3 +79,9 @@
   else (the style guide and spoken terms are present).
 - **No real-money authorization** → paper/real execution out of scope. *Continue:* the paper
   simulator + Freqtrade dry-run harness.
+
+## 2026-12-02 — protocol + Obsidian
+- [OWNER] run `bash scripts/sync_obsidian.sh` in `~/TradingLab-Obsidian` (or authorize the branch
+  switch) so the vault tracks `deepseek/baseline` (currently a stale Claude-lineage worktree).
+- [AGENT] every session: follow `AGENTS.md`; read `TRADINGLAB_HOME.md` first; update CURRENT_STATE,
+  NEXT_ACTIONS, DECISION_LOG; append a session note per `docs/templates/AGENT_SESSION.md`.

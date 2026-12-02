@@ -166,3 +166,11 @@ Authoritative inventory: `runtime/DATA_MANIFEST.json` (verified on the V5.3 bran
 ## 10. What "done" means (deferred to ACCEPTANCE_CRITERIA.md)
 
 See `ACCEPTANCE_CRITERIA.md`. Thresholds are defined **before** any final holdout evaluation. Current measurable state: 0 independently validated examinations; 0 paper trades; semantic accuracy `null`.
+
+## 2026-12-02 — Obsidian continuity integrated (PR #9)
+- Merged PR #9 (documentation-only): `AGENTS.md`, `TRADINGLAB_HOME.md` (central dashboard),
+  `docs/OBSIDIAN_WORKFLOW.md`, session template, `.gitignore` (excludes `.obsidian/`, `.trash/`,
+  `.tradinglab_secrets.env`). 221 tests pass. Obsidian = navigation over the SAME repo, not a copy.
+- `scripts/sync_obsidian.sh`: safe pull-only GitHub sync for `~/TradingLab-Obsidian` (fast-forward only).
+- Note: the local vault is a worktree of the stale Claude clone; sync script requires a clean switch
+  to `deepseek/baseline`.

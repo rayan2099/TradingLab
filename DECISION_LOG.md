@@ -347,3 +347,12 @@
   rules. Two deficiencies: (1) perception, (2) observation->rule interpretation.
 - **Evidence:** `runtime/zones.py`, `runtime/test_zones.py`, `scripts/stage_b.py`,
   `registries/b001_stage_b.json`; full suite 221 pass / 4 skip.
+
+### D-031 · Merged PR #9 (Obsidian continuity) + safe vault sync mechanism
+- **Decision:** merged documentation-only PR #9 (7 files, +123/-0) into `deepseek/baseline` via
+  `git merge --no-ff` (clean, no conflicts). Adopted AGENTS.md as the operating protocol; created
+  `scripts/sync_obsidian.sh` (pull-only `--ff-only`, branch-switch only when clean, push requires
+  `--push`). Discovered `~/TradingLab-Obsidian` is a worktree of the stale Claude clone
+  (`TradingLab_Data/code/TradingLab_v53`), not tracking `deepseek/baseline` — the sync script reports
+  and requires a clean switch. Full suite 221 pass / 4 skip; all TRADINGLAB_HOME wikilinks resolve.
+- **Evidence:** merge commit `2f6a071`; session note `docs/sessions/2026-12-02_obsidian-continuity.md`.
