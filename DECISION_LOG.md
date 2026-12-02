@@ -549,3 +549,12 @@
   paper_intent, SHA256-chained journal, token-authed HTTP. Fail-closed: no live execution or fills,
   paper intents are not orders, halt blocks advance. Resolved a docs-only conflict in DECISION_LOG.md.
 - **Evidence:** `terminal/test_server.py` (3 tests); `docs/TERMINAL_ARCHITECTURE.md`.
+
+### D-052 · Autonomous multi-timeframe investigation (Workstream C) — 3 symbols, all fail-closed
+- **Decision:** `scripts/autonomous_session.py` runs an agent over AAPL/MSFT/NVDA across 5m/15m/60m:
+  deterministic facts per timeframe -> deepseek-v4-pro multi-timeframe interpretation. All three
+  produce methodologically-correct, fail-closed conclusions (AAPL sideways/prior_high -> abstain;
+  MSFT 60m downtrend/broken_low -> abstain; NVDA sideways/broken lows -> abstain) — multi-timeframe
+  structure + zone identified, no forced trade, proper abstention. This is the autonomous-investigation
+  core the mission requires, fully unblocked on the existing 4,338 candles (no screenshots).
+- **Evidence:** `scripts/autonomous_session.py`, `registries/autonomous_session.json`.
