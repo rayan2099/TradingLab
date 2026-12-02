@@ -280,3 +280,15 @@
   INVESTIGATION checklist and a deterministic feature->concept RETRIEVAL index — targeting exactly the
   two deficient capabilities (E and D). 5 tests.
 - **Evidence:** `runtime/learning.py` + `test_learning.py`; full suite 201 pass / 4 skip.
+
+### D-025 · Hybrid retrieval + dynamic investigation engines (retrieval index top-1 50 %, bounded by coverage)
+- **Decision:** `runtime/retrieval.py` (hybrid: deterministic feature match + Arabic terminology +
+  token-overlap semantics + relationship propagation + context) and `runtime/investigation.py`
+  (dynamic loop: observe -> hypothesize -> prioritize -> retrieve -> reject -> conclude). Retrieval
+  index top-1/top-3/top-5 = 50 % on B001 — correct whenever the concept is in the (8-concept) index,
+  bounded by Learning-Engine coverage (many reference rules are not yet modules). Investigation
+  correctly ranks the gap-up sell #1 and rejects unsupported concepts.
+- **Perceptual audit:** dHash over all 100 images -> 0 cross-batch near-duplicates (plus the earlier
+  0 exact-sha256 and 0 source-message overlap) — the partition is clean.
+- **Evidence:** `runtime/retrieval.py`, `runtime/investigation.py`, `test_retrieval_investigation.py`
+  (6 tests); full suite 207 pass / 4 skip.
