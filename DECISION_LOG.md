@@ -173,3 +173,14 @@
 - **Alternatives:** skip it (leaves the financial pipeline unexercised); or claim a real strategy
   (would be inventing an unvalidated entry rule).
 - **Evidence:** `runtime/walkforward.py` + 2 tests (`test_walkforward.py`); full suite 190 pass / 4 skip.
+
+### D-015 · Benchmark ingested as a hash-referenced manifest (100 cases, all pending adjudication)
+- **Decision:** `scripts/ingest_benchmark.py` reads the local benchmark program (B001/B002/B003,
+  two schemas) and writes `registries/benchmark_manifest.json` — case_id → image sha256, source
+  message id, expert, adjudication status, and the registry rule ids the teacher reply invokes
+  (deterministic term matching). Image bytes and reply text are **never** copied into the repo.
+- **Rationale:** makes the 100 exam cases discoverable/referenceable by the repo's scoring tooling
+  (`registry.py`/`examine.py`) without committing private data; it is the bridge to the first scored
+  `semantic_accuracy` once the owner freezes the labels (all 100 are currently `pending_adjudication`).
+- **Evidence:** `registries/benchmark_manifest.json` (100 cases: B001=20, B002=20, B003=60; 21 with
+  deterministically-cited rules).
