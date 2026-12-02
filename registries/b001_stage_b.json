@@ -1,0 +1,220 @@
+{
+  "n": 18,
+  "rule_recall_given_correct_observation": 0.5,
+  "decision_accuracy_given_correct_observation": 0.667,
+  "results": [
+    {
+      "case_id": "B001-001",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "candle.gap_down_buy"
+      ],
+      "ref_rules": [
+        "candle.gap_down_buy",
+        "candle.gap_up_sell"
+      ]
+    },
+    {
+      "case_id": "B001-002",
+      "rule_hit": false,
+      "decision_match": false,
+      "sys_rules": [
+        "volume.above"
+      ],
+      "ref_rules": [
+        "volume.below"
+      ]
+    },
+    {
+      "case_id": "B001-004",
+      "rule_hit": false,
+      "decision_match": true,
+      "sys_rules": [
+        "zone.uptrend"
+      ],
+      "ref_rules": [
+        "zone.prior_low"
+      ]
+    },
+    {
+      "case_id": "B001-006",
+      "rule_hit": false,
+      "decision_match": false,
+      "sys_rules": [
+        "zone.uptrend"
+      ],
+      "ref_rules": [
+        "zone.prior_high"
+      ]
+    },
+    {
+      "case_id": "B001-007",
+      "rule_hit": false,
+      "decision_match": false,
+      "sys_rules": [
+        "volume.definition"
+      ],
+      "ref_rules": [
+        "method.entry",
+        "zone.buyer"
+      ]
+    },
+    {
+      "case_id": "B001-008",
+      "rule_hit": false,
+      "decision_match": false,
+      "sys_rules": [
+        "zone.uptrend",
+        "method.entry"
+      ],
+      "ref_rules": [
+        "zone.prior_high"
+      ]
+    },
+    {
+      "case_id": "B001-009",
+      "rule_hit": false,
+      "decision_match": true,
+      "sys_rules": [
+        "candle.gap_down_buy"
+      ],
+      "ref_rules": [
+        "candle.gap_up_sell",
+        "zone.buyer"
+      ]
+    },
+    {
+      "case_id": "B001-010",
+      "rule_hit": false,
+      "decision_match": true,
+      "sys_rules": [
+        "candle.gap_down_buy"
+      ],
+      "ref_rules": [
+        "candle.prominent_buy"
+      ]
+    },
+    {
+      "case_id": "B001-011",
+      "rule_hit": false,
+      "decision_match": true,
+      "sys_rules": [],
+      "ref_rules": [
+        "pattern.engulf_bull"
+      ]
+    },
+    {
+      "case_id": "B001-012",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "method.entry"
+      ],
+      "ref_rules": [
+        "method.entry"
+      ]
+    },
+    {
+      "case_id": "B001-013",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "pattern.doji_bull"
+      ],
+      "ref_rules": [
+        "pattern.doji_bear",
+        "pattern.doji_bull"
+      ]
+    },
+    {
+      "case_id": "B001-014",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "pattern.shooting",
+        "method.entry"
+      ],
+      "ref_rules": [
+        "pattern.shooting"
+      ]
+    },
+    {
+      "case_id": "B001-015",
+      "rule_hit": false,
+      "decision_match": false,
+      "sys_rules": [
+        "method.entry"
+      ],
+      "ref_rules": [
+        "candle.prominent_buy",
+        "candle.sell"
+      ]
+    },
+    {
+      "case_id": "B001-016",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "zone.broken_high"
+      ],
+      "ref_rules": [
+        "zone.broken_high",
+        "zone.uptrend"
+      ]
+    },
+    {
+      "case_id": "B001-017",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "candle.gap_up_sell",
+        "candle.gap_down_buy",
+        "volume.definition"
+      ],
+      "ref_rules": [
+        "candle.gap_up_sell",
+        "volume.definition"
+      ]
+    },
+    {
+      "case_id": "B001-018",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "pattern.engulf_bull",
+        "volume.above"
+      ],
+      "ref_rules": [
+        "pattern.engulf_bull",
+        "volume.definition"
+      ]
+    },
+    {
+      "case_id": "B001-019",
+      "rule_hit": true,
+      "decision_match": false,
+      "sys_rules": [
+        "zone.buyer",
+        "method.entry"
+      ],
+      "ref_rules": [
+        "method.entry",
+        "zone.prior_low"
+      ]
+    },
+    {
+      "case_id": "B001-020",
+      "rule_hit": true,
+      "decision_match": true,
+      "sys_rules": [
+        "volume.above",
+        "method.entry"
+      ],
+      "ref_rules": [
+        "volume.above",
+        "zone.buyer"
+      ]
+    }
+  ]
+}

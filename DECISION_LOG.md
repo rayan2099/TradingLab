@@ -336,3 +336,14 @@
   Compiler audit: only 16 of 30 "coded" concepts resolve to a real callable; the ZONE rules
   (uptrend/downtrend/prior_low/high/broken_high/low) are described but not implemented.
 - **Evidence:** `registries/b001_arch_compare.json`, `docs/COMPILER_AUDIT.md`, `docs/MARKET_DATA_SOURCES.md`.
+
+### D-030 · Zone observations implemented + two-stage experiment: perception is NOT the sole bottleneck
+- **Decision:** `runtime/zones.py` implements the teacher's zone OBSERVATIONS deterministically
+  (swing points, trend higher-high/higher-low, broken highs/lows, contacts) — objective observations,
+  NOT interpretations (a swing low is not a buyer zone). 5 tests. The two-stage experiment
+  (`scripts/stage_b.py`) supplies the reference `expected` as VERIFIED observations and asks the model
+  to interpret: rule recall 50 %, decision 67 % — vs Stage A (perception) ~6–33 %. So perception is a
+  MAJOR bottleneck but NOT the sole one: even with correct observations the model mis-maps half the
+  rules. Two deficiencies: (1) perception, (2) observation->rule interpretation.
+- **Evidence:** `runtime/zones.py`, `runtime/test_zones.py`, `scripts/stage_b.py`,
+  `registries/b001_stage_b.json`; full suite 221 pass / 4 skip.
