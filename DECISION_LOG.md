@@ -712,3 +712,15 @@
   (zone.sideways ×4, trend.sideways ×1, pattern.none ×1) — now deterministically rejected by the
   validator. Target zero invalid citations is enforceable.
 - **Evidence:** `runtime/rule_registry.py` + `runtime/test_rule_registry.py` (8 tests); suite 232 pass / 4 skip.
+
+### D-070 · Knowledge graph + 3-dim validation + P3 findings (validator catches free-text rules; model over-conservative on prose)
+- **Decision:** built `runtime/knowledge_graph.py` (executable graph: provenance teacher_stated/inferred,
+  prerequisites dependency map, contradicting pairs) + three-dimension `validate_decision` (citation /
+  evidence / contextual) with 8 integration tests. Ran 10 P3 scenarios (positive/negative/ambiguous/
+  conflicting). Findings: (1) the validator works — it rejected EVERY scenario because the model returned
+  FREE-TEXT "rules" (English sentences) instead of canonical rule ids when the prompt omitted the list;
+  (2) decision metrics: correct application 6/10, missed valid opportunities 3/3, incorrect entries 0/7,
+  correct abstentions 3/3 -> the model is OVER-CONSERVATIVE on prose (misses all positives), consistent
+  with the deterministic-facts finding. Action: the production prompt MUST supply the canonical rule list;
+  the validator now enforces citation validity deterministically.
+- **Evidence:** `runtime/knowledge_graph.py` + `test_knowledge_graph.py` (8 tests); P3 run above.
