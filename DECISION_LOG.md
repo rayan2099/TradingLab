@@ -107,3 +107,16 @@
   high-value work is blocked on owner resources, so an exact, actionable setup spec is the highest-value
   next artifact. `distance_pct` removes a class of "incorrect numerical conclusion" the model could make.
 - **Evidence:** 8 tests in `runtime/test_evidence.py`; full suite 187 pass / 4 skip.
+
+### D-010 · Autonomous candidate iteration (B4), ranking left as engineering policy
+- **Decision:** `Investigator.decide` (run_v51/v52/v53) now picks the first *uninvestigated*
+  candidate (`next(x for x in candidates if digest(x) not in seen)`) instead of always
+  `candidates[0]`, so the engine keeps scanning candidates rather than stalling once the top one is
+  seen. The ranking itself is left unchanged and explicitly an engineering policy.
+- **Rationale:** the `seen` set made `candidates[0]` a hard stop when it was already investigated,
+  even though lower-ranked candidates were unexamined. Iterating removes that deadlock without
+  inventing a "methodology-relevant" ranking (which would risk encoding unverified rules).
+- **Alternatives:** (a) methodology-aware ranking — deferred (would risk inventing rules; the
+  mission requires ranking to stay an engineering policy); (b) raise `case_limit` blindly — cost,
+  without the fall-through fix the extra budget would be wasted on the same candidate.
+- **Evidence:** 1 test in `test_v52.py`; full suite 188 pass / 4 skip.

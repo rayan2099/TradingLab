@@ -23,7 +23,7 @@
 | B1 | Entailment checker: verify a gate claim (zone/obstruction/volume/entry) is *supported by* the cited deterministic evidence, not merely that the ref exists | A5 | IMPLEMENTED + TESTED (`runtime/entail.py`, `runtime/test_entail.py`) |
 | B2 | Wire entailment into `semantic_v53.py` validation (record `entailment`/`entailment_validation`; fail-closed flags `overclaim`/`contradicts`) | B1 | IMPLEMENTED + TESTED (129 pass / 4 skip) |
 | B3 | Expand deterministic pattern/candle detection beyond engulf/inside/fakey/failed-bear, driven **only** by registry `condition` fields + `docs/CANDLES_VOLUME_RULES.md` | A5 | **DONE** — `derive_side` + `qualification_v52.evaluate` handle `above_sell`/`below_buy`/`broken_buy`/`false_break`/`false_breakout`; `detect_candle_patterns` + `detect_false_breaks` wired into scan behind the `extended_scan` flag (default off → replay reproducibility preserved). 25 tests. Remaining gaps (not fabricated): pin/shooting/doji (fuzzy thresholds), volume.above/below (needs a "volume candle"), RSI divergence |
-| B4 | Autonomous candidate selection (scan all timeframes, rank by methodology-relevant criteria) replacing first-candidate-only | B3 | pending |
+| B4 | Autonomous candidate selection (scan all timeframes, rank by methodology-relevant criteria) replacing first-candidate-only | B3 | **DONE (iteration)** — `Investigator.decide` (V5.1/V5.2/V5.3) now falls through to the next uninvestigated candidate instead of stalling on `candidates[0]`. Methodology-aware ranking remains **deferred** (the current rank is an explicitly documented engineering policy, not an expert qualification) |
 
 ## Phase C — Knowledge retrieval & semantic validation
 

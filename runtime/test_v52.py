@@ -292,6 +292,18 @@ class Integration(Base):
             verify_chain(a.out)
             self.assertTrue(all(d['decision'] == 'ABSTAIN' and d['hypothetical_orders'] == 0 for d in a.decisions))
 
+    def test_decide_skips_seen_candidate(self):
+        # B4: when the top-ranked candidate is already investigated, decide() falls
+        # through to the next uninvestigated candidate instead of doing nothing.
+        p = platform(); c1 = first_candidate(p); c2 = dict(c1, quality='sequence')  # distinct digest, valid geometry
+        with tempfile.TemporaryDirectory() as t:
+            a = InvestigatorV52(p, Path(t) / 'run', (), 0, ask=RecordingPlayback([], then=compliant), case_limit=10)
+            a.candidates = [c1, c2]; a.seen = {digest(c1)}; a.proposals = []
+            a.decide()
+            self.assertEqual(len(a.proposals), 1)
+            self.assertIn(digest(c2), a.seen)
+            self.assertNotEqual(digest(a.proposals[0]['candidate']), digest(c1))
+
     def test_no_future_bars_sent(self):
         ask = RecordingPlayback([], then=compliant); self.v52(ask)
         for pl in ask.payloads:

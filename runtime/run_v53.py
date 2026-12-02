@@ -18,8 +18,8 @@ class InvestigatorV53(ResearchV5):
         super().__init__(*args, **kwargs); self.ask = ask; self.case_limit = case_limit; self.proposals = []; self.seen = set()
 
     def decide(self):
-        c = self.candidates[0] if self.candidates else None
-        if c and digest(c) not in self.seen and len(self.proposals) < self.case_limit:
+        c = next((x for x in self.candidates if digest(x) not in self.seen), None)
+        if c and len(self.proposals) < self.case_limit:
             self.seen.add(digest(c)); result = investigate(self.p, c, self.ask, system=getattr(self.ask, 'system', None))
             result['case_id'] = digest({'symbol': self.p.symbol, 'candidate': c, 'cutoff': self.p.cutoff})
             self.proposals.append(result)

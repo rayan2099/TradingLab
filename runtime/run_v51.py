@@ -9,8 +9,8 @@ class Investigator(ResearchV5):
     def __init__(self,*args,ask,case_limit=2,**kwargs):
         super().__init__(*args,**kwargs);self.ask=ask;self.case_limit=case_limit;self.proposals=[];self.seen=set()
     def decide(self):
-        c=self.candidates[0] if self.candidates else None
-        if c and digest(c) not in self.seen and len(self.proposals)<self.case_limit:
+        c=next((x for x in self.candidates if digest(x) not in self.seen),None)
+        if c and len(self.proposals)<self.case_limit:
             self.seen.add(digest(c)); result=investigate(self.p,c,self.ask)
             result['case_id']=digest({'symbol':self.p.symbol,'candidate':c,'cutoff':self.p.cutoff,'dataset':self.p.sha}) if hasattr(self.p,'sha') else digest({'symbol':self.p.symbol,'candidate':c,'cutoff':self.p.cutoff})
             self.proposals.append(result);self.emit('MODEL_INVESTIGATION','Unvalidated model proposal; never order authority.',result)
