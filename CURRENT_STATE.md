@@ -109,9 +109,9 @@ The 8 failure modes in the take-over brief map onto these five plus the open iss
 
 ---
 
-## 6. Open issues (from `README_V52.md`, still true at V5.3)
+## 6. Open issues (from `README_V52.md`, updated at V5.3 + this session's repair)
 
-1. **Evidence validator checks that references *exist*, not that they *support* the claim.** Only warnings added (`BROAD_CITATION`, `RULE_NOT_SUPPLIED`, `ENTRY_WITHOUT_PREREQUISITES`).
+1. ~~Evidence validator checks that references *exist*, not that they *support* the claim.~~ **REPAIRED this session** — `runtime/entail.py` (entailment checker) verifies a definitive gate claim against the cited deterministic evidence and is wired into `semantic_v53.investigate` (`entailment` / `entailment_validation`). Mechanical obstruction-clearance verification is implemented and unit-tested but degrades to `unverifiable` in the live V5.3 path (V5.3 view candles are not yet fed back as V5.2 frame sections).
 2. **Rule relevance map is a fixed engineering mapping, not expert retrieval.**
 3. **Candidate selection = the deterministic engine's first candidate, 2 per symbol.** Not autonomous scanning. Only engulf/inside/fakey/failed-bear are detected.
 4. **Obstruction "nearest-first" ordering is a heuristic, not a validated clearance algorithm.**

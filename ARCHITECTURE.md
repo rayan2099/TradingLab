@@ -69,7 +69,7 @@ The model layer may fill gates as *hypotheses*; they are never trusted to author
 | 5 | Methodological knowledge retrieval | `evidence_v52.py` fixed 20-rule map | **weak** — not retrieval; no source-document corpus wired |
 | 6 | Stateful multi-timeframe investigation | `agent.py` phases + `chart_v53.py` ops | present but **frame budget is engineering policy**, not methodology |
 | 7 | Contextual reasoning | `semantic_v5x.py` DeepSeek controller | present; **semantic accuracy null** (no labels) |
-| 8 | Independent evidence verification | `validate()` existence-only | **MISSING entailment** — cites are checked to exist, not to support the claim |
+| 8 | Independent evidence verification | `validate()` existence-only + **`entail.py` (this session)** | **partial** — structural entailment now enforced (overclaim/contradicts/unverifiable); mechanical clearance check implemented but degrades to `unverifiable` in the live V5.3 path |
 | 9 | Risk management | `lab_risk.py` (Freqtrade) + `risk_veto` | present (hard limits) but **engine always abstains; no risk-scored decision path** |
 | 10 | Paper execution | **none** (`paper_orders` always 0) | **MISSING** |
 | 11 | Examination & improvement | `run_examination_50.py` exists; no registry | **MISSING registries + feedback loop** |
@@ -91,10 +91,11 @@ The deterministic/AI split is the load-bearing decision, already correct in spir
 
 ### Proposed component additions (in dependency order)
 
-1. **`verification/` (entailment checker)** — verify a proposal's gate claim against the cited
-   deterministic evidence (geometry → rule → state). Deterministic, offline-testable. *Highest
-   priority because it directly repairs open issue #1 and the "incorrect conclusions" failure
-   class without needing private data or API keys.*
+1. **`runtime/entail.py` (entailment checker) — IMPLEMENTED this session** — verify a proposal's
+   gate claim against the cited deterministic evidence (geometry → rule → state). Deterministic,
+   offline-testable. Repairs open issue #1 and the "incorrect conclusions" failure class without
+   needing private data or API keys. Wired into `semantic_v53.investigate`. Remaining follow-up:
+   feed V5.3 view candles back so the mechanical obstruction-clearance check works in the live path.
 2. **`retrieval/`** — replace fixed rule map with evidence-grounded rule retrieval over the
    registry + `docs/CANDLES_VOLUME_RULES.md` + (later) the teacher/mod knowledge bases.
 3. **`perception/`** — vision component (specialist model or deterministic image → chart

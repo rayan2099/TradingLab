@@ -24,6 +24,7 @@ from agent import digest
 import evidence_v52 as ev
 import semantic_v52 as v52
 import terms_v53 as T
+import entail
 from chart_v53 import ChartSession, ChartError, VIEW_OPS, OPS, render_svg, MIN_WIDTH, MAX_WIDTH
 from qualification_v52 import evaluate as evaluate_v52
 from semantic_v52 import ProtocolError, ModelError, GATES, _excerpt, _meta
@@ -299,9 +300,11 @@ def investigate(p, c, ask, initial_fn=evaluate_v52, system=None):
                 raise err
             if isinstance(ans, dict) and ans.get('action') == 'conclude' and 'conclude' in case.allowed_actions():
                 gates, warnings = validate_conclusion(ans, case.citable(), set(case.rule_ids), case.candle_classes)
+                ent = entail.check_conclusion(gates, initial, case.sections)
                 case.history.append({'round': case.round, 'action': 'conclude', 'result': 'accepted'})
                 return finish(status='proposal', proposal=gates, warnings=warnings, reference_validation='passed',
-                              terminology_validation='passed', semantic_validation='pending_independent_review')
+                              terminology_validation='passed', semantic_validation='pending_independent_review',
+                              entailment=ent, entailment_validation='passed' if ent['overall'] == 'pass' else 'failed')
             res = case.apply(ans)
         except ProtocolError as e:
             repeats += e.code == 'REPEATED_VIEW'

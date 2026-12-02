@@ -74,6 +74,6 @@ broken_buy, div_*, …) — `agent.py` scope is explicitly *"engulf only"*. See 
 | Layer | Status |
 |---|---|
 | Rule existence & provenance (registry) | present (normalized paraphrase) |
-| Rule *entailment* (does evidence support a claim) | **not implemented** (existence-only) |
+| Rule *entailment* (does evidence support a claim) | **implemented + tested** (`runtime/entail.py`; structural entailment, wired into `semantic_v53`) |
 | Rule *empirical* validation | **null** — no independent labels |
 | Visual chart review | ~1 chart visually opened (per `RESEARCH_PROGRESS.json`); corpus otherwise unreviewed |

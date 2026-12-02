@@ -43,3 +43,18 @@
 - Reconcile `research/` ↔ `runtime/` into a single tree and assign ownership of the duplicated
   registry (A5). Deferred until after the baseline is reviewed.
 - Any live model run (no key in this environment) and any paper/live execution (policy).
+
+### D-005 · Entailment checker: record-and-flag, not a hard gate (fail-closed semantics)
+- **Decision:** `runtime/entail.py` verifies a definitive gate claim against the cited deterministic
+  evidence and returns `overclaim`/`contradicts`/`unverifiable`/`ok`. It is wired into
+  `semantic_v53.investigate` as a *recorded* `entailment` result plus an `entailment_validation`
+  flag, not as a case-terminating error.
+- **Rationale:** proposals are always non-authoritative (`approved_for_trading=False`), so a hard
+  fail would destroy the full proposal and obstruct error analysis. Flagging unsupported claims in
+  the durable output preserves evidence while enforcing "every conclusion must be supported by
+  observable evidence". `contradicts`/`overclaim` flip `entailment_validation` to `failed`;
+  `unverifiable` (zone identity, volume classification) marks expert-only claims so they are never
+  counted as validated.
+- **Alternatives:** (a) hard-fail the case on entailment — loses the proposal; (b) silently upgrade
+  UNKNOWN — unacceptable; (c) do nothing — leaves open issue #1 unresolved.
+- **Evidence:** 24 tests in `runtime/test_entail.py`; full suite 129 pass / 4 skip.

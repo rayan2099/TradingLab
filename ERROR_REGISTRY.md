@@ -57,7 +57,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 
 ## Open failure classes (not yet fixed — see `README_V52.md` "What this does not fix")
 
-- **ERR-006** `layer: numerical-verification` — evidence validator checks references *exist*, not that they *support* the claim. status: PROPOSED (fix = `verification/` entailment checker, `NEXT_ACTIONS.md` B1).
+- **ERR-006** `layer: numerical-verification` — evidence validator checks references *exist*, not that they *support* the claim.
+  - correction: `runtime/entail.py` — deterministic entailment checker. A definitive (SUPPORTED/REJECTED) gate claim is verified against the cited deterministic evidence; `overclaim`/`contradicts` fail closed, `unverifiable` marks expert-only claims (zone identity, volume classification) so they are never counted as validated. Wired into `semantic_v53.investigate` (`entailment` + `entailment_validation` on every proposal).
+  - status: TESTED (24 tests in `test_entail.py`; full suite 129 pass / 4 skip).
 - **ERR-007** `layer: context-retrieval` — rule relevance is a fixed engineering map, not expert retrieval. status: PROPOSED (C1).
 - **ERR-008** `layer: investigation-orchestration` — candidate selection is the deterministic engine's first candidate (2/symbol), not autonomous scanning; only engulf/inside/fakey/failed-bear detected. status: PROPOSED (B3/B4).
 - **ERR-009** `layer: reasoning` — obstruction "nearest-first" is a heuristic, not a validated clearance algorithm. status: PROPOSED.
