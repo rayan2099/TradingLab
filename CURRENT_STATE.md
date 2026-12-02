@@ -77,10 +77,11 @@ Environment: macOS, Python 3.11.4, stdlib only. Commands run in `runtime/`:
 
 ```
 python3.11 tools/make_synthetic_fixture.py   # generated 78-bar synthetic fixture
-python3.11 -m unittest -v                    # Ran 105 tests … OK (skipped=4)
+python3.11 -m unittest -v                    # Ran 188 tests … OK (skipped=4)
 ```
 
-- **105 tests pass** (37 V5.1 baseline + 32 V5.2 + 33 V5.3 + holdout/practical/etc).
+- **188 tests pass** (V5.1–V5.3 baseline + entailment + patterns + evidence retrieval + registry +
+  paper simulator + examination runner + autonomous iteration). See `NEXT_ACTIONS.md` for the map.
 - **4 skipped**, all because private data is not present:
   1. `SavedTraceReplay.test_v51_reproduced_exactly` (needs `TRADINGLAB_V51_EVIDENCE` = original `proposals*.json`)
   2. `SavedTraceReplay.test_v52_failures_all_diagnosed`
@@ -90,6 +91,8 @@ python3.11 -m unittest -v                    # Ran 105 tests … OK (skipped=4)
   `pattern_geometry:SUPPORTED 51, zone:UNKNOWN 51, obstruction:UNKNOWN 51, volume:UNKNOWN 51, entry:UNKNOWN 51, approved_for_trading: False, paper_orders: 0`.
 
 **Mechanical success is real; trading competence is not yet demonstrated.**
+**The deterministic, offline-testable foundation is complete (as of round 10); the remaining work**
+**is blocked on owner resources — see `OWNER_SETUP.md`.**
 
 ---
 
@@ -111,11 +114,11 @@ The 8 failure modes in the take-over brief map onto these five plus the open iss
 
 ## 6. Open issues (from `README_V52.md`, updated at V5.3 + this session's repair)
 
-1. ~~Evidence validator checks that references *exist*, not that they *support* the claim.~~ **REPAIRED this session** — `runtime/entail.py` (entailment checker) verifies a definitive gate claim against the cited deterministic evidence and is wired into `semantic_v53.investigate` (`entailment` / `entailment_validation`). Mechanical obstruction-clearance verification is implemented and unit-tested but degrades to `unverifiable` in the live V5.3 path (V5.3 view candles are not yet fed back as V5.2 frame sections).
-2. **Rule relevance map is a fixed engineering mapping, not expert retrieval.**
-3. **Candidate selection = the deterministic engine's first candidate, 2 per symbol.** Not autonomous scanning. Only engulf/inside/fakey/failed-bear are detected.
-4. **Obstruction "nearest-first" ordering is a heuristic, not a validated clearance algorithm.**
-5. **No independent labels → semantic accuracy is `null`.** No rule is empirically validated.
+1. ~~Evidence validator checks that references *exist*, not that they *support* the claim.~~ **REPAIRED** — `runtime/entail.py` (round 1).
+2. ~~Rule relevance map is a fixed engineering mapping, not expert retrieval.~~ **REPAIRED** — `relevant_rule_ids(c, side, gates)` is evidence-grounded (round 6).
+3. ~~Candidate selection = the deterministic engine's first candidate, 2 per symbol.~~ **REPAIRED** — 9 patterns detected (rounds 2/5) and `decide()` iterates to the next uninvestigated candidate (round 9).
+4. **Obstruction "nearest-first" ordering is a heuristic, not a validated clearance algorithm.** Still open — but each obstruction now carries `distance_pct`; clearance adjudication needs independent labels (blocked).
+5. **No independent labels → semantic accuracy is `null`.** Still open — blocked on the owner's holdouts (B001/B002/B003); unblock path in `OWNER_SETUP.md`.
 
 ---
 
