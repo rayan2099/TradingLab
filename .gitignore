@@ -15,3 +15,8 @@ runtime/.env
 runtime/runs/
 # setup script output (machine-specific paths; regenerated each run)
 setup_report.json
+
+# Local Obsidian workspace and trash
+.obsidian/
+.trash/
+.tradinglab_secrets.env

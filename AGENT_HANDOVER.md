@@ -5,6 +5,8 @@
 
 ## Read first (in order)
 
+Start with [AGENTS.md](AGENTS.md) and [TradingLab Home](TRADINGLAB_HOME.md). The repository root is an Obsidian-compatible vault; see [workflow](docs/OBSIDIAN_WORKFLOW.md). Verify historical claims against HEAD and registries before relying on them.
+
 1. `MASTER_MISSION.md` — what and why.
 2. `CURRENT_STATE.md` — verified snapshot (branches, engine, failures, data, capabilities).
 3. `ARCHITECTURE.md` — current + target architecture and decisions.
