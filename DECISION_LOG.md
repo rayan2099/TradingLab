@@ -592,3 +592,11 @@
   This completes the autonomous-intelligence loop: agent selects what to investigate -> gathers
   multi-timeframe evidence -> reaches a fail-closed, evidence-based conclusion. No forced trade.
 - **Evidence:** conclusion over `registries/autonomous_navigation.json`.
+
+### D-057 · Fully-logged autonomous replay: agent-driven navigation journaled end-to-end
+- **Decision:** `scripts/autonomous_replay.py` runs the agent-driven navigation THROUGH the terminal
+  Lab: each investigate step reads from the Lab and journals (analysis), and the final conclusion is a
+  paper_intent — 9 SHA256-chained entries, final "no_entry / No qualifying setup across all instruments
+  and timeframes", halted=True. The autonomous loop is now fully logged and controlled (Workstreams C+D
+  integrated). Fixed the Lab's symbol-validation constraint (journal entries must use a feed symbol).
+- **Evidence:** `scripts/autonomous_replay.py`; `/tmp/autonomous_replay.jsonl` (9 chained entries).
