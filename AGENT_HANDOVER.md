@@ -23,7 +23,8 @@
   - `DATA_MANIFEST.json` = hashed inventory of private resources.
   - `entail.py` = evidence-entailment verification (wired into `semantic_v53`).
   - `registry.py` = machine-readable examination/error registry tooling.
-  - `test_*.py` = 161 tests (4 skip without private data).
+  - `paper.py` = deterministic paper-execution simulator (fills/fees/slippage/sizing/5% halt).
+  - `test_*.py` = 172 tests (4 skip without private data).
 - `registries/` = examination/outcome/error JSONL stores (created on first use; see its README).
 - `docs/RISK_POLICY.md` + `user_data/strategies/lab_risk.py` = hard risk limits (authoritative).
 
@@ -32,7 +33,7 @@
 ```bash
 cd runtime
 python3.11 tools/make_synthetic_fixture.py     # if exam_data/v3_sample.json absent
-python3.11 -m unittest -v                      # expect 161 tests, 4 skipped
+python3.11 -m unittest -v                      # expect 172 tests, 4 skipped
 ```
 
 ## Private resources (NOT in repo — on the owner's Mac)

@@ -44,7 +44,7 @@
 
 | # | Action | Depends on | Status |
 |---|---|---|---|
-| E1 | Paper-execution simulator (fills, fees, slippage, sizing, risk halt) | B2 | pending |
+| E1 | Paper-execution simulator (fills, fees, slippage, sizing, risk halt) | B2 | **DONE** — `runtime/paper.py` (+ 11 tests) mirrors lab_risk (1% risk/trade, 0.3% fee buffer, 5% latched halt, spot/long only). Not yet wired to a live engine run |
 | E2 | `examination/` harness + `EXAMINATION_REGISTRY.md`/`ERROR_REGISTRY.md` tooling | A5 | **DONE** — `runtime/registry.py` (+ 11 tests) provides the append-only, integrity-checked store with unique ids, future-data separation, duplicate rejection, and optional holdout guard. The on-case `examination/` harness itself (batch runner) remains pending |
 | E3 | 1,000-case program (batches of ~50) with leakage isolation | C2, E1, E2 | BLOCKED on data |
 

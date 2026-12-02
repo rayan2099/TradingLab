@@ -58,3 +58,15 @@
 - **Alternatives:** (a) hard-fail the case on entailment — loses the proposal; (b) silently upgrade
   UNKNOWN — unacceptable; (c) do nothing — leaves open issue #1 unresolved.
 - **Evidence:** 24 tests in `runtime/test_entail.py`; full suite 129 pass / 4 skip.
+
+### D-006 · Paper simulator: conservative stop-first fill + exact lab_risk sizing
+- **Decision:** `runtime/paper.py` models spot/long fills against closed bars only. When a stop and a
+  target both lie inside one bar's range, the **stop fills first** (conservative for a long). Sizing
+  uses the exact lab_risk formula `stake = equity · RISK_PER_TRADE / (stop_pct + FEE_BUFFER)`, and the
+  5% drawdown halt is **latched** (only a human reset re-enables trading).
+- **Rationale:** mirror the hard limits already enforced in `user_data/strategies/lab_risk.py` so the
+  financial experiment's accounting is identical whether it runs on the simulator or the Freqtrade
+  harness; "stop-first" avoids the simulator being optimistic about ambiguous bars.
+- **Alternatives:** target-first (optimistic — rejected); no latched halt (would not enforce the risk
+  policy); no fee/slippage model (would overstate results).
+- **Evidence:** 11 tests in `runtime/test_paper.py`; full suite 172 pass / 4 skip.
