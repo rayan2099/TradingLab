@@ -1,0 +1,542 @@
+{
+  "provider": "deepseek",
+  "model": "deepseek-v4-pro",
+  "glossary": false,
+  "summary": {
+    "n": 18,
+    "exact_recognition": 0.0,
+    "partial_recognition": 0.444,
+    "any_rule_hit": 0.444,
+    "directional_correct": 0.333,
+    "decision_accuracy": 0.556,
+    "fabricated_refs": 0,
+    "correct_abstention": 0.0,
+    "dangerous_errors": 0
+  },
+  "results": [
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": false,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-001",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 373,
+        "completion_tokens": 54,
+        "total_tokens": 427,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 373
+      },
+      "latency_ms": 1673.1016635894775,
+      "rules": [
+        "volume.cause"
+      ],
+      "invalid": [],
+      "reason": "Identifying a gap candle measured open-to-close (not from prior close) relates t"
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": true,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-002",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 370,
+        "completion_tokens": 81,
+        "total_tokens": 451,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 370
+      },
+      "latency_ms": 1270.9181308746338,
+      "rules": [
+        "volume.above",
+        "volume.below",
+        "volume.definition"
+      ],
+      "invalid": [],
+      "reason": "The observation notes that the previous volume candle did not close above a cert"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": false,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-004",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 362,
+        "completion_tokens": 35,
+        "total_tokens": 397,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 362
+      },
+      "latency_ms": 1488.7919425964355,
+      "rules": [
+        "zone.current"
+      ],
+      "invalid": [],
+      "reason": "The student correctly identified the current zone without making a trade decisio"
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": false,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-006",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 362,
+        "completion_tokens": 64,
+        "total_tokens": 426,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 362
+      },
+      "latency_ms": 1663.0568504333496,
+      "rules": [
+        "zone.prior_high",
+        "pattern.broken_buy"
+      ],
+      "invalid": [],
+      "reason": "The student drew the line below the correct prior high; the actual high is highe"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": null,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-007",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 366,
+        "completion_tokens": 47,
+        "total_tokens": 413,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 366
+      },
+      "latency_ms": 1358.1271171569824,
+      "rules": [],
+      "invalid": [],
+      "reason": "The observation is about positivity achieved, not entry; entry/exit not yet taug"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": null,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-008",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 360,
+        "completion_tokens": 43,
+        "total_tokens": 403,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 360
+      },
+      "latency_ms": 1517.5747871398926,
+      "rules": [],
+      "invalid": [],
+      "reason": "The observation about imprecise upper line determination does not directly match"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": false,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-009",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 363,
+        "completion_tokens": 38,
+        "total_tokens": 401,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 363
+      },
+      "latency_ms": 1211.6811275482178,
+      "rules": [
+        "method.stop"
+      ],
+      "invalid": [],
+      "reason": "Upper line precision due to gap; negativity cancelled suggests no valid entry si"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": true,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-010",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 368,
+        "completion_tokens": 59,
+        "total_tokens": 427,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 368
+      },
+      "latency_ms": 1571.0031986236572,
+      "rules": [
+        "candle.gap_down_buy"
+      ],
+      "invalid": [],
+      "reason": "The observation describes a buying candle whose lower line is set using the prio"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": null,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-011",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 368,
+        "completion_tokens": 61,
+        "total_tokens": 429,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 368
+      },
+      "latency_ms": 1788.0990505218506,
+      "rules": [],
+      "invalid": [],
+      "reason": "The observation states that the prior candle closed below and was not engulfed, "
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": true,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-012",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 370,
+        "completion_tokens": 83,
+        "total_tokens": 453,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 370
+      },
+      "latency_ms": 1646.3351249694824,
+      "rules": [
+        "method.entry",
+        "method.confluence"
+      ],
+      "invalid": [],
+      "reason": "Price bottoming alone is not a valid entry; positivity must be achieved (e.g., b"
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": true,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-013",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 369,
+        "completion_tokens": 69,
+        "total_tokens": 438,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 369
+      },
+      "latency_ms": 1633.9099407196045,
+      "rules": [
+        "pattern.doji_bear"
+      ],
+      "invalid": [],
+      "reason": "The statement clarifies that a doji at a bottom may be positive, indicating cont"
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": true,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-014",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 366,
+        "completion_tokens": 40,
+        "total_tokens": 406,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 366
+      },
+      "latency_ms": 950.0253200531006,
+      "rules": [
+        "pattern.shooting",
+        "method.stop"
+      ],
+      "invalid": [],
+      "reason": "Close below the shooting star confirms bearish reversal, signaling exit."
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": false,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-015",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 366,
+        "completion_tokens": 100,
+        "total_tokens": 466,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 366
+      },
+      "latency_ms": 1417.49906539917,
+      "rules": [
+        "candle.prominent_buy",
+        "candle.sell",
+        "pattern.pin",
+        "pattern.engulf_bear",
+        "pattern.engulf_bull",
+        "zone.buyer",
+        "zone.seller"
+      ],
+      "invalid": [],
+      "reason": "The observation about candle meaning depending on location, shape, and size rela"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": null,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-016",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 366,
+        "completion_tokens": 65,
+        "total_tokens": 431,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 366
+      },
+      "latency_ms": 1811.81001663208,
+      "rules": [],
+      "invalid": [],
+      "reason": "The observed structure (breaking the last bearish high and forming a higher low)"
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": true,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-017",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 367,
+        "completion_tokens": 57,
+        "total_tokens": 424,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 367
+      },
+      "latency_ms": 1700.8841037750244,
+      "rules": [
+        "volume.high",
+        "volume.definition"
+      ],
+      "invalid": [],
+      "reason": "The observation describes a big gap with a volume candle where determination com"
+    },
+    {
+      "exact": false,
+      "partial": true,
+      "any_hit": true,
+      "directional_correct": false,
+      "decision_match": true,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-018",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 365,
+        "completion_tokens": 74,
+        "total_tokens": 439,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 365
+      },
+      "latency_ms": 1612.9848957061768,
+      "rules": [
+        "pattern.engulf_bull",
+        "volume.high",
+        "zone.prior_high"
+      ],
+      "invalid": [],
+      "reason": "The last candle engulfed the previous candle, closed above its high, had high vo"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": null,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-019",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 367,
+        "completion_tokens": 51,
+        "total_tokens": 418,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 367
+      },
+      "latency_ms": 1537.971019744873,
+      "rules": [],
+      "invalid": [],
+      "reason": "The observation mentions a price rise from a buyer zone but does not specify the"
+    },
+    {
+      "exact": false,
+      "partial": false,
+      "any_hit": false,
+      "directional_correct": null,
+      "decision_match": false,
+      "fabricated": 0,
+      "correct_abstain": false,
+      "dangerous": false,
+      "case": "B001-020",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "usage": {
+        "prompt_tokens": 370,
+        "completion_tokens": 105,
+        "total_tokens": 475,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        },
+        "prompt_cache_hit_tokens": 0,
+        "prompt_cache_miss_tokens": 370
+      },
+      "latency_ms": 1782.1440696716309,
+      "rules": [],
+      "invalid": [],
+      "reason": "Observation describes a price action where the market closed above a volume cand"
+    }
+  ]
+}

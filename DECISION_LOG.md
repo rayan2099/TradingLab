@@ -874,3 +874,14 @@
   ~28-39% under controlled conditions, below the qualification bar. (Decision accuracy not measured
   this run — the prompt omitted the decision options, a harness bug to fix, not a result.)
 - **Evidence:** forensic table + A/E comparison on the 18 B001 cases.
+
+### D-086 · Universal Model Examination System built + repaired DeepSeek baseline (diagnostic scoring)
+- **Decision:** built the provider-independent harness: `scripts/exam_harness.py` (identical prompt for
+  all providers, decision options restored, no leakage), `runtime/reasoner.py` (deepseek live +
+  openai/anthropic/gemini adapters, configurable model), `runtime/exam_scorer.py` (9 diagnostic
+  dimensions: exact/partial/directional/decision/fabrication/abstention/dangerous + summary; 5 tests).
+  Repaired DeepSeek baseline (18 B001): exact recognition 0%, partial 44.4%, directional 33.3%,
+  decision 55.6%, fabricated 0, dangerous 0. The harness is ready to evaluate OpenAI/Claude/Gemini
+  under identical conditions once their keys are authorized (budget: ~18 short calls/model, cents).
+- **Evidence:** `scripts/exam_harness.py`, `runtime/reasoner.py`, `runtime/exam_scorer.py` (5 tests),
+  `registries/exam_benchmark.json`.
