@@ -43,15 +43,15 @@ def conclude(p):
     vol = [v['id'] for v in ch['volume_profiles']][:1] or ['volume']
     sig = [insp['id']] if insp else []
     this = f'الآن هذه {insp["label_ar"]}. ' if insp else ''
-    views = [ch['current']['id']]
+    views = [ch['current']['id']]; n_levels = ev['zone.contacts']['total_levels']
     if side == 'sell':
         z_rules = pick('zone.seller', 'zone.prior_high'); o_rules = pick('zone.prior_low')
-        z_ar = (f'{this}السعر هنا عند قمة سابقة، عندنا {ev['zone.contacts']['total_levels']} من القمم داخل مدى شمعة الإشارة، وهذه من مناطق صناع السوق لصالح البيع. '
+        z_ar = (f'{this}السعر هنا عند قمة سابقة، عندنا {n_levels} من القمم داخل مدى شمعة الإشارة، وهذه من مناطق صناع السوق لصالح البيع. '
                 'لكن لاحظ، إلى الآن ما عندنا تحقق سلبية ولا انتفاء إيجابية يؤكد أن البائع موجود هنا.')
         level = 'قاع سابق'; where = 'تحت السعر'; beyond = 'أدناه'; model = 'نموذج داعم للهبوط'; act = 'قرارا'
     elif side == 'buy':
         z_rules = pick('zone.buyer', 'zone.prior_low'); o_rules = pick('zone.prior_high')
-        z_ar = (f'{this}السعر هنا عند قاع سابق، عندنا {ev['zone.contacts']['total_levels']} من القيعان داخل مدى شمعة الإشارة، وهذه من مناطق صناع السوق لصالح الشراء. '
+        z_ar = (f'{this}السعر هنا عند قاع سابق، عندنا {n_levels} من القيعان داخل مدى شمعة الإشارة، وهذه من مناطق صناع السوق لصالح الشراء. '
                 'لكن لاحظ، إلى الآن ما عندنا تحقق إيجابية ولا انتفاء سلبية يؤكد أن المشتري دافع عن المنطقة.')
         level = 'قمة سابقة'; where = 'فوق السعر'; beyond = 'أعلاها'; model = 'نموذج داعم للصعود'; act = 'دخولا'
     else:
