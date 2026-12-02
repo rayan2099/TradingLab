@@ -1,0 +1,242 @@
+{
+  "B001-001": {
+    "parsed": {
+      "symbol_candidate": ">",
+      "timeframe_candidate": "24",
+      "ohlc_line": "1 @Apple inc-1D-NASDAQ = = 0228.65 H229.35 L225.73 €227.37 +0.90 (+0.40%) + @w- a"
+    },
+    "first_lines": [
+      ">",
+      "1 @Apple inc-1D-NASDAQ = = 0228.65 H229.35 L225.73 €227.37 +0.90 (+0.40%) + @w- a",
+      ": 213.55 | go { 213.55 nl"
+    ]
+  },
+  "B001-002": {
+    "parsed": {
+      "symbol_candidate": "D",
+      "timeframe_candidate": "1D",
+      "ohlc_line": "1D 5D 1M 3M 6M YTD 1Y 5Y ALS -~/JAHS4¢ try sooenurees | GY"
+    },
+    "first_lines": [
+      "D",
+      "“i @Fetch.Al / TetherUS-4h-BINANCE © 00.746 HO.746 0.726 €0.730 -0.016 (-2.14%) ‘Os -",
+      "meaner Via 6 ;"
+    ]
+  },
+  "B001-003": {
+    "parsed": {
+      "symbol_candidate": "‘elpll (4163) Gb15 78.90 aw 1.09% Jul 03, 2025",
+      "timeframe_candidate": "7",
+      "ohlc_line": "ACD (26,125) WACDOODS SIGNAL-OOOT MACDHOOSS"
+    },
+    "first_lines": [
+      "‘elpll (4163) Gb15 78.90 aw 1.09% Jul 03, 2025",
+      "Tekerchet sal (4165) Ganges OTEGS MTSGS LTESOCTESO",
+      "05000"
+    ]
+  },
+  "B001-004": {
+    "parsed": {
+      "symbol_candidate": "@ Dynameromuls EMA@3) 21.18 ZqLabet) rrr : ome",
+      "timeframe_candidate": "2",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "@ Dynameromuls EMA@3) 21.18 ZqLabet) rrr : ome",
+      "4X ay jl > 21,48 deol €13523.84 dos AU SLilly pal cs! se Qrolli ais 999 aales ames)",
+      "“i meted j"
+    ]
+  },
+  "B001-005": {
+    "parsed": {
+      "symbol_candidate": "3 | 0.22%- @ 13.68 D a sdL",
+      "timeframe_candidate": "95",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "3 | 0.22%- @ 13.68 D a sdL",
+      "OM) +| HA) aster OD",
+      "£8 22.00"
+    ]
+  },
+  "B001-006": {
+    "parsed": {
+      "symbol_candidate": "3 | 1.00%- @ 19.82 D om che",
+      "timeframe_candidate": "1",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "3 | 1.00%- @ 19.82 D om che",
+      "OS |G) + tt )e4) satlse> pr ©",
+      "£8 26.00"
+    ]
+  },
+  "B001-007": {
+    "parsed": {
+      "symbol_candidate": "[><] %-0.16 -0.06 @ 37.10 ca",
+      "timeframe_candidate": "1",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "[><] %-0.16 -0.06 @ 37.10 ca",
+      "ON) +t) 4| (aslawen| oD",
+      "[ Q) 46.00"
+    ]
+  },
+  "B001-008": {
+    "parsed": {
+      "symbol_candidate": "i ) 1057 A 2818.31? Glacdgul ploll iol (%6035) 113.27 A 92,8",
+      "timeframe_candidate": "33",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "i ) 1057 A 2818.31? Glacdgul ploll iol (%6035) 113.27 A 92,820.49 PEGX30 pido | (%0.58) 6025 A io,",
+      "MM) 109 10 137 Sa | 518,341 tases! 625,005,139 aauall 310,463,459 paral = % 1.03 114.81 11,244.45 03-072026 glo)",
+      "aorain hls © aclinll Jolt!-rrs- |Q]/ @ ©) HM) = © OB) ames}"
+    ]
+  },
+  "B001-009": {
+    "parsed": {
+      "symbol_candidate": ">< %-0.16 -0.06 @ 37.10 ca",
+      "timeframe_candidate": "00",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      ">< %-0.16 -0.06 @ 37.10 ca",
+      "ZR + FG) asta eo) on",
+      "43.00"
+    ]
+  },
+  "B001-010": {
+    "parsed": {
+      "symbol_candidate": "1:55 «| 46 E®",
+      "timeframe_candidate": "18",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "1:55 «| 46 E®",
+      "dovdiall = 2 42.00",
+      "+0.20 (+0.66%) 30.50"
+    ]
+  },
+  "B001-011": {
+    "parsed": {
+      "symbol_candidate": "5:18 all 4c GS",
+      "timeframe_candidate": "1",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "5:18 all 4c GS",
+      "goles] 3 52.00",
+      "-0.30 (-0.78%) 38.00"
+    ]
+  },
+  "B001-012": {
+    "parsed": {
+      "symbol_candidate": "; 64.60",
+      "timeframe_candidate": "63",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "; 64.60",
+      "64.40",
+      "64.20"
+    ]
+  },
+  "B001-013": {
+    "parsed": {
+      "symbol_candidate": "fatimahalshallan created with TradingView.com,",
+      "timeframe_candidate": "7",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "fatimahalshallan created with TradingView.com,",
+      "11:45 2025 ,08 sus) UTC+3",
+      "15 - Gale - TADAWUL 26.08 +0.10 (+0.38%) SAR"
+    ]
+  },
+  "B001-014": {
+    "parsed": {
+      "symbol_candidate": ">< 0.05% 185.10 dla",
+      "timeframe_candidate": "00",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      ">< 0.05% 185.10 dla",
+      "PREP FL.]5)",
+      "g 217.50"
+    ]
+  },
+  "B001-015": {
+    "parsed": {
+      "symbol_candidate": "9:32 all 4G G&D",
+      "timeframe_candidate": "4",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "9:32 all 4G G&D",
+      "Callens 1B 210.0",
+      "-5.6 (-3.83%) 140.8"
+    ]
+  },
+  "B001-016": {
+    "parsed": {
+      "symbol_candidate": "9:44 aw 46 @&",
+      "timeframe_candidate": "3",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "9:44 aw 46 @&",
+      "jale = |B 27.0",
+      "-0.78 (-2.79%) 27.14"
+    ]
+  },
+  "B001-017": {
+    "parsed": {
+      "symbol_candidate": "12:07 all > G&D",
+      "timeframe_candidate": "15m",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "12:07 all > G&D",
+      "@ ALDAWAA MEDICAL SERV... = D (4 Seo09",
+      "79.80 +0.75 (+0.95%)"
+    ]
+  },
+  "B001-018": {
+    "parsed": {
+      "symbol_candidate": "OLEAN pebihitay 3 aSyaiall lausiall@® pido aslal@ —_jlequife",
+      "timeframe_candidate": "6",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "OLEAN pebihitay 3 aSyaiall lausiall@® pido aslal@ —_jlequifeo web 9",
+      "48a O:159.7 159.7 1:159.3 C:159.5) on sia)",
+      ": 161.0000"
+    ]
+  },
+  "B001-019": {
+    "parsed": {
+      "symbol_candidate": "See ase yas) @ a) = ©. @ a) geet .",
+      "timeframe_candidate": "4",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "See ase yas) @ a) = ©. @ a) geet .",
+      "' > rr",
+      "I; it 1 : iisisncatsenmminctentnr sssibeaely 1) ~~ @ = ‘¥i. C3"
+    ]
+  },
+  "B001-020": {
+    "parsed": {
+      "symbol_candidate": "8:49 PM Sun 13 Jul Fe 2%8_)",
+      "timeframe_candidate": "15m",
+      "ohlc_line": null
+    },
+    "first_lines": [
+      "8:49 PM Sun 13 Jul Fe 2%8_)",
+      "@©SAUDI CABLE CO.-15-TADAWUL = D 1465",
+      "139.1 +0.3 (+0.22%)"
+    ]
+  }
+}

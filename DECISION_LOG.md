@@ -438,3 +438,12 @@
   only (never candle pixels) -> branch US/Saudi -> authorized OHLCV -> reconstruct -> deterministic
   facts -> Config E interpretation. No purchase made.
 - **Evidence:** docs/SAUDI_MARKET_DATA.md, docs/PERCEPTION_PLAN.md; tesseract output above.
+
+### D-040 · OCR identity extraction over B001: benchmark is Saudi + US mix; symbol/market/date readable
+- **Decision:** `scripts/ocr_headers.py` (free tesseract) ran over 20 B001 screenshots. Findings:
+  (1) B001 is a MIX of Saudi Tadawul charts (B001-020 "SAUDI CABLE CO.-15-TADAWUL", B001-017 "ALDAWAA
+  MEDICAL SERV", B001-008 "PEGX30") and TradingView US charts (B001-001 "Apple 1D-NASDAQ", B001-013
+  "created with TradingView.com"); (2) OCR reliably extracts symbol/market/date identity, but the OHLC
+  header is noisy (only 3/20 clean) -> the reconstruction workflow must use OCR for IDENTITY and the
+  API for exact OHLCV, with the header OHLC only as an alignment check, never as the price source.
+- **Evidence:** `scripts/ocr_headers.py`, `registries/b001_ocr_headers.json` (20 cases).
