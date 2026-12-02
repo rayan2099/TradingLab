@@ -12,18 +12,27 @@
   (`research/` knowledge extraction + `runtime/` V5.1→V5.3 engine) and adds: evidence
   entailment, 9-pattern detection, evidence-grounded rule retrieval, a paper-execution
   simulator, and a machine-readable examination/error registry.
-- `cd runtime && python3.11 -m unittest` → **187 pass, 4 skip**. The 4 skips need private data
+- `cd runtime && python3.11 -m unittest` → **188 pass, 4 skip**. The 4 skips need private data
   (see §3.4). Everything else runs offline on the synthetic fixture.
 - No live DeepSeek call, no live market data, no real/paper trade has been executed.
 
-## 2. The four blockers (and what each unblocks)
+> **Correction (2026-12-02, `scripts/setup_resources.sh` discovery run):** the private research data
+> is **on this machine**, not on a remote owner box. Alpaca V5 datasets verified **3/3 sha256**;
+> Telegram export, `research.sqlite`, the X corpus, the benchmark exam images + the teacher's replies,
+> the holdout exclusion manifest and the style guide are all present. Only the API keys and the lesson
+> transcripts are genuinely missing. See `docs/INTEGRATION_PLAN.md` §5.
+
+## 2. The remaining blockers (and what each unblocks)
 
 | # | Blocker | Needed for | Unblocks |
 |---|---|---|---|
 | 1 | No `DEEPSEEK_API_KEY` | live reasoning calls | semantic accuracy measurement, real gate proposals, error analysis (§5, §8 of the mission) |
-| 2 | No Alpaca keys / datasets on this machine | live/historical market data | V5.x runs, the 1,000-case program, the financial experiment (§9, §12) |
-| 3 | No private research corpus (X / Telegram / sqlite / holdouts) | labels + knowledge extraction | independent labels → semantic accuracy, holdout isolation (§4, §9) |
+| 2 | No `ALPACA_API_KEY` / `ALPACA_SECRET_KEY` | live market data (historical datasets are present and verified) | live-data acquisition; the V5.x runs and 1,000-case program already have their offline datasets |
+| 3 | Lesson transcripts not located | spoken-voice term counts (`terms_v53`) | the 1 skipped `test_spoken_counts_match_private_transcripts`; voice fidelity |
 | 4 | No TradingView/platform access | autonomous chart navigation | the operational environment (§6) |
+
+The benchmark exam images and the teacher's replies exist but their labels are
+`pending_adjudication` — see `docs/ANNOTATION_PROTOCOL.md` for how they become scored ground truth.
 
 ## 3. Exact setup
 
@@ -62,15 +71,15 @@ python3.11 replay_v5_datasets.py \
   --v51-dir ~/TradingLab_Data/experiments/reasoning_v51_20261202_115405
 ```
 
-### 3.3 Private research corpus & labels (unblocks semantic accuracy)
+### 3.3 Private research corpus & labels (present, verified on this machine)
 
-| Resource | Location (owner) | Used by |
+| Resource | Location | Status (this session) |
 |---|---|---|
-| X corpus (7,998 tweets / 9,795 images) | `~/Downloads` → `~/TradingLab_Data` | knowledge extraction |
-| Telegram export (26,398 msgs / 14,940 photos) | `~/Downloads/Telegram Desktop/ChatExport_2026-11-28` | knowledge extraction |
-| `research.sqlite` | `~/Downloads/TradingLab_v03/research.sqlite` | knowledge extraction |
-| Holdout exam images (B001=20, B002=20, B003=60) | `~/TradingLab_Data/…` | independent labels |
-| `holdout_exclusions_v1.json` | `~/TradingLab_Data/manifests/holdout_exclusions_v1.json` | leakage isolation |
+| X corpus | `~/Downloads/twitter-UserTweets-*.json` | ✅ found |
+| Telegram export | `~/Downloads/Telegram Desktop/ChatExport_2026-11-28` | ✅ found |
+| `research.sqlite` | `~/Downloads/TradingLab_v03/research.sqlite` | ✅ found |
+| Benchmark exam images (B001=20, B002=20, B003=60) + teacher replies | `~/Downloads/TradingLab_v03/benchmark_B00{1,2,3}/` | ✅ found (`restricted_answers`/`restricted`, status `pending_adjudication`) |
+| `holdout_exclusions_v1.json` | `~/TradingLab_Data/manifests/holdout_exclusions_v1.json` | ✅ found |
 
 ```bash
 export TRADINGLAB_HOLDOUT_EXCLUSIONS="$HOME/TradingLab_Data/manifests/holdout_exclusions_v1.json"

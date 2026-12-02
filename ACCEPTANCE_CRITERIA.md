@@ -59,6 +59,42 @@
 The SAR 1,000 → 1,100 (10 %) experiment is an **experimental objective**, not a readiness gate by
 itself; it is judged by the metrics above, not by whether it happens to hit 1,100.
 
+## Threshold audit (what each number is grounded in)
+
+23 items total. Three grounding classes — **engineering** (mechanical, fixed), **methodological**
+(derived from the methodology's structure, fixed), **empirical** (placeholder target; the exact value
+is refined only with labelled data, and is never tuned *after* seeing the holdout):
+
+| # | Metric | Class | Grounding |
+|---|---|---|---|
+| 1 | Investigation completion ≥99 % | engineering | a crash is a defect; near-100 % is expected of deterministic code |
+| 2 | Structured-response validity 100 % | engineering | strict JSON contract; a second violation fails closed |
+| 3 | Data integrity 100 % | engineering | sha256 chains must verify or the run is invalid |
+| 4 | Numerical consistency 100 % | engineering | deterministic arithmetic/geometry is self-checking (entailment) |
+| 5 | Navigation reliability ≥99 % | engineering | chart ops must not error on valid input |
+| 6 | Entry-model recognition ≥90 % | methodological | pattern geometry is objective (9 patterns coded, registry-sourced) |
+| 7 | Citation accuracy ≥95 % | methodological | "reference exists" *and* "reference supports" (entailment) |
+| 8 | Zone classification ≥80 % | empirical | expert-subjective; a 95 % bar would be unrealistic |
+| 9 | Obstruction classification ≥80 % | empirical | expert-subjective ("is it really an obstruction") |
+| 10 | Volume interpretation ≥80 % | empirical | "high/very high" is an expert visual call |
+| 11 | Multi-timeframe reasoning ≥75 % | empirical | hardest skill; errors expected while learned |
+| 12 | Recall ≥70 % | empirical | fail-closed abstention trades recall for safety |
+| 13 | False-positive ≤20 % | empirical | entering a non-opportunity is the costlier error |
+| 14 | Missed-opportunity ≤30 % | empirical | bounded by the recall target |
+| 15 | Appropriate abstention ≥80 % | empirical | insufficient evidence ⇒ ABSTAIN, not a forced call |
+| 16 | Calibration Brier ≤0.20 | empirical | confidently-wrong is worse than honestly-uncertain |
+| 17 | Expectancy >0 | empirical | positive edge after costs |
+| 18 | Profit factor ≥1.2 | empirical | ≥1.2× gross profit vs loss |
+| 19 | Max drawdown ≤5 % | methodological | the hard halt in `lab_risk.py`/`paper.py` |
+| 20 | Sharpe ≥1.0 | empirical | risk-adjusted paper return |
+| 21 | Costs included | engineering | every PnL nets fees + slippage (`paper.py`) |
+| 22 | Slippage stable at 2× | empirical | expectancy must not flip sign at doubled slippage |
+| 23 | Consistency in ≥3 regimes | empirical | one regime is not competence |
+
+**The engineering and methodological numbers are fixed.** The empirical numbers are *starting targets*
+— they may move only with an explicit `DECISION_LOG.md` entry and, crucially, only before the holdout
+is evaluated, never after seeing its results.
+
 ## Current measured state (2026-12-02)
 
 | Dimension | Measured value |

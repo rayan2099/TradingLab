@@ -58,21 +58,24 @@
 
 ---
 
-## Immediate next executable steps (this session and the next)
+## Immediate next executable steps (corrected after resource discovery)
 
-1. Finish A4/A5 (docs + reconciliation note) and commit (A6).
-2. **B1** — write `verification/entail.py` + tests over synthetic fixtures; this is the first
-   substantive repair that is fully unblocked (no API keys, no private data).
-3. B2 — integrate into the V5.3 validator with fail-closed behavior.
+1. **Adjudicate the benchmark labels** (B001/B002/B003) per `docs/ANNOTATION_PROTOCOL.md` — the
+   teacher's replies are present and `pending_adjudication`; converting them to scored labels is now
+   the decisive unblock for semantic accuracy (needs the owner as adjudicator).
+2. **Run offline V5.x on the verified datasets** (`~/TradingLab_Data/experiments/alpaca_v5_*`, 3/3
+   sha256) — `replay_v5_datasets.py` + `run_v53.py` (no key needed for deterministic replay).
+3. **Live reasoning** once `DEEPSEEK_API_KEY` is supplied (`OWNER_SETUP.md` §3.1).
+4. **TradingView navigation** once the owner authorizes an access method (`docs/TRADINGVIEW_SETUP.md`).
 
 ## Blocker register (exact, with what can continue independently)
 
-- **No `DEEPSEEK_API_KEY`** → live reasoning calls impossible here. *Continue:* all mocked
-  replay, contract/controller work, deterministic components, docs.
-- **No Alpaca keys / private datasets** → live + full-data replay impossible here. *Continue:*
-  synthetic-fixture tests; exact V5.1 replay deferred to owner machine.
-- **No private research corpus** (X/Telegram/sqlite/holdouts) → labels and real knowledge
-  extraction impossible here. *Continue:* registry/rules already committed; retrieval/entailment
-  engineering against those.
-- **No real-money authorization** → paper/real execution out of scope now. *Continue:* risk and
-  paper-fill simulator design.
+- **No `DEEPSEEK_API_KEY`** → live reasoning calls impossible here. *Continue:* all mocked replay,
+  contract/controller work, deterministic components, offline V5.x runs on the verified datasets.
+- **No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`** → live acquisition impossible; **historical datasets
+  are present and verified**. *Continue:* full offline replay and the 1,000-case program on the
+  verified datasets.
+- **Lesson transcripts not located** → 1 skipped test; voice-fidelity work. *Continue:* everything
+  else (the style guide and spoken terms are present).
+- **No real-money authorization** → paper/real execution out of scope. *Continue:* the paper
+  simulator + Freqtrade dry-run harness.

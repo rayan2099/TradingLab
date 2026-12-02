@@ -13,3 +13,5 @@ __pycache__/
 runtime/exam_data/
 runtime/.env
 runtime/runs/
+# setup script output (machine-specific paths; regenerated each run)
+setup_report.json

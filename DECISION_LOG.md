@@ -122,7 +122,7 @@
 - **Evidence:** 1 test in `test_v52.py`; full suite 188 pass / 4 skip.
 
 ### D-011 · Frozen quantitative acceptance thresholds (mission §11)
-- **Decision:** freeze 22 acceptance thresholds in `ACCEPTANCE_CRITERIA.md` across four dimensions,
+- **Decision:** freeze 23 acceptance thresholds/requirements in `ACCEPTANCE_CRITERIA.md` across four dimensions,
   each justified by the metric's nature (objective vs. expert-subjective) and the fail-closed risk
   philosophy — e.g. engineering near-100 %, objective pattern recognition ≥90 %, expert-subjective
   zone/obstruction/volume ≥80 %, fail-closed recall ≥70 % / false-positive ≤20 % / abstention ≥80 %,
@@ -133,3 +133,18 @@
 - **Alternatives:** (a) wait until labels exist to set thresholds — would invite post-hoc tuning;
   (b) set arbitrary 95 % bars everywhere — unrealistic for expert-subjective metrics.
 - **Evidence:** `ACCEPTANCE_CRITERIA.md`; `NEXT_ACTIONS.md` F1 marked done.
+
+### D-012 · Resource discovery corrects the "blocked" assumption; integration + annotation protocol
+- **Decision:** (a) `scripts/setup_resources.sh` discovers/validates/configures resources on this machine
+  and produces a sanitized readiness report. Its discovery run **corrects** the earlier assumption that
+  the private data was on a remote owner box: the Alpaca V5 datasets verify 3/3, and the Telegram export,
+  `research.sqlite`, X corpus, benchmark exam images + the teacher's replies, holdout exclusion manifest
+  and style guide are all present locally. (b) Restore `docs/COURSE_TO_CODE.md` + the phase audits into
+  PR #8 and write `docs/INTEGRATION_PLAN.md` (the Freqtrade Phase-2 indicator lab stays in its branches,
+  kept only as a yardstick). (c) Write `docs/ANNOTATION_PROTOCOL.md` clarifying that B001/B002/B003 are
+  **benchmark cases with the teacher's replies as ground truth** (status `pending_adjudication`), distinct
+  from the exclusion manifest, and defining how labels become scored ground truth.
+- **Rationale:** the corrected resource picture changes the plan — the 1,000-case program and offline
+  validation can start now (data present); only API keys and the lesson transcripts remain missing.
+- **Evidence:** `scripts/setup_resources.sh` (3/3 dataset hashes verified); `docs/INTEGRATION_PLAN.md`;
+  `docs/ANNOTATION_PROTOCOL.md`; `OWNER_SETUP.md` §2/§3 corrected.

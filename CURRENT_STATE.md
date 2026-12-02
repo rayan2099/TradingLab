@@ -138,13 +138,19 @@ Authoritative inventory: `runtime/DATA_MANIFEST.json` (verified on the V5.3 bran
 
 ---
 
-## 8. Execution capability of this session (verified)
+## 8. Execution capability of this session (verified, corrected 2026-12-02)
 
 - Available: `git 2.54`, `gh` (authed as `rayan2099`), `python3.11/3.14/3.15`, `node 22`. No `pnpm`.
 - **No `DEEPSEEK_API_KEY`** → live model calls are impossible here (offline replay + mocks only).
-- **No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`** → live market data impossible here.
-- **No private research data** (X, Telegram, sqlite, holdouts, Alpaca datasets) is present on this machine.
-- Net: this session can run the deterministic/mocked test suite and offline replays, read the committed registry/rules, and modify the repository. It cannot perform live reasoning calls, live data acquisition, vision on real charts, or real/paper execution.
+- **No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`** → live *acquisition* impossible; **historical datasets are present and sha256-verified** (`~/TradingLab_Data/experiments/alpaca_v5_*`, 3/3).
+- **Private research data IS present on this machine** (corrected from an earlier "blocked" claim): Telegram
+  export, `research.sqlite`, the X corpus, the benchmark exam images + the teacher's replies
+  (`~/Downloads/TradingLab_v03/benchmark_B00{1,2,3}/`), the holdout exclusion manifest, and the style guide.
+  The lesson transcripts have not been located.
+- Net: this session can run the deterministic/mocked test suite **and real offline replays on the verified
+  datasets**, read the committed registry/rules, and modify the repository. It cannot perform live model
+  calls, live data acquisition, vision on real charts, or real/paper execution (no API keys). See
+  `scripts/setup_resources.sh` and `docs/INTEGRATION_PLAN.md`.
 
 ---
 

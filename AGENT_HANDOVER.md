@@ -13,8 +13,12 @@
 6. `ACCEPTANCE_CRITERIA.md` — how success is measured.
 7. `METHODOLOGY_KNOWLEDGE.md` — the methodology, provenance, fidelity rules.
 8. `RESEARCH_REGISTRY.md` / `EXAMINATION_REGISTRY.md` / `ERROR_REGISTRY.md` / `MODEL_BENCHMARKS.md`.
-9. `OWNER_SETUP.md` — exact commands + inputs the owner must provide to unblock live reasoning,
-   market data, labels and platform access.
+9. `OWNER_SETUP.md` — exact commands + inputs to unblock live reasoning and platform access.
+10. `docs/INTEGRATION_PLAN.md` — branch reconciliation (what PR #8 carries vs. the Claude Phase-2 lab
+    and the local benchmark program).
+11. `docs/ANNOTATION_PROTOCOL.md` — how B001/B002/B003 (benchmark cases + teacher replies) become
+    scored ground truth; distinct from the exclusion manifest.
+12. `docs/TRADINGVIEW_SETUP.md` — platform integration requirements + acceptance test.
 
 ## Repository map
 
@@ -29,20 +33,24 @@
   - `examine.py` = on-case examination runner (evaluate → model → entailment → registry).
   - `test_*.py` = 188 tests (4 skip without private data).
 - `registries/` = examination/outcome/error JSONL stores (created on first use; see its README).
+- `scripts/setup_resources.sh` = one-command resource discovery/validation/configure/report.
 - `docs/RISK_POLICY.md` + `user_data/strategies/lab_risk.py` = hard risk limits (authoritative).
 
 ## How to verify the environment works
 
 ```bash
+bash scripts/setup_resources.sh --skip-prompts   # discover + validate resources (one command)
 cd runtime
-python3.11 tools/make_synthetic_fixture.py     # if exam_data/v3_sample.json absent
-python3.11 -m unittest -v                      # expect 188 tests, 4 skipped
+python3.11 tools/make_synthetic_fixture.py       # if exam_data/v3_sample.json absent
+python3.11 -m unittest -v                        # expect 188 tests, 4 skipped
 ```
 
-## Private resources (NOT in repo — on the owner's Mac)
+## Private resources (on this machine, NOT committed)
 
-X corpus · Telegram export · `research.sqlite` · holdout images (B001/B002/B003) · Alpaca V5
-datasets · `TradingLab_Agent_Handover.md`. Full inventory + sha256 in `runtime/DATA_MANIFEST.json`.
+X corpus · Telegram export · `research.sqlite` · benchmark exam images + teacher replies
+(B001/B002/B003, `~/Downloads/TradingLab_v03/`) · Alpaca V5 datasets (`~/TradingLab_Data/`, sha256
+verified 3/3) · holdout exclusion manifest · style guide. The lesson transcripts are not located.
+Full inventory + sha256 in `runtime/DATA_MANIFEST.json`; discovery via `scripts/setup_resources.sh`.
 
 ## Environment requirements for the *owner* to enable full capability
 
