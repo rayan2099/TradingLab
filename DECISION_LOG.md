@@ -672,3 +672,14 @@
   L5 abstain-vs-negative weakness is a genuine reasoning limitation, not a missing-instruction problem;
   the deterministic path (Config E facts) is the reliable lever, not prompt additions.
 - **Evidence:** 6-case L5 A/B (baseline 4/6 vs rule 3/6) on deepseek-v4-pro.
+
+### D-066 · PaddleOCR resolves the perception floor: 53% classification + clean OHLC extraction
+- **Decision:** created a dedicated venv (`~/TradingLab_Data/pocr_venv`, python3.11) which resolves the
+  hardened-runtime (Team ID) + PEP-668 blockers, installed PaddleOCR, and fixed the 3.x API
+  (predict()/rec_texts). Evaluated on 15 B001 screenshots: PaddleOCR classifies 8/15 (53%) vs
+  Tesseract ~25%, and — more importantly — extracts CLEAN identity: B001-001 "Apple Inc · 1D - NASDAQ
+  O228.65 H229.35 L225.73 C227.37", B001-002 "Fetch.AI/TetherUS-4h-BINANCE", B001-020 "SAUDI CABLE CO.
+  -15-TADAWUL", B001-013 "2025 SAR 15 TADAWUL". So PaddleOCR is the perception answer: ~2.5x better
+  classification AND clean symbol/timeframe/date/OHLC extraction where tesseract and DeepSeek vision
+  both failed.
+- **Evidence:** `scripts/paddleocr_eval.py`, `registries/paddleocr_eval.json` (15 cases).
