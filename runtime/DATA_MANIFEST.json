@@ -163,18 +163,6 @@
   ],
   "missing_not_available_to_this_session": [
     {
-      "name": "X/Twitter teacher corpus (7,998 tweets, 9,795 images, 6 archives)",
-      "needed_for": "Phase B"
-    },
-    {
-      "name": "Telegram export result.json + photo archive, research.sqlite",
-      "needed_for": "Phase B (scope-restricted)"
-    },
-    {
-      "name": "B001/B002/B003 manifests incl. benchmark_B003/restricted/reserved_ids.json",
-      "needed_for": "holdout protection"
-    },
-    {
       "name": "Hourly ChatGPT research task outputs",
       "needed_for": "reconcile current research checkpoint"
     }
@@ -231,5 +219,45 @@
       "market_data/ (AAPL 5m 2026-11-23..25, AAPL daily)",
       "archives/ and tweets/ are empty (0 bytes)"
     ]
+  },
+  "owner_local_sources_verified_2026_12_02": {
+    "x_corpus": {
+      "location": "~/Downloads (linked from ~/TradingLab_Data/archives, tweets)",
+      "tweets": 7998,
+      "images": 9795,
+      "distinct_image_sha256": 9699,
+      "tweets_with_image": 7390,
+      "image_hash_check": "9795/9795 match TradingLab_X_ingestion_v70.json"
+    },
+    "telegram_export": {
+      "location": "~/Downloads/Telegram Desktop/ChatExport_2026-11-28 (linked from ~/TradingLab_Data/telegram)",
+      "result_json_sha256": "052bd4a00fd3878e11afee24c146259eff6752a2683ec4154b614ed7436f077b",
+      "records": 26398,
+      "photo_refs": 14959,
+      "photo_files": 14940
+    },
+    "research_sqlite": {
+      "location": "~/Downloads/TradingLab_v03/research.sqlite",
+      "sha256": "fef430b76917d73786aaa7f739f2fb8132cadfbde033982990813be13550629b",
+      "messages": 26398,
+      "images": 14940,
+      "backup": "TradingLab_Knowledge.zip byte-identical"
+    },
+    "holdouts": {
+      "B001": {
+        "exam_images": 20
+      },
+      "B002": {
+        "exam_images": 20
+      },
+      "B003": {
+        "exam_images": 60,
+        "reserved_ids": 245
+      },
+      "held_out_message_ids": 337,
+      "cross_benchmark_overlap": 0,
+      "exclusion_manifest": "~/TradingLab_Data/manifests/holdout_exclusions_v1.json (salted id hashes + image sha256; never commit)",
+      "quarantined": "~/Downloads/TradingLab_v03/knowledge_v10_run01/ (contains 85 reserved-message rows)"
+    }
   }
 }
