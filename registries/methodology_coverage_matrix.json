@@ -1,0 +1,370 @@
+{
+  "total_concepts": 40,
+  "by_status": {
+    "teacher_stated": 33,
+    "inferred": 7,
+    "hypothesis": 0
+  },
+  "by_implementation": {
+    "coded": 30,
+    "partial": 3,
+    "not_coded": 7
+  },
+  "examined": 15,
+  "concepts": [
+    {
+      "rule": "candle.gap_down_buy",
+      "ar": "شمعة شرائية ذات فجوة سفلية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "candle.gap_up_sell",
+      "ar": "شمعة بيعية ذات فجوة علوية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-001"
+      ]
+    },
+    {
+      "rule": "candle.prominent_buy",
+      "ar": "الشمعة الشرائية البارزة",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-010"
+      ]
+    },
+    {
+      "rule": "candle.sell",
+      "ar": "الشمعة البيعية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "method.confluence",
+      "ar": "النظرة الشمولية",
+      "status": "inferred",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "method.entry",
+      "ar": "لا دخول إلا باكتمال النموذج",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-007",
+        "B001-012"
+      ]
+    },
+    {
+      "rule": "method.management",
+      "ar": "إدارة الصفقة",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "method.stop",
+      "ar": "وقف الخسارة = أدنى نقطة بين المرجع والإغلاق",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "method.stop5",
+      "ar": "حد 5% في الدرس الرابع",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.above_sell",
+      "ar": "الإغلاق أعلى شمعة بيعية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-009"
+      ]
+    },
+    {
+      "rule": "pattern.below_buy",
+      "ar": "الإغلاق أدنى شمعة شرائية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-010"
+      ]
+    },
+    {
+      "rule": "pattern.broken_buy",
+      "ar": "كسر شمعة شرائية ثم الإغلاق أعلاها",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.div_bear",
+      "ar": "الدايفرجنس السلبي",
+      "status": "teacher_stated",
+      "implementation": "partial",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.div_bull",
+      "ar": "الدايفرجنس الإيجابي",
+      "status": "teacher_stated",
+      "implementation": "partial",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.doji_bear",
+      "ar": "الدوجي البيعية",
+      "status": "inferred",
+      "implementation": "not_coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-013"
+      ]
+    },
+    {
+      "rule": "pattern.engulf_bear",
+      "ar": "الشمعة الابتلاعية السلبية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.engulf_bull",
+      "ar": "الشمعة الابتلاعية الإيجابية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-011",
+        "B001-018"
+      ]
+    },
+    {
+      "rule": "pattern.failed_bear",
+      "ar": "فشل الابتلاعية البيعية / انتفاء السلبية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.fakey",
+      "ar": "الفيكي باترن",
+      "status": "teacher_stated",
+      "implementation": "not_coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.false_break",
+      "ar": "الكسر الوهمي",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.false_breakout",
+      "ar": "الاختراق الوهمي",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.inside",
+      "ar": "الإنسايد بار",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.pin",
+      "ar": "البين بار",
+      "status": "inferred",
+      "implementation": "not_coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "pattern.shooting",
+      "ar": "الشهاب الساقط",
+      "status": "inferred",
+      "implementation": "not_coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-014"
+      ]
+    },
+    {
+      "rule": "volume.above",
+      "ar": "الإغلاق أعلى شمعة الكميات",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-020"
+      ]
+    },
+    {
+      "rule": "volume.below",
+      "ar": "الإغلاق أدنى شمعة الكميات",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-002"
+      ]
+    },
+    {
+      "rule": "volume.cause",
+      "ar": "أسباب تكون الفوليوم",
+      "status": "inferred",
+      "implementation": "not_coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "volume.definition",
+      "ar": "شمعة الكميات / الفوليوم",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "volume.high",
+      "ar": "بار كميات عالي جداً",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.broken_high",
+      "ar": "القمة المخترقة",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-016"
+      ]
+    },
+    {
+      "rule": "zone.broken_low",
+      "ar": "القاع المكسور",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.buyer",
+      "ar": "منطقة مشتري / تحقق الإيجابية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-007",
+        "B001-012"
+      ]
+    },
+    {
+      "rule": "zone.current",
+      "ar": "المنطقة الحالية",
+      "status": "inferred",
+      "implementation": "not_coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.downtrend",
+      "ar": "المسار الهابط",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.fib",
+      "ar": "تصحيحات الفيبوناتشي",
+      "status": "teacher_stated",
+      "implementation": "partial",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.opposite",
+      "ar": "المنطقة المقابلة",
+      "status": "inferred",
+      "implementation": "not_coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.prior_high",
+      "ar": "القمم السابقة",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-006",
+        "B001-008"
+      ]
+    },
+    {
+      "rule": "zone.prior_low",
+      "ar": "القيعان السابقة",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-019"
+      ]
+    },
+    {
+      "rule": "zone.seller",
+      "ar": "منطقة بائع / تحقق السلبية",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": false,
+      "exam_cases": []
+    },
+    {
+      "rule": "zone.uptrend",
+      "ar": "المسار الصاعد",
+      "status": "teacher_stated",
+      "implementation": "coded",
+      "examined": true,
+      "exam_cases": [
+        "B001-016"
+      ]
+    }
+  ]
+}

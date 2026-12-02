@@ -1,0 +1,53 @@
+{
+  "symbol": "NVDA",
+  "observations": {
+    "5m": {
+      "trend": "up",
+      "n_swing_highs": 7,
+      "n_swing_lows": 5,
+      "broken_highs": 6,
+      "broken_lows": 2,
+      "last": {
+        "o": 149.26,
+        "h": 150.71,
+        "l": 149.26,
+        "c": 150.6
+      }
+    },
+    "15m": {
+      "trend": "sideways",
+      "n_swing_highs": 6,
+      "n_swing_lows": 6,
+      "broken_highs": 2,
+      "broken_lows": 2,
+      "last": {
+        "o": 149.095,
+        "h": 150.71,
+        "l": 148.77,
+        "c": 150.6
+      }
+    },
+    "60m": {
+      "trend": "sideways",
+      "n_swing_highs": 8,
+      "n_swing_lows": 9,
+      "broken_highs": 3,
+      "broken_lows": 7,
+      "last": {
+        "o": 148.775,
+        "h": 149.725,
+        "l": 148.235,
+        "c": 149.365
+      }
+    }
+  },
+  "conclusion": {
+    "structure": "higher timeframe sideways with 60m broken lows dominant (7 vs 3), 5m up",
+    "zone": "5m broken highs (6), 15m/60m no clear zone, possible 60m broken low",
+    "pattern": "none completed",
+    "opportunity": "ABSTAIN",
+    "decision": "abstain",
+    "reason": "Conflicting timeframe trends and no dominant higher timeframe zone or completed pattern.",
+    "rules": []
+  }
+}

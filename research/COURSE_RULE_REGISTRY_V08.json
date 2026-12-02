@@ -1,0 +1,805 @@
+{
+  "schema": "tradinglab-expert-rules-v08",
+  "scope": "Spoken lessons 1–5 and discussions 2–3; not exhaustive; normalized paraphrases, not verbatim quotations",
+  "rules": [
+    {
+      "id": "zone.buyer",
+      "term": "مناطق صناع السوق لصالح الشراء",
+      "kind": "zone",
+      "condition": "تحقق الإيجابية أو انتفاء السلبية",
+      "qualification": "صلاحية البحث عن نموذج، لا دخول مباشر",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          25,
+          45
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.seller",
+      "term": "مناطق صناع السوق لصالح البيع",
+      "kind": "zone",
+      "condition": "تحقق السلبية أو انتفاء الإيجابية",
+      "qualification": "البحث عن نموذج هبوط أو إدارة خروج",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          25,
+          29
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.current",
+      "term": "المنطقة الحالية",
+      "kind": "zone",
+      "condition": "إيجابية تكونت في موقع السعر الحالي",
+      "qualification": "لا تعني دخولاً",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.opposite",
+      "term": "المنطقة المقابلة",
+      "kind": "zone",
+      "condition": "عودة السعر إلى منطقة مشتري سابق",
+      "qualification": "البحث عن نموذج داعم للصعود",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          9,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.uptrend",
+      "term": "المسار الصاعد",
+      "kind": "zone",
+      "condition": "قمم وقيعان أعلى",
+      "qualification": "الحذر من مقاومة أو عرض أو متوسط كبير",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          13,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.downtrend",
+      "term": "المسار الهابط",
+      "kind": "zone",
+      "condition": "قمم وقيعان أدنى",
+      "qualification": "قد تظهر فرصة مضاربية عند تحقق الإيجابية أو انتفاء السلبية",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          21,
+          21
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.prior_low",
+      "term": "القاع السابق",
+      "kind": "zone",
+      "condition": "صعود من قاع ثم عودة إليه",
+      "qualification": "تحديد الأعلى والأدنى والبحث عن نموذج",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          13,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.prior_high",
+      "term": "القمة السابقة",
+      "kind": "zone",
+      "condition": "عودة السعر لقمة سابقة",
+      "qualification": "منطقة بائع؛ البحث عن نموذج هبوط",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          21,
+          21
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.broken_high",
+      "term": "القمة المخترقة",
+      "kind": "zone",
+      "condition": "إغلاق فوق قمة ثم صعود وعودة",
+      "qualification": "تحديد أعلى وأدنى القمة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          13,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.broken_low",
+      "term": "القاع المكسور",
+      "kind": "zone",
+      "condition": "كسر القاع ثم هبوط وعودة",
+      "qualification": "نموذج هبوط عند الاختبار",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          21,
+          21
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "zone.fib",
+      "term": "تصحيحات فيبوناتشي",
+      "kind": "zone",
+      "condition": "صفر على القمة ومئة على القاع؛ 50 أو 61.8",
+      "qualification": "نموذج داعم للصعود عند المنطقة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          13,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "volume.definition",
+      "term": "شمعة الكميات",
+      "kind": "definition",
+      "condition": "مقارنة بصرية بالبارات السابقة فقط؛ العالي والعالي جداً",
+      "qualification": "لا حد رقمي ثابت ولا دلالة مستقلة للون",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          65,
+          65
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "volume.high",
+      "term": "قمة شمعة الكميات",
+      "kind": "definition",
+      "condition": "أعلى سعر للشمعة المرجعية",
+      "qualification": "لا تعني أعلى حجم تداول",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          65,
+          67
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "volume.above",
+      "term": "الإغلاق أعلى شمعة كميات",
+      "kind": "pattern",
+      "condition": "إغلاق لاحق أعلى الحد المرجعي",
+      "qualification": "إيجابية؛ بعد هبوط مفضل لدى المدرب",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          65,
+          67
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "volume.below",
+      "term": "الإغلاق أدنى شمعة كميات",
+      "kind": "pattern",
+      "condition": "بعد صعود ثم إغلاق أدنى الحد المرجعي",
+      "qualification": "سلبية؛ لا يكفي طول الذيل وحده",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          21,
+          37
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "volume.range",
+      "term": "التداول داخل شمعة الكميات",
+      "kind": "zone",
+      "condition": "السعر داخل نطاق شمعة الكميات على فاصل أكبر",
+      "qualification": "القاع دعم والقمة مقاومة؛ البحث عن نموذج قرب القاع",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          67,
+          67
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "volume.cause",
+      "term": "سبب تكون الكميات",
+      "kind": "context",
+      "condition": "تحليل الدعم أو المقاومة المقابلة على نفس الفاصل أو أكبر",
+      "qualification": "عدم معرفة السبب لا يلغي الملاحظة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          65,
+          67
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "candle.prominent_buy",
+      "term": "الشمعة الشرائية البارزة",
+      "kind": "zone",
+      "condition": "صعود من شمعة بارزة ثم عودة",
+      "qualification": "الحدود في الدرس الأول: الأدنى والإغلاق",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          13,
+          13
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "candle.sell",
+      "term": "الشمعة البيعية",
+      "kind": "definition",
+      "condition": "نسبة تغير سالبة 3% أو أكثر في سياق اليومي",
+      "qualification": "تمييز نسبة التغير عن جسم الشمعة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          37,
+          37
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "candle.gap_up_sell",
+      "term": "شمعة بيعية ذات فجوة علوية",
+      "kind": "definition",
+      "condition": "افتتاح بفجوة علوية ثم هبوط من الافتتاح إلى الإغلاق بأكثر من 3%",
+      "qualification": "لا تستبدل بقياس الإغلاق السابق",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          37,
+          37
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "candle.gap_down_buy",
+      "term": "شمعة شرائية ذات فجوة سفلية",
+      "kind": "definition",
+      "condition": "فجوة سفلية وصعود من الافتتاح إلى الإغلاق بأكثر من 3% في المثال العام",
+      "qualification": "لا تفترض اتجاه الفجوة من كلمة فجوة وحدها",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          67,
+          67
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.engulf_bull",
+      "term": "الابتلاعية الشرائية",
+      "kind": "pattern",
+      "condition": "ابتلاع الشمعة السابقة كاملة أو جسمها",
+      "qualification": "أحادية القرار عند الإغلاق؛ الحد العلوي الإغلاق لا الأعلى",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.engulf_bear",
+      "term": "الابتلاعية البيعية",
+      "kind": "pattern",
+      "condition": "ابتلاع السابقة؛ مثالية كاملة أو غير مثالية جسم فقط",
+      "qualification": "أحادية القرار؛ الحد السفلي الإغلاق لا الأدنى",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          25,
+          37
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.failed_bear",
+      "term": "فشل الابتلاعية البيعية",
+      "kind": "pattern",
+      "condition": "تكون ابتلاعية بيعية ثم إغلاق أعلى المرجع",
+      "qualification": "أدنى نقطة بين المرجع والتأكيد للوقف",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.false_break",
+      "term": "الكسر الوهمي",
+      "kind": "pattern",
+      "condition": "كسر قاع سابق ثم إغلاق أعلى شمعة الكسر في الأمثلة",
+      "qualification": "الفجوة قد تغير الحد المرجعي",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          53
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.false_breakout",
+      "term": "الاختراق الوهمي",
+      "kind": "pattern",
+      "condition": "اختراق قمة سابقة ولو بذيل ثم إغلاق أدنى شمعة الاختراق",
+      "qualification": "نموذج هبوط",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          25,
+          25
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.inside",
+      "term": "الإنسايد بار",
+      "kind": "pattern",
+      "condition": "شمعة أم وأجنة داخل نطاقها؛ إغلاق أعلى الأم",
+      "qualification": "لون الأم وعدد الأجنة لا يحددان القوة عند المدرب",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.fakey",
+      "term": "الفيكي باترن",
+      "kind": "pattern",
+      "condition": "الأم ثم شمعة داخلية مباشرة ثم كسر قاع الأم ثم إغلاق أعلى قمتها",
+      "qualification": "كسر الأم مباشرة دون جنين لا يحقق النموذج",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.broken_buy",
+      "term": "كسر الشرائية ثم الإغلاق أعلاها",
+      "kind": "pattern",
+      "condition": "شرائية نحو 1% على 15 دقيقة؛ كسر أدناها ولو بذيل ثم إغلاق أعلاها",
+      "qualification": "مجرد الإغلاق أعلى الشرائية ليس نموذجاً",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.above_sell",
+      "term": "الإغلاق أعلى شمعة بيعية",
+      "kind": "pattern",
+      "condition": "شمعة بيعية ثم إغلاق أعلى حدها المرجعي",
+      "qualification": "انتفاء السلبية؛ مراعاة الفجوة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          55
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.pin",
+      "term": "البين بار",
+      "kind": "pattern",
+      "condition": "ذيل سفلي طويل وجسم صغير أعلى؛ إغلاق أعلى",
+      "qualification": "اللون لا يهم",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.shooting",
+      "term": "الشهاب الساقط",
+      "kind": "pattern",
+      "condition": "ذيل علوي طويل وجسم صغير أسفل؛ إغلاق أدنى",
+      "qualification": "نموذج هبوط",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          25,
+          25
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.doji_bear",
+      "term": "الدوجي البيعية",
+      "kind": "pattern",
+      "condition": "جسم صغير مقارنة بالذيول في منطقة بائع ثم إغلاق أدنى",
+      "qualification": "لا تأكيد قبل الإغلاق",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          29,
+          29
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.doji_bull",
+      "term": "الدوجي الشرائية",
+      "kind": "pattern",
+      "condition": "دوجي في منطقة مقابلة ثم إغلاق أعلى",
+      "qualification": "مثال إسرا؛ لا دخول بمجرد الشكل",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          55,
+          55
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.below_buy",
+      "term": "الإغلاق أدنى شمعة شرائية",
+      "kind": "pattern",
+      "condition": "شرائية نحو 1% على 15 دقيقة ثم إغلاق أدنى",
+      "qualification": "انتفاء الإيجابية",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          29,
+          39
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.div_bear",
+      "term": "الدايفرجنس السلبي",
+      "kind": "pattern",
+      "condition": "قمة سعر أعلى وRSI قمة مساوية أو أدنى؛ إغلاق أدنى شمعة القمة الثانية",
+      "qualification": "راقب تقارب القمم",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          25,
+          25
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "pattern.div_bull",
+      "term": "الدايفرجنس الإيجابي",
+      "kind": "support",
+      "condition": "قاع سعر أدنى وRSI قاع أعلى",
+      "qualification": "للاستئناس لا دخول مستقل",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          49,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.confluence",
+      "term": "النظرة الشمولية",
+      "kind": "method",
+      "condition": "تعدد النماذج أو صفات الشمعة",
+      "qualification": "اثنين أو ثلاثة في واحد لا تعني نسبة عائد إلى مخاطرة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          55
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.gap_shape",
+      "term": "الفجوات في نماذج الشموع",
+      "kind": "method",
+      "condition": "تجاهل الفجوة في النماذج الشكلية",
+      "qualification": "القياس والحدود السعرية قد تعتمد الإغلاق السابق",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          53,
+          55
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.news_gap",
+      "term": "الفجوة السفلية الطويلة",
+      "kind": "exception",
+      "condition": "فجوة طويلة بسبب خبر أو نتائج مع كميات عالية",
+      "qualification": "الجسم العلوي مرجع الكميات والفجوة قد تكون هدفاً؛ لا حد رقمي",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          55,
+          55
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.auction",
+      "term": "شموع المزاد",
+      "kind": "exception",
+      "condition": "لا قيمة لها في نماذج الشموع",
+      "qualification": "إغلاق المزاد السابق قد يستخدم مرجعاً",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          29,
+          39
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.stop",
+      "term": "وقف الخسارة",
+      "kind": "management",
+      "condition": "أدنى نقطة بين المرجع والإغلاق المؤكد في النماذج المحددة",
+      "qualification": "قياس المسافة من خط الدخول إلى الوقف",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          49
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.stop5",
+      "term": "حد 5% في الدرس الرابع",
+      "kind": "management",
+      "condition": "رفض صفقة وقفها أكثر من 5% في المثال",
+      "qualification": "لا يعمم على قاعدة 3% الواردة في مصادر أخرى",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          67,
+          67
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.entry",
+      "term": "الدخول بعد الاكتمال",
+      "kind": "management",
+      "condition": "الدخول الفوري أو انتظار إعادة الاختبار أو تجزئة الكميات",
+      "qualification": "لا دخول بمجرد صلاحية المنطقة",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          45
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.threshold",
+      "term": "مرونة النسبة",
+      "kind": "exception",
+      "condition": "قبول شمعة أقل قليلاً من 1% في بعض الأمثلة",
+      "qualification": "لا حد بديل رقمي ثابت",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          45,
+          55
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "method.management",
+      "term": "جودة الصفقات",
+      "kind": "management",
+      "condition": "جودة الصفقة من إدارتها لا من نموذجها وحده",
+      "qualification": "فصل التحليل عن الإدارة والمحفظة والمشاعر",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          9,
+          77
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    },
+    {
+      "id": "scanner.workflow",
+      "term": "تصميم الشاشة",
+      "kind": "workflow",
+      "condition": "الأكثر ارتفاعاً 5 دقائق عمق 30؛ الأكثر انخفاضاً 15 دقيقة عمق 30؛ صافي السيولة دقيقة؛ الصفقات والعمق",
+      "qualification": "الرصد ليس إشارة دخول",
+      "expert": "Abu Abdullah",
+      "source": {
+        "document": "Pasted markdown(20261128-221140).md",
+        "lines": [
+          77,
+          79
+        ]
+      },
+      "status": "source_interpretation",
+      "empirically_validated": false
+    }
+  ]
+}

@@ -9,3 +9,14 @@ user_data/hyperopt_results/
 .env
 __pycache__/
 .venv/
+# runtime: private market-data fixtures, run outputs, local env
+runtime/exam_data/
+runtime/.env
+runtime/runs/
+# setup script output (machine-specific paths; regenerated each run)
+setup_report.json
+
+# Local Obsidian workspace and trash
+.obsidian/
+.trash/
+.tradinglab_secrets.env

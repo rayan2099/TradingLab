@@ -1,0 +1,105 @@
+"""TradingLab multi-instrument replay shell. No broker or order transmission."""
+import argparse, bisect, hashlib, json, os, sys, threading, time
+from pathlib import Path
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit, parse_qs
+from secrets import compare_digest, token_urlsafe
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"))
+from platform_v3 import ScheduledPlatform
+from chart_v53 import volume_rank
+
+UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
+          "SA": "2222 1120 1180 2010 7010 1211 2082 1150 2280 4190".split()}
+FRAMES=(5,15,60,1440)
+class Lab:
+    def __init__(self, manifest, cutoff, journal):
+        self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
+        self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
+        if self.journal.exists(): raise ValueError("use a fresh journal for every session")
+        for entry in manifest:
+            key=entry["market"]+":"+entry["symbol"]
+            if entry["symbol"] not in UNIVERSE[entry["market"]] or key in self.feeds:
+                raise ValueError("invalid or duplicate instrument")
+            raw=Path(entry["path"]).read_bytes()
+            if hashlib.sha256(raw).hexdigest()!=entry["sha256"]: raise ValueError("dataset digest mismatch")
+            d=json.loads(raw)
+            if d["symbol"] not in (entry["symbol"],key): raise ValueError("symbol mismatch")
+            if entry["market"]=="SA" and d.get("market")!="SA": raise ValueError("Saudi dataset market not verified")
+            p=ScheduledPlatform(d["rows"],key,d["sessions"],1,d["source"])
+            self.feeds[key]=p; self.times[key]=[x["t"]+300000 for x in d["rows"]]
+        if not self.feeds or type(cutoff)!=int: raise ValueError("dataset and integer UTC ms cutoff required")
+        self.log("start",{"cutoff":cutoff})
+    def log(self, action, details):
+        e=dict(seq=self.seq+1,prev=self.prev,cutoff=self.cutoff,action=action,details=details)
+        e["sha256"]=hashlib.sha256(json.dumps(e,sort_keys=True,allow_nan=False).encode()).hexdigest()
+        with self.journal.open("a",encoding="utf8") as f:
+            f.write(json.dumps(e,allow_nan=False)+"\n"); f.flush(); os.fsync(f.fileno())
+        self.seq+=1;self.prev=e["sha256"]
+    def catalog(self):
+        return [{"symbol":m+":"+s,"available":m+":"+s in self.feeds} for m,ss in UNIVERSE.items() for s in ss]
+    def chart(self,symbol,frame=5,limit=120):
+        if type(frame)!=int or frame not in FRAMES or type(limit)!=int or not 1<=limit<=500:
+            raise ValueError("invalid frame or limit")
+        p=self.feeds[symbol]; p.cut=bisect.bisect_right(self.times[symbol],self.cutoff)
+        bars=p.read_frame(frame)[-limit:]
+        if any(x["end"]>self.cutoff for x in bars): raise RuntimeError("future data")
+        return dict(symbol=symbol,frame=frame,cutoff=self.cutoff,bars=bars,source=p.provider,
+                    volume_rank=volume_rank(bars,len(bars)-1) if bars else None)
+    def action(self, a):
+        op=a["op"]
+        if op=="advance":
+            if self.halted: raise ValueError("session halted")
+            nxt=[ts[i] for ts in self.times.values() if (i:=bisect.bisect_right(ts,self.cutoff))<len(ts)]
+            if not nxt:return {"advanced":False,"cutoff":self.cutoff}
+            self.cutoff=min(nxt); self.log(op,{});return {"advanced":True,"cutoff":self.cutoff}
+        if op=="halt":
+            self.halted=True;self.log(op,{});return {"halted":True}
+        if op in ("analysis","zone","trendline","paper_intent"):
+            if self.halted:raise ValueError("session halted")
+            if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
+            if len(json.dumps(a))>8192:raise ValueError("action too large")
+            self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
+        raise ValueError("unknown or prohibited operation")
+    def readiness(self):
+        return dict(mode="replay",live_execution=False,live_feed_connected=False,
+                    broker_connected=False,halted=self.halted,cutoff=self.cutoff,
+                    blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
+def handler(lab,token):
+    class H(BaseHTTPRequestHandler):
+        def send(self,obj,status=200,html=False):
+            body=obj.encode() if html else json.dumps(obj,allow_nan=False).encode()
+            self.send_response(status);self.send_header("Content-Type","text/html; charset=utf-8" if html else "application/json")
+            self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
+        def log_message(self,*args):pass
+        def authorized(self):
+            return compare_digest(self.headers.get("Authorization",""),"Bearer "+token)
+        def do_GET(self):
+            p=urlsplit(self.path)
+            if p.path=="/":return self.send(Path(__file__).with_name("index.html").read_text(),html=True)
+            if not self.authorized():return self.send({"error":"unauthorized"},401)
+            try:
+                with lab.lock:
+                    q=parse_qs(p.query)
+                    if p.path=="/api/stocks":return self.send(lab.catalog())
+                    if p.path=="/api/readiness":return self.send(lab.readiness())
+                    if p.path=="/api/chart":return self.send(lab.chart(q["symbol"][0],int(q.get("frame",[5])[0]),int(q.get("limit",[120])[0])))
+                    return self.send({"error":"not found"},404)
+            except (KeyError,ValueError,TypeError):return self.send({"error":"invalid request"},400)
+        def do_POST(self):
+            if not self.authorized():return self.send({"error":"unauthorized"},401)
+            if self.path!="/api/action":return self.send({"error":"not found"},404)
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if not 0<n<=8192:raise ValueError()
+                a=json.loads(self.rfile.read(n))
+                if not isinstance(a,dict):raise ValueError()
+                with lab.lock:return self.send(lab.action(a))
+            except (KeyError,ValueError,TypeError):return self.send({"error":"invalid or prohibited action"},400)
+    return H
+def main():
+    p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);a=p.parse_args()
+    lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal)
+    token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
+    print("Local terminal: http://127.0.0.1:"+str(a.port)+"/?token="+token+"  (click or paste; token auto-fills)",flush=True)
+    ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token)).serve_forever()
+if __name__=="__main__":main()

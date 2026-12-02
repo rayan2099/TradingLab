@@ -1,0 +1,103 @@
+# NEXT_ACTIONS.md — TradingLab roadmap
+
+> Prioritized, dependency-aware execution plan. Re-evaluated every session.
+> Status labels: IMPLEMENTED · TESTED · INDEPENDENTLY VALIDATED · FAILED · UNVERIFIED · BLOCKED.
+
+---
+
+## Phase A — Baseline & continuity (current)
+
+| # | Action | Depends on | Status |
+|---|---|---|---|
+| A1 | Verify environment, repo, branches, PRs, durable state | — | IMPLEMENTED (see `CURRENT_STATE.md`) |
+| A2 | Reproduce/characterize V5.1 failures | A1 | TESTED — 105 tests pass; 4 skip; exact replay **BLOCKED** on private `proposals*.json` |
+| A3 | Restore `research/` + `docs/CANDLES_VOLUME_RULES.md` | A1 | IMPLEMENTED |
+| A4 | Durable docs (this set) | A1–A3 | IN PROGRESS |
+| A5 | Reconcile `research/` ↔ `runtime/` into one coherent tree; document ownership of the duplicated registry | A3 | pending |
+| A6 | Open PR for the baseline (from `deepseek/baseline`) | A4–A5 | pending |
+
+## Phase B — Repair the evidence contract (highest-priority technical work)
+
+| # | Action | Depends on | Status |
+|---|---|---|---|
+| B1 | Entailment checker: verify a gate claim (zone/obstruction/volume/entry) is *supported by* the cited deterministic evidence, not merely that the ref exists | A5 | IMPLEMENTED + TESTED (`runtime/entail.py`, `runtime/test_entail.py`) |
+| B2 | Wire entailment into `semantic_v53.py` validation (record `entailment`/`entailment_validation`; fail-closed flags `overclaim`/`contradicts`) | B1 | IMPLEMENTED + TESTED (129 pass / 4 skip) |
+| B3 | Expand deterministic pattern/candle detection beyond engulf/inside/fakey/failed-bear, driven **only** by registry `condition` fields + `docs/CANDLES_VOLUME_RULES.md` | A5 | **DONE** — `derive_side` + `qualification_v52.evaluate` handle `above_sell`/`below_buy`/`broken_buy`/`false_break`/`false_breakout`; `detect_candle_patterns` + `detect_false_breaks` wired into scan behind the `extended_scan` flag (default off → replay reproducibility preserved). 25 tests. Remaining gaps (not fabricated): pin/shooting/doji (fuzzy thresholds), volume.above/below (needs a "volume candle"), RSI divergence |
+| B4 | Autonomous candidate selection (scan all timeframes, rank by methodology-relevant criteria) replacing first-candidate-only | B3 | **DONE (iteration)** — `Investigator.decide` (V5.1/V5.2/V5.3) now falls through to the next uninvestigated candidate instead of stalling on `candidates[0]`. Methodology-aware ranking remains **deferred** (the current rank is an explicitly documented engineering policy, not an expert qualification) |
+
+## Phase C — Knowledge retrieval & semantic validation
+
+| # | Action | Depends on | Status |
+|---|---|---|---|
+| C1 | Evidence-grounded rule retrieval replacing the fixed 20-rule map | A5 | **DONE** — `relevant_rule_ids(c, side, gates)` includes a rule only when the deterministic gate evidence exhibits its condition (obstruction rules only with references; prior-low/high only with a matching contact; only `volume.definition` among volume rules). 7 tests in `test_evidence.py`. Source-document corpus retrieval (over `docs/CANDLES_VOLUME_RULES.md` + teacher/mod KBs) remains open |
+| C2 | Independent label acquisition for the diagnostic benchmark (30–50 cases) | owner data | **BLOCKED** on private holdouts |
+| C3 | First semantic-accuracy measurement | C1, C2 | BLOCKED |
+
+## Phase D — Vision & platform
+
+| # | Action | Depends on | Status |
+|---|---|---|---|
+| D1 | `perception/` component: chart image → deterministic reconstruction + cross-check | C2 (labels) | BLOCKED on data |
+| D2 | TradingView / platform navigation integration (licensing + access verified) | D1 | BLOCKED |
+
+## Phase E — Execution & examination
+
+| # | Action | Depends on | Status |
+|---|---|---|---|
+| E1 | Paper-execution simulator (fills, fees, slippage, sizing, risk halt) | B2 | **DONE** — `runtime/paper.py` (+ 11 tests) mirrors lab_risk (1% risk/trade, 0.3% fee buffer, 5% latched halt, spot/long only). Not yet wired to a live engine run |
+| E2 | `examination/` harness + `EXAMINATION_REGISTRY.md`/`ERROR_REGISTRY.md` tooling | A5 | **DONE** — `runtime/registry.py` (store) + `runtime/examine.py` (on-case runner: evaluate → optional model → entailment → registry record). 3 tests in `test_examine.py`. The batch runner over many candidates still pending |
+| E3 | 1,000-case program (batches of ~50) with leakage isolation | C2, E1, E2 | BLOCKED on data |
+
+## Phase F — Validation & financial experiment
+
+| # | Action | Depends on | Status |
+|---|---|---|---|
+| F1 | Define + freeze quantitative acceptance thresholds (before holdout) | C2 | **DONE** — 22 justified thresholds frozen in `ACCEPTANCE_CRITERIA.md` (engineering / methodology / judgment / financial). Measurement still blocked on labels |
+| F2 | Paper replication of the SAR 1,000 → 1,100 objective with full cost model | E1, F1 | pending |
+| F3 | Readiness evidence + owner authorization for live | F1–F2 | BLOCKED by policy until validated |
+
+---
+
+## Immediate next executable steps (corrected after resource discovery)
+
+1. **Adjudicate the benchmark labels** (B001/B002/B003) per `docs/ANNOTATION_PROTOCOL.md` — the
+   teacher's replies are present and `pending_adjudication`; converting them to scored labels is now
+   the decisive unblock for semantic accuracy (needs the owner as adjudicator).
+2. **Run offline V5.x on the verified datasets** (`~/TradingLab_Data/experiments/alpaca_v5_*`, 3/3
+   sha256) — `replay_v5_datasets.py` + `run_v53.py` (no key needed for deterministic replay).
+3. **Live reasoning** once `DEEPSEEK_API_KEY` is supplied (`OWNER_SETUP.md` §3.1).
+4. **TradingView navigation** once the owner authorizes an access method (`docs/TRADINGVIEW_SETUP.md`).
+
+## Blocker register (exact, with what can continue independently)
+
+- **No `DEEPSEEK_API_KEY`** → live reasoning calls impossible here. *Continue:* all mocked replay,
+  contract/controller work, deterministic components, offline V5.x runs on the verified datasets.
+- **No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`** → live acquisition impossible; **historical datasets
+  are present and verified**. *Continue:* full offline replay and the 1,000-case program on the
+  verified datasets.
+- **Lesson transcripts not located** → 1 skipped test; voice-fidelity work. *Continue:* everything
+  else (the style guide and spoken terms are present).
+- **No real-money authorization** → paper/real execution out of scope. *Continue:* the paper
+  simulator + Freqtrade dry-run harness.
+
+## 2026-12-02 — protocol + Obsidian
+- [OWNER] run `bash scripts/sync_obsidian.sh` in `~/TradingLab-Obsidian` (or authorize the branch
+  switch) so the vault tracks `deepseek/baseline` (currently a stale Claude-lineage worktree).
+- [AGENT] every session: follow `AGENTS.md`; read `TRADINGLAB_HOME.md` first; update CURRENT_STATE,
+  NEXT_ACTIONS, DECISION_LOG; append a session note per `docs/templates/AGENT_SESSION.md`.
+
+## 2026-12-02 — post Config-E milestone (honest plateau)
+- [MEASURED] interpretation = 93.3 % rule recall with deterministic facts (Config E); 6-33 % with raw
+  vision; 61-67 % with prose. Reasoning is NOT the bottleneck; OBSERVATION is.
+- [BLOCKED] independent validation on the teacher's SAUDI screenshots: no Tadawul OHLCV (no authorized
+  retail API), so they remain vision-bound (6-33 %) and cannot be scored via Config E.
+- [BLOCKED] 1,000 independent examinations require teacher-derived labels; deterministic self-labeling
+  is a unit test of interpretation, not an independent competence measure.
+- [OWNER] to unblock: authorize a Tadawul data source, OR authorize a specialist vision/OCR layer for
+  screenshots, OR provide annotated OHLCV for a subset of the teacher's Saudi examples.
+
+## Terminal workstream (isolated from benchmark freeze)
+1. Run terminal tests and full runtime regression; verify HTTP boundaries.
+2. Load authorized US datasets; Saudi access/depth remains unresolved. Integrate runtime investigator and paper simulator with next-bar fills, gap and currency controls.
+3. Implement isolated evaluator and per-agent sessions; add weekly calendar and richer chart controls.
+4. Implement authorized read-only live feed, stale-feed halt, reconnection and reconciliation; shadow operations only until all existing readiness gates and owner authorization. See [[docs/TERMINAL_ARCHITECTURE]].

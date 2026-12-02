@@ -1,0 +1,263 @@
+{
+  "schema": "tradinglab-data-manifest-v1",
+  "generated": "2026-12-02",
+  "repository_visibility_at_generation": "public",
+  "policy": "Only code, the normalized rule registry (already public on PR #5), the model-reply trace fixture and synthetic fixtures are committed. Market data, terminal logs, Telegram/X material and secrets are listed here by hash only.",
+  "committed": [
+    {
+      "path": "runtime/COURSE_RULE_REGISTRY_V08.json",
+      "sha256": "e53ebb656310808a4e8c4a373ee893e1a3adc068eb35d60623800a0909bf6ee4",
+      "records": 47,
+      "note": "byte-identical to research/COURSE_RULE_REGISTRY_V08.json at PR #5 head 588c391545339722ca2afddd8df7c62a82efcfa6 and to the V5.1 bundle copy"
+    },
+    {
+      "path": "runtime/fixtures/v51_traces.json",
+      "records": 6,
+      "content": "the model's recorded V5.1 replies (11), candidate descriptors, cutoffs, recorded status/error, per-call usage; no bars or pivot lists",
+      "derived_from": [
+        "proposals.json",
+        "proposals(1).json",
+        "proposals(2).json",
+        "summary(2).json"
+      ]
+    },
+    {
+      "path": "runtime/exam_data/v3_sample.json",
+      "committed": false,
+      "generated_by": "runtime/tools/make_synthetic_fixture.py",
+      "note": "SYNTHETIC 78-bar session used by CI in place of the private fixture; not market data"
+    }
+  ],
+  "handover_inputs": [
+    {
+      "name": "TradingLab_Agent_Handover.md",
+      "sha256": "d9750cdb88685b5138afc5e752e0609e9dc56d221fe047b4cd433b6b332c10ac",
+      "bytes": 51207
+    },
+    {
+      "name": "TradingLab_Handover_Evidence.zip",
+      "sha256": "455ae76d4b2960f92f0cabf96eeaf5dbc22d1f2e5f813880e473fb6e06f96f09",
+      "bytes": 488197
+    }
+  ],
+  "evidence_zip_contents": [
+    {
+      "name": "TradingLab_V51_Reasoning.zip",
+      "sha256": "195b20caf90cd10663097c8950dec361a2113de6a854b391bb8e837509699d75",
+      "bytes": 59809,
+      "status": "code + registry copied unchanged into runtime/; exam_data not committed"
+    },
+    {
+      "name": "TradingLab_V5_Expert_Research.zip",
+      "sha256": "2fb78c783781be26debe23d243094430cb338db8feaf6df1236f17bcbf917510",
+      "bytes": 52934,
+      "status": "not committed (superseded by V5.1 bundle files)"
+    },
+    {
+      "name": "TradingLab_V4_Alpaca.zip",
+      "sha256": "844af2f9a9fe633d584fe5a71c1564b106fb947162bfc2d2c1497ce3caf04026",
+      "bytes": 47680,
+      "status": "not committed (superseded)"
+    },
+    {
+      "name": "TradingLab_V3_research.zip",
+      "sha256": "7305685d0edd1fe9143a1ffd5a5a0d5fdd99310a363d7966b214df62b62a75f8",
+      "bytes": 105118,
+      "status": "not committed (superseded)"
+    },
+    {
+      "name": "TradingLab_practical_v2_verified.zip",
+      "sha256": "4a46285b45e4c24adf6f5886477e1b8fcee30b89b63434bfe751b5c337132e88",
+      "bytes": 92886,
+      "status": "not committed"
+    },
+    {
+      "name": "TradingLab_complete_20261201_2142.zip",
+      "sha256": "f3aac7e4048a3525e9f287e6069be5782a171fab53b7dd2f50e26c0b98b50caf",
+      "bytes": 32890,
+      "status": "not committed; 10 files incl. same 26,260-byte registry"
+    },
+    {
+      "name": "proposals.json",
+      "symbol": "AAPL",
+      "sha256": "1524ca37987d593ed85b19e346dba7db561734d5e5d5a33eaaddb0db487efc94",
+      "bytes": 200651,
+      "cases": 2,
+      "status": "not committed (contains Alpaca IEX bars)"
+    },
+    {
+      "name": "proposals(1).json",
+      "symbol": "MSFT",
+      "sha256": "fd40f87c1130693423690f04ff58ddbe1c2e35691081843ce7a212af6b9e1df6",
+      "bytes": 45252,
+      "cases": 2,
+      "status": "not committed (contains Alpaca IEX bars)"
+    },
+    {
+      "name": "proposals(2).json",
+      "symbol": "NVDA",
+      "sha256": "ac416d2b71456e3954b198a59aa487d88f763a0d522b27416c97ba1cd367689b",
+      "bytes": 184423,
+      "cases": 2,
+      "status": "not committed (contains Alpaca IEX bars)"
+    },
+    {
+      "name": "summary(2).json",
+      "sha256": "529284d714904b8cd9f8849353620c9d8e2ef1a69ec99c3e289efc80cb7c3c1f",
+      "bytes": 3485,
+      "content": "V5.1 run summary: 11 calls, usage per call"
+    },
+    {
+      "name": "summary(1).json",
+      "sha256": "07b2af28f72e7e1c123d03978be90a42864123cadfa99311a27b7f9c4e46c141",
+      "bytes": 1250,
+      "content": "V5 gate summary, 3 symbols"
+    },
+    {
+      "name": "summary.json",
+      "sha256": "55a11119e518b0dd75027f86d754a563f30016452a9a5428597b9506d3a90b73",
+      "bytes": 539,
+      "content": "V4 summary, 3 symbols"
+    },
+    {
+      "name": "report(7).json",
+      "sha256": "1b8a64809db72f8126f154f1c81ed696e767346e2c1ce03c7a55877f0a836ecc",
+      "bytes": 591985,
+      "content": "V2 adaptive report, 427 actions, 50 advances"
+    },
+    {
+      "name": "events(5).jsonl",
+      "sha256": "3800f538192c2da116d5549fe65ccf2161582d61d101ccbe06b5abd56511c217",
+      "bytes": 779350,
+      "records": 427,
+      "content": "V2 event journal"
+    },
+    {
+      "name": "Pasted markdown(20261201-190451).md",
+      "sha256": "1073791c5b2206cddcde937865bc6a72b9340884645a0423ea0b9884b6222c33",
+      "bytes": 40122,
+      "status": "not committed (owner terminal log with local paths; no secrets found by pattern scan)"
+    }
+  ],
+  "private_fixtures_not_committed": [
+    {
+      "name": "exam_data/AAPL_5m_single_session.json",
+      "sha256": "6d69b6056277b0761bcd2ead5f1e0d1cef257a185d070c6211d0fee998d1bb0c",
+      "bytes": 7125,
+      "records": 78,
+      "source": "TickerLayer provider-reported, transcribed from connector output"
+    },
+    {
+      "name": "exam_data/AAPL_daily.json",
+      "sha256": "d2a299d69de4dd65817e1e482f5f8241dd31f7f79e8b9299eabbf7cfa8e46d10",
+      "bytes": 3292,
+      "source": "separate daily feed, 2026-10-05..2026-11-20"
+    },
+    {
+      "name": "exam_data/v3_sample.json",
+      "sha256": "30213165b924dfe4997f357870cd9bbde7007c971aca9307c756f5f1dc0fc679",
+      "bytes": 7178,
+      "records": 78,
+      "note": "same bars repackaged"
+    }
+  ],
+  "missing_not_available_to_this_session": [
+    {
+      "name": "Hourly ChatGPT research task outputs",
+      "needed_for": "reconcile current research checkpoint"
+    }
+  ],
+  "owner_local_verified_2026_12_02": {
+    "location": "~/TradingLab_Data/experiments (owner Mac, read via connected device; not committed)",
+    "datasets": [
+      {
+        "path": "alpaca_v5_20261202_114756/AAPL/dataset.json",
+        "symbol": "AAPL",
+        "rows": 1446,
+        "sessions": 19,
+        "calendar": [
+          "2026-11-02",
+          "2026-11-29"
+        ],
+        "source": "Alpaca IEX raw 5Min",
+        "bytes": 125927,
+        "sha256": "4470da9429885947d7797b680c422b14a59e7f6b2579396e07f50786ba19d0b9"
+      },
+      {
+        "path": "alpaca_v5_20261202_114756/MSFT/dataset.json",
+        "symbol": "MSFT",
+        "rows": 1446,
+        "sessions": 19,
+        "calendar": [
+          "2026-11-02",
+          "2026-11-29"
+        ],
+        "source": "Alpaca IEX raw 5Min",
+        "bytes": 125597,
+        "sha256": "84333899f0f037dc9c2750937bd8c2c67474b738337429343b04587010501f9c"
+      },
+      {
+        "path": "alpaca_v5_20261202_114756/NVDA/dataset.json",
+        "symbol": "NVDA",
+        "rows": 1446,
+        "sessions": 19,
+        "calendar": [
+          "2026-11-02",
+          "2026-11-29"
+        ],
+        "source": "Alpaca IEX raw 5Min",
+        "bytes": 127357,
+        "sha256": "4a9d1ccb6c1bd496ac7d4618702744adba97d16767fd2b7b0725cf8365fc5759"
+      }
+    ],
+    "row_check": "19 sessions = 20 November weekdays minus Thanksgiving; 1446 = 18 x 78 + 42 (13:00 early close on 2026-11-27)",
+    "alpaca_v4_20261201_220807": "byte-identical dataset.json files to alpaca_v5 (same sha256)",
+    "reasoning_v51_20261202_115405": "proposals.json x3 and summary.json byte-identical to the handover evidence zip copies; confirms symbol mapping AAPL=proposals.json, MSFT=proposals(1).json, NVDA=proposals(2).json",
+    "other_dirs_seen_not_inventoried": [
+      "manifests/ (TradingLab_X_ingestion_v70.json, TradingLab_X_split_v71.json, chart_index.json; 11 MB)",
+      "learning/ (1.3 MB)",
+      "market_data/ (AAPL 5m 2026-11-23..25, AAPL daily)",
+      "archives/ and tweets/ are empty (0 bytes)"
+    ]
+  },
+  "owner_local_sources_verified_2026_12_02": {
+    "x_corpus": {
+      "location": "~/Downloads (linked from ~/TradingLab_Data/archives, tweets)",
+      "tweets": 7998,
+      "images": 9795,
+      "distinct_image_sha256": 9699,
+      "tweets_with_image": 7390,
+      "image_hash_check": "9795/9795 match TradingLab_X_ingestion_v70.json"
+    },
+    "telegram_export": {
+      "location": "~/Downloads/Telegram Desktop/ChatExport_2026-11-28 (linked from ~/TradingLab_Data/telegram)",
+      "result_json_sha256": "052bd4a00fd3878e11afee24c146259eff6752a2683ec4154b614ed7436f077b",
+      "records": 26398,
+      "photo_refs": 14959,
+      "photo_files": 14940
+    },
+    "research_sqlite": {
+      "location": "~/Downloads/TradingLab_v03/research.sqlite",
+      "sha256": "fef430b76917d73786aaa7f739f2fb8132cadfbde033982990813be13550629b",
+      "messages": 26398,
+      "images": 14940,
+      "backup": "TradingLab_Knowledge.zip byte-identical"
+    },
+    "holdouts": {
+      "B001": {
+        "exam_images": 20
+      },
+      "B002": {
+        "exam_images": 20
+      },
+      "B003": {
+        "exam_images": 60,
+        "reserved_ids": 245
+      },
+      "held_out_message_ids": 337,
+      "cross_benchmark_overlap": 0,
+      "exclusion_manifest": "~/TradingLab_Data/manifests/holdout_exclusions_v1.json (salted id hashes + image sha256; never commit)",
+      "quarantined": "~/Downloads/TradingLab_v03/_quarantine/knowledge_v10_run01/ (moved 2026-12-02 with owner approval, contents verified identical; contains 85 reserved-message rows)"
+    }
+  }
+}

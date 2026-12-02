@@ -1,0 +1,3 @@
+# TradingLab Terminal session — 2026-12-02
+Agent: ChatGPT. Base: 6664c833270f7cf3f7eb0f2ab1afb5b46c180235. Branch: feature/tradinglab-terminal.
+Owner requested implementation, Git push, Obsidian update and live preparation. IMPLEMENTED local replay shell and API with 20-symbol catalog, closed data, hash journal, halt and disabled live execution. Reused runtime ScheduledPlatform and volume_rank. Tests authored; execution UNVERIFIED because connector writes do not provide a shell in the repository. No private datasets, credentials or B002/B003 accessed. No purchases, merge or deployment. Next: run tests, connect authorized data, integrate runtime paper and investigator, isolate evaluation, then live read-only shadow adapter. See [[docs/TERMINAL_ARCHITECTURE]].

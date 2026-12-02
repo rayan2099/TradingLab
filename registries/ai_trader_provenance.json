@@ -1,0 +1,38 @@
+[
+  {
+    "symbol": "MSFT",
+    "step": 1,
+    "observations": {
+      "n": 2,
+      "trend": "up",
+      "swing_lows": 0,
+      "last": {
+        "o": 521.525,
+        "h": 525.44,
+        "l": 520.615,
+        "c": 524.12
+      },
+      "prev": {
+        "o": 524.105,
+        "c": 521.61
+      },
+      "last_c": 524.12
+    },
+    "ai_decision": {
+      "decision": "entry",
+      "entry": 524.12,
+      "stop": 509.4,
+      "target": 568.3,
+      "reason": "MSFT in uptrend (n=2, trend up), last close above prior close, last low above prior close suggesting buyer zone, and no higher-timeframe contradiction. Entry at last close, stop below prior low at 509.40 (2.8% risk), target at 3x risk.",
+      "rules": [
+        "zone.buyer",
+        "zone.uptrend",
+        "method.entry",
+        "method.stop",
+        "method.management"
+      ]
+    },
+    "validated": true,
+    "executed": true
+  }
+]

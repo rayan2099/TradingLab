@@ -1,0 +1,29 @@
+{
+  "n": 18,
+  "configs": {
+    "A": {
+      "recall": 0.167,
+      "fp": 52,
+      "abstain": 0.0,
+      "fp_rate": 2.889
+    },
+    "B": {
+      "recall": 0.333,
+      "fp": 85,
+      "abstain": 0.0,
+      "fp_rate": 4.722
+    },
+    "C": {
+      "recall": 0.167,
+      "fp": 32,
+      "abstain": 0.611,
+      "fp_rate": 1.778
+    },
+    "D": {
+      "recall": 0.111,
+      "fp": 19,
+      "abstain": 0.611,
+      "fp_rate": 1.056
+    }
+  }
+}

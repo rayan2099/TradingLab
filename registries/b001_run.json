@@ -1,0 +1,301 @@
+{
+  "batch": "B001",
+  "total_cases": 20,
+  "scored": 18,
+  "unresolved": 2,
+  "rule_identification_accuracy": 0.0556,
+  "decision_accuracy": 0.5556,
+  "usage": {
+    "tokens": 19044,
+    "calls": 18
+  },
+  "results": [
+    {
+      "case_id": "B001-001",
+      "system_rules": [
+        "candle.prominent_buy",
+        "candle.sell",
+        "volume.above",
+        "volume.below"
+      ],
+      "ref_rules": [
+        "candle.gap_down_buy",
+        "candle.gap_up_sell"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": "1D",
+      "symbol": "AAPL"
+    },
+    {
+      "case_id": "B001-002",
+      "system_rules": [
+        "pattern.false_break",
+        "zone.broken_low",
+        "zone.prior_low"
+      ],
+      "ref_rules": [
+        "volume.below"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "no_entry",
+      "decision_match": false,
+      "timeframe": "4h",
+      "symbol": "FETCHAIUSDT"
+    },
+    {
+      "case_id": "B001-004",
+      "system_rules": [
+        "candle.sell",
+        "volume.definition",
+        "zone.buyer"
+      ],
+      "ref_rules": [
+        "zone.prior_low"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-006",
+      "system_rules": [
+        "volume.above",
+        "volume.below",
+        "zone.downtrend"
+      ],
+      "ref_rules": [
+        "zone.prior_high"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": "D",
+      "symbol": "جبل عمر"
+    },
+    {
+      "case_id": "B001-007",
+      "system_rules": [],
+      "ref_rules": [
+        "method.entry",
+        "zone.buyer"
+      ],
+      "rule_hit": false,
+      "system_decision": "abstain",
+      "ref_decision": "no_entry",
+      "decision_match": false,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-008",
+      "system_rules": [
+        "candle.prominent_buy",
+        "volume.above",
+        "zone.broken_high",
+        "zone.buyer",
+        "zone.uptrend"
+      ],
+      "ref_rules": [
+        "zone.prior_high"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-009",
+      "system_rules": [
+        "pattern.false_break",
+        "pattern.false_breakout",
+        "volume.above",
+        "volume.definition"
+      ],
+      "ref_rules": [
+        "candle.gap_up_sell",
+        "zone.buyer"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": "يوم",
+      "symbol": "اللجين"
+    },
+    {
+      "case_id": "B001-010",
+      "system_rules": [
+        "candle.prominent_buy"
+      ],
+      "ref_rules": [
+        "candle.prominent_buy"
+      ],
+      "rule_hit": true,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-011",
+      "system_rules": [],
+      "ref_rules": [
+        "pattern.engulf_bull"
+      ],
+      "rule_hit": false,
+      "system_decision": "abstain",
+      "ref_decision": "no_entry",
+      "decision_match": false,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-012",
+      "system_rules": [],
+      "ref_rules": [
+        "method.entry"
+      ],
+      "rule_hit": false,
+      "system_decision": "abstain",
+      "ref_decision": "no_entry",
+      "decision_match": false,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-013",
+      "system_rules": [
+        "volume.definition",
+        "zone.downtrend"
+      ],
+      "ref_rules": [
+        "pattern.doji_bear",
+        "pattern.doji_bull"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": "15",
+      "symbol": "TADAWUL"
+    },
+    {
+      "case_id": "B001-014",
+      "system_rules": [
+        "volume.definition"
+      ],
+      "ref_rules": [
+        "pattern.shooting"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "exit",
+      "decision_match": false,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-015",
+      "system_rules": [
+        "volume.definition",
+        "zone.prior_low"
+      ],
+      "ref_rules": [
+        "candle.prominent_buy",
+        "candle.sell"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": "5",
+      "symbol": "كابلات الرياض"
+    },
+    {
+      "case_id": "B001-016",
+      "system_rules": [
+        "pattern.doji_bull"
+      ],
+      "ref_rules": [
+        "zone.broken_high",
+        "zone.uptrend"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": null,
+      "symbol": null
+    },
+    {
+      "case_id": "B001-017",
+      "system_rules": [],
+      "ref_rules": [
+        "candle.gap_up_sell",
+        "volume.definition"
+      ],
+      "rule_hit": false,
+      "system_decision": "abstain",
+      "ref_decision": "observation",
+      "decision_match": false,
+      "timeframe": "15m",
+      "symbol": "ALDAWAA MEDICAL SERV..."
+    },
+    {
+      "case_id": "B001-018",
+      "system_rules": [],
+      "ref_rules": [
+        "pattern.engulf_bull",
+        "volume.definition"
+      ],
+      "rule_hit": false,
+      "system_decision": "abstain",
+      "ref_decision": "observation",
+      "decision_match": false,
+      "timeframe": "15 دقيقة",
+      "symbol": null
+    },
+    {
+      "case_id": "B001-019",
+      "system_rules": [],
+      "ref_rules": [
+        "method.entry",
+        "zone.prior_low"
+      ],
+      "rule_hit": false,
+      "system_decision": "abstain",
+      "ref_decision": "no_entry",
+      "decision_match": false,
+      "timeframe": "15",
+      "symbol": null
+    },
+    {
+      "case_id": "B001-020",
+      "system_rules": [
+        "volume.definition",
+        "zone.downtrend"
+      ],
+      "ref_rules": [
+        "volume.above",
+        "zone.buyer"
+      ],
+      "rule_hit": false,
+      "system_decision": "observation",
+      "ref_decision": "observation",
+      "decision_match": true,
+      "timeframe": "15",
+      "symbol": "SAUDI CABLE CO."
+    }
+  ]
+}

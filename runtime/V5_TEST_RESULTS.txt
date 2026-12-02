@@ -1,0 +1,39 @@
+test_advance_budget (test_practical.TestPractical.test_advance_budget) ... ok
+test_calendar_week (test_practical.TestPractical.test_calendar_week) ... ok
+test_daily_updates_without_future (test_practical.TestPractical.test_daily_updates_without_future) ... ok
+test_future_inspection (test_practical.TestPractical.test_future_inspection) ... ok
+test_gap_reject (test_practical.TestPractical.test_gap_reject) ... ok
+test_historical_inspection (test_practical.TestPractical.test_historical_inspection) ... ok
+test_invalid_evidence (test_practical.TestPractical.test_invalid_evidence) ... ok
+test_navigation (test_practical.TestPractical.test_navigation) ... ok
+test_no_authorization (test_practical.TestPractical.test_no_authorization) ... ok
+test_recovery_same_payload (test_practical.TestPractical.test_recovery_same_payload) ... ok
+test_repeat_inspection_reuse (test_practical.TestPractical.test_repeat_inspection_reuse) ... ok
+test_retry_budget_gate (test_practical.TestPractical.test_retry_budget_gate) ... ok
+test_scan_cache (test_practical.TestPractical.test_scan_cache) ... ok
+test_second_incomplete_stops (test_practical.TestPractical.test_second_incomplete_stops) ... ok
+test_sequential_shadow_fills (test_practical.TestPractical.test_sequential_shadow_fills) ... ok
+test_stop_first (test_practical.TestPractical.test_stop_first) ... ok
+test_daily_closes (test_v3.TestV3.test_daily_closes) ... ok
+test_future_candidate_rejected (test_v3.TestV3.test_future_candidate_rejected) ... ok
+test_future_isolation (test_v3.TestV3.test_future_isolation) ... ok
+test_gap_rejected (test_v3.TestV3.test_gap_rejected) ... ok
+test_generic_symbol (test_v3.TestV3.test_generic_symbol) ... ok
+test_invalid_volume (test_v3.TestV3.test_invalid_volume) ... ok
+test_navigation (test_v3.TestV3.test_navigation) ... ok
+test_no_candidate (test_v3.TestV3.test_no_candidate) ... ok
+test_volume_evidence_not_label (test_v3.TestV3.test_volume_evidence_not_label) ... ok
+test_end_to_end (test_v4.Tests.test_end_to_end) ... ok
+test_gap_rejected (test_v4.Tests.test_gap_rejected) ... ok
+test_pagination_and_early_close (test_v4.Tests.test_pagination_and_early_close) ... ok
+test_partial_week_rejected (test_v4.Tests.test_partial_week_rejected) ... ok
+test_weekly_no_lookahead (test_v4.Tests.test_weekly_no_lookahead) ... ok
+test_end_to_end (test_v5.V5Tests.test_end_to_end) ... ok
+test_future (test_v5.V5Tests.test_future) ... ok
+test_no_candidate (test_v5.V5Tests.test_no_candidate) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 1.312s
+
+OK
+{'symbol': 'AAPL', 'schema': 'tradinglab-v5', 'action_count': 505, 'replay_advances': 50, 'gates': {'pattern_geometry:SUPPORTED': 51, 'zone:UNKNOWN': 51, 'obstruction:UNKNOWN': 51, 'volume:UNKNOWN': 51, 'entry:UNKNOWN': 51}, 'integrity_check': 'passed', 'approved_for_trading': False, 'paper_orders': 0, 'source': 'Alpaca IEX raw 5Min'}

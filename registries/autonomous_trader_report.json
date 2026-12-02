@@ -1,0 +1,29 @@
+{
+  "session": {
+    "steps": 60,
+    "journal_entries": 63,
+    "chained": true
+  },
+  "decisions": {
+    "entry": 1,
+    "no_entry": 0,
+    "abstain": 177
+  },
+  "trades_opened": 1,
+  "trades_closed": 1,
+  "open_positions": 0,
+  "equity": 9890.31,
+  "drawdown": 0.011,
+  "halted": false,
+  "pnl_by_trade": [
+    -109.69
+  ],
+  "first_trades": [
+    {
+      "symbol": "MSFT",
+      "entry": 523.58,
+      "stop": 519.822825,
+      "target": 534.8515250000003
+    }
+  ]
+}

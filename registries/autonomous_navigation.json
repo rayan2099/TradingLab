@@ -1,0 +1,79 @@
+{
+  "obs": {
+    "AAPL:60m": {
+      "trend": "sideways",
+      "broken_highs": 9,
+      "broken_lows": 4,
+      "last_c": 357.96
+    },
+    "AAPL:15m": {
+      "trend": "up",
+      "broken_highs": 6,
+      "broken_lows": 2,
+      "last_c": 358.57
+    },
+    "MSFT:60m": {
+      "trend": "down",
+      "broken_highs": 0,
+      "broken_lows": 10,
+      "last_c": 491.56
+    },
+    "MSFT:15m": {
+      "trend": "up",
+      "broken_highs": 3,
+      "broken_lows": 5,
+      "last_c": 492.66
+    },
+    "MSFT:5m": {
+      "trend": "sideways",
+      "broken_highs": 5,
+      "broken_lows": 1,
+      "last_c": 492.66
+    },
+    "AAPL:5m": {
+      "trend": "sideways",
+      "broken_highs": 6,
+      "broken_lows": 0,
+      "last_c": 358.57
+    }
+  },
+  "trace": [
+    {
+      "action": "investigate",
+      "symbol": "AAPL",
+      "frame": 60,
+      "hypothesis": "Check AAPL hourly structure for trend bias and key levels before lower timeframes."
+    },
+    {
+      "action": "investigate",
+      "symbol": "AAPL",
+      "frame": 15,
+      "hypothesis": "Checking 15m structure for local trend context within the 60m sideways range."
+    },
+    {
+      "action": "investigate",
+      "symbol": "MSFT",
+      "frame": 60,
+      "hypothesis": "Higher timeframe structure may reveal if market-wide strength extends beyond AAPL."
+    },
+    {
+      "action": "investigate",
+      "symbol": "MSFT",
+      "frame": 15,
+      "hypothesis": "Check if the 60m downtrend is showing a rebound on 15m, which could indicate a potential reversal or consolidation.",
+      "conclusion": ""
+    },
+    {
+      "action": "investigate",
+      "symbol": "MSFT",
+      "frame": 5,
+      "hypothesis": "Need to examine 5m timeframe to confirm short-term momentum and identify potential entry points given the conflicting signals on higher timeframes."
+    },
+    {
+      "action": "investigate",
+      "symbol": "AAPL",
+      "frame": 5,
+      "hypothesis": "AAPL 5m may reveal short-term breakouts or trend continuation given the 15m uptrend and 60m sideways."
+    }
+  ]
+}

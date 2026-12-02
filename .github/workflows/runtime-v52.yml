@@ -1,0 +1,32 @@
+name: Runtime V5.1 baseline + V5.2/V5.3 offline tests
+on:
+  push:
+    branches: [claude/v52-controller-recovery, claude/v53-chart-tools-arabic]
+  pull_request:
+    paths:
+      - 'runtime/**'
+      - '.github/workflows/runtime-v52.yml'
+permissions:
+  contents: read
+jobs:
+  offline-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.12']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      # No secrets, no network calls: tests use mocked models and a synthetic fixture.
+      - name: Generate synthetic fixture (private market-data fixture is not committed)
+        working-directory: runtime
+        run: python tools/make_synthetic_fixture.py
+      - name: Unit tests
+        working-directory: runtime
+        env:
+          DEEPSEEK_API_KEY: ''
+          ALPACA_API_KEY: ''
+          ALPACA_SECRET_KEY: ''
+        run: python -m unittest -v

@@ -1,0 +1,51 @@
+---
+tags: [tradinglab, navigation]
+---
+# TradingLab — Start here
+
+Open the repository root as an Obsidian vault. These links point to existing canonical documents, not copies. Git remains the source of truth.
+
+## Resume work
+- [[AGENTS]] — mandatory agent startup and closeout protocol.
+- [[MASTER_MISSION]] — mission and enduring constraints.
+- [[CURRENT_STATE]] — snapshot; verify freshness against branch history.
+- [[NEXT_ACTIONS]] — prioritized work and blockers.
+- [[AGENT_HANDOVER]] — environment and continuity.
+- [[DECISION_LOG]] — decisions and rationale.
+
+## Methodology
+- [[METHODOLOGY_INTEGRITY_POLICY]]
+- [[METHODOLOGY_KNOWLEDGE]]
+- [[docs/CANDLES_VOLUME_RULES]]
+- [[research/TEACHER_KNOWLEDGE_BASE]]
+- [[research/UNRESOLVED_QUESTIONS]]
+- [[docs/CURRICULUM]]
+- [[docs/COMPETENCE_MATRIX]]
+- [[docs/COVERAGE_MATRIX]]
+- [[docs/COMPILER_AUDIT]]
+
+## Engineering and evaluation
+- [[ARCHITECTURE]]
+- [[MODEL_BENCHMARKS]]
+- [[ACCEPTANCE_CRITERIA]]
+- [[EXAMINATION_REGISTRY]]
+- [[ERROR_REGISTRY]]
+- [[RESEARCH_REGISTRY]]
+- [[docs/BENCHMARK_PARTITION]]
+- [[docs/EXPERIMENT_FREEZE]]
+- [[docs/ANNOTATION_PROTOCOL]]
+- [[docs/CHART_DATA_FIDELITY]]
+- [[docs/MARKET_DATA_SOURCES]]
+- [[docs/RISK_POLICY]]
+- [[OWNER_SETUP]]
+
+## Session continuity
+- [[docs/OBSIDIAN_WORKFLOW]]
+- [[docs/templates/AGENT_SESSION]]
+- [[docs/CONTINUITY_BASELINE_2026-12-02]]
+
+Never infer readiness from software test counts. Never expose held-out reference answers to the system under evaluation. Real-money execution remains disabled.
+
+## TradingLab Terminal
+- [[docs/TERMINAL_ARCHITECTURE]] — replay API, agent interface and live-readiness gates.
+- [[docs/sessions/2026-12-02_terminal-chatgpt]] — implementation handoff.

@@ -1,0 +1,53 @@
+# RESEARCH_REGISTRY.md — TradingLab
+
+> Index of research artifacts (committed) and private resources (hashed references only).
+> Do not duplicate contents that live in their source files; this is the map.
+
+## Committed artifacts
+
+| Path | What it is |
+|---|---|
+| `research/README.md` | extraction layer overview |
+| `research/RESEARCH_PROGRESS.json` | authoritative extraction checkpoint (status `in_progress`) |
+| `research/MESSAGE_REVIEW_INDEX.jsonl` | what was actually reviewed |
+| `research/CHART_CASES_DATASET.jsonl` | text-derived vs visually-reviewed cases |
+| `research/FAILURE_CASES.jsonl` | failure cases |
+| `research/TRADING_RULES_MASTER.json` | codable rules + provenance |
+| `research/TEACHER_KNOWLEDGE_BASE.md` | teacher knowledge |
+| `research/MOD_KNOWLEDGE_BASE.md` | mod knowledge |
+| `research/UNRESOLVED_QUESTIONS.md` | access/calibration gaps |
+| `research/RULE_CONFLICTS.md` | detected conflicts |
+| `research/V05_RESEARCH_ACCEPTANCE.md`, `V10_KNOWLEDGE_ASSIMILATION.md` | acceptance notes |
+| `research/FINAL_RESEARCH_REPORT.md` | research report (in progress) |
+| `research/SEMANTIC_TEST_CASES_V08.json` | semantic test cases |
+| `research/PATTERN_LIBRARY.json` | pattern library |
+| `docs/CANDLES_VOLUME_RULES.md` | baseline candles & volume rules (msg-level provenance) |
+| `runtime/COURSE_RULE_REGISTRY_V08.json` | 47-rule normalized registry (byte-identical to `research/` copy) |
+| `runtime/registry.py` (+ `runtime/test_registry.py`) | machine-readable examination/error registry (append-only, sha256-chained, future-data separation) |
+| `runtime/paper.py` (+ `runtime/test_paper.py`) | deterministic paper-execution simulator (fills, fees, slippage, sizing, 5% latched halt) |
+| `runtime/evidence_v52.py` (+ `runtime/test_evidence.py`) | evidence-grounded rule retrieval (legacy fixed-map path preserved) |
+| `runtime/examine.py` (+ `runtime/test_examine.py`) | on-case examination runner (evaluate → optional model → entailment → registry record) |
+| `runtime/walkforward.py` (+ `runtime/test_walkforward.py`) | deterministic walk-forward paper-trading experiment (system-hypothesis entry model, `paper.Account` fills) |
+| `runtime/glossary.py` (+ `runtime/test_glossary.py`) | organized teacher terminology (Arabic → English → rule id → lesson → definition), 59 entries |
+| `OWNER_SETUP.md` | consolidated owner setup spec: exact inputs that unblock live reasoning, data, labels, platform |
+| `registries/` | `examinations.jsonl` / `outcomes.jsonl` / `errors.jsonl` (created on first use) + `registries/README.md` |
+| `runtime/DATA_MANIFEST.json` | hashed inventory of private resources |
+| `runtime/fixtures/v51_traces.json` | 6 recorded V5.1 model replies (no bars/pivots) |
+| `research/tools/*.py` | V05–V13 research scripts (historical; superseded by `runtime/`) |
+
+## Private resources (NOT committed — referenced by hash in `runtime/DATA_MANIFEST.json`)
+
+| Resource | Size / count | Location |
+|---|---|---|
+| X (Twitter) corpus | 7,998 tweets · 9,795 images (9,699 distinct) | owner `~/Downloads` / `~/TradingLab_Data` |
+| Telegram export | 26,398 records · 14,940 photos | owner machine |
+| `research.sqlite` | 26,398 msgs · 14,940 imgs | `~/Downloads/TradingLab_v03/research.sqlite` |
+| Holdout exam images | B001=20 · B002=20 · B003=60 · 337 held-out msg ids | owner machine |
+| Alpaca V5 datasets | AAPL/MSFT/NVDA × 1,446 5-min IEX bars (19 sessions) | `~/TradingLab_Data/experiments` |
+| Handover | `TradingLab_Agent_Handover.md` (51,207 B) + `TradingLab_Handover_Evidence.zip` | owner machine |
+
+## Rules for handling private data
+
+- Never commit market data, terminal logs, Telegram/X material, transcripts, or secrets.
+- Reference private inputs by sha256 in `DATA_MANIFEST.json`, not by inline content.
+- Holdout isolation is enforced by `runtime/holdout_guard.py` (B003 reserve + salted id hashes).

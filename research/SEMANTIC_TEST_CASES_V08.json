@@ -1,0 +1,280 @@
+[
+  {
+    "id": "zone_not_entry",
+    "scenario": "السعر داخل منطقة مشتري على نفس فاصل الاستراتيجية، ولم يكتمل نموذج صعود.",
+    "assertions": {
+      "zone_can_be_valid": true,
+      "entry_confirmed": false,
+      "same_timeframe_allowed": true
+    },
+    "rule_ids": [
+      "zone.buyer",
+      "method.entry"
+    ]
+  },
+  {
+    "id": "fakey_invalid",
+    "scenario": "شمعة أم ثم مباشرة شمعة كسرت قاع الأم ثم إغلاق فوق قمتها.",
+    "assertions": {
+      "fakey_completed": false,
+      "inside_candle_required": true
+    },
+    "rule_ids": [
+      "pattern.fakey"
+    ]
+  },
+  {
+    "id": "fakey_valid",
+    "scenario": "شمعة أم ثم شمعة داخل نطاقها ثم كسر القاع بذيل ثم إغلاق أعلى القمة.",
+    "assertions": {
+      "fakey_completed": true,
+      "wick_break_accepted": true,
+      "mother_color_required": false
+    },
+    "rule_ids": [
+      "pattern.fakey"
+    ]
+  },
+  {
+    "id": "fakey_pending",
+    "scenario": "شمعة أم ثم جنين ثم كسر القاع والعودة داخل نطاق الأم دون إغلاق أعلى القمة.",
+    "assertions": {
+      "fakey_completed": false
+    },
+    "rule_ids": [
+      "pattern.fakey"
+    ]
+  },
+  {
+    "id": "buy_only",
+    "scenario": "شمعة شرائية على ربع ساعة أغلق السعر فوقها دون كسر قاعها.",
+    "assertions": {
+      "broken_buy_pattern_completed": false
+    },
+    "rule_ids": [
+      "pattern.broken_buy"
+    ]
+  },
+  {
+    "id": "buy_reclaim",
+    "scenario": "شمعة شرائية 1.2% على ربع ساعة كُسر قاعها بذيل ثم أغلق السعر فوق قمتها.",
+    "assertions": {
+      "broken_buy_pattern_completed": true
+    },
+    "rule_ids": [
+      "pattern.broken_buy"
+    ]
+  },
+  {
+    "id": "volume_price",
+    "scenario": "السعر وصل قمة شمعة كميات سابقة.",
+    "assertions": {
+      "reference_is_price_high": true,
+      "reference_is_maximum_volume": false
+    },
+    "rule_ids": [
+      "volume.high"
+    ]
+  },
+  {
+    "id": "volume_color",
+    "scenario": "بار كميات أحمر وعالٍ مقارنة بالسابق، دون معلومات عن الإغلاق اللاحق.",
+    "assertions": {
+      "red_alone_proves_seller": false,
+      "fixed_20_bar_teacher_threshold": false
+    },
+    "rule_ids": [
+      "volume.definition"
+    ]
+  },
+  {
+    "id": "volume_future",
+    "scenario": "بار كميات عند لحظة التحليل؛ توجد بارات أعلى منه في الأيام اللاحقة.",
+    "assertions": {
+      "future_bars_allowed_for_original_classification": false
+    },
+    "rule_ids": [
+      "volume.definition"
+    ]
+  },
+  {
+    "id": "volume_support",
+    "scenario": "السعر داخل نطاق شمعة كميات على الفاصل الأكبر.",
+    "assertions": {
+      "low_is_support": true,
+      "high_is_resistance": true,
+      "direct_entry_at_low": false
+    },
+    "rule_ids": [
+      "volume.range",
+      "method.entry"
+    ]
+  },
+  {
+    "id": "gap_unknown",
+    "scenario": "قال الخبير شمعه سلبيه ذات فجوة دون تحديد اتجاهها.",
+    "assertions": {
+      "gap_down_explicitly_stated": false,
+      "gap_up_explicitly_stated": false
+    },
+    "rule_ids": [
+      "candle.gap_down_buy",
+      "candle.gap_up_sell"
+    ]
+  },
+  {
+    "id": "gap_shape",
+    "scenario": "شمعة أم داخلها جنين؛ يوجد فرق بين الإغلاق السابق والافتتاح.",
+    "assertions": {
+      "gap_used_to_extend_shape_range": false,
+      "gap_may_matter_for_percentage": true
+    },
+    "rule_ids": [
+      "method.gap_shape"
+    ]
+  },
+  {
+    "id": "engulf",
+    "scenario": "شمعة ابتلاعية شرائية مستوفية الشروط وقد أغلقت.",
+    "assertions": {
+      "requires_later_close_above": false,
+      "pattern_completed": true,
+      "upper_line_at_close": true
+    },
+    "rule_ids": [
+      "pattern.engulf_bull"
+    ]
+  },
+  {
+    "id": "divergence",
+    "scenario": "قاع سعري أدنى وقاع RSI أعلى دون نموذج شموع.",
+    "assertions": {
+      "supporting_evidence": true,
+      "standalone_entry": false
+    },
+    "rule_ids": [
+      "pattern.div_bull"
+    ]
+  },
+  {
+    "id": "bear_div",
+    "scenario": "قمة سعر أعلى وRSI قمة أدنى، لم يغلق السعر أدنى شمعة القمة الثانية.",
+    "assertions": {
+      "bearish_divergence_exit_pattern_completed": false
+    },
+    "rule_ids": [
+      "pattern.div_bear"
+    ]
+  },
+  {
+    "id": "false_breakout",
+    "scenario": "اختراق قمة بذيل ثم إغلاق أدنى شمعة الاختراق.",
+    "assertions": {
+      "bearish_false_breakout_completed": true
+    },
+    "rule_ids": [
+      "pattern.false_breakout"
+    ]
+  },
+  {
+    "id": "three_in_one",
+    "scenario": "المدرب يصف ثلاثة نماذج اجتمعت في موضع واحد ويقول ثلاثة في واحد.",
+    "assertions": {
+      "refers_to_multiple_observations": true,
+      "proves_three_to_one_reward_risk": false
+    },
+    "rule_ids": [
+      "method.confluence"
+    ]
+  },
+  {
+    "id": "risk_limit",
+    "scenario": "في الدرس الرابع رفض المدرب مثالاً وقف خسارته أكثر من 5%.",
+    "assertions": {
+      "lesson_four_example_rejected": true,
+      "universal_5_percent_limit_established": false
+    },
+    "rule_ids": [
+      "method.stop5"
+    ]
+  },
+  {
+    "id": "threshold",
+    "scenario": "قبل المدرب في مثال شمعة أقل قليلا من 1%.",
+    "assertions": {
+      "discretionary_exception": true,
+      "new_exact_numeric_threshold_established": false
+    },
+    "rule_ids": [
+      "method.threshold"
+    ]
+  },
+  {
+    "id": "scanner",
+    "scenario": "السهم ضمن الأكثر ارتفاعاً على فاصل خمس دقائق.",
+    "assertions": {
+      "candidate_for_research": true,
+      "confirmed_entry": false
+    },
+    "rule_ids": [
+      "scanner.workflow",
+      "method.entry"
+    ]
+  },
+  {
+    "id": "zone_retest",
+    "scenario": "سعر صعد من قاع سابق ثم عاد إليه.",
+    "assertions": {
+      "buyer_zone_candidate": true,
+      "confirmed_entry": false
+    },
+    "rule_ids": [
+      "zone.prior_low",
+      "method.entry"
+    ]
+  },
+  {
+    "id": "broken_high",
+    "scenario": "قمة سابقة أغلق السعر فوقها وصعد ثم عاد.",
+    "assertions": {
+      "buyer_zone_candidate": true,
+      "confirmed_entry": false
+    },
+    "rule_ids": [
+      "zone.broken_high",
+      "method.entry"
+    ]
+  },
+  {
+    "id": "long_news_gap",
+    "scenario": "فجوة سفلية طويلة بسبب خبر سلبي مع كميات عالية.",
+    "assertions": {
+      "upper_body_reference_exception": true,
+      "numeric_long_gap_threshold_given": false
+    },
+    "rule_ids": [
+      "method.news_gap"
+    ]
+  },
+  {
+    "id": "auction",
+    "scenario": "شمعة مزاد قبل شمعة ذات فجوة.",
+    "assertions": {
+      "auction_shape_used_as_pattern": false,
+      "previous_auction_close_may_be_reference": true
+    },
+    "rule_ids": [
+      "method.auction"
+    ]
+  },
+  {
+    "id": "shooting",
+    "scenario": "شهاب ساقط ذو ذيل علوي طويل، ولم يغلق السعر أدناه.",
+    "assertions": {
+      "bearish_pattern_completed": false
+    },
+    "rule_ids": [
+      "pattern.shooting"
+    ]
+  }
+]

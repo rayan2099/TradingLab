@@ -1,0 +1,88 @@
+{
+  "AAPL": {
+    "facts": {
+      "trend": "sideways",
+      "n_swing_highs": 7,
+      "n_swing_lows": 4,
+      "broken_highs": 6,
+      "broken_lows": 0,
+      "recent_events": [
+        "bullish_engulfing @ 1795797000000",
+        "gap_up_sell @ 1795797300000 (open 357.62 > prior high 357.60; -0.12%)",
+        "gap_up_sell @ 1795798500000 (open 358.45 > prior high 358.42; -0.13%)",
+        "gap_up_sell @ 1795800900000 (open 358.25 > prior high 358.23; -0.04%)",
+        "bullish_engulfing @ 1795801200000"
+      ],
+      "last_bar_volume_rank": 5
+    },
+    "interpretation": {
+      "structure": "sideways",
+      "zone": "prior_high",
+      "pattern": "bullish_engulfing",
+      "decision": "observation",
+      "reason": "No explicit entry signal in sideways structure despite bullish engulfing near prior high.",
+      "rules": [
+        "zone.prior_high",
+        "candle.gap_up_sell",
+        "pattern.engulf_bull"
+      ]
+    }
+  },
+  "MSFT": {
+    "facts": {
+      "trend": "sideways",
+      "n_swing_highs": 6,
+      "n_swing_lows": 7,
+      "broken_highs": 5,
+      "broken_lows": 1,
+      "recent_events": [
+        "gap_up_sell @ 1795797300000 (open 491.44 > prior high 491.25; -0.18%)",
+        "gap_up_sell @ 1795798500000 (open 492.01 > prior high 491.98; -0.18%)",
+        "bearish_engulfing @ 1795798500000",
+        "gap_down_buy @ 1795801200000 (open 491.03 < prior low 491.09; +0.08%)",
+        "bullish_engulfing @ 1795801800000"
+      ],
+      "last_bar_volume_rank": 7
+    },
+    "interpretation": {
+      "structure": "sideways",
+      "zone": "broken_high",
+      "pattern": "none",
+      "decision": "observation",
+      "reason": "Price is in a sideways structure near broken highs but no confirmed entry pattern exists.",
+      "rules": [
+        "zone.broken_high"
+      ]
+    }
+  },
+  "NVDA": {
+    "facts": {
+      "trend": "up",
+      "n_swing_highs": 7,
+      "n_swing_lows": 5,
+      "broken_highs": 6,
+      "broken_lows": 2,
+      "recent_events": [
+        "bearish_engulfing @ 1795797300000",
+        "bearish_engulfing @ 1795798500000",
+        "gap_down_buy @ 1795801200000 (open 148.70 < prior low 148.73; +0.29%)",
+        "bullish_engulfing @ 1795801800000"
+      ],
+      "last_bar_volume_rank": 22
+    },
+    "interpretation": {
+      "structure": "Up trend with 7 swing highs and 5 swing lows, 6 broken highs and 2 broken lows, indicating bullish dominance.",
+      "zone": "Price is at a broken high zone (broken_high) after breaking above previous swing highs.",
+      "pattern": "No completed intraday pattern (recent bullish engulfing but not a completed pattern per methodology).",
+      "decision": "observation",
+      "reason": "السعر في منطقة قمم مكسورة والاتجاه صاعد لكن لا يوجد نموذج دخول مكتمل، نراقب فقط.",
+      "rules": [
+        "zone.uptrend",
+        "zone.broken_high",
+        "volume.above",
+        "candle.prominent_buy",
+        "pattern.engulf_bull"
+      ]
+    }
+  }
+}
