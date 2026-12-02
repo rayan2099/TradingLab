@@ -85,3 +85,13 @@
   switch) so the vault tracks `deepseek/baseline` (currently a stale Claude-lineage worktree).
 - [AGENT] every session: follow `AGENTS.md`; read `TRADINGLAB_HOME.md` first; update CURRENT_STATE,
   NEXT_ACTIONS, DECISION_LOG; append a session note per `docs/templates/AGENT_SESSION.md`.
+
+## 2026-12-02 — post Config-E milestone (honest plateau)
+- [MEASURED] interpretation = 93.3 % rule recall with deterministic facts (Config E); 6-33 % with raw
+  vision; 61-67 % with prose. Reasoning is NOT the bottleneck; OBSERVATION is.
+- [BLOCKED] independent validation on the teacher's SAUDI screenshots: no Tadawul OHLCV (no authorized
+  retail API), so they remain vision-bound (6-33 %) and cannot be scored via Config E.
+- [BLOCKED] 1,000 independent examinations require teacher-derived labels; deterministic self-labeling
+  is a unit test of interpretation, not an independent competence measure.
+- [OWNER] to unblock: authorize a Tadawul data source, OR authorize a specialist vision/OCR layer for
+  screenshots, OR provide annotated OHLCV for a subset of the teacher's Saudi examples.

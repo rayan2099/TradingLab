@@ -395,3 +395,24 @@
   PERCEPTION/OBSERVATION deficiency (text lacks precise directional facts), not a reasoning deficiency;
   Config E (deterministic observation supply) is the fix.
 - **Evidence:** direction test on AAPL OHLCV (20 deterministic gap events, v4-pro); thinking-mode test.
+
+### D-036 · Config E: deterministic observation supply -> 93.3% rule recall (bottleneck isolated)
+- **Decision:** full Config E self-labeled evaluation on Alpaca OHLCV (`scripts/config_e.py`,
+  deepseek-v4-pro, 30 deterministic features): rule recall **93.3%** (28/30), 2 opposite-direction,
+  0 other. The complete competence ladder is now measured:
+  perception (raw vision) 6-33% -> textual observation 61-67% -> **deterministic facts 93.3%**.
+  Definitive conclusion: the interpretation deficiency is an OBSERVATION deficiency, not a reasoning
+  deficiency. The model applies the teacher's methodology at ~93% when given computed facts; the
+  bottleneck is producing precise facts from raw charts (perception), which is deterministic for OHLCV
+  data but vision-bound (6-33%) for the teacher's Saudi screenshots.
+- **Evidence:** `scripts/config_e.py`, `registries/config_e_result.json` (30 features, 28 correct).
+
+### D-037 · End-to-end Config E: deterministic investigation -> methodologically-sound conclusions (3 symbols)
+- **Decision:** `scripts/investigate_deterministic.py` runs the full Config E loop on AAPL/MSFT/NVDA:
+  deterministic facts (trend, swings, broken levels, gap/engulf events, volume rank) -> deepseek-v4-pro
+  interpretation -> evidence-based conclusion. All three produced CORRECT, fail-closed results:
+  AAPL sideways/prior_high/engulfing -> observation (no entry); MSFT sideways/broken_high/no pattern ->
+  observation; NVDA uptrend/broken_high/no completed pattern -> observation with an Arabic reason in the
+  teacher's voice (نراقب فقط). Rules cited match the deterministic facts. This is the 93.3 %-interpretation
+  path made end-to-end and repeated across instruments.
+- **Evidence:** `scripts/investigate_deterministic.py`, `registries/investigate_deterministic_result.json`.
