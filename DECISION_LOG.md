@@ -493,3 +493,13 @@
   proven working without any paid subscription. Remaining gap is only the teacher's Saudi examples
   (need SAHMK deep-history or image fallback).
 - **Evidence:** `scripts/reconstruction_fixture.py`; result at `/tmp/reconstruct_fixture_result.json`.
+
+### D-046 · Reconstruction is data-bound; independent-evaluation protocol written
+- **Decision:** verified the honest constraint: local Alpaca data is Nov 2026 only (1 month) and no
+  ALPACA_* credentials exist, so the ~2025 teacher examples (US and Saudi) cannot be reconstructed with
+  current resources — the reconstruction loop is proven on SYNTHETIC fixtures only. Wrote
+  `docs/INDEPENDENT_EVALUATION_PROTOCOL.md` (frozen config, precision+recall+FP+abstention+data-integrity
+  +generalization metrics, isolation rules, B002 access conditions). Real independent validation is now
+  blocked on: (1) Alpaca/Polygon historical US OHLCV credentials, or (2) a Saudi provider with >1-year
+  intraday history (SAHMK 90-day limit excludes the corpus).
+- **Evidence:** data range 2026-11-02..11-29; no ALPACA_* in env/secrets; docs/INDEPENDENT_EVALUATION_PROTOCOL.md.
