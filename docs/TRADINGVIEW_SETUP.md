@@ -1,8 +1,17 @@
 # TRADINGVIEW_SETUP.md — TradingLab
 
-> Preparation for integrating TradingView as the operational chart environment. Status:
-> **UNVERIFIED** — nothing here has been tested against TradingView; it records requirements and a
-> concrete acceptance test, and flags what must be checked before use.
+> Preparation for integrating the chart platform as the operational environment. Status:
+> **UNVERIFIED** — nothing here has been tested; it records requirements and a concrete acceptance
+> test, and flags what must be checked before use.
+
+> **Correction from the transcripts (lesson 5):** the teacher's own platform is **TickerChart
+> (تيكر شارت)** — Saudi Tadawul, الباقة الاحترافية (professional bundle, 129 SAR/month) + live data
+> (50 SAR/month), desktop/laptop only. His screen design is: 5m (1 week), 15m (3 months), "متابعة"
+> watch (2 weeks), 1h (3 months), daily (1 year), weekly (5 years), plus MA200, RSI, volume, and
+> market scanners (الأكثر ارتفاعاً / الأكثر انخفاضاً / الراصد / السيولة). TradingView is named in the
+> mission as an option, but the methodology is taught on Saudi equities via TickerChart — the
+> autonomous-navigation target must reconcile this (see `docs/COURSE_TO_CODE.md` "How the lab differs
+> from the course" for the crypto/Tadawul market gap).
 
 ## 1. Access methods (authorized + ToS-respecting)
 
