@@ -811,3 +811,11 @@
   + >12-month-history + 20-symbol data blocker WITHOUT purchase — the only missing input is the owner's
   Alpaca key pair (paper keys suffice). The script is ready to run the moment credentials are set.
 - **Evidence:** `scripts/acquire_alpaca_sip.py`, `docs/ALPACA_SIP_SETUP.md`.
+
+### D-079 · Complete SIP dataset acquired: 22 symbols x 5 timeframes x 12 months, consolidated volume
+- **Decision:** ran `scripts/acquire_alpaca_sip.py` on the authorized Alpaca credentials. Verified:
+  22/22 symbols complete (daily 248 / weekly 52 / 5m ~25-37k / 15m ~10-14k / 60m ~3.4-3.9k bars each);
+  total 867,352 5m + 316,796 15m bars; date range 2025-12-08..2026-12-02 (~12 months). Consolidated
+  volume confirmed: SIP daily volume 860M vs the old IEX 30.6M for the same window (~28x). This removes
+  the principal data dependency. Credentials not committed; data lives under ~/TradingLab_Data/alpaca_sip.
+- **Evidence:** `~/TradingLab_Data/alpaca_sip/manifest.json`; verification above.
