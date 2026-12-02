@@ -801,3 +801,13 @@
   to test the REAL methodology. To reach ~100 distinct trades for statistical significance: need ~1 year
   daily+intraday history across ~20 symbols with consolidated volume.
 - **Evidence:** `scripts/viability_test.py`, `registries/viability_test.json`.
+
+### D-078 · Alpaca SIP historical data is FREE (verified) — data blocker resolvable without purchase
+- **Decision:** verified against the official [Market Data FAQ](https://docs.alpaca.markets/us/docs/market-data-faq):
+  historical `feed=sip` works without a subscription when `end` is >=15 minutes old; only latest/real-time
+  endpoints need a paid plan. Built `scripts/acquire_alpaca_sip.py` (22-symbol universe, daily/weekly/
+  5m/15m/60m, 12 months, pagination, split adjustment, manifest) + `docs/ALPACA_SIP_SETUP.md` (free
+  account setup + credential persistence + verification checklist). This resolves the consolidated-volume
+  + >12-month-history + 20-symbol data blocker WITHOUT purchase — the only missing input is the owner's
+  Alpaca key pair (paper keys suffice). The script is ready to run the moment credentials are set.
+- **Evidence:** `scripts/acquire_alpaca_sip.py`, `docs/ALPACA_SIP_SETUP.md`.
