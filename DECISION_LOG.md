@@ -788,3 +788,16 @@
   +0.5-1.2% gain with zero drawdown. This demonstrates AI reasoning adds measurable value (fewer,
   better trades), not merely automation. Not optimized for profit; no forced trades.
 - **Evidence:** `scripts/compare_traders.py`, `registries/compare_traders.json`.
+
+### D-077 · Viability gate: the deterministic hypothesis has NO edge; AI "value" was selectivity, not alpha
+- **Decision:** full-data deterministic replay over all 4,338 bars: 12 trades (3W/9L), win rate 25%,
+  expectancy -$18.29/trade, profit factor 0.75, max drawdown 5.06%, net -$219.52. The bullish-engulfing-
+  at-prior-low hypothesis is NEGATIVE expectancy — consistent with the round-7 walkforward (PF 0.76).
+  This corrects the earlier "AI adds value" framing: the AI's 1-trade "+0.5%" in the 3-way comparison
+  was SELECTIVITY (avoiding the losing trades), not a demonstrated edge; 1 trade is statistically
+  meaningless. Honest conclusions: (1) the naive deterministic proxy has no edge; (2) the AI layer is
+  a risk-reduction filter, not an alpha source; (3) the data (3 symbols, 1 month, 5-min only, 12 natural
+  trades) is ~10x too small and lacks the teacher's daily/weekly zones + consolidated volume required
+  to test the REAL methodology. To reach ~100 distinct trades for statistical significance: need ~1 year
+  daily+intraday history across ~20 symbols with consolidated volume.
+- **Evidence:** `scripts/viability_test.py`, `registries/viability_test.json`.

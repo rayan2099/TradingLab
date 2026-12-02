@@ -1,0 +1,16 @@
+{
+  "bars_walked": 4338,
+  "trades_opened": 12,
+  "trades_closed": 12,
+  "wins": 3,
+  "losses": 9,
+  "win_rate": 0.25,
+  "expectancy_usd": -18.294,
+  "profit_factor": 0.75,
+  "max_drawdown": 0.0506,
+  "avg_win": 219.24,
+  "avg_loss": -97.47,
+  "execution_costs": 190.41,
+  "net_pnl": -219.52,
+  "final_equity": 9780.48
+}
