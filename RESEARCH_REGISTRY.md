@@ -27,6 +27,7 @@
 | `runtime/paper.py` (+ `runtime/test_paper.py`) | deterministic paper-execution simulator (fills, fees, slippage, sizing, 5% latched halt) |
 | `runtime/evidence_v52.py` (+ `runtime/test_evidence.py`) | evidence-grounded rule retrieval (legacy fixed-map path preserved) |
 | `runtime/examine.py` (+ `runtime/test_examine.py`) | on-case examination runner (evaluate → optional model → entailment → registry record) |
+| `runtime/walkforward.py` (+ `runtime/test_walkforward.py`) | deterministic walk-forward paper-trading experiment (system-hypothesis entry model, `paper.Account` fills) |
 | `OWNER_SETUP.md` | consolidated owner setup spec: exact inputs that unblock live reasoning, data, labels, platform |
 | `registries/` | `examinations.jsonl` / `outcomes.jsonl` / `errors.jsonl` (created on first use) + `registries/README.md` |
 | `runtime/DATA_MANIFEST.json` | hashed inventory of private resources |

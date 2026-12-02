@@ -160,3 +160,16 @@
 - **Rationale:** replaces a "blocked on private data" claim with an executed reproduction; the exact
   V5.1 failure replay is now verified, and the deterministic engine is proven on real IEX data.
 - **Evidence:** `replay_v5_datasets.py` and `run_v5.py` runs above (all integrity-checked).
+
+### D-014 · Walk-forward paper trading: the naive system hypothesis has no edge (honest baseline)
+- **Decision:** `runtime/walkforward.py` runs the deterministic detector forward over closed bars and
+  simulates a minimal, clearly-labelled **system hypothesis** entry model — bullish pattern + a
+  prior-low zone contact, stop ≤3 %, target +3 %, one position — through `paper.Account` on the real
+  Alpaca data. Result: **no edge** (AAPL 7 trades, PF 0.76, −7.5 SAR; MSFT/NVDA hit the 5 % halt with
+  PF ≈0.27 and ≈−42/−44 SAR). The halt fired correctly, validating the risk control.
+- **Rationale:** this is the mission §12 financial experiment in its most honest form — a *baseline*
+  that proves the paper pipeline end-to-end and shows the naive zone-proxy (prior-low contact) is not
+  the teacher's market-maker zone, so a negative result is expected and informative, not a failure.
+- **Alternatives:** skip it (leaves the financial pipeline unexercised); or claim a real strategy
+  (would be inventing an unvalidated entry rule).
+- **Evidence:** `runtime/walkforward.py` + 2 tests (`test_walkforward.py`); full suite 190 pass / 4 skip.
