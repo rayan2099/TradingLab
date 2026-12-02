@@ -195,3 +195,14 @@
   cross-checked deterministically or by the operator, and DeepSeek should coordinate a specialist
   vision component rather than assume the capability. It is preliminary (not the scored benchmark).
 - **Evidence:** `scripts/score_adjudication.py`; recorded in `MODEL_BENCHMARKS.md`.
+
+### D-017 · Prior live DeepSeek reasoning exam located and independently checked
+- **Decision:** record the prior live exam at `~/TradingLab_Data/experiments/deepseek_exam_20261201_205959`
+  (8 methodology questions, 8 valid structured answers, 7/8 self-reported correct, `semantic_review:
+  pending`). I checked all 8 answers against the registry: every cited rule id exists and every
+  `decision_code` is consistent with the rule's condition/qualification. A separate `exam_v22_4_3b` run
+  recorded 2 `JSONDecodeError`s — the "invalid structured response" class V5.2 already repairs.
+- **Rationale:** this is prior live-model evidence that must not be lost; it partially answers the
+  "live DeepSeek reasoning verification" item and provides a methodology-reasoning baseline (≈87 %),
+  still preliminary because it is self-reported, not independently adjudicated.
+- **Evidence:** recorded in `MODEL_BENCHMARKS.md` (benchmark row + note).
