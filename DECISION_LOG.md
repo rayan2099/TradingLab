@@ -532,3 +532,12 @@
   both fail on ~75 % of these noisy mobile screenshots. Next real lever is PaddleOCR or manual identity
   annotation for the unknown subset.
 - **Evidence:** re-classification over `registries/corpus_inventory.json`.
+
+### D-050 · PaddleOCR evaluation blocked: disk full (287 MiB free)
+- **Decision:** attempting `pip install paddleocr` (authorized free tool) failed with OSError 28
+  "No space left on device" — the root/data volume is 98-100 % used with ~287 MiB available, so the
+  ~1 GB paddlepaddle install cannot proceed. This blocks the last free, un-tried perception lever
+  (PaddleOCR on the 75 unresolved cases). Remaining levers are now all owner/machine-gated: (1) free
+  disk space for PaddleOCR, (2) historical US OHLCV credentials (Alpaca/Polygon), (3) a Saudi provider
+  with >1-year intraday history, or (4) manual identity annotation of the 75 unknown cases.
+- **Evidence:** pip OSError 28; `df -h` shows 287 MiB available on a 228 GiB volume.
