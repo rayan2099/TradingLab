@@ -326,3 +326,13 @@
   on L-levels (S0 zones -> S6 management) written.
 - **Evidence:** `runtime/compiler.py`, `runtime/test_compiler.py` (9 tests), `docs/CHART_DATA_FIDELITY.md`,
   `docs/CURRICULUM.md`; full suite 216 pass / 4 skip.
+
+### D-029 · Freeze + A/B/C/D comparison + compiler audit (perception is the bottleneck)
+- **Decision:** frozen the implementation (commit 4353e5e, docs/EXPERIMENT_FREEZE.md). A/B/C/D comparison
+  on 18 B001 cases (36 calls): recall A=16.7% (FP 2.89/case), B=33.3% (FP 4.72), C=16.7% (FP 1.78,
+  abstain 61%), D=11.1% (FP 1.06, abstain 61%). The structured prompt (B) doubles recall over
+  unstructured (A) but at high noise; retrieval/investigation (C/D) cut noise but also recall. Ceiling
+  ~33% with noise -> the bottleneck is VISUAL PERCEPTION, which no prompt/retrieval change fixes.
+  Compiler audit: only 16 of 30 "coded" concepts resolve to a real callable; the ZONE rules
+  (uptrend/downtrend/prior_low/high/broken_high/low) are described but not implemented.
+- **Evidence:** `registries/b001_arch_compare.json`, `docs/COMPILER_AUDIT.md`, `docs/MARKET_DATA_SOURCES.md`.
