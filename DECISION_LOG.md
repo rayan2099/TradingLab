@@ -384,3 +384,14 @@
   opposites-listing does not fix it; next attempts must be structured per-case examples, chain-of-
   thought, or deterministic observation supply (Config E), not a global note.
 - **Evidence:** Stage B failure table above; baseline 0.667/0.778 vs few-shot 0.500/0.667 on v4-pro.
+
+### D-035 · Deterministic facts fix the direction/variant discrimination; v4-pro thinking mode unusable
+- **Decision:** three linked findings. (1) `deepseek-v4-pro` native "thinking: enabled" is UNUSABLE —
+  it consumed 6000 reasoning tokens on a trivial 2-option question and produced zero final answer; the
+  appropriate config is thinking:disabled + json_object. (2) A naive global discrimination preamble
+  HURT Stage B recall (0.667 -> 0.500). (3) Supplying DETERMINISTIC facts (computed OHLCV: open vs
+  prior high/low, open->close direction) raises direction mapping to 85 % (17/20) vs the ~40 % direction
+  confusion observed with textual observations. Conclusion: the ~40 % interpretation gap is a
+  PERCEPTION/OBSERVATION deficiency (text lacks precise directional facts), not a reasoning deficiency;
+  Config E (deterministic observation supply) is the fix.
+- **Evidence:** direction test on AAPL OHLCV (20 deterministic gap events, v4-pro); thinking-mode test.
