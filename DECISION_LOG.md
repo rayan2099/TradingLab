@@ -70,3 +70,18 @@
 - **Alternatives:** target-first (optimistic — rejected); no latched halt (would not enforce the risk
   policy); no fee/slippage model (would overstate results).
 - **Evidence:** 11 tests in `runtime/test_paper.py`; full suite 172 pass / 4 skip.
+
+### D-007 · Evidence-grounded rule retrieval (open issue #2)
+- **Decision:** `relevant_rule_ids(candidate, side, gates)` now has two modes: legacy (`gates=None`,
+  the fixed side/pattern map, kept for the V5.1 characterization) and evidence-grounded (`gates`
+  given). Grounded mode includes a rule only when the deterministic gate evidence exhibits its
+  condition — obstruction rules only with opposing references, prior-low/prior-high only with a
+  matching contact, and only `volume.definition` among the volume rules (the engine gives a
+  comparative ratio, not a "volume candle" identification, so the expert volume rules are not grounded).
+- **Rationale:** reduces the noise the model sees and grounds every supplied rule in evidence actually
+  present, rather than speculatively sending a fixed set. The legacy path is preserved so the V5.1
+  payload-size characterization remains reproducible.
+- **Alternatives:** (a) a full source-document retrieval engine over the registry conditions — deferred
+  (the corpus is only 47 rules; the condition-matching gain is marginal vs the risk of inventing
+  semantics); (b) keep the fixed map — leaves open issue #2 open.
+- **Evidence:** 7 tests in `runtime/test_evidence.py`; full suite 183 pass / 4 skip.

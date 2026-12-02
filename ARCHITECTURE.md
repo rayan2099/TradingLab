@@ -66,7 +66,7 @@ The model layer may fill gates as *hypotheses*; they are never trusted to author
 | 2 | Trading-environment navigation | `agent.py` + `chart_v53.py` viewport | present (deterministic viewport); **no real TradingView/other platform integration** |
 | 3 | Visual chart perception | **none** (SVG render only, never read back) | **MISSING** — needs a vision component + deterministic cross-check |
 | 4 | Deterministic verification | `reasoning.py`, `methodology_v12.py` | present for patterns; **zone/obstruction/volume are hypotheses, not verified facts** |
-| 5 | Methodological knowledge retrieval | `evidence_v52.py` fixed 20-rule map | **weak** — not retrieval; no source-document corpus wired |
+| 5 | Methodological knowledge retrieval | `evidence_v52.relevant_rule_ids` — evidence-grounded (this session) | **improved** — rules included only when the deterministic evidence exhibits their condition; still a rule-mapping, not source-document retrieval |
 | 6 | Stateful multi-timeframe investigation | `agent.py` phases + `chart_v53.py` ops | present but **frame budget is engineering policy**, not methodology |
 | 7 | Contextual reasoning | `semantic_v5x.py` DeepSeek controller | present; **semantic accuracy null** (no labels) |
 | 8 | Independent evidence verification | `validate()` existence-only + **`entail.py` (this session)** | **partial** — structural entailment now enforced (overclaim/contradicts/unverifiable); mechanical clearance check implemented but degrades to `unverifiable` in the live V5.3 path |

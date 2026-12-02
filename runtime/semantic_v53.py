@@ -158,7 +158,7 @@ class Case:
 
     def __init__(self, p, c, initial):
         self.p = p; self.c = c; self.initial = initial; self.side = initial.get('side')
-        self.rule_ids = ev.relevant_rule_ids(c, self.side)
+        self.rule_ids = ev.relevant_rule_ids(c, self.side, initial.get('gates'))
         self.rule_ids += [r for r in CANDLE_RULES if r not in self.rule_ids]
         self.rules = ev.compact_rules(self.rule_ids)
         self.rules['spoken_terms'] = {r: [t for t, _, _ in T.SPOKEN[r]] for r in self.rule_ids if r in T.SPOKEN}

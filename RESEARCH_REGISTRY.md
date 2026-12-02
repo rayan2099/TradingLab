@@ -25,6 +25,7 @@
 | `runtime/COURSE_RULE_REGISTRY_V08.json` | 47-rule normalized registry (byte-identical to `research/` copy) |
 | `runtime/registry.py` (+ `runtime/test_registry.py`) | machine-readable examination/error registry (append-only, sha256-chained, future-data separation) |
 | `runtime/paper.py` (+ `runtime/test_paper.py`) | deterministic paper-execution simulator (fills, fees, slippage, sizing, 5% latched halt) |
+| `runtime/evidence_v52.py` (+ `runtime/test_evidence.py`) | evidence-grounded rule retrieval (legacy fixed-map path preserved) |
 | `registries/` | `examinations.jsonl` / `outcomes.jsonl` / `errors.jsonl` (created on first use) + `registries/README.md` |
 | `runtime/DATA_MANIFEST.json` | hashed inventory of private resources |
 | `runtime/fixtures/v51_traces.json` | 6 recorded V5.1 model replies (no bars/pivots) |

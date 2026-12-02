@@ -64,7 +64,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - **ERR-006** `layer: numerical-verification` — evidence validator checks references *exist*, not that they *support* the claim.
   - correction: `runtime/entail.py` — deterministic entailment checker. A definitive (SUPPORTED/REJECTED) gate claim is verified against the cited deterministic evidence; `overclaim`/`contradicts` fail closed, `unverifiable` marks expert-only claims (zone identity, volume classification) so they are never counted as validated. Wired into `semantic_v53.investigate` (`entailment` + `entailment_validation` on every proposal).
   - status: TESTED (24 tests in `test_entail.py`; full suite 129 pass / 4 skip).
-- **ERR-007** `layer: context-retrieval` — rule relevance is a fixed engineering map, not expert retrieval. status: PROPOSED (C1).
-- **ERR-008** `layer: investigation-orchestration` — candidate selection is the deterministic engine's first candidate (2/symbol), not autonomous scanning; only engulf/inside/fakey/failed-bear detected. status: PROPOSED (B3/B4).
+- **ERR-007** `layer: context-retrieval` — rule relevance is a fixed engineering map, not expert retrieval.
+  - correction: `relevant_rule_ids(c, side, gates)` is now evidence-grounded — a rule is included only when the deterministic gate evidence exhibits its applicability condition. Expert volume rules (which need a "volume candle" the engine doesn't identify) are no longer sent speculatively.
+  - status: TESTED (7 tests in `test_evidence.py`; full suite 183 pass / 4 skip). Source-document corpus retrieval remains open.
+- **ERR-008** `layer: investigation-orchestration` — candidate selection is the deterministic engine's first candidate (2/symbol), not autonomous scanning. status: PARTIAL — pattern coverage expanded (B3 done: 9 patterns); first-candidate-only selection (B4) remains.
 - **ERR-009** `layer: reasoning` — obstruction "nearest-first" is a heuristic, not a validated clearance algorithm. status: PROPOSED.
 - **ERR-010** `layer: knowledge-base` — no independent labels → semantic accuracy `null`; no rule empirically validated. status: BLOCKED (needs owner holdouts, C2).

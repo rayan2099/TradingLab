@@ -140,7 +140,7 @@ class Case:
 
     def __init__(self, p, c, initial):
         self.p = p; self.c = c; self.initial = initial; self.side = initial.get('side')
-        self.rule_ids = ev.relevant_rule_ids(c, self.side)
+        self.rule_ids = ev.relevant_rule_ids(c, self.side, initial.get('gates'))
         self.rules = ev.compact_rules(self.rule_ids)
         self.sections, self.catalogue = ev.build(initial, c)
         self.pages = {k: 1 for k in self.catalogue}

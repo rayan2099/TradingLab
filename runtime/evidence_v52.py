@@ -16,23 +16,69 @@ VOLUME_RULES = ['volume.definition', 'volume.high', 'volume.above', 'volume.belo
 METHOD_RULES = ['method.entry', 'method.stop', 'method.stop5', 'method.confluence']
 
 
-def relevant_rule_ids(candidate, side):
-    """Transparent, static gate->rule mapping. Not an expert relevance judgement."""
+def relevant_rule_ids(candidate, side, gates=None):
+    """Rule selection for the model payload.
+
+    With ``gates=None`` (legacy / characterization): the static side+pattern mapping.
+
+    With ``gates`` (evidence-grounded): a rule is included only when the deterministic
+    gate evidence actually exhibits its applicability condition — obstruction rules only
+    when opposing references exist, a prior-low/prior-high rule only when a matching
+    contact is present, and only ``volume.definition`` among the volume rules (the engine
+    gives a comparative ratio, not a "volume candle" identification, so the expert volume
+    rules are not grounded). Still not an expert relevance judgement.
+    """
+    ids = [candidate.get('course_rule')]
+
+    def add(x):
+        if x and x in RULE_BY_ID and x not in ids:
+            ids.append(x)
+
+    if gates is None:
+        if side == 'buy':
+            zone = ['zone.buyer', 'zone.current', 'zone.opposite', 'zone.prior_low', 'zone.uptrend', 'zone.broken_high', 'zone.fib']
+            obstruction = ['zone.seller', 'zone.prior_high']
+        elif side == 'sell':
+            zone = ['zone.seller', 'zone.current', 'zone.opposite', 'zone.prior_high', 'zone.downtrend', 'zone.broken_low', 'zone.fib']
+            obstruction = ['zone.buyer', 'zone.prior_low']
+        else:
+            zone = ['zone.buyer', 'zone.seller', 'zone.current', 'zone.opposite']
+            obstruction = []
+        for x in zone + obstruction + VOLUME_RULES + METHOD_RULES:
+            add(x)
+        return ids
+
+    # evidence-grounded selection
+    zone = gates.get('zone', {}) or {}
+    obstruction = gates.get('obstruction', {}) or {}
+    contacts = zone.get('contacts', []) or []
+    refs = obstruction.get('references', []) or []
+
     if side == 'buy':
-        zone = ['zone.buyer', 'zone.current', 'zone.opposite', 'zone.prior_low', 'zone.uptrend', 'zone.broken_high', 'zone.fib']
-        obstruction = ['zone.seller', 'zone.prior_high']
+        add('zone.buyer'); add('zone.current'); add('zone.opposite')
     elif side == 'sell':
-        zone = ['zone.seller', 'zone.current', 'zone.opposite', 'zone.prior_high', 'zone.downtrend', 'zone.broken_low', 'zone.fib']
-        obstruction = ['zone.buyer', 'zone.prior_low']
+        add('zone.seller'); add('zone.current'); add('zone.opposite')
     else:
-        zone = ['zone.buyer', 'zone.seller', 'zone.current', 'zone.opposite']
-        obstruction = []
-    ids = [candidate.get('course_rule')] + zone + obstruction + VOLUME_RULES + METHOD_RULES
-    out = []
-    for i in ids:
-        if i and i in RULE_BY_ID and i not in out:
-            out.append(i)
-    return out
+        add('zone.buyer'); add('zone.seller'); add('zone.current'); add('zone.opposite')
+
+    has_low = any(x.get('kind') == 'low' for x in contacts)
+    has_high = any(x.get('kind') == 'high' for x in contacts)
+    if side == 'buy' and has_low:
+        add('zone.prior_low')
+    if side == 'sell' and has_high:
+        add('zone.prior_high')
+
+    if refs:
+        if side == 'buy':
+            add('zone.prior_high'); add('zone.seller')
+        elif side == 'sell':
+            add('zone.prior_low'); add('zone.buyer')
+
+    add('volume.definition')  # the descriptive volume rule; expert volume rules need a "volume candle"
+
+    for x in METHOD_RULES:
+        add(x)
+    return ids
 
 
 SHARED_FIELDS = ('expert', 'status', 'empirically_validated')

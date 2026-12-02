@@ -29,7 +29,7 @@
 
 | # | Action | Depends on | Status |
 |---|---|---|---|
-| C1 | Evidence-grounded rule retrieval replacing the fixed 20-rule map | A5 | pending |
+| C1 | Evidence-grounded rule retrieval replacing the fixed 20-rule map | A5 | **DONE** — `relevant_rule_ids(c, side, gates)` includes a rule only when the deterministic gate evidence exhibits its condition (obstruction rules only with references; prior-low/high only with a matching contact; only `volume.definition` among volume rules). 7 tests in `test_evidence.py`. Source-document corpus retrieval (over `docs/CANDLES_VOLUME_RULES.md` + teacher/mod KBs) remains open |
 | C2 | Independent label acquisition for the diagnostic benchmark (30–50 cases) | owner data | **BLOCKED** on private holdouts |
 | C3 | First semantic-accuracy measurement | C1, C2 | BLOCKED |
 
