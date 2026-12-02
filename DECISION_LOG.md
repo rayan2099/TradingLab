@@ -767,3 +767,14 @@
   functioning autonomous paper-trading loop, not an isolated unit.
 - **Evidence:** `scripts/autonomous_paper_trader.py`, `scripts/test_autonomous_paper_trader.py`,
   `registries/autonomous_trader_report.json`.
+
+### D-075 · AI-driven trader: DeepSeek is the decision-maker with full provenance
+- **Decision:** `scripts/ai_trader.py` replaces the hard-coded qualification with AI interpretation:
+  deterministic layer screens a candidate (bullish engulfing) -> DeepSeek decides entry/abstain with
+  stop/target + canonical rules -> validation (citation + stop<=3% sanity) -> execution. Ran 200 steps:
+  30 AI calls, 1 entry (MSFT) with provenance = {observed trend-up/engulfing facts -> AI decided entry,
+  rules [zone.buyer, zone.uptrend, method.entry, method.stop, method.management], entry 524.12 / stop
+  509.4 / target 568.3 -> validated -> executed}; P&L -103, equity 9896.96, drawdown 1.23%. This
+  distinguishes observation (deterministic) / interpretation (AI) / validation / execution — genuine
+  autonomous intelligence, not deterministic automation.
+- **Evidence:** `scripts/ai_trader.py`, `registries/ai_trader_provenance.json`.
