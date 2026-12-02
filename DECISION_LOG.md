@@ -292,3 +292,13 @@
   0 exact-sha256 and 0 source-message overlap) — the partition is clean.
 - **Evidence:** `runtime/retrieval.py`, `runtime/investigation.py`, `test_retrieval_investigation.py`
   (6 tests); full suite 207 pass / 4 skip.
+
+### D-026 · Autonomous chart investigation demonstrated (self-rendered, no external platform)
+- **Decision:** `scripts/autonomous_investigate.py` proves the full loop on historical replay: render
+  AAPL 5m from Alpaca OHLCV (Pillow) -> deepseek-flash vision reads it -> deterministic cross-check
+  (12 gaps, 5 engulfing, volume rank) -> retrieval + investigation -> conclusion (volume.above +
+  zone.buyer). This removes the TickerChart/TradingView blocker: TradingLab renders its OWN charts and
+  investigates them. Added METHODOLOGY_INTEGRITY_POLICY.md, docs/OPEN_SOURCE_EVALUATION.md (adopt none
+  now; playwright/qdrant/langgraph/lightweight-charts are future infra; TradingAgents strategies
+  rejected), docs/COVERAGE_MATRIX.md (7/39 glossary rules module-ized; 32 missing).
+- **Evidence:** `scripts/autonomous_investigate.py`; report at `/tmp/tradinglab_investigate/AAPL_report.json`.
