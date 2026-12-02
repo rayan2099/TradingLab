@@ -148,3 +148,15 @@
   validation can start now (data present); only API keys and the lesson transcripts remain missing.
 - **Evidence:** `scripts/setup_resources.sh` (3/3 dataset hashes verified); `docs/INTEGRATION_PLAN.md`;
   `docs/ANNOTATION_PROTOCOL.md`; `OWNER_SETUP.md` §2/§3 corrected.
+
+### D-013 · Offline validation on real data: V5.1/V5.2 replay + fresh deterministic runs
+- **Decision:** run the engine against the verified Alpaca datasets instead of only the synthetic
+  fixture. (a) `replay_v5_datasets.py` reproduces the documented V5.1/V5.2 replay on real data —
+  `v51_regenerated_equals_saved: true`, V5.1 token total 213,327 matches the handover, V5.2 recovers
+  all 6 cases (`candidate_matches_v51: true`); (b) a fresh `run_v5.py` on AAPL/MSFT/NVDA yields 51
+  `pattern_geometry:SUPPORTED` candidates each, `integrity_check: passed`, 0 paper orders. Also
+  discovered the existing benchmark adjudication program in `~/Downloads/TradingLab_v03/`
+  (`v04_adjudication.json` 20 records with disagreement flags, `B00001_findings.md` 8 extracted rules).
+- **Rationale:** replaces a "blocked on private data" claim with an executed reproduction; the exact
+  V5.1 failure replay is now verified, and the deterministic engine is proven on real IEX data.
+- **Evidence:** `replay_v5_datasets.py` and `run_v5.py` runs above (all integrity-checked).

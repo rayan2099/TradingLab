@@ -96,9 +96,9 @@ python3.11 -m unittest -v                    # Ran 188 tests … OK (skipped=4)
 
 ---
 
-## 5. The V5.1 failures (documented + regression-tested, exact reproduction blocked on private evidence)
+## 5. The V5.1 failures (documented + regression-tested, **exact reproduction now verified on real data**)
 
-The five failures are recorded in `runtime/README_V52.md` and enforced by `test_v52.py` (F1–F5, all pass). The offline replay table in that README reproduces 6/6 recorded V5.1 case statuses *only when* the original `proposals*.json` are present (they are not committed — they contain Alpaca IEX bars).
+The five failures are recorded in `runtime/README_V52.md` and enforced by `test_v52.py` (F1–F5, all pass). The offline replay was **reproduced on the verified Alpaca datasets 2026-12-02**: `replay_v5_datasets.py` regenerates the V5.1 proposals byte-equal to the saved ones (`v51_regenerated_equals_saved: true`), the V5.1 token total matches the documented 213,327, and V5.2 recovers all 6 cases to valid proposals (`candidate_matches_v51: true`).
 
 | # | V5.1 failure | Root-cause class | V5.2 fix (TESTED) |
 |---|---|---|---|
