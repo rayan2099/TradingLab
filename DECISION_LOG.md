@@ -693,3 +693,13 @@
   classification AND clean symbol/timeframe/date/OHLC extraction, with appropriate UNKNOWN on the rest.
   The 10 unknown are the genuine image-quality floor for free tools.
 - **Evidence:** `registries/paddleocr_eval.json` (20 cases) vs `registries/corpus_inventory.json`.
+
+### D-068 · 100 autonomous operational investigations: 100% fail-closed, minor rule-hallucination
+- **Decision:** `scripts/batch_investigations.py` ran 100 autonomous investigation sessions over
+  AAPL/MSFT/NVDA × 5m/15m/60m (balanced). Decisions: abstain 49 / no_entry 43 / observation 8 —
+  ZERO forced entries over 100 sessions (fail-closed holds at scale). Rules cited are zone-dominant
+  (broken_high 45, broken_low 33, uptrend 31, downtrend 11, prior levels) consistent with the
+  methodology. Minor finding: ~6/100 invented rule ids NOT in the list (zone.sideways, trend.sideways,
+  pattern.none) — a contract violation the validate step should reject. These are operational
+  experiments, NOT independent validation (no independent labels).
+- **Evidence:** `scripts/batch_investigations.py`, `registries/batch_investigations.json` (100 sessions).
