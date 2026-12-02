@@ -249,3 +249,17 @@
   corrections map to the codified registry/glossary, and quantifies how many benchmark cases are
   corrections vs praise/questions.
 - **Evidence:** `scripts/adjudicate_b001.py`; first-pass table above.
+
+### D-022 · First measured semantic accuracy (B001 blind benchmark): methodological recognition ≈ 0
+- **Decision:** build isolated reference labels (18 sufficient / 2 unresolved) from ONLY the teacher's
+  replies + glossary, then run 18 blind vision examinations (`run_benchmark.py`, 19,044 tokens) and
+  score rule identification and decision. Result: **rule identification 1/18 (5.6 %)**, decision
+  10/18 (55.6 %, inflated by the "observation" default). Pipeline success is 18/18 and vision reads
+  the charts, but the system almost never maps the chart to the teacher's specific rule (e.g. B001-001
+  gap candle read as "prominent buy/sell/volume" instead of `candle.gap_up/down_sell`).
+- **Rationale:** this is the honest baseline the mission required, and it cleanly separates the four
+  success kinds — pipeline ✓, visual perception ✓, methodological recognition ✗ (5.6 %), decision ✗
+  (≈chance). The gap-candle miss is therefore a **competence deficiency**, not a pipeline defect, and
+  is the target of the learning cycle (structured visual inspection + targeted rule retrieval).
+- **Evidence:** `registries/b001_reference_labels.json`, `scripts/run_benchmark.py`,
+  `registries/b001_run.json`.
