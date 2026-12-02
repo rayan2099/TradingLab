@@ -51,9 +51,15 @@ Two teachers in scope (from the channel «الـمـلـخـص ٩»):
 | zone/obstruction/volume hypotheses | `reasoning.assess` | `not_adjudicated` / `expert_qualified: None` |
 | candle classes (شمعة شرائية/بيعية, gap variants, engulf) | `terms_v53` / `chart_v53` | descriptive labels, volume never labelled |
 
-**Implemented as primitives (12 tests, `test_patterns.py`), not yet wired into `scan()`/`qualification`:** the
-four candle-class-derived patterns above. Wiring them end-to-end requires extending the candidate schema
-(multi-candle patterns) in `agent.scan` + `qualification_v52/v5` + `derive_side` — see `NEXT_ACTIONS.md` B3.
+**Wired into the V5.2+ engine (19 tests, `test_patterns.py`):** `above_sell`, `below_buy`, `broken_buy`
+are processed by `qualification_v52.derive_side` (definitional direction) and `qualification_v52.evaluate`
+(geometry validated against the CVR definition + the teacher's per-timeframe close-to-close threshold).
+`false_breakout`/`false_break` remain primitives only — they need a prior-level (top/low) to validate
+geometry, not yet carried in the candidate schema.
+
+**Detection:** `reasoning.detect_candle_patterns()` finds the three patterns in a closed-bar window, but
+is **not** wired into `Adaptive.scan()` yet — the default candidate-selection order stays reproducible for
+the V5.1/V5.2 replay comparison. Wiring it in (opt-in) is the remaining B3 step.
 
 **Not implemented:** pin, shooting, doji, volume.above/below (needs a "volume candle" — an expert visual
 call the code does not make), and RSI divergence (needs RSI, not in the engine). These are gaps, not

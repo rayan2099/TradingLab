@@ -5,8 +5,9 @@ and ranking heuristics are explicitly provisional, not additional course rules.
 import statistics
 from agent import candle,pivots,same_session,digest
 from methodology_v12 import engulf,mother_sequence
+from terms_v53 import THRESHOLD
 
-BULL={'engulf_bull','inside','fakey','failed_bear'}
+BULL={'engulf_bull','inside','fakey','failed_bear','above_sell','broken_buy'}
 
 def discover(frame,bars):
     """Search a bounded closed-bar window; retain full evidence sequence."""
@@ -32,6 +33,45 @@ def discover(frame,bars):
         m=mother_sequence([candle(b) for b in seq])
         if m['state']=='complete':add(i,i+m['index'],m['pattern'],m['reference'],m['course_rule'],'sequence',i)
     return list({digest(c):c for c in out}.values())
+
+def detect_candle_patterns(bars, frame):
+    """Detect above_sell / below_buy / broken_buy completions in a closed-bar window.
+
+    Sourced to docs/CANDLES_VOLUME_RULES.md (L166/L112/L173). Returns candidate dicts
+    matching the discover() schema. Kept as a separate detector so wiring it into the
+    scan pipeline is an explicit, opt-in change (the default candidate-selection order
+    stays reproducible for the V5.1/V5.2 replay comparison).
+    """
+    thr = THRESHOLD.get(frame)
+    if not thr:
+        return []
+    found = []
+    for i in range(1, len(bars) - 1):
+        prev, cur = bars[i - 1], bars[i]
+        if not prev.get('c'):
+            continue
+        chg = (cur['c'] - prev['c']) / prev['c'] * 100.0
+        if chg <= -thr:  # selling candle -> a later close above its high (above_sell)
+            for j in range(i + 1, len(bars)):
+                if bars[j]['c'] > cur['h']:
+                    found.append(dict(frame=frame, previous_t=cur['t'], t=bars[j]['t'], known_at=bars[j]['end'],
+                                      pattern='above_sell', reference=cur['h'], course_rule='pattern.above_sell', quality='sequence'))
+                    break
+        if chg >= thr:   # buying candle -> close below low (below_buy) or break-then-close-above (broken_buy)
+            for j in range(i + 1, len(bars)):
+                if bars[j]['c'] < cur['l']:
+                    found.append(dict(frame=frame, previous_t=cur['t'], t=bars[j]['t'], known_at=bars[j]['end'],
+                                      pattern='below_buy', reference=cur['l'], course_rule='pattern.below_buy', quality='sequence'))
+                    break
+            broken = None
+            for j in range(i + 1, len(bars)):
+                if broken is None and bars[j]['l'] < cur['l']:
+                    broken = j
+                if broken is not None and bars[j]['c'] > cur['h']:
+                    found.append(dict(frame=frame, previous_t=cur['t'], t=bars[j]['t'], known_at=bars[j]['end'],
+                                      pattern='broken_buy', reference=cur['h'], course_rule='pattern.broken_buy', quality='sequence'))
+                    break
+    return found
 
 def volume_evidence(bars,b):
     prior=[x for x in bars if x['end']<=b['t']][-20:]

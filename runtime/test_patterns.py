@@ -87,5 +87,80 @@ class FalseBreakout(unittest.TestCase):
         self.assertEqual(false_breakout([], 105)['state'], 'unknown')
 
 
+# --- integration: the V5.2+ engine processes these patterns correctly --------------
+
+BASE_MS = 1_760_000_000_000
+STEP_MS = 300_000  # 5-minute bars
+
+
+def mk(i, o, h, l, c, v=100):
+    t = BASE_MS + i * STEP_MS
+    return {'t': t, 'end': t + STEP_MS, 'o': o, 'h': h, 'l': l, 'c': c, 'v': v, 'short_session_bar': False}
+
+
+class FakePlatform:
+    def __init__(self, bars, cutoff):
+        self.bars = bars; self.cutoff = cutoff; self.symbol = 'TEST'
+
+    def read_frame(self, frame):
+        return self.bars
+
+
+def evaluate(pattern, reference, bars, prev_idx, comp_idx):
+    from qualification_v52 import evaluate as ev
+    c = {'frame': 5, 'previous_t': bars[prev_idx]['t'], 't': bars[comp_idx]['t'],
+         'known_at': bars[comp_idx]['end'], 'pattern': pattern, 'reference': reference,
+         'course_rule': 'pattern.' + pattern, 'quality': 'sequence'}
+    return ev(FakePlatform(bars, bars[-1]['end']), c)
+
+
+class DeriveSide(unittest.TestCase):
+    def test_side_of_candle_patterns(self):
+        from qualification_v52 import derive_side
+        self.assertEqual(derive_side({'pattern': 'above_sell'}, [])[0], 'buy')
+        self.assertEqual(derive_side({'pattern': 'broken_buy'}, [])[0], 'buy')
+        self.assertEqual(derive_side({'pattern': 'below_buy'}, [])[0], 'sell')
+
+
+class EvaluateWiring(unittest.TestCase):
+    def test_above_sell_supported(self):
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 98, 98.5), mk(2, 98.5, 100, 98, 100)]
+        r = evaluate('above_sell', 99.5, bars, 1, 2)
+        self.assertEqual(r['side'], 'buy'); self.assertEqual(r['gates']['pattern_geometry']['state'], 'SUPPORTED')
+
+    def test_below_buy_supported(self):
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 100.5, 102, 100, 101.5), mk(2, 101, 101, 98.5, 99)]
+        r = evaluate('below_buy', 100.0, bars, 1, 2)
+        self.assertEqual(r['side'], 'sell'); self.assertEqual(r['gates']['pattern_geometry']['state'], 'SUPPORTED')
+
+    def test_broken_buy_supported(self):
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 100.5, 102, 100.5, 101.5),
+                mk(2, 101, 101, 99.9, 100.8), mk(3, 100.8, 103, 100.5, 102.5)]
+        r = evaluate('broken_buy', 102.0, bars, 1, 3)
+        self.assertEqual(r['side'], 'buy'); self.assertEqual(r['gates']['pattern_geometry']['state'], 'SUPPORTED')
+
+    def test_wrong_reference_rejected(self):
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 98, 98.5), mk(2, 98.5, 100, 98, 100)]
+        r = evaluate('above_sell', 999.0, bars, 1, 2)  # reference mismatch
+        self.assertEqual(r['gates']['pattern_geometry']['state'], 'REJECTED')
+
+
+class DetectCandlePatterns(unittest.TestCase):
+    def test_detects_all_three(self):
+        from reasoning import detect_candle_patterns
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 98, 98.5), mk(2, 98.5, 100, 98, 100),  # above_sell
+                mk(3, 100, 102, 100.5, 101.5), mk(4, 101, 101, 98.5, 99),                        # below_buy
+                mk(5, 99, 102, 100.5, 101.5), mk(6, 101, 101, 99.9, 100.8), mk(7, 100.8, 103, 100.5, 102.5)]  # broken_buy
+        got = detect_candle_patterns(bars, 5)
+        pairs = {(c['pattern'], c['reference']) for c in got}
+        self.assertIn(('above_sell', 99.5), pairs)
+        self.assertIn(('below_buy', 100.5), pairs)
+        self.assertIn(('broken_buy', 102.0), pairs)
+
+    def test_nothing_when_no_threshold(self):
+        from reasoning import detect_candle_patterns
+        self.assertEqual(detect_candle_patterns([mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 98, 98.5)], 999), [])
+
+
 if __name__ == '__main__':
     unittest.main()
