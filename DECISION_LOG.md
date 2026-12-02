@@ -756,3 +756,14 @@
   the registry MUST enforce window uniqueness (distinct symbol+timeframe+cutoff), or the count is
   inflated. Missed opportunities still cannot be established without independent labels.
 - **Evidence:** audit over `registries/batch_investigations.json` (distinct windows 9/100).
+
+### D-074 · Integrated autonomous paper-trading platform (operational deliverable)
+- **Decision:** `scripts/autonomous_paper_trader.py` is ONE integrated system: deterministic
+  observation -> qualification (bullish engulfing at a prior swing low, stop <=3%) -> paper execution
+  (paper.Account: sizing/slippage/fee/cash-check) -> risk management (stop/target/5%-halt) ->
+  citation-validated journal (63 SHA256-chained entries). Ran 60 steps: 1 qualified entry (MSFT)
+  executed and stop-managed (P&L -109.69), 177 abstains, equity 9890.31, drawdown 1.1%, not halted.
+  Integration test asserts report completeness + journal chaining + risk invariants. This is the
+  functioning autonomous paper-trading loop, not an isolated unit.
+- **Evidence:** `scripts/autonomous_paper_trader.py`, `scripts/test_autonomous_paper_trader.py`,
+  `registries/autonomous_trader_report.json`.
