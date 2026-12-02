@@ -852,3 +852,25 @@
   This materially weakens the "breakeven" confidence — the PF 0.973 rests on ~172 independent events.
   Future metrics must report clustered/independent effective sample size, not raw signal count.
 - **Evidence:** reconciliation + de-dup + per-day clustering over the dev partition.
+
+### D-084 · First 18 independent examinations (B001 teacher labels): rule recognition 28%, citation integrity 100%
+- **Decision:** ran the first independent examinations — the 18 B001 cases with teacher-authored
+  reference labels (the only independent labels available; B002/B003 frozen). Results: rule recognition
+  5/18 (28%), decision accuracy 11/18 (61%), invalid citations 0 (the citation contract holds), 1
+  abstention (0 correct abstentions because no reference is 'abstain'). The 13 rule misses are concept
+  mis-identification (e.g. 'volume candle not closed above' not mapped to volume.below; 'positivity
+  achieved not entry' not mapped to zone.buyer+method.entry). This is the honest current methodological
+  recognition: ~28% first-attempt, with perfect citation format but weak concept mapping. The remaining
+  ~82 of the 100-case target have no independent labels -> classified unverified, not awarded credit.
+- **Evidence:** `registries/b001_examinations.json` (18 cases).
+
+### D-085 · Forensic classification + controlled improvement: glossary lifts 28% -> 39%, far short of 89% target
+- **Decision:** forensic classification of the 13 misses: confusion-between-related-concepts 7/13,
+  empty/retrieval 3/13 (B001-001/004/011 return []), direction-confusion 2/13 (gap_up vs gap_down).
+  NOT perception (observations are text). Controlled A/E: A=28% rule recognition, E (Arabic terms +
+  definitions glossary)=39% — a real but modest +11pp, far from the 16/18 (89%) regression target.
+  Conclusion: the failure is knowledge-mapping/discrimination between related concepts, and a one-shot
+  glossary does not close it. This is the evidence for the model-suitability decision: recognition is
+  ~28-39% under controlled conditions, below the qualification bar. (Decision accuracy not measured
+  this run — the prompt omitted the decision options, a harness bug to fix, not a result.)
+- **Evidence:** forensic table + A/E comparison on the 18 B001 cases.
