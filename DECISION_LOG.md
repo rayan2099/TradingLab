@@ -724,3 +724,15 @@
   with the deterministic-facts finding. Action: the production prompt MUST supply the canonical rule list;
   the validator now enforces citation validity deterministically.
 - **Evidence:** `runtime/knowledge_graph.py` + `test_knowledge_graph.py` (8 tests); P3 run above.
+
+### D-071 · Contextual ablation (corrected): DeepSeek is NOT over-conservative; earlier 0-recall was my script bug
+- **Decision:** the A-E ablation initially reported valid-entry recall 0.0 across all configs. Root-caused
+  to TWO of MY artifacts, not the model: (1) the post-validation silently DOWNGRADED every decision to
+  'abstain' when the free-text rules failed citation; (2) the synthetic facts used 'zone:prior_low'
+  (a TYPE) instead of an unambiguous 'zone_present:true'. After fixing both and measuring RAW decisions:
+  valid-entry recall A=0.9, B=0.7, C=0.8, D=0.7, E=0.5; incorrect-entry 0.0-0.3; citation_valid only
+  0.17-0.5. Real findings: (1) DeepSeek RECOGNIZES valid entries (50-90%) — no model-suitability
+  concern; (2) the knowledge-graph note (E) makes it MORE conservative (recall 0.5); (3) citation
+  integrity is the real weakness (free-text rules 50-83% of the time); (4) incorrect-entry rate 7-30%
+  in the list configs is a genuine over-entry risk. Best config on this synthetic set: A (prose, no list).
+- **Evidence:** `scripts/contextual_ablation.py` (40 cases x 5 configs), `registries/contextual_ablation.json`.

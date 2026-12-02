@@ -19,7 +19,7 @@ KNOWN_INVENTED = {'zone.sideways', 'trend.sideways', 'pattern.none', 'zone.trend
 
 def validate_rules(rules):
     """Return (valid, invalid) where valid are canonical ids and invalid are rejected."""
-    rules = list(dict.fromkeys(rules or []))  # dedupe, preserve order
+    rules = list(dict.fromkeys(str(r) for r in (rules or []) if r is not None))  # coerce + dedupe
     valid = [r for r in rules if r in CANONICAL_RULES]
     invalid = [r for r in rules if r not in CANONICAL_RULES]
     return valid, invalid
