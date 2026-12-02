@@ -188,6 +188,18 @@ if [ "$WRITE_ENV" -eq 1 ]; then
   printf '%s\n' "${ENV_LINES[@]}" > "$ENV_FILE"
   chmod 600 "$ENV_FILE"
   ok "wrote $ENV_FILE ($(wc -l < "$ENV_FILE" | tr -d ' ') lines, chmod 600, git-ignored)"
+  # Also write the keys to a home-dir bridge file, so a later harness session can
+  # read them regardless of which clone/working directory it is in.
+  KEYS_ONLY=""
+  for _v in DEEPSEEK_API_KEY ALPACA_API_KEY ALPACA_SECRET_KEY; do
+    printf '%s\n' "${ENV_LINES[@]}" | grep "^${_v}=" >> /dev/null 2>&1 && \
+      KEYS_ONLY="$(printf '%s\n%s' "$KEYS_ONLY" "$(printf '%s\n' "${ENV_LINES[@]}" | grep "^${_v}=")")"
+  done
+  if [ -n "$KEYS_ONLY" ]; then
+    HOME_BRIDGE="$HOME/.tradinglab_secrets.env"
+    printf '%s\n' "$KEYS_ONLY" > "$HOME_BRIDGE"; chmod 600 "$HOME_BRIDGE"
+    ok "wrote keys to $HOME_BRIDGE (chmod 600)"
+  fi
 else
   info "run with --write-env to persist the resolved paths to $ENV_FILE"
 fi
