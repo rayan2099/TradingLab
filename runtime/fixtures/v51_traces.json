@@ -1,0 +1,437 @@
+{
+ "schema": "tradinglab-v51-trace-fixture",
+ "summary_sha256": "529284d714904b8cd9f8849353620c9d8e2ef1a69ec99c3e289efc80cb7c3c1f",
+ "calls": 11,
+ "cases": [
+  {
+   "symbol": "AAPL",
+   "case_index": 0,
+   "source_file": "proposals.json",
+   "source_sha256": "1524ca37987d593ed85b19e346dba7db561734d5e5d5a33eaaddb0db487efc94",
+   "candidate": {
+    "frame": 5,
+    "previous_t": 1795636200000,
+    "t": 1795636500000,
+    "known_at": 1795636800000,
+    "pattern": "engulf_bear",
+    "quality": "full_range",
+    "reference": 354.72,
+    "course_rule": "pattern.engulf_bear"
+   },
+   "cutoff": 1795638000000,
+   "v5_side": "sell",
+   "recorded_status": "failed_closed",
+   "recorded_error": "ValueError",
+   "inspected_evidence_keys": [
+    "frame_15",
+    "initial"
+   ],
+   "zone_contacts": 31,
+   "obstruction_references": 391,
+   "responses": [
+    {
+     "action": "inspect",
+     "frame": 15
+    },
+    {
+     "action": "inspect",
+     "frame": 15
+    }
+   ],
+   "usage": [
+    {
+     "prompt_tokens": 24306,
+     "completion_tokens": 10,
+     "total_tokens": 24316,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 24306
+    },
+    {
+     "prompt_tokens": 26982,
+     "completion_tokens": 10,
+     "total_tokens": 26992,
+     "prompt_tokens_details": {
+      "cached_tokens": 24192
+     },
+     "prompt_cache_hit_tokens": 24192,
+     "prompt_cache_miss_tokens": 2790
+    }
+   ]
+  },
+  {
+   "symbol": "AAPL",
+   "case_index": 1,
+   "source_file": "proposals.json",
+   "source_sha256": "1524ca37987d593ed85b19e346dba7db561734d5e5d5a33eaaddb0db487efc94",
+   "candidate": {
+    "frame": 5,
+    "previous_t": 1795635300000,
+    "t": 1795635600000,
+    "known_at": 1795635900000,
+    "pattern": "engulf_bear",
+    "quality": "full_range",
+    "reference": 354.85,
+    "course_rule": "pattern.engulf_bear"
+   },
+   "cutoff": 1795638300000,
+   "v5_side": "sell",
+   "recorded_status": "failed_closed",
+   "recorded_error": "ValueError",
+   "inspected_evidence_keys": [
+    "frame_15",
+    "initial"
+   ],
+   "zone_contacts": 28,
+   "obstruction_references": 393,
+   "responses": [
+    {
+     "action": "inspect",
+     "frame": 15
+    },
+    {
+     "action": "inspect",
+     "frame": 15
+    }
+   ],
+   "usage": [
+    {
+     "prompt_tokens": 24234,
+     "completion_tokens": 10,
+     "total_tokens": 24244,
+     "prompt_tokens_details": {
+      "cached_tokens": 5888
+     },
+     "prompt_cache_hit_tokens": 5888,
+     "prompt_cache_miss_tokens": 18346
+    },
+    {
+     "prompt_tokens": 26910,
+     "completion_tokens": 10,
+     "total_tokens": 26920,
+     "prompt_tokens_details": {
+      "cached_tokens": 24192
+     },
+     "prompt_cache_hit_tokens": 24192,
+     "prompt_cache_miss_tokens": 2718
+    }
+   ]
+  },
+  {
+   "symbol": "MSFT",
+   "case_index": 0,
+   "source_file": "proposals(1).json",
+   "source_sha256": "fd40f87c1130693423690f04ff58ddbe1c2e35691081843ce7a212af6b9e1df6",
+   "candidate": {
+    "frame": 15,
+    "previous_t": 1795634100000,
+    "t": 1795635000000,
+    "known_at": 1795635900000,
+    "pattern": "engulf_bear",
+    "quality": "body",
+    "reference": 490.865,
+    "course_rule": "pattern.engulf_bear"
+   },
+   "cutoff": 1795638000000,
+   "v5_side": "sell",
+   "recorded_status": "failed_closed",
+   "recorded_error": "ValueError",
+   "inspected_evidence_keys": [
+    "frame_15",
+    "initial"
+   ],
+   "zone_contacts": 9,
+   "obstruction_references": 37,
+   "responses": [
+    {
+     "action": "inspect",
+     "frame": 15
+    },
+    {
+     "action": "inspect",
+     "frame": 15
+    }
+   ],
+   "usage": [
+    {
+     "prompt_tokens": 8653,
+     "completion_tokens": 10,
+     "total_tokens": 8663,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 8653
+    },
+    {
+     "prompt_tokens": 11329,
+     "completion_tokens": 10,
+     "total_tokens": 11339,
+     "prompt_tokens_details": {
+      "cached_tokens": 8576
+     },
+     "prompt_cache_hit_tokens": 8576,
+     "prompt_cache_miss_tokens": 2753
+    }
+   ]
+  },
+  {
+   "symbol": "MSFT",
+   "case_index": 1,
+   "source_file": "proposals(1).json",
+   "source_sha256": "fd40f87c1130693423690f04ff58ddbe1c2e35691081843ce7a212af6b9e1df6",
+   "candidate": {
+    "frame": 5,
+    "previous_t": 1795637700000,
+    "t": 1795638000000,
+    "known_at": 1795638300000,
+    "pattern": "engulf_bear",
+    "quality": "full_range",
+    "reference": 489.43,
+    "course_rule": "pattern.engulf_bear"
+   },
+   "cutoff": 1795638300000,
+   "v5_side": "sell",
+   "recorded_status": "failed_closed",
+   "recorded_error": "ValueError",
+   "inspected_evidence_keys": [
+    "frame_15",
+    "initial"
+   ],
+   "zone_contacts": 6,
+   "obstruction_references": 37,
+   "responses": [
+    {
+     "action": "inspect",
+     "frame": 15
+    },
+    {
+     "action": "inspect",
+     "frame": 15
+    }
+   ],
+   "usage": [
+    {
+     "prompt_tokens": 8499,
+     "completion_tokens": 10,
+     "total_tokens": 8509,
+     "prompt_tokens_details": {
+      "cached_tokens": 5888
+     },
+     "prompt_cache_hit_tokens": 5888,
+     "prompt_cache_miss_tokens": 2611
+    },
+    {
+     "prompt_tokens": 11175,
+     "completion_tokens": 10,
+     "total_tokens": 11185,
+     "prompt_tokens_details": {
+      "cached_tokens": 8448
+     },
+     "prompt_cache_hit_tokens": 8448,
+     "prompt_cache_miss_tokens": 2727
+    }
+   ]
+  },
+  {
+   "symbol": "NVDA",
+   "case_index": 0,
+   "source_file": "proposals(2).json",
+   "source_sha256": "ac416d2b71456e3954b198a59aa487d88f763a0d522b27416c97ba1cd367689b",
+   "candidate": {
+    "frame": 5,
+    "previous_t": 1795637100000,
+    "t": 1795637400000,
+    "known_at": 1795637700000,
+    "pattern": "engulf_bull",
+    "quality": "full_range",
+    "reference": 148.055,
+    "course_rule": "pattern.engulf_bull"
+   },
+   "cutoff": 1795638000000,
+   "v5_side": "buy",
+   "recorded_status": "proposal",
+   "recorded_error": null,
+   "inspected_evidence_keys": [
+    "initial"
+   ],
+   "zone_contacts": 8,
+   "obstruction_references": 386,
+   "responses": [
+    {
+     "action": "conclude",
+     "gates": {
+      "zone": {
+       "state": "UNKNOWN",
+       "rules": [
+        "zone.buyer",
+        "zone.prior_low"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Prior swing lows (147.83, 147.865, 147.91, 148.18) cluster just below the engulf candle low 147.63, but price at 148.055 has not demonstrated holding/reacting at a defined buyer zone; the supplied contacts are pivot references only, no zone validation or confirmation that positivity formed at the current location (zone.current) is present."
+      },
+      "obstruction": {
+       "state": "UNKNOWN",
+       "rules": [
+        "zone.prior_high",
+        "pattern.false_breakout"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Nearest overhead references (148.13-148.83 highs and the far higher 155-156/171 cluster) are listed as pivot highs with the note that pivot references alone do not establish clearance. No evidence of a tested rejection/false breakout or cleared obstruction; lacking clearance data means no directional conclusion."
+      },
+      "volume": {
+       "state": "UNKNOWN",
+       "rules": [
+        "volume.definition",
+        "volume.above",
+        "volume.below"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Raw ratio 1.42x median of 20 bars (163601 vs 114813.5) is a numeric observation, not an expert-calibrated visual label; volume.definition forbids fixed numeric thresholds and IEX is not consolidated, so high/very-high classification and any above/below reference-close signal cannot be established."
+      },
+      "entry": {
+       "state": "UNKNOWN",
+       "rules": [
+        "method.entry",
+        "method.stop"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Engulf geometry is supported by pattern.engulf_bull, but entry requires completed zone plus semantic confirmation and a defined stop reference; with zone, obstruction and volume all unresolved, no completion or stop distance can be derived, so entry remains undetermined."
+      }
+     }
+    }
+   ],
+   "usage": [
+    {
+     "prompt_tokens": 22896,
+     "completion_tokens": 402,
+     "total_tokens": 23298,
+     "prompt_tokens_details": {
+      "cached_tokens": 0
+     },
+     "prompt_cache_hit_tokens": 0,
+     "prompt_cache_miss_tokens": 22896
+    }
+   ]
+  },
+  {
+   "symbol": "NVDA",
+   "case_index": 1,
+   "source_file": "proposals(2).json",
+   "source_sha256": "ac416d2b71456e3954b198a59aa487d88f763a0d522b27416c97ba1cd367689b",
+   "candidate": {
+    "frame": 5,
+    "previous_t": 1795635900000,
+    "t": 1795636200000,
+    "known_at": 1795636500000,
+    "pattern": "engulf_bull",
+    "quality": "body",
+    "reference": 148.46,
+    "course_rule": "pattern.engulf_bull"
+   },
+   "cutoff": 1795638300000,
+   "v5_side": "buy",
+   "recorded_status": "failed_closed",
+   "recorded_error": "ValueError",
+   "inspected_evidence_keys": [
+    "frame_15",
+    "initial"
+   ],
+   "zone_contacts": 9,
+   "obstruction_references": 383,
+   "responses": [
+    {
+     "action": "inspect",
+     "frame": 15
+    },
+    {
+     "action": "conclude",
+     "gates": {
+      "zone": {
+       "state": "UNKNOWN",
+       "rules": [
+        "zone.buyer",
+        "zone.prior_low",
+        "zone.current"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Prior-low pivot contacts (147.39-148.18 across 5m/15m/60m) cluster near price, but registry only qualifies them as search locations, not confirmed maker-buyer zones; no demonstrated positive/negative invalidation (zone.buyer condition) and no evidence of prior support holding with reaction. Missing: validated zone semantics and contrary check for supply overhead."
+      },
+      "obstruction": {
+       "state": "UNKNOWN",
+       "rules": [
+        "zone.seller",
+        "zone.prior_high",
+        "pattern.false_breakout"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Nearest known reference high is 148.83 (5m) and 148.5/148.58 (15m), only ~0.3% above close; larger 15m/60m highs are far overhead. No evidence of clean clearance or of a false-breakout rejection. Registry gives pivots as references only, not proof of obstruction. Missing: candle-level test of the 148.5-148.83 band."
+      },
+      "volume": {
+       "state": "UNKNOWN",
+       "rules": [
+        "volume.definition",
+        "volume.range",
+        "volume.high"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Engulf candle volume 100576 is ~0.75x the 20-bar median (rank 4/20 above), so no expert-calibrated 'high/very high' visual label. No volume bar defined for the broader zone. Missing: expert visual classification on non-IEX consolidated data."
+      },
+      "entry": {
+       "state": "UNKNOWN",
+       "rules": [
+        "method.entry",
+        "method.stop",
+        "pattern.engulf_bull"
+       ],
+       "evidence": [
+        "initial"
+       ],
+       "reason": "Bullish engulfing (body) is geometry-SUPPORTED as a candidate, but zone, obstruction clearance and volume qualification are all UNKNOWN, so no completed setup exists. Entry-after-completion and stop placement cannot be established. Missing: zone validation plus obstruction/volume resolution."
+      }
+     },
+     "decision": "ABSTAIN",
+     "no_orders": true
+    }
+   ],
+   "usage": [
+    {
+     "prompt_tokens": 22829,
+     "completion_tokens": 10,
+     "total_tokens": 22839,
+     "prompt_tokens_details": {
+      "cached_tokens": 5888
+     },
+     "prompt_cache_hit_tokens": 5888,
+     "prompt_cache_miss_tokens": 16941
+    },
+    {
+     "prompt_tokens": 25514,
+     "completion_tokens": 456,
+     "total_tokens": 25970,
+     "prompt_tokens_details": {
+      "cached_tokens": 22784
+     },
+     "prompt_cache_hit_tokens": 22784,
+     "prompt_cache_miss_tokens": 2730
+    }
+   ]
+  }
+ ]
+}
