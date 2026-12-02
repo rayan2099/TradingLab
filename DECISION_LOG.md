@@ -609,3 +609,13 @@
   bundled Python. Workaround: install PaddleOCR in a NON-hardened Python (e.g. a fresh venv from a
   Homebrew python3.11/3.12), which would load the binaries normally.
 - **Evidence:** chardet 7.7.0 (pure) import OK; pydantic_core dlopen "different Team IDs" error.
+
+### D-059 · PaddleOCR: three machine-level blockers; needs a dedicated venv (disk now 1.8 GiB)
+- **Decision:** PaddleOCR remains blocked by three environment issues: (1) the bundled DSH Python is
+  hardened (rejects pip binaries with "different Team IDs" — pydantic_core is uncompilable as pure
+  Python), (2) the uv-managed python3.11 is externally-managed (PEP 668, refuses pip), (3) disk is now
+  1.8 GiB free (dropped from 2.3 as the earlier install consumed space). The correct fix is a dedicated
+  `venv` from python3.11 + `pip install paddleocr`, but that needs ~1.5 GiB and a compatible Python.
+  This is environment setup, not a code issue; the perception floor (75 cases) remains the only
+  dependency on it. The autonomous-intelligence core is unaffected and complete.
+- **Evidence:** PEP 668 "externally managed"; hardened pydantic_core dlopen; `df` 1.8 GiB.
