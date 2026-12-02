@@ -25,9 +25,17 @@ model run on record; it concluded no entry and its term-check false-negative was
 
 | Date | Model | Task | Metric | Result | Status |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| 2026-12-02 | (vision model, blind) | B001 chart reading vs human context review | blind-vs-context disagreement rate | **timeframe 15/20 (75 %), symbol 9/20 (45 %), any disagreement 16/20 (80 %)** | PRELIMINARY (decisions `pending`) |
 
-**None yet.** Semantic accuracy is `null` until independent labels exist (BLOCKED on owner holdouts).
+The first measured signal is a **vision disagreement rate**, not a scored semantic accuracy: in
+`v04_adjudication.json` (20 B001 cases), the blind vision review disagrees with the human context
+review on the timeframe in 75 % of cases and on the symbol in 45 %. This is a concrete, reproducible
+measurement (`scripts/score_adjudication.py`) and directly supports the §8 conclusion that **blind
+chart vision is not yet reliable** — timeframe/symbol must be verified deterministically or by the
+operator, not taken from a blind model reading.
+
+Semantic accuracy (zone/pattern/decision against frozen labels) is still `null`: all 20 decisions are
+`pending`, no `approved_review` exists, so no scored benchmark is available yet.
 
 ## Benchmark protocol (to be used for each adoption decision)
 

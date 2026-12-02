@@ -184,3 +184,14 @@
   `semantic_accuracy` once the owner freezes the labels (all 100 are currently `pending_adjudication`).
 - **Evidence:** `registries/benchmark_manifest.json` (100 cases: B001=20, B002=20, B003=60; 21 with
   deterministically-cited rules).
+
+### D-016 · First semantic-accuracy signal: blind vision disagrees with context review (75 % timeframe)
+- **Decision:** `scripts/score_adjudication.py` scores the existing `v04_adjudication.json` (20 B001
+  cases) by tallying its disagreement flags between the blind vision review and the human context
+  review. Result: timeframe disagreement **15/20 (75 %)**, symbol **9/20 (45 %)**, any disagreement
+  **16/20 (80 %)**; all 20 `decision`s are `pending`.
+- **Rationale:** this is the first *measured* signal on chart vision, and it is a red flag — a blind
+  model reading cannot be trusted for timeframe/symbol. It supports the §8 plan: vision must be
+  cross-checked deterministically or by the operator, and DeepSeek should coordinate a specialist
+  vision component rather than assume the capability. It is preliminary (not the scored benchmark).
+- **Evidence:** `scripts/score_adjudication.py`; recorded in `MODEL_BENCHMARKS.md`.
