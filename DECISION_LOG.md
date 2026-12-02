@@ -483,3 +483,13 @@
   DATE/TIMESTAMP (which OCR also extracts, e.g. "Sun 13 Jul") is required to pin the exact bar. So the
   alignment key = (symbol, timeframe, date) with OHLC as a confirmation check, not the sole key.
 - **Evidence:** `runtime/align.py` (round-trip: bar_index 1397, n_matches 38).
+
+### D-045 · End-to-end reconstruction loop proven on self-controlled data
+- **Decision:** `scripts/reconstruction_fixture.py` runs the FULL pipeline on a self-rendered AAPL chart:
+  render (header carries symbol/timeframe/OHLC/timestamp) -> OCR (crop+upscale) -> parse header (with
+  the "O"->"0" OCR ambiguity handled by anchoring on H/L/C/t) -> align_by_date (recovered the EXACT bar
+  1445) -> deterministic facts -> deepseek-v4-pro interpretation ("sideways / broken_high / observation",
+  rule zone.broken_high, no forced entry). The whole perception/reconstruction/interp loop is now
+  proven working without any paid subscription. Remaining gap is only the teacher's Saudi examples
+  (need SAHMK deep-history or image fallback).
+- **Evidence:** `scripts/reconstruction_fixture.py`; result at `/tmp/reconstruct_fixture_result.json`.
