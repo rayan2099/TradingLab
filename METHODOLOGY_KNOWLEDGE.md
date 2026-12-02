@@ -3,6 +3,8 @@
 > Single index of methodological knowledge: what is codified, its provenance and verification
 > status, and what remains open. The executable normalised registry is
 > `runtime/COURSE_RULE_REGISTRY_V08.json` (byte-identical to `research/COURSE_RULE_REGISTRY_V08.json`).
+> The organised teacher terminology (Arabic term → English gloss → rule id → lesson → definition)
+> is `runtime/glossary.py` (59 entries, 9 categories, 52 mapped to registry rules; 6 tests).
 
 ---
 

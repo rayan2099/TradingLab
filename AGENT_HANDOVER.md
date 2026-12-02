@@ -31,7 +31,7 @@
   - `registry.py` = machine-readable examination/error registry tooling.
   - `paper.py` = deterministic paper-execution simulator (fills/fees/slippage/sizing/5% halt).
   - `examine.py` = on-case examination runner (evaluate → model → entailment → registry).
-  - `test_*.py` = 190 tests (4 skip without private data).
+  - `test_*.py` = 196 tests (4 skip without private data).
 - `registries/` = examination/outcome/error JSONL stores (created on first use; see its README).
 - `scripts/setup_resources.sh` = one-command resource discovery/validation/configure/report.
 - `docs/RISK_POLICY.md` + `user_data/strategies/lab_risk.py` = hard risk limits (authoritative).
@@ -42,7 +42,7 @@
 bash scripts/setup_resources.sh --skip-prompts   # discover + validate resources (one command)
 cd runtime
 python3.11 tools/make_synthetic_fixture.py       # if exam_data/v3_sample.json absent
-python3.11 -m unittest -v                        # expect 190 tests, 4 skipped
+python3.11 -m unittest -v                        # expect 196 tests, 4 skipped
 ```
 
 ## Private resources (on this machine, NOT committed)

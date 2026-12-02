@@ -206,3 +206,15 @@
   "live DeepSeek reasoning verification" item and provides a methodology-reasoning baseline (≈87 %),
   still preliminary because it is self-reported, not independently adjudicated.
 - **Evidence:** recorded in `MODEL_BENCHMARKS.md` (benchmark row + note).
+
+### D-018 · Organize the teacher's terminology into an agent-facing glossary
+- **Decision:** extract and organize Abu Abdullah's Arabic terminology from the lesson 1-5 transcripts
+  and discussions into `runtime/glossary.py` — 59 entries across 9 categories (principles, buying/selling
+  zones, positive/negative candles, bearish/bullish patterns, volume, method), each mapping the Arabic
+  term to its English gloss, the registry rule id, the source lesson and the definition as he states it.
+  52 entries map to registry rules (validated by a test that every rule id exists).
+- **Rationale:** the transcripts are the primary methodological authority; organizing their terminology
+  (تحقق الإيجابية / انتفاء السلبية, النظرة الشمولية, الفوليوم مفتاح الحقيقة, the 7+7 zones, the 4+4
+  candles, the ~9 intraday patterns) into one lookup makes it directly usable by the reasoning agent and
+  preserves the original Arabic for fidelity. It complements (not replaces) `terms_v53.SPOKEN`.
+- **Evidence:** `runtime/glossary.py` + 6 tests (`test_glossary.py`); full suite 196 pass / 4 skip.
