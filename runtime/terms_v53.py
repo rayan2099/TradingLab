@@ -18,28 +18,75 @@ CVR = 'docs/CANDLES_VOLUME_RULES.md@588c391545339722ca2afddd8df7c62a82efcfa6'
 # rule id -> teacher's term, straight from the registry
 RULE_TERMS = {r['id']: r['term'] for r in ev.REGISTRY}
 
+# How he says the timeframe out loud ("على فاصل ربع ساعة", "فاصل الساعة", "اليومي").
 TIMEFRAME_AR = {5: 'خمس دقائق', 15: 'ربع ساعة', 60: 'ساعة', 1440: 'يومي', 10080: 'أسبوعي'}
+TIMEFRAME_SPOKEN = {5: 'على فاصل الخمس دقائق', 15: 'على فاصل ربع ساعة', 60: 'على فاصل الساعة', 1440: 'على اليومي', 10080: 'على الأسبوعي'}
+
+# --- his spoken words ---------------------------------------------------------
+# Source: transcripts of lessons 1-5 and the discussions of lessons 2-3, uploaded by the owner
+# on 2026-12-02 (sha256 f8a8e281e469f9e091b2dfb77b99e4274b2d313eb717bbd6468be2c80a06f577; kept
+# private, not committed). Several registry terms are summaries that he never says. For example,
+# «الابتلاعية البيعية» occurs 0 times and «شمعة ابتلاعية سلبية» 17 times, and «الدخول بعد الاكتمال»
+# occurs 0 times. So a gate may use the registry term OR one of these spoken forms. Each form below
+# occurs in the transcripts; the counts and lessons are in that order (L = lesson, D = discussion).
+TX = 'lesson transcripts 1-5 (owner upload 2026-12-02, sha256 f8a8e281)'
+SPOKEN = {
+    'pattern.engulf_bear': [('شمعة ابتلاعية سلبية', 17, 'L2 L2D L3 L3D')],
+    'pattern.engulf_bull': [('شمعة ابتلاعية إيجابية', 3, 'L3 L4'), ('شمعة ابتلاعية', 52, 'L2 L2D L3 L3D L4')],
+    'volume.definition': [('بار كميات', 69, 'L1 L2 L2D L3 L3D L4'), ('شمعة كميات', 142, 'L1 L2 L2D L3 L3D L4')],
+    'volume.cause': [('أسباب تكون', 9, 'L4'), ('سبب تكون', 5, 'L4')],
+    'volume.range': [('داخل شمعة الكميات', 3, 'L4')],
+    'method.entry': [('دخولا مباشرا', 6, 'L3 L3D'), ('اكتمال نموذج', 2, 'L3 L3D'), ('نموذج داعم للصعود', 24, 'L1 L3 L3D'), ('نموذج داعم للهبوط', 5, 'L1 L2 L2D')],
+    'method.stop': [('أدنى نقطة بينهما', 4, 'L3 L3D')],
+    'zone.prior_high': [('قمة سابقة', 29, 'L1 L2 L2D L3D L4')],
+    'zone.prior_low': [('قاع سابق', 11, 'L1 L2 L2D')],
+    'zone.broken_high': [('قمة مخترقة', 2, 'L1 L2')],
+    'zone.broken_low': [('قاع مكسور', 5, 'L2')],
+    'zone.uptrend': [('مسار صاعد', 11, 'L1 L2')],
+    'zone.downtrend': [('مسار هابط', 8, 'L2 L3D')],
+    'zone.buyer': [('تحقق إيجابية', 11, 'L2 L2D L3 L3D'), ('انتفاء سلبية', 12, 'L2 L2D L3 L4')],
+    'zone.seller': [('تحقق سلبية', 5, 'L2 L2D'), ('انتفاء إيجابية', 10, 'L2 L2D L4')],
+    'candle.sell': [('شمعة بيعية', 61, 'L1 L2 L2D L3 L3D L4')],
+    'candle.prominent_buy': [('شمعة شرائية بارزة', 3, 'L1 L2')],
+    'pattern.doji_bear': [('شمعة دوجي', 10, 'L2 L3D')],
+    'pattern.doji_bull': [('شمعة دوجي', 10, 'L2 L3D')],
+    'pattern.shooting': [('الشهاب', 6, 'L2')],
+    'pattern.broken_buy': [('كسر شمعة شرائية ثم إغلاق أعلاها', 4, 'L3 L3D')],
+    'pattern.failed_bear': [('فشل نموذج', 5, 'L3 L3D L4')],
+}
+
+
+def accepted_terms(rule_id):
+    """The registry term plus his spoken forms; any one of them satisfies the term check."""
+    return [RULE_TERMS[rule_id]] + [t for t, _, _ in SPOKEN.get(rule_id, [])]
+
+
+def spoken_term(rule_id):
+    """The form he uses most when speaking, else the registry term."""
+    forms = SPOKEN.get(rule_id)
+    return max(forms, key=lambda x: x[1])[0] if forms else RULE_TERMS[rule_id]
+
 
 # Close-to-close change thresholds (percent) for a buying / selling candle.
 # 15m, 1h, daily, weekly: CVR L38, L44. 5m: CVR L173, L192 (">= 1 % on 15 m or 5 m").
 THRESHOLD = {5: 1.0, 15: 1.0, 60: 3.0, 1440: 3.0, 10080: 10.0}
 THRESHOLD_SOURCE = {5: f'{CVR} L173, L192', 15: f'{CVR} L38, L44', 60: f'{CVR} L38, L44', 1440: f'{CVR} L38, L44, L49', 10080: f'{CVR} L38, L44'}
 
-# Deterministic candle classes. code -> (teacher's term, source, registry rule id or None)
+# Deterministic candle classes. code -> (his spoken name, source, registry rule id or None)
 CANDLE_CLASSES = {
-    'buying': ('شمعة شرائية', f'{CVR} L38', None),
-    'selling': ('شمعة بيعية', f'{CVR} L44, L49', 'candle.sell'),
+    'buying': ('شمعة شرائية', f'{CVR} L38; {TX}', None),
+    'selling': ('شمعة بيعية', f'{CVR} L44, L49; {TX}', 'candle.sell'),
     'gap_up_selling': (RULE_TERMS['candle.gap_up_sell'], f'{CVR} L50; registry candle.gap_up_sell', 'candle.gap_up_sell'),
     'gap_down_buying': (RULE_TERMS['candle.gap_down_buy'], f'{CVR} L39; registry candle.gap_down_buy', 'candle.gap_down_buy'),
-    'engulf_bull_ideal': (RULE_TERMS['pattern.engulf_bull'] + ' مثالية', f'{CVR} L40; registry pattern.engulf_bull', 'pattern.engulf_bull'),
-    'engulf_bull_body': (RULE_TERMS['pattern.engulf_bull'] + ' غير مثالية', f'{CVR} L40; registry pattern.engulf_bull', 'pattern.engulf_bull'),
-    'engulf_bear_ideal': (RULE_TERMS['pattern.engulf_bear'] + ' مثالية', f'{CVR} L51; registry pattern.engulf_bear', 'pattern.engulf_bear'),
-    'engulf_bear_body': (RULE_TERMS['pattern.engulf_bear'] + ' غير مثالية', f'{CVR} L51; registry pattern.engulf_bear', 'pattern.engulf_bear'),
+    'engulf_bull_ideal': ('شمعة ابتلاعية إيجابية مثالية', f'{CVR} L40; {TX} L3', 'pattern.engulf_bull'),
+    'engulf_bull_body': ('شمعة ابتلاعية إيجابية غير مثالية', f'{CVR} L40; {TX} L3', 'pattern.engulf_bull'),
+    'engulf_bear_ideal': ('شمعة ابتلاعية سلبية مثالية', f'{CVR} L51; {TX} L2D', 'pattern.engulf_bear'),
+    'engulf_bear_body': ('شمعة ابتلاعية سلبية غير مثالية', f'{CVR} L51; {TX} L2D', 'pattern.engulf_bear'),
 }
 
 VOLUME_TERM = RULE_TERMS['volume.definition']  # شمعة الكميات
-VOLUME_NOTE_AR = ('وصف فقط: ترتيب كمية الشمعة مقارنة بالشموع السابقة. '
-                  'تصنيف «شمعة الكميات» (عالية / عالية جداً) مقارنة بصرية من الخبير ولم يُعايَر هنا؛ كميات IEX من منصة واحدة.')
+VOLUME_NOTE_AR = ('هذا ترتيب للكمية فقط مقارنة بالبارات اللي قبلها. هل هو بار كميات عالية جدا أو لا؟ '
+                  'هذا يُحكم عليه بالعين مثل ما يشرح أبو عبدالله، وما عايرناه هنا. وكميات IEX من منصة واحدة.')
 
 # --- matching -----------------------------------------------------------------
 _TASHKEEL = re.compile('[ؐ-ًؚ-ٰٟۖ-ۭـ]')  # harakat + tatweel
@@ -71,8 +118,8 @@ def class_terms():
 
 
 def label_ar(frame, chg, classes):
-    """«شمعة بيعية −1.2% (ربع ساعة)» style label for one candle."""
-    tf = TIMEFRAME_AR.get(frame, str(frame))
-    parts = [CANDLE_CLASSES[c][0] for c in classes]
-    pct = f'{chg:+.2f}%'.replace('-', '−') if chg is not None else 'بلا شمعة سابقة'
-    return (('، '.join(parts) + ' ') if parts else 'شمعة بلا تصنيف ') + f'{pct} ({tf})'
+    """Spoken label, e.g. «شمعة ابتلاعية سلبية مثالية على فاصل الخمس دقائق، نسبتها −0.16%»."""
+    tf = TIMEFRAME_SPOKEN.get(frame, str(frame))
+    name = ' و'.join(CANDLE_CLASSES[c][0] for c in classes) if classes else 'شمعة بدون تصنيف'
+    pct = f'نسبتها {chg:+.2f}%'.replace('-', '−') if chg is not None else 'بدون شمعة سابقة'
+    return f'{name} {tf}، {pct}'

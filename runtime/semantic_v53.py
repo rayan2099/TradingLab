@@ -44,17 +44,17 @@ REPAIRABLE = v52.REPAIRABLE | {'INVALID_CHART_ACTION', 'UNKNOWN_CHART_OP', 'INVA
 _EX_GATE = lambda st, rules, evid, reason, ar: {'state': st, 'rules': rules, 'evidence': evid, 'reason': reason, 'reason_ar': ar}
 CONCLUDE_EXAMPLE = {'action': 'conclude', 'gates': {
     'zone': _EX_GATE('UNKNOWN', ['zone.buyer', 'zone.prior_low'], ['zc1', 'frame_1440:1762266600000'],
-                     'Price is back at a prior daily low, but no positivity is shown yet.',
-                     'السعر عاد إلى القاع السابق على اليومي، لكن لم تظهر إيجابية بعد، فلا تتحقق مناطق صناع السوق لصالح الشراء.'),
+                     'Price is back at a prior daily low, a buyer zone, but no positivity has formed there yet.',
+                     'السعر الآن عاد إلى قاع سابق على اليومي، وهذا من مناطق صناع السوق لصالح الشراء. لكن لاحظ، إلى الآن ما عندنا تحقق إيجابية ولا انتفاء سلبية، فما نقدر نقول إن المشتري دافع عن المنطقة.'),
     'obstruction': _EX_GATE('UNKNOWN', ['zone.prior_high'], ['ob1'],
-                            'Nearest opposing high ob1 is 0.3% above the reference and has not been cleared.',
-                            'القمة السابقة ob1 أعلى المرجع بـ 0.3% ولم يُغلق أعلاها بعد.'),
+                            'Nearest opposing high ob1 is 0.3% above the reference and price has not closed above it.',
+                            'فوقنا قمة سابقة قريبة جدا، أعلى المرجع بـ 0.3% بس، والسعر ما أغلق أعلاها إلى الآن. هذا عائق قريب.'),
     'volume': _EX_GATE('UNKNOWN', ['volume.definition'], ['vol1'],
                        'The signal candle has the highest volume of the last 20, but IEX is single-venue and there is no expert label.',
-                       'كمية شمعة الإشارة الأعلى بين آخر 20 شمعة، لكن تصنيف شمعة الكميات مقارنة بصرية من الخبير وكميات IEX من منصة واحدة.'),
+                       'بار الإشارة كميته الأعلى بين آخر عشرين بار، لكن هل هو بار كميات عالية جدا؟ هذا يُحكم عليه بالعين، والكميات هنا من منصة وحدة، فما أعتمد عليه.'),
     'entry': _EX_GATE('UNKNOWN', ['method.entry'], ['pattern', 'deterministic_gates'],
                       'Zone, obstruction and volume are unresolved, so there is no completed setup.',
-                      'المنطقة والمعيقات والكميات غير محسومة، فلا يتحقق الدخول بعد الاكتمال.')}}
+                      'إذن المنطقة ما تأكدت، والقمة السابقة قريبة، والكميات غير محسومة. فلا دخول إلا باكتمال نموذج داعم للصعود، وهذا ما اكتمل.')}}
 
 SYSTEM = f'''You are a research investigator for one trading-pattern case. You are not a broker and you never place or recommend orders.
 The rules supplied are a normalized, unvalidated interpretation of Abu Abdullah's Arabic course; cite them by id. Use only the supplied closed-candle evidence. Do not invent volume thresholds; IEX volume is single-venue, not consolidated. Look for contrary evidence. Never assume a direction the evidence does not establish.
@@ -81,12 +81,35 @@ Action "conclude" - exactly the keys "action" and "gates". "gates" has exactly z
 - rules: non-empty list of rule ids from rules.items
 - evidence: non-empty list of citable ids: section ids, zc*/ob* items, view ids (view1, view2, and so on), candle ids frame_<F>:<t> from any view you saw, vol* profiles
 - reason: English, at most 3000 characters
-- reason_ar: the same explanation in Arabic, at most 3000 characters, written with the teacher's own terms. For EVERY rule id you cite, its "term" from rules.items must appear in reason_ar word for word (for example zone.prior_low -> «القاع السابق», volume.definition -> «شمعة الكميات»). Call a candle «شمعة بيعية» or «شمعة شرائية» only if you cite a candle whose classes say so. Timeframes in Arabic: {json.dumps(T.TIMEFRAME_AR, ensure_ascii=False)}.
+- reason_ar: the same explanation in Arabic, said the way Abu Abdullah explains over a live chart in his lessons, not formal written Arabic. Point at what you mean (هذه الشمعة، هنا، عند هذه القمة، لاحظ). Say what price did (صعد السعر وعاد لها، أغلق أعلاها، كسر قاعها), then who is behind it (مشتري قوي، بائع قوي، مشتري متعلق), then plainly what is still missing and what that means (لا يعطينا دخولا مباشرا، فلا دخول إلا باكتمال نموذج داعم للصعود). Short sentences, his connectors (إذن، الآن، لاحظ). No bookish phrasing such as «لم يثبت تحقق» or «الأدلة المتاحة». At most 3000 characters.
+  For EVERY rule id you cite, reason_ar must contain that rule's term word for word: either its "term" in rules.items or one of the spoken forms he uses, listed in rules.spoken_terms (for example pattern.engulf_bear -> «شمعة ابتلاعية سلبية», volume.definition -> «بار كميات» or «شمعة كميات», method.entry -> «نموذج داعم للصعود»). Call a candle «شمعة بيعية» or «شمعة شرائية» only if you cite a candle whose classes say so. Timeframes as he says them: {json.dumps(T.TIMEFRAME_SPOKEN, ensure_ascii=False)}.
 Complete example:
 {json.dumps(CONCLUDE_EXAMPLE, ensure_ascii=False)}
 
 If state.repair is present, your previous reply violated this contract; it gives the exact error. Reply again with a corrected object. You get one repair only.
 When state.must_conclude is true you must conclude; UNKNOWN with a specific reason is a valid conclusion.'''
+
+
+def load_style_guide(path=None):
+    """Optional PRIVATE style guide (his own words from the lesson transcripts). Never committed: the repository is public.
+    Path from TRADINGLAB_STYLE_GUIDE. Returns None when unset."""
+    path = path or os.environ.get('TRADINGLAB_STYLE_GUIDE')
+    if not path:
+        return None
+    g = json.loads(open(path, encoding='utf-8').read())
+    if g.get('schema') != 'tradinglab-style-guide-v1' or not isinstance(g.get('examples'), list):
+        raise ValueError('not a tradinglab-style-guide-v1 file')
+    return g
+
+
+def system_prompt(style=None):
+    """SYSTEM plus, when a style guide is given, his voice rules and short passages from his lessons."""
+    if not style:
+        return SYSTEM
+    ex = '\n'.join(f'- ({e["lesson"]}, {e["shows"]}) {e["text"]}' for e in style['examples'])
+    return (SYSTEM + '\n\nHow Abu Abdullah talks (from his lesson transcripts). Match this voice in reason_ar; do not copy these passages, '
+            'and do not use any of their facts as evidence for this case:\n' + '\n'.join('- ' + v for v in style.get('voice', []))
+            + '\nHis phrases: ' + '، '.join(style.get('phrases', [])) + '\nPassages:\n' + ex)
 
 
 def validate_conclusion(answer, citable, supplied_rules, candle_classes):
@@ -110,10 +133,10 @@ def validate_conclusion(answer, citable, supplied_rules, candle_classes):
             raise ProtocolError('MISSING_REASON_AR', f'gate {name} reason_ar must be a non-empty Arabic string of at most 3000 characters', gate=name)
         if T.arabic_ratio(ar) < 0.6:
             raise ProtocolError('REASON_AR_NOT_ARABIC', f'gate {name} reason_ar must be written in Arabic (Latin letters only for tickers and ids)', gate=name)
-        missing = [(r, T.RULE_TERMS[r]) for r in g[name]['rules'] if not T.contains_term(ar, T.RULE_TERMS[r])]
+        missing = [r for r in g[name]['rules'] if not any(T.contains_term(ar, t) for t in T.accepted_terms(r))]
         if missing:
             raise ProtocolError('MISSING_TEACHER_TERM', f'gate {name} reason_ar must use the teacher\'s term for each cited rule; missing '
-                                + '; '.join(f'{r} -> «{t}»' for r, t in missing), gate=name, missing=[r for r, _ in missing])
+                                + '; '.join(f'{r} -> ' + ' or '.join(f'«{t}»' for t in T.accepted_terms(r)) for r in missing), gate=name, missing=missing)
         cited_classes = set()
         for ref in g[name]['evidence']:
             cited_classes |= set(candle_classes.get(ref, ()))
@@ -132,6 +155,7 @@ class Case:
         self.rule_ids = ev.relevant_rule_ids(c, self.side)
         self.rule_ids += [r for r in CANDLE_RULES if r not in self.rule_ids]
         self.rules = ev.compact_rules(self.rule_ids)
+        self.rules['spoken_terms'] = {r: [t for t, _, _ in T.SPOKEN[r]] for r in self.rule_ids if r in T.SPOKEN}
         self.sections, self.catalogue = ev.build(initial, c)
         self.pages = {k: 1 for k in self.catalogue}
         self.chart = ChartSession(p, c['frame']); self.available = self.chart.available
@@ -234,7 +258,7 @@ class Case:
         return results
 
 
-def investigate(p, c, ask, initial_fn=evaluate_v52):
+def investigate(p, c, ask, initial_fn=evaluate_v52, system=None):
     """Run one bounded case. ``ask(payload) -> dict`` is the model (or a mock)."""
     if not c:
         return {'status': 'no_candidate', 'approved_for_trading': False}
@@ -263,7 +287,7 @@ def investigate(p, c, ask, initial_fn=evaluate_v52):
             return fail(getattr(e, 'code', None) or 'MODEL_CALL_FAILED', f'{type(e).__name__}: {e}', 'model_call', meta=_meta(ask))
         else:
             err = None
-        trace.append({'round': case.round, 'call': calls, 'request_bytes': len(json.dumps(payload, ensure_ascii=False).encode()) + len(SYSTEM.encode()),
+        trace.append({'round': case.round, 'call': calls, 'request_bytes': len(json.dumps(payload, ensure_ascii=False).encode()) + len((system or SYSTEM).encode()),
                       'repair': repair is not None, 'response': ans, 'meta': _meta(ask)})
         try:
             if err:
@@ -301,11 +325,14 @@ def _metrics(case, calls, repairs, repeats, trace):
 class DeepSeekV53(v52.DeepSeekV52):
     """Same ceilings as V5.2 (checked before any network call); V5.3 system prompt. Never constructed by tests."""
 
+    def __init__(self, *args, system=SYSTEM, **kwargs):
+        super().__init__(*args, **kwargs); self.system = system
+
     def __call__(self, payload):
         self.last_meta = None
         body = json.dumps({'model': self.model, 'thinking': {'type': 'disabled'}, 'max_tokens': self.max_tokens,
                            'response_format': {'type': 'json_object'},
-                           'messages': [{'role': 'system', 'content': SYSTEM}, {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]},
+                           'messages': [{'role': 'system', 'content': self.system}, {'role': 'user', 'content': json.dumps(payload, ensure_ascii=False)}]},
                           ensure_ascii=False).encode()
         if self.calls >= self.max_calls:
             raise ModelError('CALL_BUDGET_EXHAUSTED', f'{self.calls}/{self.max_calls} calls used')

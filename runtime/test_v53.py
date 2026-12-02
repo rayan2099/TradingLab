@@ -4,7 +4,7 @@ Market data is the synthetic exam_data fixture (CI) or hand-built candles,
 so these tests check the controller, the chart session and the terminology
 contract, not trading semantics.
 """
-import copy, json, unittest
+import copy, json, os, unittest
 
 import semantic_v53 as v53
 import terms_v53 as T
@@ -143,8 +143,9 @@ class CandleClassTests(unittest.TestCase):
         self.assertFalse([c for c in cls if c.startswith('engulf')])
 
     def test_label_uses_teacher_terms(self):
-        self.assertEqual(T.label_ar(15, -1.2, ['selling']), 'شمعة بيعية −1.20% (ربع ساعة)')
-        self.assertTrue(T.label_ar(1440, 0.4, []).endswith('(يومي)'))
+        self.assertEqual(T.label_ar(15, -1.2, ['selling']), 'شمعة بيعية على فاصل ربع ساعة، نسبتها −1.20%')
+        self.assertEqual(T.label_ar(5, -0.159, ['engulf_bear_ideal']), 'شمعة ابتلاعية سلبية مثالية على فاصل الخمس دقائق، نسبتها −0.16%')
+        self.assertIn('على اليومي', T.label_ar(1440, 0.4, []))
 
 
 class TerminologyTests(Base):
@@ -203,7 +204,64 @@ class TerminologyTests(Base):
         ex = v53.CONCLUDE_EXAMPLE['gates']
         for g in ex.values():
             for rid in g['rules']:
-                self.assertTrue(T.contains_term(g['reason_ar'], T.RULE_TERMS[rid]), rid)
+                self.assertTrue(any(T.contains_term(g['reason_ar'], t) for t in T.accepted_terms(rid)), rid)
+        for bookish in ('لم يثبت', 'الأدلة المتاحة', 'القواعد المستخدمة'):
+            self.assertNotIn(bookish, json.dumps(ex, ensure_ascii=False))
+
+
+class SpokenVoiceTests(Base):
+    def test_spoken_forms_satisfy_the_term_check(self):
+        def spoken(p):
+            a = conclude(p); g = a['gates']['entry']
+            g['rules'] = ['method.entry']; g['reason_ar'] = 'إذن هذا لا يعطينا دخولا مباشرا، فلا دخول إلا باكتمال نموذج داعم للصعود.'
+            a['gates']['volume']['reason_ar'] = 'لاحظ بار الإشارة، كميته ليست عالية، فهذا ما هو بار كميات.'
+            return a
+        r, _ = self.run_case(spoken)
+        self.assertEqual(self.codes(r), []); self.assertEqual(r['status'], 'proposal')
+
+    def test_every_spoken_form_maps_to_a_registry_rule(self):
+        for rid, forms in T.SPOKEN.items():
+            self.assertIn(rid, ev.RULE_BY_ID)
+            for term, count, lessons in forms:
+                self.assertGreater(count, 0); self.assertTrue(term.strip()); self.assertTrue(lessons)
+        self.assertEqual(T.spoken_term('pattern.engulf_bear'), 'شمعة ابتلاعية سلبية')
+        self.assertIn('الابتلاعية البيعية', T.accepted_terms('pattern.engulf_bear'))  # registry term still accepted
+
+    def test_payload_lists_spoken_terms(self):
+        _, pol = self.run_case()
+        self.assertEqual(pol.payloads[0]['rules']['spoken_terms']['volume.definition'], ['بار كميات', 'شمعة كميات'])
+
+    def test_mock_conclusion_is_spoken_not_bookish(self):
+        r, _ = self.run_case()
+        text = ' '.join(g['reason_ar'] for g in r['proposal'].values())
+        for bookish in ('لم يثبت', 'الأدلة المتاحة', 'القواعد المستخدمة', 'محاكاة'):
+            self.assertNotIn(bookish, text)
+        self.assertIn('لاحظ', text)
+
+    @unittest.skipUnless(os.environ.get('TRADINGLAB_TRANSCRIPTS'), 'private lesson transcripts not available')
+    def test_spoken_counts_match_private_transcripts(self):
+        n = ' ' + T.normalize(open(os.environ['TRADINGLAB_TRANSCRIPTS'], encoding='utf-8').read()) + ' '
+        for rid, forms in T.SPOKEN.items():
+            for term, count, _ in forms:
+                self.assertEqual(n.count(' ' + T.normalize(term) + ' '), count, (rid, term))
+
+
+class StyleGuideTests(unittest.TestCase):
+    def test_loader_and_prompt(self):
+        import tempfile
+        self.assertIsNone(v53.load_style_guide(None) if not os.environ.get('TRADINGLAB_STYLE_GUIDE') else None)
+        g = {'schema': 'tradinglab-style-guide-v1', 'voice': ['SYNTHETIC voice rule'], 'phrases': ['لاحظ'],
+             'examples': [{'lesson': 'L0', 'shows': 'synthetic', 'text': 'نص تجريبي للاختبار فقط'}]}
+        with tempfile.NamedTemporaryFile('w', suffix='.json', delete=False, encoding='utf-8') as f:
+            json.dump(g, f, ensure_ascii=False)
+        prompt = v53.system_prompt(v53.load_style_guide(f.name))
+        self.assertTrue(prompt.startswith(v53.SYSTEM)); self.assertIn('نص تجريبي للاختبار فقط', prompt); self.assertIn('do not copy', prompt)
+        self.assertEqual(v53.system_prompt(None), v53.SYSTEM)
+        with open(f.name, 'w') as h:
+            json.dump({'schema': 'other'}, h)
+        with self.assertRaises(ValueError):
+            v53.load_style_guide(f.name)
+        os.unlink(f.name)
 
 
 if __name__ == '__main__':

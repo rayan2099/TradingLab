@@ -10,7 +10,7 @@ from agent import digest
 from alpaca_v4 import WeeklyPlatform
 from run_v5 import ResearchV5
 from run_v52 import verify_chain
-from semantic_v53 import DeepSeekV53, investigate, MAX_ROUNDS, MAX_REPAIRS
+from semantic_v53 import DeepSeekV53, investigate, load_style_guide, system_prompt, MAX_ROUNDS, MAX_REPAIRS
 
 
 class InvestigatorV53(ResearchV5):
@@ -20,7 +20,7 @@ class InvestigatorV53(ResearchV5):
     def decide(self):
         c = self.candidates[0] if self.candidates else None
         if c and digest(c) not in self.seen and len(self.proposals) < self.case_limit:
-            self.seen.add(digest(c)); result = investigate(self.p, c, self.ask)
+            self.seen.add(digest(c)); result = investigate(self.p, c, self.ask, system=getattr(self.ask, 'system', None))
             result['case_id'] = digest({'symbol': self.p.symbol, 'candidate': c, 'cutoff': self.p.cutoff})
             self.proposals.append(result)
             self.emit('MODEL_INVESTIGATION', 'Unvalidated model proposal; never order authority.',
@@ -55,7 +55,8 @@ def main():
     for s in a.symbols:
         if not (a.v5_dir / s / 'dataset.json').is_file():
             p.error('missing V5 dataset for ' + s)
-    ask = DeepSeekV53(max_calls=a.max_calls, max_request_bytes=a.max_request_bytes, max_total_request_bytes=a.max_total_request_bytes)
+    style = load_style_guide()  # optional private file (TRADINGLAB_STYLE_GUIDE); never committed
+    ask = DeepSeekV53(max_calls=a.max_calls, max_request_bytes=a.max_request_bytes, max_total_request_bytes=a.max_total_request_bytes, system=system_prompt(style))
     a.out.mkdir(parents=True, exist_ok=False); summary = []
     for s in a.symbols:
         d = json.loads((a.v5_dir / s / 'dataset.json').read_text())
@@ -69,7 +70,7 @@ def main():
                         'valid_proposals': sum(x['status'] == 'proposal' for x in agent.proposals),
                         'failure_codes': [x['error']['code'] for x in agent.proposals if x['status'] != 'proposal'],
                         'repairs': sum(x.get('metrics', {}).get('repairs', 0) for x in agent.proposals), 'replay_advances': agent.advanced})
-    result = {'protocol': 'tradinglab-v53', 'symbols': summary, 'calls': ask.calls, 'request_bytes': ask.sent_bytes, 'usage': ask.usage,
+    result = {'protocol': 'tradinglab-v53', 'style_guide': bool(style), 'symbols': summary, 'calls': ask.calls, 'request_bytes': ask.sent_bytes, 'usage': ask.usage,
               'semantic_accuracy': None, 'independent_labels': 0, 'paper_orders': 0, 'approved_for_trading': False}
     (a.out / 'summary.json').write_text(json.dumps(result, indent=2)); print(json.dumps(result, indent=2))
 

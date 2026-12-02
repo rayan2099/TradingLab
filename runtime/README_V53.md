@@ -53,6 +53,13 @@ Breaking rule 1 or 2 is repaired once. A second violation fails closed.
 
 **No phrase is invented.** Wording that isn't in the registry or the rules doc, such as «شمعة بيعية مقابلها شمعة», is not added until it is found in his messages with a message id (Phase B, behind `holdout_guard.py`).
 
+### 3. His spoken voice (added after the owner's review)
+
+The owner found the first Arabic output too formal and shared transcripts of lessons 1–5. Two changes came from them:
+
+- **Spoken terms.** Several registry terms are written summaries he never says. For example, «الابتلاعية البيعية» occurs 0 times in the transcripts and «شمعة ابتلاعية سلبية» occurs 17 times; «الدخول بعد الاكتمال» occurs 0 times. `terms_v53.SPOKEN` lists the forms he does say, with counts and lessons. The term check accepts either the registry term or a spoken form. Candle labels now read the way he says them, e.g. «شمعة ابتلاعية سلبية مثالية على فاصل الخمس دقائق، نسبتها −0.16%».
+- **Voice.** The system prompt asks for spoken explanation over the chart: point at the candle, say what price did, then who is behind it, then what is missing. Bookish phrasing is out. An optional **private** style guide (`TRADINGLAB_STYLE_GUIDE`) adds his voice rules and short passages from the lessons. The transcripts and that guide are never committed; a test checks the spoken counts against the transcripts only when `TRADINGLAB_TRANSCRIPTS` points at the private file.
+
 ## Results (mocked, owner's V5 datasets, 3 symbols × 2 cases)
 
 Each run below used a scripted policy that stands in for the model (`mock_policy_v53.py`). Run `replay_v53_datasets.py` to reproduce them; the market data is not in the repository.
@@ -73,4 +80,4 @@ These results prove the controller and the contract. They say nothing about trad
 - `chart_v53.py`, `terms_v53.py`, `semantic_v53.py`: the session, the glossary and the controller.
 - `run_v53.py`: paid runner. Needs `--execute-model` plus ceilings, at most 5 calls per case. Never run by CI.
 - `mock_policy_v53.py`, `replay_v53_datasets.py`: offline replay.
-- `test_v53.py`: 25 tests.
+- `test_v53.py`: 31 tests (2 run only with the private transcripts or style guide).

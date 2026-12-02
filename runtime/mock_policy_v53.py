@@ -25,33 +25,60 @@ def _ops_round2(p):
     return [{'op': 'set_timeframe', 'frame': f}, {'op': 'render'}][:st['max_ops_this_call']]
 
 
-def _gate(rules, evidence, en, ar_lead):
-    terms = '، '.join(f'«{T.RULE_TERMS[r]}»' for r in rules)
-    return {'state': 'UNKNOWN', 'rules': rules, 'evidence': evidence, 'reason': 'MOCK: ' + en,
-            'reason_ar': f'محاكاة: {ar_lead} القواعد المستخدمة: {terms}. الأدلة المتاحة لا تحسم الحالة.'}
+def _gate(rules, evidence, en, ar):
+    return {'state': 'UNKNOWN', 'rules': rules, 'evidence': evidence, 'reason': 'MOCK: ' + en, 'reason_ar': ar}
 
 
 def conclude(p):
-    ev = p['evidence']; rules = {r['id'] for r in p['rules']['items']}; ch = ev['chart']
+    """Concludes UNKNOWN on every gate, written in his spoken voice from this case's own numbers (a template, not a model)."""
+    ev = p['evidence']; rules = {r['id'] for r in p['rules']['items']}; ch = ev['chart']; side = p['case']['side']
+    ref = p['case']['candidate']['reference']
 
     def pick(*ids):
         return [i for i in ids if i in rules][:2] or [p['rules']['items'][0]['id']]
-    zone = [it['id'] for it in ev['zone.contacts']['items'][:2]] or ['zone.contacts']
-    obs = [it['id'] for it in ev['obstruction.references']['items'][:2]] or ['obstruction.references']
+    zc = ev['zone.contacts']['items']; ob = ev['obstruction.references']['items']
+    zone_ids = [it['id'] for it in zc[:2]] or ['zone.contacts']
+    ob_ids = [it['id'] for it in ob[:2]] or ['obstruction.references']
     insp = ch['inspections'][0] if ch['inspections'] else None
     vol = [v['id'] for v in ch['volume_profiles']][:1] or ['volume']
     sig = [insp['id']] if insp else []
-    lead = f'شمعة الإشارة: {insp["label_ar"]}.' if insp else ''
+    this = f'الآن هذه {insp["label_ar"]}. ' if insp else ''
     views = [ch['current']['id']]
+    if side == 'sell':
+        z_rules = pick('zone.seller', 'zone.prior_high'); o_rules = pick('zone.prior_low')
+        z_ar = (f'{this}السعر هنا عند قمة سابقة، عندنا {ev['zone.contacts']['total_levels']} من القمم داخل مدى شمعة الإشارة، وهذه من مناطق صناع السوق لصالح البيع. '
+                'لكن لاحظ، إلى الآن ما عندنا تحقق سلبية ولا انتفاء إيجابية يؤكد أن البائع موجود هنا.')
+        level = 'قاع سابق'; where = 'تحت السعر'; beyond = 'أدناه'; model = 'نموذج داعم للهبوط'; act = 'قرارا'
+    elif side == 'buy':
+        z_rules = pick('zone.buyer', 'zone.prior_low'); o_rules = pick('zone.prior_high')
+        z_ar = (f'{this}السعر هنا عند قاع سابق، عندنا {ev['zone.contacts']['total_levels']} من القيعان داخل مدى شمعة الإشارة، وهذه من مناطق صناع السوق لصالح الشراء. '
+                'لكن لاحظ، إلى الآن ما عندنا تحقق إيجابية ولا انتفاء سلبية يؤكد أن المشتري دافع عن المنطقة.')
+        level = 'قمة سابقة'; where = 'فوق السعر'; beyond = 'أعلاها'; model = 'نموذج داعم للصعود'; act = 'دخولا'
+    else:
+        z_rules = pick('zone.buyer', 'zone.seller'); o_rules = pick('zone.opposite')
+        z_ar = (f'{this}هنا الاتجاه غير واضح، فما نقدر نحدد هل هذه من مناطق صناع السوق لصالح الشراء أو من مناطق صناع السوق لصالح البيع.')
+        level = None; model = 'نموذج داعم للصعود'; act = 'دخولا'
+    if level and ob:
+        pct = abs(ob[0]['price'] - ref) / ref * 100
+        o_ar = (f'{where} {level} قريب عند {ob[0]["price"]}، يبعد عن المرجع {pct:.2f}% فقط، والسعر ما أغلق {beyond} إلى الآن. '
+                'هذا عائق قريب، ولازم نحسب حسابه.')
+    else:
+        o_ar = f'ما نقدر نحدد العائق قبل ما يتضح الاتجاه، فهذه {T.RULE_TERMS[o_rules[0]]} غير محددة إلى الآن.'
+    if insp and insp['volume'].get('rank') == 1:
+        v_ar = ('بار الإشارة كميته الأعلى بين آخر عشرين بار. لكن هل هو بار كميات عالية جدا؟ هذا يُحكم عليه بالعين، '
+                'والكميات هنا من منصة وحدة، فما أعتمد عليه وحده.')
+    elif insp and insp['volume'].get('rank'):
+        v_ar = (f'لاحظ بار الإشارة، كميته ترتيبها {insp["volume"]["rank"]} من {insp["volume"]["of"]} مقارنة بآخر عشرين بار، '
+                'يعني ليست عالية. فهذا ليس بار كميات، والكميات هنا من منصة وحدة.')
+    else:
+        v_ar = 'ما فحصنا كمية بار الإشارة، فما نقدر نقول عنها بار كميات.'
+    e_ar = (f'إذن الشكل مكتمل، لكن المنطقة ما تأكدت، والعائق قريب، والكميات ما تدعم. '
+            f'فهذا لا يعطينا {act} مباشرا، ولا {"دخول" if act == "دخولا" else "قرار"} إلا باكتمال {model}، وهذا ما اكتمل.')
     return {'action': 'conclude', 'gates': {
-        'zone': _gate(pick('zone.buyer', 'zone.seller', 'zone.prior_low', 'zone.prior_high'), zone + views, 'zone semantics not established.',
-                      'لم يثبت تحقق الإيجابية أو انتفاء السلبية في المنطقة.'),
-        'obstruction': _gate(pick('zone.prior_high', 'zone.prior_low', 'zone.opposite'), obs, 'clearance not established.',
-                             'لم يُغلق السعر بعد أعلى المعيق الأقرب.'),
-        'volume': _gate(pick('volume.definition'), vol + sig, 'no expert volume label; IEX only.',
-                        lead + ' ترتيب الكمية وصف فقط، وكميات IEX من منصة واحدة.'),
-        'entry': _gate(pick('method.entry'), ['pattern', 'deterministic_gates'] + sig, 'prerequisites unresolved.',
-                       lead + ' الشروط السابقة غير محسومة.')}}
+        'zone': _gate(z_rules, zone_ids + views, 'zone semantics not established.', z_ar),
+        'obstruction': _gate(o_rules, ob_ids, 'clearance not established.', o_ar),
+        'volume': _gate(pick('volume.definition'), vol + sig, 'no expert volume label; IEX only.', v_ar),
+        'entry': _gate(pick('method.entry'), ['pattern', 'deterministic_gates'] + sig, 'prerequisites unresolved.', e_ar)}}
 
 
 def compliant(p):
