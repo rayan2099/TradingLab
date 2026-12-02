@@ -654,3 +654,12 @@
   (with facts), L4 discovery 5.6% (blind vision) — interpretation is strong when facts are supplied,
   perception is the bottleneck. Curriculum execution now has L1/L2/L3/L4 measured.
 - **Evidence:** 8-pair discrimination run on deepseek-v4-pro; competence matrix updated.
+
+### D-064 · Curriculum L5 (contextual application) measured: 50% (3/6)
+- **Decision:** L5 experiment (judge setup significance in market structure) on 6 contextual cases:
+  3/6 correct. Failure modes: (1) a gap_up_sell AT a prior high + 60m downtrend was judged
+  "not_significant" (expected significant — possibly the model applying a long-only bias, or a genuine
+  contextual miss), and (2) two cases conflated "abstain" (insufficient evidence: pattern-without-zone,
+  zone-without-pattern) with "not_significant" (a judged negative). So contextual application is 50% —
+  clearly harder than L3 discrimination (100%), and the abstain-vs-negative boundary is the weak spot.
+- **Evidence:** 6-case L5 run on deepseek-v4-pro.
