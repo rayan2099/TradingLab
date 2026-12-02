@@ -48,23 +48,33 @@ def detect_candle_patterns(bars, frame):
     found = []
     for i in range(1, len(bars) - 1):
         prev, cur = bars[i - 1], bars[i]
-        if not prev.get('c'):
+        if prev.get('short_session_bar') or cur.get('short_session_bar') or not same_session(prev, cur) or not prev.get('c'):
             continue
         chg = (cur['c'] - prev['c']) / prev['c'] * 100.0
+
+        def _in_session(j):
+            return not bars[j].get('short_session_bar') and same_session(bars[j - 1], bars[j])
+
         if chg <= -thr:  # selling candle -> a later close above its high (above_sell)
             for j in range(i + 1, len(bars)):
+                if not _in_session(j):
+                    break
                 if bars[j]['c'] > cur['h']:
                     found.append(dict(frame=frame, previous_t=cur['t'], t=bars[j]['t'], known_at=bars[j]['end'],
                                       pattern='above_sell', reference=cur['h'], course_rule='pattern.above_sell', quality='sequence'))
                     break
         if chg >= thr:   # buying candle -> close below low (below_buy) or break-then-close-above (broken_buy)
             for j in range(i + 1, len(bars)):
+                if not _in_session(j):
+                    break
                 if bars[j]['c'] < cur['l']:
                     found.append(dict(frame=frame, previous_t=cur['t'], t=bars[j]['t'], known_at=bars[j]['end'],
                                       pattern='below_buy', reference=cur['l'], course_rule='pattern.below_buy', quality='sequence'))
                     break
             broken = None
             for j in range(i + 1, len(bars)):
+                if not _in_session(j):
+                    break
                 if broken is None and bars[j]['l'] < cur['l']:
                     broken = j
                 if broken is not None and bars[j]['c'] > cur['h']:

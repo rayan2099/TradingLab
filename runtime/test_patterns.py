@@ -100,7 +100,7 @@ def mk(i, o, h, l, c, v=100):
 
 class FakePlatform:
     def __init__(self, bars, cutoff):
-        self.bars = bars; self.cutoff = cutoff; self.symbol = 'TEST'
+        self.bars = bars; self.cutoff = cutoff; self.symbol = 'TEST'; self.cut = 0; self.frame = 5
 
     def read_frame(self, frame):
         return self.bars
@@ -160,6 +160,36 @@ class DetectCandlePatterns(unittest.TestCase):
     def test_nothing_when_no_threshold(self):
         from reasoning import detect_candle_patterns
         self.assertEqual(detect_candle_patterns([mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 98, 98.5)], 999), [])
+
+
+class ScanWiring(unittest.TestCase):
+    def test_extended_scan_discovers_candle_patterns(self):
+        import tempfile
+        from pathlib import Path
+        from adaptive import Adaptive
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 100.5, 102, 100.5, 101.5),
+                mk(2, 101, 101, 99.9, 100.8), mk(3, 100.8, 103, 100.5, 102.5)]  # broken_buy
+        p = FakePlatform(bars, bars[-1]['end'])
+        with tempfile.TemporaryDirectory() as t:
+            a = Adaptive(p, Path(t) / 'run', (), max_advances=0, extended_scan=True)
+            a.changes = [5, 15, 60]  # force a full re-scan
+            a.scan()
+            pats = {(c['pattern'], c['frame']) for c in a.candidates}
+            self.assertIn(('broken_buy', 5), pats)
+            self.assertIn(('broken_buy', 15), pats)
+
+    def test_default_scan_does_not_discover_candle_patterns(self):
+        import tempfile
+        from pathlib import Path
+        from adaptive import Adaptive
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 100.5, 102, 100.5, 101.5),
+                mk(2, 101, 101, 99.9, 100.8), mk(3, 100.8, 103, 100.5, 102.5)]
+        p = FakePlatform(bars, bars[-1]['end'])
+        with tempfile.TemporaryDirectory() as t:
+            a = Adaptive(p, Path(t) / 'run', (), max_advances=0)  # extended_scan defaults off
+            a.changes = [5, 15, 60]
+            a.scan()
+            self.assertFalse(any(c['pattern'] == 'broken_buy' for c in a.candidates))
 
 
 if __name__ == '__main__':

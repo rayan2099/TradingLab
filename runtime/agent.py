@@ -59,9 +59,9 @@ class Platform:
         return {'symbol':'US:AAPL','dataset_sha256':self.sha,'cut':self.cut,'cutoff':self.cutoff,'total':self.total,'frame':self.frame,'bars':view,'available_bars':len(a),'selected':self.selected,'marks':self.marks,'window':self.window,'approved_for_trading':False}
 
 class Agent:
-    def __init__(self,platform,out,memory=(),max_advances=12):
+    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False):
         if type(max_advances)!=int or not 0<=max_advances<=234: raise ValueError('invalid advance budget')
-        self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock()
+        self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock();self.extended_scan=bool(extended_scan)
         self.rules={r['id']:r for r in json.loads((HERE/'COURSE_RULE_REGISTRY_V08.json').read_text())['rules']}
         self.emit('RECALL_KNOWLEDGE','Review prior correction proposals; never treat them as validated rules.',{'corrections':self.memory,'registry_sha256':digest(self.rules)})
     def emit(self,action,reason,evidence):
@@ -87,6 +87,9 @@ class Agent:
                 if not same_session(a,b) or a['short_session_bar'] or b['short_session_bar']:continue
                 e=engulf(candle(a),candle(b))
                 if e: candidates.append({'frame':frame,'previous_t':a['t'],'t':b['t'],'known_at':b['end'],**e})
+            if self.extended_scan:
+                from reasoning import detect_candle_patterns  # local import avoids the agent<->reasoning cycle
+                candidates.extend(detect_candle_patterns(recent, frame))
         candidates.sort(key=lambda x:(x['known_at'],x['frame']),reverse=True);self.candidates=candidates
         self.queue=[]
         if candidates:

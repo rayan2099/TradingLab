@@ -22,7 +22,7 @@
 |---|---|---|---|
 | B1 | Entailment checker: verify a gate claim (zone/obstruction/volume/entry) is *supported by* the cited deterministic evidence, not merely that the ref exists | A5 | IMPLEMENTED + TESTED (`runtime/entail.py`, `runtime/test_entail.py`) |
 | B2 | Wire entailment into `semantic_v53.py` validation (record `entailment`/`entailment_validation`; fail-closed flags `overclaim`/`contradicts`) | B1 | IMPLEMENTED + TESTED (129 pass / 4 skip) |
-| B3 | Expand deterministic pattern/candle detection beyond engulf/inside/fakey/failed-bear, driven **only** by registry `condition` fields + `docs/CANDLES_VOLUME_RULES.md` | A5 | **processing WIRED** — `derive_side` + `qualification_v52.evaluate` handle `above_sell`/`below_buy`/`broken_buy`; detector `reasoning.detect_candle_patterns()` tested. **Scan-wiring pending** (opt-in flag to preserve V5.1/V5.2 replay reproducibility) |
+| B3 | Expand deterministic pattern/candle detection beyond engulf/inside/fakey/failed-bear, driven **only** by registry `condition` fields + `docs/CANDLES_VOLUME_RULES.md` | A5 | **DONE** — `derive_side` + `qualification_v52.evaluate` handle `above_sell`/`below_buy`/`broken_buy`; `reasoning.detect_candle_patterns()` wired into scan behind the `extended_scan` flag (default off → replay reproducibility preserved). 21 tests. `false_break`/`false_breakout` remain primitives (need prior-level in the candidate schema) |
 | B4 | Autonomous candidate selection (scan all timeframes, rank by methodology-relevant criteria) replacing first-candidate-only | B3 | pending |
 
 ## Phase C — Knowledge retrieval & semantic validation

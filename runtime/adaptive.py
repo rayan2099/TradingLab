@@ -86,6 +86,9 @@ class Adaptive(Agent):
                 m=mother_sequence([candle(b) for b in seq]);
                 if m['state']=='complete':
                     b=seq[m['index']];found.append(dict(frame=f,previous_t=a['t'],t=b['t'],known_at=b['end'],pattern=m['pattern'],reference=m['reference'],course_rule=m['course_rule'],quality='sequence'))
+            if self.extended_scan:
+                from reasoning import detect_candle_patterns  # local import avoids the adaptive<->reasoning cycle
+                found.extend(detect_candle_patterns(bars, f))
             self.scan_cache[f]=found
         candidates=[c for a in self.scan_cache.values() for c in a]
         for c in candidates:
