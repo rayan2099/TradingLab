@@ -464,3 +464,14 @@
   B001-008 "O:38.90 H:40.60 L:38.00 C:32.00". So the identity stage (symbol + market + date) is viable;
   exact OHLCV still comes from the API, not pixels. Wired into `scripts/ocr_headers.py`.
 - **Evidence:** preprocessed OCR output above; D-041 superseded by this positive result.
+
+### D-043 · Corpus coverage audit: teacher examples are ~1.5y old -> SAHMK Pro 90-day intraday cannot reconstruct them
+- **Decision:** inventoried the 100-case benchmark + B001 dates from OCR. The corpus is from **2025**
+  (~1.5 years old), a Saudi(TickerChart)+US(TradingView) mix. SAHMK's intraday history is capped at
+  90 days (Pro/Business), so **SAHMK Pro cannot reconstruct the teacher's intraday examples**; only
+  daily/weekly (Starter, depth unverified to 2025) are candidates. Recommendation: do NOT buy SAHMK Pro
+  for intraday reconstruction; justify any subscription on daily/weekly reconstruction or verify a
+  deeper-history tier (Enterprise / one-time export / Q4 / Argaam). US examples are reconstructible
+  today via Alpaca (price geometry). Image perception stays the fallback for non-reconstructible cases.
+- **Evidence:** docs/CORPUS_COVERAGE_AUDIT.md; OCR date hints (B001-003 "Jul 03 2025", B001-020
+  "Sun 13 Jul", B001-013 "11:45 2025").
