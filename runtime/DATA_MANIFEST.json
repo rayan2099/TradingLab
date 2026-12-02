@@ -257,7 +257,7 @@
       "held_out_message_ids": 337,
       "cross_benchmark_overlap": 0,
       "exclusion_manifest": "~/TradingLab_Data/manifests/holdout_exclusions_v1.json (salted id hashes + image sha256; never commit)",
-      "quarantined": "~/Downloads/TradingLab_v03/knowledge_v10_run01/ (contains 85 reserved-message rows)"
+      "quarantined": "~/Downloads/TradingLab_v03/_quarantine/knowledge_v10_run01/ (moved 2026-12-02 with owner approval, contents verified identical; contains 85 reserved-message rows)"
     }
   }
 }
