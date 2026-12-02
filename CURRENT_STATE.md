@@ -1,0 +1,159 @@
+# CURRENT_STATE.md — TradingLab baseline
+
+> Authoritative snapshot of what exists, what works, and what is missing.
+> Established 2026-12-02 by the DeepSeek take-over session.
+> **Everything below was verified against the repository and a local test run on this date.**
+> Anything not verified is labelled UNVERIFIED.
+
+---
+
+## 1. Repository topology (verified)
+
+- Remote: `https://github.com/rayan2099/TradingLab` (public). GitHub CLI authenticated as `rayan2099` (scopes: `gist`, `read:org`, `repo`, `workflow`).
+- **Only `main` is merged.** `main` = commit `77ea85a` "Phase 1 baseline: Freqtrade lab, 6 slots + benchmark, risk v2" (28 files). It is a **Freqtrade paper-trading lab** — *not* the methodology reasoning engine.
+
+| Branch | Purpose | PR | State |
+|---|---|---|---|
+| `main` | Phase 1 Freqtrade lab (7 bots, risk v2) | — | merged |
+| `phase1-hardening` | Scorecard, persisted risk, local runner, CI | #1 | OPEN |
+| `claude/project-thread-ohwu8c` | Phase 2 strategy lab | #2 | DRAFT |
+| `claude/project-thread-jvxaag` | Candles & volume rules (draft) | #3 | DRAFT |
+| `claude/project-thread-gwnxhe` | Center repo on الملخص ٩ course | #4 | DRAFT |
+| `codex/comprehensive-knowledge-extraction` | **Knowledge-extraction layer (`research/`)** | #5 | OPEN |
+| `claude/v52-controller-recovery` | **V5.2 controller recovery (`runtime/`)** | #6 | DRAFT |
+| `claude/v53-chart-tools-arabic` | **V5.3 chart tools + Arabic terms** | #7 | DRAFT |
+
+### Critical structural finding
+
+`codex/comprehensive-knowledge-extraction` and `claude/v52-controller-recovery` are **sibling branches**, both forked from `main` (`77ea85a`), neither merged into the other:
+
+- `codex` adds `research/` — the evidence-traceable **knowledge-extraction** layer for the Telegram group «احتراف المضاربات اللحظية ٩» (PR #5).
+- `claude/v52→v53` adds `runtime/` — the **V5.1→V5.3 reasoning engine** (PR #6, #7), which imports `COURSE_RULE_REGISTRY_V08.json` and `methodology_v12.py` from the codex work but drops the rest of `research/`.
+
+The two valuable workstreams had drifted apart. The V5.3 branch deleted `docs/CANDLES_VOLUME_RULES.md` even though `runtime/terms_v53.py` still cites it (`CVR = 'docs/CANDLES_VOLUME_RULES.md@588c3915…'`).
+
+**Action taken this session:** created working branch `deepseek/baseline` from `claude/v53-chart-tools-arabic` and restored `research/` + `docs/CANDLES_VOLUME_RULES.md` from the codex branch so both workstreams coexist. `research/COURSE_RULE_REGISTRY_V08.json` and `runtime/COURSE_RULE_REGISTRY_V08.json` are byte-identical (verified).
+
+---
+
+## 2. Version lineage (verified from `runtime/`)
+
+| Version | What it is | Evidence of existence |
+|---|---|---|
+| V2 | adaptive/practical agent, 427-action journal, 50 advances | `adaptive.py`, `practical.py`, DATA_MANIFEST `events(5).jsonl`, `report(7).json` |
+| V3 | research platform, navigation/scan cache | `platform_v3.py`, `run_v3.py`, `qualification_v3.py` |
+| V4 | Alpaca IEX adapter (5-min raw bars, paper calendar) | `alpaca_v4.py`, `run_v4.py`, `README_V4.md` |
+| V5 | rule-linked deterministic research (SUPPORTED geometry only) | `run_v5.py`, `qualification_v5.py`, `README_V5.md` |
+| **V5.1** | bounded **DeepSeek** model investigation pilot | `semantic_v51.py`, `run_v51.py`, `README_V51.md` |
+| **V5.2** | controller recovery for the five V5.1 failures | `semantic_v52.py`, `evidence_v52.py`, `qualification_v52.py`, `run_v52.py`, `README_V52.md` |
+| **V5.3** | chart tools + teacher's Arabic terms + spoken voice | `chart_v53.py`, `terms_v53.py`, `semantic_v53.py`, `run_v53.py`, `README_V53.md` |
+
+The V5.1 engine itself arrived as an external archive `TradingLab_V51_Reasoning.zip` (sha256 `195b20ca…9d75`), imported unchanged as the V5.2 baseline (`3049e12`).
+
+---
+
+## 3. What the engine actually is (verified from source)
+
+The deterministic core is **not** a trading strategy — it is a research instrument that always abstains:
+
+- `methodology_v12.py` — OHLC primitives: `engulf` (bull/bear, body/full-range), `mother_sequence` (inside/fakey), `false_break`, `qualify`. The only implemented patterns.
+- `agent.py` — `Platform` (closed-bar interface: **no future candles**, no broker) + `Agent` state machine (`context → scan → investigate → decide → advance`). `decide()` returns `ABSTAIN` with `risk_veto: True` and lists unresolved blockers. Scope note in source: *"engulf only; other patterns not implemented in this policy"*.
+- `reasoning.py` — deterministic evidence: pattern discovery, volume comparison, zone/obstruction **hypotheses** (all marked `not_adjudicated` / `expert_qualified: None`).
+- `semantic_v5x.py` — the **DeepSeek** model layer (`deepseek-flash`, non-thinking, JSON mode). Model claims are proposals only; they never authorize orders or change gate states.
+- `evidence_v52.py` — picks relevant rules (fixed engineering mapping) + compact paged evidence.
+- `qualification_v52.py` — derives trade direction from the pattern's own completed candles (`None`/UNKNOWN when ambiguous).
+- `chart_v53.py` — chart viewport ops: `set_timeframe`, `zoom`, `pan`, `inspect_candle`, `volume_profile`, `render` (SVG).
+- `terms_v53.py` — teacher's Arabic terms from the registry `term` field + spoken-voice forms (lesson transcripts).
+
+**Knowledge base:** `COURSE_RULE_REGISTRY_V08.json` — 47 rules with fields `id, term, kind, condition, qualification, expert, source, status, empirically_validated`. Scope: *"Spoken lessons 1–5 and discussions 2–3; not exhaustive; normalized paraphrases, not verbatim quotations."* **`empirically_validated` is present but no rule is empirically validated** (this is the "semantic accuracy null" problem).
+
+**The method (one sentence, from `docs/CANDLES_VOLUME_RULES.md`):** find a market-maker zone on a higher timeframe (daily/weekly), wait for price to return into it, enter only when an intraday pattern (15m/5m) forms inside the zone, stop ≤ 3 %.
+
+---
+
+## 4. Test status (reproduced locally this session)
+
+Environment: macOS, Python 3.11.4, stdlib only. Commands run in `runtime/`:
+
+```
+python3.11 tools/make_synthetic_fixture.py   # generated 78-bar synthetic fixture
+python3.11 -m unittest -v                    # Ran 105 tests … OK (skipped=4)
+```
+
+- **105 tests pass** (37 V5.1 baseline + 32 V5.2 + 33 V5.3 + holdout/practical/etc).
+- **4 skipped**, all because private data is not present:
+  1. `SavedTraceReplay.test_v51_reproduced_exactly` (needs `TRADINGLAB_V51_EVIDENCE` = original `proposals*.json`)
+  2. `SavedTraceReplay.test_v52_failures_all_diagnosed`
+  3. `SavedTraceReplay.test_v52_repair_and_compliant`
+  4. `SpokenVoiceTests.test_spoken_counts_match_private_transcripts` (needs `TRADINGLAB_TRANSCRIPTS`)
+- The V5 sample run summary (deterministic engine, AAPL) still reads:
+  `pattern_geometry:SUPPORTED 51, zone:UNKNOWN 51, obstruction:UNKNOWN 51, volume:UNKNOWN 51, entry:UNKNOWN 51, approved_for_trading: False, paper_orders: 0`.
+
+**Mechanical success is real; trading competence is not yet demonstrated.**
+
+---
+
+## 5. The V5.1 failures (documented + regression-tested, exact reproduction blocked on private evidence)
+
+The five failures are recorded in `runtime/README_V52.md` and enforced by `test_v52.py` (F1–F5, all pass). The offline replay table in that README reproduces 6/6 recorded V5.1 case statuses *only when* the original `proposals*.json` are present (they are not committed — they contain Alpaca IEX bars).
+
+| # | V5.1 failure | Root-cause class | V5.2 fix (TESTED) |
+|---|---|---|---|
+| F1 | model repeated `inspect 15` → `ValueError('repeated inspection')` (4/6) | prompt/contract under-specified state | `state` carries rounds/inspected/allowed/history; `REPEATED_INSPECTION` code; final round must conclude |
+| F2 | conclusion had extra keys `decision`,`no_orders` → `ValueError('invalid conclusion')` (1/6) | strict contract + no repair path | full JSON contract, one bounded repair naming exact extra keys |
+| F3 | only `type(e).__name__` saved → message lost | diagnostics | `diagnostics[]` records code+message+stage+round+usage |
+| F4 | `side='sell'` only for `engulf_bear`, else `buy` | hardcoded default direction | `derive_side()` from the pattern's own candles; `None`/UNKNOWN when ambiguous |
+| F5 | every call carried all 47 rules + up to 393 pivots | oversized payload | 20 rules mapped to gates + paginated evidence (8/page), bars as columns |
+
+The 8 failure modes in the take-over brief map onto these five plus the open issues in §6.
+
+---
+
+## 6. Open issues (from `README_V52.md`, still true at V5.3)
+
+1. **Evidence validator checks that references *exist*, not that they *support* the claim.** Only warnings added (`BROAD_CITATION`, `RULE_NOT_SUPPLIED`, `ENTRY_WITHOUT_PREREQUISITES`).
+2. **Rule relevance map is a fixed engineering mapping, not expert retrieval.**
+3. **Candidate selection = the deterministic engine's first candidate, 2 per symbol.** Not autonomous scanning. Only engulf/inside/fakey/failed-bear are detected.
+4. **Obstruction "nearest-first" ordering is a heuristic, not a validated clearance algorithm.**
+5. **No independent labels → semantic accuracy is `null`.** No rule is empirically validated.
+
+---
+
+## 7. Data inventory (private, NOT in this repository — listed by hash only)
+
+Authoritative inventory: `runtime/DATA_MANIFEST.json` (verified on the V5.3 branch; kept in sync with the owner's Mac on 2026-12-02).
+
+| Resource | Size / count | Where | Access from this session |
+|---|---|---|---|
+| X (Twitter) corpus | 7,998 tweets, 9,795 images (9,699 distinct) | owner `~/Downloads` / `~/TradingLab_Data` | **BLOCKED** (not on this machine) |
+| Telegram export | 26,398 records, 14,940 photos | owner machine | **BLOCKED** |
+| `research.sqlite` | 26,398 msgs / 14,940 imgs | owner machine | **BLOCKED** |
+| Holdout exam images | B001=20, B002=20, B003=60; 337 held-out msg ids | owner machine | **BLOCKED** |
+| Alpaca V5 datasets | AAPL/MSFT/NVDA × 1,446 5-min IEX bars, 19 sessions (2026-11-02…11-29) | owner machine | **BLOCKED** |
+| Handover `TradingLab_Agent_Handover.md` | 51,207 bytes (sha256 `d9750cdb…`) | handover evidence zip | **BLOCKED** (content not in repo) |
+| V5.1 recorded model replies | 11 replies, 6 cases | `runtime/fixtures/v51_traces.json` | **available** |
+
+---
+
+## 8. Execution capability of this session (verified)
+
+- Available: `git 2.54`, `gh` (authed as `rayan2099`), `python3.11/3.14/3.15`, `node 22`. No `pnpm`.
+- **No `DEEPSEEK_API_KEY`** → live model calls are impossible here (offline replay + mocks only).
+- **No `ALPACA_API_KEY`/`ALPACA_SECRET_KEY`** → live market data impossible here.
+- **No private research data** (X, Telegram, sqlite, holdouts, Alpaca datasets) is present on this machine.
+- Net: this session can run the deterministic/mocked test suite and offline replays, read the committed registry/rules, and modify the repository. It cannot perform live reasoning calls, live data acquisition, vision on real charts, or real/paper execution.
+
+---
+
+## 9. Preserve / repair / replace / extend (first-pass decisions)
+
+- **PRESERVE** — `main` Freqtrade risk harness (`lab_risk.py`, safety gate, RISK_POLICY); the 47-rule registry; `methodology_v12.py`; `research/` extraction trail (restored this session); `docs/CANDLES_VOLUME_RULES.md`; `runtime/` V5.1–V5.3 engine and its regression tests.
+- **REPAIR** — the `research/` ↔ `runtime/` split (reconcile into one coherent tree); broken `CANDLES_VOLUME_RULES.md` reference (fixed by restore); evidence validator (existence → entailment).
+- **REPLACE** — fixed rule-relevance map → evidence-grounded retrieval; obstruction "nearest-first" → validated clearance semantics; first-candidate selection → autonomous scanning.
+- **EXTEND** — visual chart perception (none today), paper execution (none today — `paper_orders` always 0), examination registry + error registry + continuous-improvement loop, independent labels for semantic validation.
+
+---
+
+## 10. What "done" means (deferred to ACCEPTANCE_CRITERIA.md)
+
+See `ACCEPTANCE_CRITERIA.md`. Thresholds are defined **before** any final holdout evaluation. Current measurable state: 0 independently validated examinations; 0 paper trades; semantic accuracy `null`.

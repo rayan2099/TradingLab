@@ -1,0 +1,79 @@
+# METHODOLOGY_KNOWLEDGE.md — TradingLab
+
+> Single index of methodological knowledge: what is codified, its provenance and verification
+> status, and what remains open. The executable normalised registry is
+> `runtime/COURSE_RULE_REGISTRY_V08.json` (byte-identical to `research/COURSE_RULE_REGISTRY_V08.json`).
+
+---
+
+## 1. Core method (teacher-confirmed, from `docs/CANDLES_VOLUME_RULES.md`)
+
+Find a market-maker zone on a higher timeframe (daily/weekly), wait for price to return into it,
+enter only when an intraday pattern (15 m / 5 m) forms inside the zone, stop ≤ 3 %.
+
+Arabic summary preserved:
+> **حدد منطقة صناع السوق على الفاصل الأكبر (يومي/أسبوعي)، انتظر عودة السعر لها، ثم ادخل فقط عند ظهور نموذج لحظي (ربع ساعة / خمس دقائق) داخل المنطقة، بوقف خسارة لا يزيد عن ٣٪.**
+
+Two teachers in scope (from the channel «الـمـلـخـص ٩»):
+- **Ahmed Abu Abdullah** (`@Ahmed_Abuabullah`) — main course: market-maker zones, intraday
+  patterns, volume (lessons `msg 7, 26, 43, 67, 73, 76`; discussions `msg 8, 27, 44, 68, 74`; text `msg 10`).
+- **Abu Madeleine** (أبو مادلين) — forwarded "الدورة الاحترافية": supply/demand zones
+  (`msg 92–138`; lessons `msg 81, 83, 86, 88, 90, 116, 141, 142`).
+
+## 2. Codified knowledge
+
+- **`runtime/COURSE_RULE_REGISTRY_V08.json`** — 47 rules. Fields: `id, term, kind, condition,
+  qualification, expert, source, status, empirically_validated`.
+  - Scope: *"Spoken lessons 1–5 and discussions 2–3; not exhaustive; normalized paraphrases, not
+    verbatim quotations."*
+  - Categories: zone (11) · volume (6) · candle (14) · pattern (13) · method (11) · scanner (1).
+  - **`empirically_validated` is false/unset for all rules** — the registry is a normalized
+    interpretation, not an independently verified expert annotation set.
+- **`docs/CANDLES_VOLUME_RULES.md`** — candle & volume definitions with `msg`-level provenance and
+  `[audio]` markers for lesson-1 transcript confirmations.
+- **`research/TEACHER_KNOWLEDGE_BASE.md`**, **`research/MOD_KNOWLEDGE_BASE.md`**,
+  **`research/TRADING_RULES_MASTER.json`** — raw extracted knowledge with provenance.
+- **`runtime/terms_v53.py`** — teacher's Arabic terms (registry `term` field) + spoken-voice forms
+  counted from lesson transcripts (e.g. «شمعة ابتلاعية سلبية» ×17 vs «الابتلاعية البيعية» ×0).
+
+## 3. Implemented (deterministic, in `runtime/`)
+
+| Construct | Implementation | Status |
+|---|---|---|
+| engulf bull/bear (body / full-range) | `methodology_v12.engulf` | geometry only |
+| inside / fakey | `methodology_v12.mother_sequence` | geometry only |
+| false break | `methodology_v12.false_break` | geometry only |
+| qualification state machine | `methodology_v12.qualify` | tri-state, never authorizes |
+| zone/obstruction/volume hypotheses | `reasoning.assess` | `not_adjudicated` / `expert_qualified: None` |
+| candle classes (شمعة شرائية/بيعية, gap variants, engulf) | `terms_v53` / `chart_v53` | descriptive labels, volume never labelled |
+
+**Not implemented:** all other registry patterns (pin, shooting, doji, above_sell, below_buy,
+broken_buy, div_*, …) — `agent.py` scope is explicitly *"engulf only"*. See `NEXT_ACTIONS.md` B3.
+
+## 4. Fidelity rules (enforced)
+
+- Teacher-confirmed · third-party · system-hypothesis are kept separate.
+- No rule is invented. Missing rules are gaps (see §5).
+- Arabic terminology is preserved; no phrase is added until found in the teacher's messages with a
+  message id (`holdout_guard.py` gates this).
+- Volume is **described, never labelled** «شمعة الكميات» is a visual call the code does not make.
+
+## 5. Open methodological questions (from `research/UNRESOLVED_QUESTIONS.md`)
+
+- Exact message/asset totals per author (coverage unknown).
+- Visual fields for almost all historical charts (most remain visually unreviewed).
+- Objective definition of "high"/"very high" volume.
+- Auction-volume handling and free-float filters.
+- Precise MA200 rules and whether they are teacher or practitioner filters.
+- Calibration of RSI pivots and Fibonacci anchor selection.
+- When the 5 % stop is a method rule vs only an engineering ceiling.
+- Complete mapping of repeated posts into unique trade cases.
+
+## 6. Verification status summary
+
+| Layer | Status |
+|---|---|
+| Rule existence & provenance (registry) | present (normalized paraphrase) |
+| Rule *entailment* (does evidence support a claim) | **not implemented** (existence-only) |
+| Rule *empirical* validation | **null** — no independent labels |
+| Visual chart review | ~1 chart visually opened (per `RESEARCH_PROGRESS.json`); corpus otherwise unreviewed |

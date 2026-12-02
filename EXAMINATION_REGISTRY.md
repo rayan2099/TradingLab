@@ -1,0 +1,46 @@
+# EXAMINATION_REGISTRY.md — TradingLab
+
+> Canonical record of chart examinations. **0 examinations recorded as of 2026-12-02.**
+> Every entry is one distinct, valid case. An examination is *not* a success merely because the
+> system completed it — it must be independently assessed.
+
+## Per-examination fields (required)
+
+```yaml
+- exam_id: EX-<nnn>            # unique, never reused
+  instrument: <symbol>
+  timeframe: <list>
+  decision_cutoff: <ISO datetime>   # historical cutoff; no future bars
+  chart_evidence: <hash/path/ref>   # never commit private data; use sha256
+  rules_invoked: [<rule ids>]
+  system_observations: <structured>
+  investigation_sequence: <ordered actions>
+  decision: ABSTAIN | PROPOSAL | <other>
+  confidence: <0..1 or null>
+  independent_reference: <label + assessor + provenance>
+  agreement: MATCH | MISMATCH | UNLABELED
+  errors: [<ERR-ids or free text>]
+  later_market_behavior: <recorded separately, never used to rescore this decision>
+  corrective_action: <or null>
+  leakage_check: <batch/holdout status>
+```
+
+## Rules
+
+1. Future market behavior is recorded **separately** and never used retroactively to score the
+   original methodological decision.
+2. No duplicate counting; no contamination between development and examination datasets
+   (`runtime/holdout_guard.py`).
+3. Batches of ~50. Diagnostic benchmark first (30–50 independently labelled cases), then expand
+   toward ≥ 1,000.
+4. Independent labels come from the owner's holdouts (B001/B002/B003) — currently **BLOCKED**
+   (private, on owner's machine).
+
+## Summary counters
+
+| Metric | Count |
+|---|---|
+| Examinations recorded | 0 |
+| Independently labelled | 0 |
+| Validated successes | 0 |
+| Holdout evaluations | 0 |
