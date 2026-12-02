@@ -85,3 +85,14 @@
   (the corpus is only 47 rules; the condition-matching gain is marginal vs the risk of inventing
   semantics); (b) keep the fixed map — leaves open issue #2 open.
 - **Evidence:** 7 tests in `runtime/test_evidence.py`; full suite 183 pass / 4 skip.
+
+### D-008 · Examination runner: one candidate = one auditable registry record
+- **Decision:** `runtime/examine.py` ties together `qualification_v52.evaluate` → (optional
+  `semantic_v53` model) → `entail` → `registry.record_examination`, so one call produces a complete,
+  auditable examination record. A run with no candidate is **not** an examination (raises).
+- **Rationale:** makes the machine-readable registry (D-… E2) actually usable per-case, and keeps the
+  registry honest — real records arrive only when the owner's data/labels do; the runner is exercised
+  only against the synthetic fixture with `agreement: UNLABELED`.
+- **Alternatives:** (a) record "no candidate" runs as examinations — rejected (not a chart case);
+  (b) bake the model call in — rejected (keep it optional/mocked).
+- **Evidence:** 3 tests in `runtime/test_examine.py`; full suite 186 pass / 4 skip.

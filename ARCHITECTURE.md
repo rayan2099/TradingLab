@@ -72,7 +72,7 @@ The model layer may fill gates as *hypotheses*; they are never trusted to author
 | 8 | Independent evidence verification | `validate()` existence-only + **`entail.py` (this session)** | **partial** — structural entailment now enforced (overclaim/contradicts/unverifiable); mechanical clearance check implemented but degrades to `unverifiable` in the live V5.3 path |
 | 9 | Risk management | `lab_risk.py` (Freqtrade) + `risk_veto` | present (hard limits) but **engine always abstains; no risk-scored decision path** |
 | 10 | Paper execution | **`runtime/paper.py` (this session)** — deterministic fills/fees/slippage/sizing/5%-halt | **present as a standalone simulator**; not yet wired to a live engine run (`paper_orders` in the engine still 0) |
-| 11 | Examination & improvement | `run_examination_50.py` + `runtime/registry.py` (this session) | **registry present**; the batch examination harness + feedback loop still pending |
+| 11 | Examination & improvement | `run_examination_50.py` + `runtime/registry.py` + `runtime/examine.py` (this session) | **present** — machine-readable registry + on-case runner (evaluate → model → entailment → record); the multi-case batch harness + feedback loop still pending |
 
 ---
 
