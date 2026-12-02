@@ -703,3 +703,12 @@
   pattern.none) — a contract violation the validate step should reject. These are operational
   experiments, NOT independent validation (no independent labels).
 - **Evidence:** `scripts/batch_investigations.py`, `registries/batch_investigations.json` (100 sessions).
+
+### D-069 · Priority 1: deterministic rule-citation validation (zero invented rules)
+- **Decision:** added `runtime/rule_registry.py`: a canonical registry (the 40 Learning-Engine concepts)
+  + `validate_rules`/`validate_decision` that deterministically reject non-canonical ids and never
+  silently substitute. 8 regression tests (invented/contradictory/unsupported/no-substitution/
+  abstain-empty/concrete-requires-rule). Audited the 100 sessions: 5/100 carried invented ids
+  (zone.sideways ×4, trend.sideways ×1, pattern.none ×1) — now deterministically rejected by the
+  validator. Target zero invalid citations is enforceable.
+- **Evidence:** `runtime/rule_registry.py` + `runtime/test_rule_registry.py` (8 tests); suite 232 pass / 4 skip.
