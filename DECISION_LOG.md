@@ -746,3 +746,13 @@
   downgraded to abstain), NOT a knowledge-graph effect. Conclusion: fix the citation contract; knowledge
   augmentation is unnecessary (none=1.00), selective/evidence augmentation actually hurt.
 - **Evidence:** `runtime/citation.py` + `test_citation.py` (5 tests); ablation above.
+
+### D-073 · Investigation audit: the "100 sessions" were 9 distinct windows (91% overlap)
+- **Decision:** audited the 100 operational sessions: only 9 distinct (symbol,frame) windows — 91%
+  overlap, because the earlier window-rotation fix removed the start offset so every session read the
+  LAST 120 bars. So the "100% fail-closed over 100 sessions" is actually 9 distinct market situations
+  repeated, NOT 100 independent scenarios. Decisions (49 abstain / 43 no_entry / 8 observation) and 5
+  invalid citations stand, but they represent 9 situations. This directly informs the 1,000-exam program:
+  the registry MUST enforce window uniqueness (distinct symbol+timeframe+cutoff), or the count is
+  inflated. Missed opportunities still cannot be established without independent labels.
+- **Evidence:** audit over `registries/batch_investigations.json` (distinct windows 9/100).
