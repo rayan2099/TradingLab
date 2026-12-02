@@ -427,3 +427,14 @@
   interpretation (input -> rule), not independent competence. The 93.3 % vs 61-67 % vs 6-33 % is an
   INPUT-REPRESENTATION improvement (facts vs prose vs pixels), not a model improvement (same v4-pro).
 - **Evidence:** audit script; 0 contradictory facts; D-036 result re-confirmed.
+
+### D-039 · Saudi data + specialist perception: SAHMK is Tadawul-licensed; OCR extracts chart identity
+- **Decision:** (1) SAHMK (sahmk.sa) IS a Tadawul-licensed Saudi OHLCV API (5m/15m/60m/1d/1w/1mo,
+  OHLCV + turnover + adjusted_close), tiered by plan (Free none; Starter 1d/1w/1mo; Pro +15/30/60min;
+  Business +5min, 90d intraday). This corrects the "no authorized retail API" assumption. Q4 and Argaam
+  are secondary candidates (detail not yet confirmed). (2) Tesseract OCR (system binary, available)
+  extracts the chart IDENTITY from B001 screenshots (B001-001 -> "Apple 1D NASDAQ O228.65 H229.35
+  L225.73 C227.37"); B001 mixes US (TradingView) and Saudi (TickerChart) charts. Design: OCR identity
+  only (never candle pixels) -> branch US/Saudi -> authorized OHLCV -> reconstruct -> deterministic
+  facts -> Config E interpretation. No purchase made.
+- **Evidence:** docs/SAUDI_MARKET_DATA.md, docs/PERCEPTION_PLAN.md; tesseract output above.
