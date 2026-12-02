@@ -456,3 +456,11 @@
   not a concept problem. Next: evaluate PaddleOCR (better small/multi-lingual text) and header-region
   crop+upscale preprocessing, or hybrid OCR + deepseek-v4-pro vision for the header identity only.
 - **Evidence:** classification over `registries/b001_ocr_headers.json` (Saudi 4 / US 1 / unknown 15).
+
+### D-042 · Preprocessing (crop+upscale+autocontrast+sharpen) makes Saudi headers OCR-readable
+- **Decision:** naive tesseract garbled the mobile screenshots (25% classifiable). Adding header-region
+  crop + 3x upscale + autocontrast + sharpen makes the Saudi symbol/market/OHLC readable:
+  B001-020 "SAUDI CABLE CO.-15-TADAWUL ... 139.1 +0.3", B001-017 "ALDAWAA MEDICAL SERV",
+  B001-008 "O:38.90 H:40.60 L:38.00 C:32.00". So the identity stage (symbol + market + date) is viable;
+  exact OHLCV still comes from the API, not pixels. Wired into `scripts/ocr_headers.py`.
+- **Evidence:** preprocessed OCR output above; D-041 superseded by this positive result.

@@ -5,7 +5,7 @@ This is the IDENTITY stage of the perception pipeline: recover what chart we are
 exact OHLCV can be retrieved from an authorized data source (never digitized from pixels). Outputs
 per-case raw OCR + a best-effort parsed header. Free (system tesseract binary).
 """
-import json, re, subprocess
+import json, os, re, subprocess, tempfile
 from pathlib import Path
 
 TESS = '/opt/homebrew/bin/tesseract'
@@ -13,7 +13,21 @@ BENCH = Path.home() / 'Downloads' / 'TradingLab_v03'
 
 
 def ocr(path):
-    return subprocess.run([TESS, str(path), '-', '--psm', '6'], capture_output=True, text=True).stdout
+    """OCR the header region with crop + upscale + autocontrast + sharpen (mobile screenshots)."""
+    try:
+        from PIL import Image, ImageOps, ImageFilter
+        img = Image.open(path).convert('L')
+        w, h = img.size
+        top = img.crop((0, 0, w, int(h * 0.22)))
+        top = top.resize((w * 3, int(h * 0.22) * 3), Image.LANCZOS)
+        top = ImageOps.autocontrast(top).filter(ImageFilter.SHARPEN)
+        with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
+            top.save(f.name); p = f.name
+        out = subprocess.run([TESS, p, '-', '--psm', '6'], capture_output=True, text=True).stdout
+        os.unlink(p)
+        return out
+    except Exception:
+        return subprocess.run([TESS, str(path), '-', '--psm', '6'], capture_output=True, text=True).stdout
 
 
 def parse_header(text):
