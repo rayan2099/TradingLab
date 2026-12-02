@@ -829,3 +829,15 @@
   implementation needs iteration (relax/refine qualification, revisit stop) before a viability
   conclusion — the DATA is now adequate, the METHODOLOGY CODING is not yet.
 - **Evidence:** `scripts/methodology_test.py`, `registries/methodology_test_dev.json`.
+
+### D-081/D-082 · Rejection funnel + signal-level backtest: the 5-trade bottleneck was EXECUTION, not methodology; methodology is BREAKEVEN
+- **Decision:** the rejection funnel over the dev partition (562,746 bars, 22 symbols) found the
+  bottleneck: 7,365 qualified entries, but only 5 opened because the portfolio execution allowed only
+  ~1 position at a time (per-symbol + cash-constrained). Signal-level backtest of ALL qualified entries
+  (independent trades, no portfolio constraint): 6,507 signals, win rate 28.8%, avg win +1.25% / avg
+  loss -0.52%, expectancy -0.010%/trade, profit factor 0.973. Honest conclusion: the SIMPLIFIED
+  methodology (daily swing zone + bullish engulfing + volume) is approximately BREAKEVEN before fees
+  (PF ~0.97) — no sustainable edge, but statistically meaningful (6.5k signals, not 5). The FULL teacher
+  methodology (7 zone types, 4 candle types, ~9 patterns, positivity/negativity, management) is NOT yet
+  implemented or tested; this breakeven applies only to the simplified proxy.
+- **Evidence:** rejection funnel + signal-level backtest over `~/TradingLab_Data/alpaca_sip`.
