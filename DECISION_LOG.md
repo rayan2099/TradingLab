@@ -619,3 +619,12 @@
   This is environment setup, not a code issue; the perception floor (75 cases) remains the only
   dependency on it. The autonomous-intelligence core is unaffected and complete.
 - **Evidence:** PEP 668 "externally managed"; hardened pydantic_core dlopen; `df` 1.8 GiB.
+
+### D-060 · Actual paper execution: terminal Lab + paper.Account (intent -> fill -> stop/target -> P&L)
+- **Decision:** `scripts/paper_execution.py` wires the terminal Lab to `paper.Account` so a paper BUY
+  intent actually EXECUTES: open_long (qty 21.86 via 1%-risk sizing, entry_fill 358.68 with slippage,
+  fee, cost 7850.89 on a 10k account), then 40 advance bars applied through Account.on_bar -> the stop
+  (355.00) was hit first and the position closed with P&L -107.68 (equity 9892.32). Risk controls held:
+  an earlier over-leveraged sizing was correctly rejected (insufficient cash), stop-first fill, no halt.
+  43 SHA256-chained journal entries. This is actual simulated execution, not intent recording.
+- **Evidence:** `scripts/paper_execution.py`; `/tmp/paper_exec.jsonl` (43 chained entries).
