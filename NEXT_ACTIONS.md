@@ -52,7 +52,7 @@
 
 | # | Action | Depends on | Status |
 |---|---|---|---|
-| F1 | Define + freeze quantitative acceptance thresholds (before holdout) | C2 | pending (document scaffolded in `ACCEPTANCE_CRITERIA.md`) |
+| F1 | Define + freeze quantitative acceptance thresholds (before holdout) | C2 | **DONE** — 22 justified thresholds frozen in `ACCEPTANCE_CRITERIA.md` (engineering / methodology / judgment / financial). Measurement still blocked on labels |
 | F2 | Paper replication of the SAR 1,000 → 1,100 objective with full cost model | E1, F1 | pending |
 | F3 | Readiness evidence + owner authorization for live | F1–F2 | BLOCKED by policy until validated |
 

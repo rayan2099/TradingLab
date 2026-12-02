@@ -120,3 +120,16 @@
   mission requires ranking to stay an engineering policy); (b) raise `case_limit` blindly — cost,
   without the fall-through fix the extra budget would be wasted on the same candidate.
 - **Evidence:** 1 test in `test_v52.py`; full suite 188 pass / 4 skip.
+
+### D-011 · Frozen quantitative acceptance thresholds (mission §11)
+- **Decision:** freeze 22 acceptance thresholds in `ACCEPTANCE_CRITERIA.md` across four dimensions,
+  each justified by the metric's nature (objective vs. expert-subjective) and the fail-closed risk
+  philosophy — e.g. engineering near-100 %, objective pattern recognition ≥90 %, expert-subjective
+  zone/obstruction/volume ≥80 %, fail-closed recall ≥70 % / false-positive ≤20 % / abstention ≥80 %,
+  and paper expectancy >0 with profit factor ≥1.2 and a ≤5 % drawdown (the hard halt).
+- **Rationale:** the mission requires thresholds to be defined and justified *before* the holdout is
+  evaluated so they cannot be tuned after seeing results. Measurement is still blocked on the owner's
+  labels, but the targets are now fixed and frozen.
+- **Alternatives:** (a) wait until labels exist to set thresholds — would invite post-hoc tuning;
+  (b) set arbitrary 95 % bars everywhere — unrealistic for expert-subjective metrics.
+- **Evidence:** `ACCEPTANCE_CRITERIA.md`; `NEXT_ACTIONS.md` F1 marked done.
