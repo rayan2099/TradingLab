@@ -493,3 +493,6 @@
   proven working without any paid subscription. Remaining gap is only the teacher's Saudi examples
   (need SAHMK deep-history or image fallback).
 - **Evidence:** `scripts/reconstruction_fixture.py`; result at `/tmp/reconstruct_fixture_result.json`.
+
+### Terminal architecture decision (ChatGPT, 2026-12-02)
+Owner requested an experimental terminal preparing for live operations. Reuse ScheduledPlatform and volume_rank; use a dependency-free SVG MVP and local authenticated HTTP interface. Isolate feature branch from frozen evaluation, no benchmark exposure or risk changes. Live execution absent by design; paper intents are not fills. Evidence: terminal/server.py, terminal/index.html, terminal/test_server.py. Tests not yet executed in this connector session.
