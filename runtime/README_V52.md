@@ -50,6 +50,22 @@ How to read this table:
 - **V5.2 token counts are estimates.** They come from the byte sizes of the actual V5.2 requests, using `prompt_tokens = 0.437 × non-rule bytes + 6,038`. That fit was made on the 11 real V5.1 calls and is accurate to within 197 tokens per call. The constant part is scaled by the V5.2 system+rules byte ratio. The handover's target of ≤85,331 is met only on the scripted-policy path. When the repair path fires in 5 of 6 cases, the estimate is about 93,600.
 - **The saved evidence only contains the 15m frame.** So in the replay, `allowed_frames` is empty after one inspection. A live run with the V5 `dataset.json` files would offer 5/60/1440/10080 as well.
 
+## Full-data replay on the owner's V5 datasets (ALL MOCKED, no network)
+
+`python3 replay_v5_datasets.py --v5-dir ~/TradingLab_Data/experiments/alpaca_v5_20261202_114756 --v51-dir ~/TradingLab_Data/experiments/reasoning_v51_20261202_115405`
+
+Inputs are 3 datasets, each with 1,446 five-minute IEX bars covering 19 sessions (2026-11-02 to 2026-11-29). Their hashes are in `DATA_MANIFEST.json`.
+
+- **V5.1 is reproduced exactly.** The original V5.1 Investigator was re-run with the model replaced by playback of its recorded replies. The regenerated proposals equal the saved `proposals.json` for **6/6 cases** (status, error, trace and evidence), and all 3 event hash chains verify. The deterministic engine and the saved traces agree.
+- **V5.2 runs on the same replay with all five timeframes.** It selects the same 6 candidates. The derived sides are sell/sell for AAPL and MSFT and buy for NVDA, matching V5.
+
+| Mode | Structurally valid | Calls | Repairs | Repeated inspections executed | Estimated input tokens |
+|---|---|---|---|---|---|
+| Recorded replies, then the scripted policy on repair | 6/6 | 20 | 5 | 0 | ~117,000 (−45%) |
+| Scripted policy only | 6/6 | 12 | 0 | 0 | ~62,600 (−71%) |
+
+With all frames available, the repair path inspects a second frame (5m) and then concludes, so it uses 4 calls per case instead of 3. The ≤85,331 token target is met only when the model follows the contract from the first reply. The same caveats as above apply: these are mocks, and the conclusions are all UNKNOWN.
+
 ## Run
 
 ```bash
