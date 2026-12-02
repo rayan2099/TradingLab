@@ -95,3 +95,9 @@
   is a unit test of interpretation, not an independent competence measure.
 - [OWNER] to unblock: authorize a Tadawul data source, OR authorize a specialist vision/OCR layer for
   screenshots, OR provide annotated OHLCV for a subset of the teacher's Saudi examples.
+
+## Terminal workstream (isolated from benchmark freeze)
+1. Run terminal tests and full runtime regression; verify HTTP boundaries.
+2. Load authorized US datasets; Saudi access/depth remains unresolved. Integrate runtime investigator and paper simulator with next-bar fills, gap and currency controls.
+3. Implement isolated evaluator and per-agent sessions; add weekly calendar and richer chart controls.
+4. Implement authorized read-only live feed, stale-feed halt, reconnection and reconciliation; shadow operations only until all existing readiness gates and owner authorization. See [[docs/TERMINAL_ARCHITECTURE]].

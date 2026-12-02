@@ -541,3 +541,11 @@
   disk space for PaddleOCR, (2) historical US OHLCV credentials (Alpaca/Polygon), (3) a Saudi provider
   with >1-year intraday history, or (4) manual identity annotation of the 75 unknown cases.
 - **Evidence:** pip OSError 28; `df -h` shows 287 MiB available on a 228 GiB volume.
+
+### D-051 · TradingLab Terminal (PR #10, ChatGPT) — merged; paper-only replay shell
+- **Decision:** merge `feature/tradinglab-terminal` (PR #10): `terminal/server.py` + `terminal/index.html`
+  + `terminal/test_server.py`. Multi-instrument replay shell over `platform_v3.ScheduledPlatform` +
+  `chart_v53.volume_rank`, timeframes 5/15/60/1440, actions advance/halt/analysis/zone/trendline/
+  paper_intent, SHA256-chained journal, token-authed HTTP. Fail-closed: no live execution or fills,
+  paper intents are not orders, halt blocks advance. Resolved a docs-only conflict in DECISION_LOG.md.
+- **Evidence:** `terminal/test_server.py` (3 tests); `docs/TERMINAL_ARCHITECTURE.md`.

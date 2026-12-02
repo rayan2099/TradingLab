@@ -45,3 +45,7 @@ Open the repository root as an Obsidian vault. These links point to existing can
 - [[docs/CONTINUITY_BASELINE_2026-12-02]]
 
 Never infer readiness from software test counts. Never expose held-out reference answers to the system under evaluation. Real-money execution remains disabled.
+
+## TradingLab Terminal
+- [[docs/TERMINAL_ARCHITECTURE]] — replay API, agent interface and live-readiness gates.
+- [[docs/sessions/2026-12-02_terminal-chatgpt]] — implementation handoff.
