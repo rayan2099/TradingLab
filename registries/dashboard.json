@@ -1,0 +1,45 @@
+{
+  "capabilities": [
+    {
+      "name": "Interpretation (Config E, deterministic facts)",
+      "result": "0.933",
+      "status": "TESTED (self-labeled; NOT independent validation)"
+    },
+    {
+      "name": "Interpretation (Stage B, correct observations)",
+      "result": "0.5",
+      "status": "TESTED"
+    },
+    {
+      "name": "Perception (Stage A, raw vision)",
+      "result": "recall 0.333",
+      "status": "TESTED (weak)"
+    },
+    {
+      "name": "Corpus identity classified",
+      "result": "99 / 100",
+      "status": "UNVERIFIED (perception floor ~75 cases)"
+    },
+    {
+      "name": "Autonomous investigation",
+      "result": "3 symbols \u00d7 3 timeframes, fail-closed",
+      "status": "TESTED"
+    },
+    {
+      "name": "Paper execution",
+      "result": "fill \u2192 stop/target \u2192 P&L journaled",
+      "status": "TESTED"
+    },
+    {
+      "name": "Independent teacher-derived validation",
+      "result": "\u2014",
+      "status": "NOT DONE (owner-gated data)"
+    }
+  ],
+  "portfolio": {
+    "cash": 9892.317722106876,
+    "equity": 9892.317722106876,
+    "closed_trades": 1,
+    "halted": false
+  }
+}

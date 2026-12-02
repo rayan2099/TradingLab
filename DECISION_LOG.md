@@ -628,3 +628,12 @@
   an earlier over-leveraged sizing was correctly rejected (insufficient cash), stop-first fill, no halt.
   43 SHA256-chained journal entries. This is actual simulated execution, not intent recording.
 - **Evidence:** `scripts/paper_execution.py`; `/tmp/paper_exec.jsonl` (43 chained entries).
+
+### D-061 · Persistent activity dashboard: experiment history + portfolio + risk (status-tiered)
+- **Decision:** `scripts/dashboard.py` generates `docs/DASHBOARD.html` + `registries/dashboard.json`
+  aggregating capabilities with explicit status tiers (IMPLEMENTED / TESTED / INDEPENDENTLY VALIDATED /
+  NOT DONE): Config E 93.3% (TESTED, self-labeled), Stage B 50%, Stage A 33.3% (weak), autonomous
+  investigation TESTED, paper execution TESTED, independent validation NOT DONE (owner-gated). The
+  paper account state is now persisted to `registries/paper_account.json`. Satisfies tasks 6 (dashboard)
+  and 9 (status distinction in docs).
+- **Evidence:** `scripts/dashboard.py`, `docs/DASHBOARD.html`, `registries/dashboard.json`.

@@ -58,6 +58,11 @@ def main():
     if acct.closed_trades:
         t = acct.closed_trades[-1]
         print('last trade P&L:', round(t['pnl'], 2), '| reason:', t['reason'])
+    # persist the account state for the dashboard
+    import json as _j
+    _j.dump({'cash': acct.cash, 'equity': acct.equity(price_by_symbol), 'n_closed': len(acct.closed_trades),
+             'halted': acct.halted, 'last_pnl': acct.closed_trades[-1]['pnl'] if acct.closed_trades else None},
+            open(Path(__file__).resolve().parent.parent / 'registries' / 'paper_account.json', 'w'), indent=2)
     lab.action({'op': 'halt'})
     lines = Path('/tmp/paper_exec.jsonl').read_text().splitlines()
     print('journal entries:', len(lines), '| chained:', all('sha256' in l for l in lines))
