@@ -447,3 +447,12 @@
   header is noisy (only 3/20 clean) -> the reconstruction workflow must use OCR for IDENTITY and the
   API for exact OHLCV, with the header OHLC only as an alignment check, never as the price source.
 - **Evidence:** `scripts/ocr_headers.py`, `registries/b001_ocr_headers.json` (20 cases).
+
+### D-041 · Naive tesseract OCR is insufficient on mobile screenshots (25% classifiable)
+- **Decision:** keyword-classifying the 20 B001 cases from naive tesseract output yields only ~25 %
+  clean (4 Saudi + 1 US + 15 unknown/garbled). Root cause: these are mobile-app screenshots (TickerChart
+  / TradingView mobile) with Arabic text, small fonts and a status bar, which naive `--psm 6` tesseract
+  garbles. The clean US chart (B001-001) OCRs fine, so it is a screenshot-quality + OCR-config problem,
+  not a concept problem. Next: evaluate PaddleOCR (better small/multi-lingual text) and header-region
+  crop+upscale preprocessing, or hybrid OCR + deepseek-v4-pro vision for the header identity only.
+- **Evidence:** classification over `registries/b001_ocr_headers.json` (Saudi 4 / US 1 / unknown 15).
