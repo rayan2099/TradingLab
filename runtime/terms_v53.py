@@ -38,15 +38,15 @@ SPOKEN = {
     'volume.range': [('داخل شمعة الكميات', 3, 'L4')],
     'method.entry': [('دخولا مباشرا', 6, 'L3 L3D'), ('اكتمال نموذج', 2, 'L3 L3D'), ('نموذج داعم للصعود', 24, 'L1 L3 L3D'), ('نموذج داعم للهبوط', 5, 'L1 L2 L2D')],
     'method.stop': [('أدنى نقطة بينهما', 4, 'L3 L3D')],
-    'zone.prior_high': [('قمة سابقة', 29, 'L1 L2 L2D L3D L4')],
-    'zone.prior_low': [('قاع سابق', 11, 'L1 L2 L2D')],
-    'zone.broken_high': [('قمة مخترقة', 2, 'L1 L2')],
+    'zone.prior_high': [('قمة سابقة', 29, 'L1 L2 L2D L3D L4'), ('قمم سابقة', 7, 'L1 L2')],
+    'zone.prior_low': [('قاع سابق', 13, 'L1 L2 L2D'), ('قيعان سابقة', 5, 'L1 L2')],
+    'zone.broken_high': [('قمة مخترقة', 3, 'L1 L2')],
     'zone.broken_low': [('قاع مكسور', 5, 'L2')],
     'zone.uptrend': [('مسار صاعد', 11, 'L1 L2')],
-    'zone.downtrend': [('مسار هابط', 8, 'L2 L3D')],
-    'zone.buyer': [('تحقق إيجابية', 11, 'L2 L2D L3 L3D'), ('انتفاء سلبية', 12, 'L2 L2D L3 L4')],
+    'zone.downtrend': [('مسار هابط', 9, 'L2 L3D')],
+    'zone.buyer': [('تحقق إيجابية', 11, 'L2 L2D L3 L3D'), ('انتفاء سلبية', 14, 'L2 L2D L3 L4')],
     'zone.seller': [('تحقق سلبية', 5, 'L2 L2D'), ('انتفاء إيجابية', 10, 'L2 L2D L4')],
-    'candle.sell': [('شمعة بيعية', 61, 'L1 L2 L2D L3 L3D L4')],
+    'candle.sell': [('شمعة بيعية', 62, 'L1 L2 L2D L3 L3D L4')],
     'candle.prominent_buy': [('شمعة شرائية بارزة', 3, 'L1 L2')],
     'pattern.doji_bear': [('شمعة دوجي', 10, 'L2 L3D')],
     'pattern.doji_bull': [('شمعة دوجي', 10, 'L2 L3D')],
@@ -94,13 +94,25 @@ _ARABIC = re.compile('[؀-ۿ]')
 _LATIN = re.compile('[A-Za-z]')
 
 
+# A word's attached prefixes: optional و/ف, then optional ب/ك, then the article ال; or لـ + ال written «لل».
+# «للقمة» -> «قمة», «والقمة» -> «قمة», «بالقمة» -> «قمة». The paid AAPL run on 2026-12-02 failed because
+# «عاد السعر للقمة السابقة» was not matched to «القمة السابقة».
+_PROCLITIC = re.compile('^(?:[وف]?[بك]?ال|[وف]?لل)')
+
+
+def _strip_article(w):
+    m = _PROCLITIC.match(w)
+    return w[m.end():] if m and len(w) - m.end() >= 3 else w
+
+
 def normalize(s):
-    """Orthographic normalization only: harakat, tatweel, alef/yaa/taa-marbuta forms, and a leading
-    definite article on each word (so «شمعة كميات» matches «شمعة الكميات»). Word order and wording stay exact."""
+    """Orthographic normalization only: harakat, tatweel, alef/yaa/taa-marbuta forms, and the definite
+    article with any attached و/ف/ب/ك/ل on each word (so «شمعة كميات» matches «شمعة الكميات» and
+    «للقمة السابقة» matches «القمة السابقة»). Word order and wording stay exact."""
     s = _TASHKEEL.sub('', s)
     s = s.translate(str.maketrans({'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ٱ': 'ا', 'ى': 'ي', 'ة': 'ه', '«': ' ', '»': ' ', '،': ' ', '؛': ' '}))
-    words = re.findall(r'\d+(?:\.\d+)?%?|[؀-ۿ\w]+', s)
-    return ' '.join(w[2:] if w.startswith('ال') and len(w) > 4 else w for w in words)
+    words = re.findall(r'\d+(?:\.\d+)?%?|[\u0600-\u06ff\w]+', s)
+    return ' '.join(_strip_article(w) for w in words)
 
 
 def contains_term(text, term):

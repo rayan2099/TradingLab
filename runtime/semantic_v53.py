@@ -133,10 +133,15 @@ def validate_conclusion(answer, citable, supplied_rules, candle_classes):
             raise ProtocolError('MISSING_REASON_AR', f'gate {name} reason_ar must be a non-empty Arabic string of at most 3000 characters', gate=name)
         if T.arabic_ratio(ar) < 0.6:
             raise ProtocolError('REASON_AR_NOT_ARABIC', f'gate {name} reason_ar must be written in Arabic (Latin letters only for tickers and ids)', gate=name)
-        missing = [r for r in g[name]['rules'] if not any(T.contains_term(ar, t) for t in T.accepted_terms(r))]
-        if missing:
-            raise ProtocolError('MISSING_TEACHER_TERM', f'gate {name} reason_ar must use the teacher\'s term for each cited rule; missing '
-                                + '; '.join(f'{r} -> ' + ' or '.join(f'«{t}»' for t in T.accepted_terms(r)) for r in missing), gate=name, missing=missing)
+    # every missing term in every gate, in one error, so the single repair can fix them all
+    missing = {name: [r for r in g[name]['rules'] if not any(T.contains_term(g[name]['reason_ar'], t) for t in T.accepted_terms(r))] for name in GATES}
+    missing = {k: v for k, v in missing.items() if v}
+    if missing:
+        parts = [f'gate {name}: ' + '; '.join(f'{r} -> ' + ' or '.join(f'«{t}»' for t in T.accepted_terms(r)) for r in rs) for name, rs in missing.items()]
+        raise ProtocolError('MISSING_TEACHER_TERM', 'reason_ar must use the teacher\'s term for each cited rule (or remove the rule from that gate). Missing: '
+                            + ' | '.join(parts), missing=missing)
+    for name in GATES:
+        ar = g[name]['reason_ar']
         cited_classes = set()
         for ref in g[name]['evidence']:
             cited_classes |= set(candle_classes.get(ref, ()))

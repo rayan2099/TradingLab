@@ -163,6 +163,27 @@ class TerminologyTests(Base):
         self.assertTrue(T.contains_term('عاد إلى القَاعِ السابق', 'القاع السابق'))
         self.assertFalse(T.contains_term('شمعة حجم عالية', 'شمعة الكميات'))
 
+    def test_attached_prefixes_match(self):
+        # Phrases from the first paid reply that were wrongly rejected.
+        self.assertTrue(T.contains_term('عاد السعر للقمة السابقة ورفض', 'القمة السابقة'))
+        self.assertTrue(T.contains_term('والقمة السابقة فوقنا', 'القمة السابقة'))
+        self.assertTrue(T.contains_term('السعر تحت قمم سابقة', 'قمم سابقة'))
+        self.assertIn('قمم سابقة', T.accepted_terms('zone.prior_high'))
+        self.assertIn('قيعان سابقة', T.accepted_terms('zone.prior_low'))
+        # A short word is never cut down to a fragment.
+        self.assertEqual(T.normalize('بال'), 'بال')
+
+    def test_missing_terms_reported_for_all_gates_at_once(self):
+        def two(p):
+            a = conclude(p)
+            a['gates']['volume']['reason_ar'] = 'الكمية مرتفعة لكن بلا تصنيف.'
+            a['gates']['entry']['reason_ar'] = 'ما عندنا شي واضح إلى الآن.'
+            return a
+        r, _ = self.run_case(two)
+        self.assertEqual(self.codes(r), ['MISSING_TEACHER_TERM'])
+        msg = r['diagnostics'][0]['message']
+        self.assertIn('gate volume', msg); self.assertIn('gate entry', msg)
+
     def _mutate(self, gate, **kw):
         def reply(p):
             a = conclude(p); a['gates'][gate].update(kw)

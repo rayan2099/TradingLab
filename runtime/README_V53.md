@@ -46,7 +46,7 @@ Candles get labels like «الابتلاعية البيعية مثالية −0.
 
 Every gate in a conclusion now needs a `reason_ar` field, and the validator checks three things:
 1. It is a non-empty string written in Arabic.
-2. It contains the teacher's term for **every** rule the gate cites. Matching ignores only spelling details: harakat, tatweel, alef and taa-marbuta forms, and a leading «ال». Otherwise the wording must be exact.
+2. It contains the teacher's term for **every** rule the gate cites. Matching ignores only spelling details: harakat, tatweel, alef and taa-marbuta forms, and the article with attached prefixes («ال», «وال», «بال», «لل», «فال» …). Otherwise the wording must be exact. If terms are missing, one error lists every gate and every missing term, so the model can fix them all in its single repair.
 3. If it says «شمعة بيعية» or «شمعة شرائية» but cites no candle the code classified that way, the result gets a `CLASS_CLAIM_UNCITED` warning.
 
 Breaking rule 1 or 2 is repaired once. A second violation fails closed.
@@ -75,9 +75,13 @@ The compliant policy views 5 m or 15 m, then 1 h, then daily (17 closed days at 
 
 These results prove the controller and the contract. They say nothing about trading skill or whether the Arabic explanations are right; that needs a real model and the owner's review.
 
+## First paid case (1 case, owner-approved)
+
+One AAPL 5 m case was run with `run_v53.py --execute-model` (5 calls, 162 KB of requests, about 51k tokens). The model worked the chart (1 h zoomed out, back to 5 m, inspected the signal candle, panned right) and concluded no entry, in line with the code's ABSTAIN. The case failed closed on `MISSING_TEACHER_TERM`, but that was a false negative in the checker: it did not match «للقمة السابقة» or the plural «قمم سابقة». Both are fixed and covered by tests; re-checked offline, the model's second answer passes every term check. Raw replies stay on the owner's machine.
+
 ## Files
 
 - `chart_v53.py`, `terms_v53.py`, `semantic_v53.py`: the session, the glossary and the controller.
 - `run_v53.py`: paid runner. Needs `--execute-model` plus ceilings, at most 5 calls per case. Never run by CI.
 - `mock_policy_v53.py`, `replay_v53_datasets.py`: offline replay.
-- `test_v53.py`: 31 tests (2 run only with the private transcripts or style guide).
+- `test_v53.py`: 33 tests (2 run only with the private transcripts or style guide).
