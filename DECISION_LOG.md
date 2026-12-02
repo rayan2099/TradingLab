@@ -416,3 +416,14 @@
   teacher's voice (نراقب فقط). Rules cited match the deterministic facts. This is the 93.3 %-interpretation
   path made end-to-end and repeated across instruments.
 - **Evidence:** `scripts/investigate_deterministic.py`, `registries/investigate_deterministic_result.json`.
+
+### D-038 · Audit of the 93.3% Config E result (the "342.75 > 343.00" example was a report typo)
+- **Decision:** re-verified `registries/config_e_result.json`: 28/30 (93.3%), numerator 28, denominator 30.
+  Re-ran the deterministic detection over AAPL and found 0 internally-contradictory facts (every
+  gap_up fact has open > prior high). The reported example "open 342.75 > prior high 343.00" was a
+  TYPO in the round-report prose (an illustrative string I wrote without checking arithmetic), NOT a
+  defect in the deterministic layer. Honest clarification: the 93.3 % reference labels are the SELF-
+  COMPUTED deterministic features, NOT independent teacher labels — so it is a unit test of
+  interpretation (input -> rule), not independent competence. The 93.3 % vs 61-67 % vs 6-33 % is an
+  INPUT-REPRESENTATION improvement (facts vs prose vs pixels), not a model improvement (same v4-pro).
+- **Evidence:** audit script; 0 contradictory facts; D-036 result re-confirmed.
