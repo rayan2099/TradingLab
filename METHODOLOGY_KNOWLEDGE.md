@@ -51,16 +51,15 @@ Two teachers in scope (from the channel «الـمـلـخـص ٩»):
 | zone/obstruction/volume hypotheses | `reasoning.assess` | `not_adjudicated` / `expert_qualified: None` |
 | candle classes (شمعة شرائية/بيعية, gap variants, engulf) | `terms_v53` / `chart_v53` | descriptive labels, volume never labelled |
 
-**Wired into the V5.2+ engine (19 tests, `test_patterns.py`):** `above_sell`, `below_buy`, `broken_buy`
-are processed by `qualification_v52.derive_side` (definitional direction) and `qualification_v52.evaluate`
-(geometry validated against the CVR definition + the teacher's per-timeframe close-to-close threshold).
-`false_breakout`/`false_break` remain primitives only — they need a prior-level (top/low) to validate
-geometry, not yet carried in the candidate schema.
+**Wired into the V5.2+ engine (25 tests, `test_patterns.py`):** `above_sell`, `below_buy`, `broken_buy`,
+`false_break`, `false_breakout` are processed by `qualification_v52.derive_side` (definitional direction)
+and `qualification_v52.evaluate` (geometry validated against the CVR definition; the false-break pair
+carries a `prior_level` — the confirmed prior top/low — in the candidate).
 
-**Detection:** `reasoning.detect_candle_patterns()` finds the three patterns in a closed-bar window
-(session-guarded) and is wired into `Agent.scan()`/`Adaptive.scan()` behind the `extended_scan`
-flag (default **off**, so the V5.1/V5.2 replay candidate-selection stays reproducible). 21 tests in
-`test_patterns.py`.
+**Detection:** `reasoning.detect_candle_patterns()` + `reasoning.detect_false_breaks()` find the five
+patterns in a closed-bar window (session-guarded, lookahead-free) and are wired into
+`Agent.scan()`/`Adaptive.scan()` behind the `extended_scan` flag (default **off**, so the V5.1/V5.2
+replay candidate-selection stays reproducible).
 
 **Not implemented:** pin, shooting, doji, volume.above/below (needs a "volume candle" — an expert visual
 call the code does not make), and RSI divergence (needs RSI, not in the engine). These are gaps, not

@@ -83,6 +83,42 @@ def detect_candle_patterns(bars, frame):
                     break
     return found
 
+def detect_false_breaks(bars, frame):
+    """Detect false_break (prior low broken then close above breakout high) and
+    false_breakout (prior top broken then close below breakout low) completions.
+
+    Sourced to docs/CANDLES_VOLUME_RULES.md L165/L240. A breakout is the first
+    candle AFTER a confirmed pivot that trades beyond it; the pivot's confirmation
+    candle can never itself break the pivot, so lookahead is impossible. The
+    candidate carries ``prior_level`` for the geometry check in qualification_v52.
+    """
+    found = []
+    for p in pivots(bars):
+        for bi, b in enumerate(bars):
+            if b['t'] <= p['t']:
+                continue
+            if p['kind'] == 'low' and b['l'] < p['price']:
+                for j in range(bi + 1, len(bars)):
+                    if not same_session(bars[j - 1], bars[j]) or bars[j]['short_session_bar']:
+                        break
+                    if bars[j]['c'] > b['h']:
+                        found.append(dict(frame=frame, previous_t=b['t'], t=bars[j]['t'], known_at=bars[j]['end'],
+                                          pattern='false_break', reference=b['h'], course_rule='pattern.false_break',
+                                          quality='sequence', prior_level=p['price']))
+                        break
+                break
+            if p['kind'] == 'high' and b['h'] > p['price']:
+                for j in range(bi + 1, len(bars)):
+                    if not same_session(bars[j - 1], bars[j]) or bars[j]['short_session_bar']:
+                        break
+                    if bars[j]['c'] < b['l']:
+                        found.append(dict(frame=frame, previous_t=b['t'], t=bars[j]['t'], known_at=bars[j]['end'],
+                                          pattern='false_breakout', reference=b['l'], course_rule='pattern.false_breakout',
+                                          quality='sequence', prior_level=p['price']))
+                        break
+                break
+    return found
+
 def volume_evidence(bars,b):
     prior=[x for x in bars if x['end']<=b['t']][-20:]
     vals=[x['v'] for x in prior]; med=statistics.median(vals) if vals else None

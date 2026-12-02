@@ -106,11 +106,13 @@ class FakePlatform:
         return self.bars
 
 
-def evaluate(pattern, reference, bars, prev_idx, comp_idx):
+def evaluate(pattern, reference, bars, prev_idx, comp_idx, prior_level=None):
     from qualification_v52 import evaluate as ev
     c = {'frame': 5, 'previous_t': bars[prev_idx]['t'], 't': bars[comp_idx]['t'],
          'known_at': bars[comp_idx]['end'], 'pattern': pattern, 'reference': reference,
          'course_rule': 'pattern.' + pattern, 'quality': 'sequence'}
+    if prior_level is not None:
+        c['prior_level'] = prior_level
     return ev(FakePlatform(bars, bars[-1]['end']), c)
 
 
@@ -120,6 +122,8 @@ class DeriveSide(unittest.TestCase):
         self.assertEqual(derive_side({'pattern': 'above_sell'}, [])[0], 'buy')
         self.assertEqual(derive_side({'pattern': 'broken_buy'}, [])[0], 'buy')
         self.assertEqual(derive_side({'pattern': 'below_buy'}, [])[0], 'sell')
+        self.assertEqual(derive_side({'pattern': 'false_break'}, [])[0], 'buy')
+        self.assertEqual(derive_side({'pattern': 'false_breakout'}, [])[0], 'sell')
 
 
 class EvaluateWiring(unittest.TestCase):
@@ -143,6 +147,31 @@ class EvaluateWiring(unittest.TestCase):
         bars = [mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 98, 98.5), mk(2, 98.5, 100, 98, 100)]
         r = evaluate('above_sell', 999.0, bars, 1, 2)  # reference mismatch
         self.assertEqual(r['gates']['pattern_geometry']['state'], 'REJECTED')
+
+
+class FalseBreakWiring(unittest.TestCase):
+    def test_false_break_supported(self):
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 96, 97, 94.5, 96), mk(2, 96, 98, 95, 97.5)]
+        r = evaluate('false_break', 97.0, bars, 1, 2, prior_level=95.0)  # breakout bar1 (l 94.5 < 95), close 97.5 > high 97
+        self.assertEqual(r['side'], 'buy'); self.assertEqual(r['gates']['pattern_geometry']['state'], 'SUPPORTED')
+
+    def test_false_breakout_supported(self):
+        bars = [mk(0, 104, 105, 103, 104), mk(1, 105.5, 106, 104.8, 105), mk(2, 105, 105.2, 104, 104.5)]
+        r = evaluate('false_breakout', 104.8, bars, 1, 2, prior_level=105.0)  # breakout bar1 (h 106 > 105), close 104.5 < low 104.8
+        self.assertEqual(r['side'], 'sell'); self.assertEqual(r['gates']['pattern_geometry']['state'], 'SUPPORTED')
+
+    def test_missing_prior_level_rejected(self):
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 96, 97, 94.5, 96), mk(2, 96, 98, 95, 97.5)]
+        r = evaluate('false_break', 97.0, bars, 1, 2)  # no prior_level
+        self.assertEqual(r['gates']['pattern_geometry']['state'], 'REJECTED')
+
+    def test_detector_finds_both(self):
+        from reasoning import detect_false_breaks
+        # bar1 is a confirmed low pivot (l 96 < 97 and < 99); bar3 breaks it; bar4 closes above bar3's high
+        bars = [mk(0, 100, 101, 99, 100), mk(1, 99, 99.5, 96, 98), mk(2, 98, 98.5, 97, 97.5),
+                mk(3, 97.5, 98, 95, 97), mk(4, 97, 99, 96.5, 98.5)]
+        pairs = {(c['pattern'], c['reference']) for c in detect_false_breaks(bars, 5)}
+        self.assertIn(('false_break', 98.0), pairs)  # breakout bar3 high = 98
 
 
 class DetectCandlePatterns(unittest.TestCase):

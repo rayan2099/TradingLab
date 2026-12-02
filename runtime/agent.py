@@ -88,8 +88,9 @@ class Agent:
                 e=engulf(candle(a),candle(b))
                 if e: candidates.append({'frame':frame,'previous_t':a['t'],'t':b['t'],'known_at':b['end'],**e})
             if self.extended_scan:
-                from reasoning import detect_candle_patterns  # local import avoids the agent<->reasoning cycle
+                from reasoning import detect_candle_patterns, detect_false_breaks  # local import avoids the agent<->reasoning cycle
                 candidates.extend(detect_candle_patterns(recent, frame))
+                candidates.extend(detect_false_breaks(recent, frame))
         candidates.sort(key=lambda x:(x['known_at'],x['frame']),reverse=True);self.candidates=candidates
         self.queue=[]
         if candidates:

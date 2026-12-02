@@ -213,7 +213,7 @@ class F4AmbiguousDirection(unittest.TestCase):
     def test_v52_derives_or_returns_unknown(self):
         p, c = self.bear_inside(); r = q52.evaluate(p, c)
         self.assertEqual(r['side'], 'sell'); self.assertIn('below mother low', r['side_basis'])
-        r = q52.evaluate(p, dict(c, pattern='false_break', course_rule='pattern.false_break'))
+        r = q52.evaluate(p, dict(c, pattern='pin', course_rule='pattern.pin'))
         self.assertIsNone(r['side']); self.assertEqual(r['gates']['zone']['contacts'], []); self.assertEqual(r['gates']['obstruction']['references'], [])
         self.assertEqual(r['gates']['zone']['rule_ids'], ['zone.buyer', 'zone.seller']); self.assertEqual(r['decision'], 'ABSTAIN')
 
@@ -227,7 +227,7 @@ class F4AmbiguousDirection(unittest.TestCase):
         self.assertIsNone(q52.derive_side({'pattern': 'pin'}, [m, m])[0])
 
     def test_unknown_side_reaches_model_as_unknown(self):
-        p, c = self.bear_inside(); c = dict(c, pattern='false_break', course_rule='pattern.false_break')
+        p, c = self.bear_inside(); c = dict(c, pattern='pin', course_rule='pattern.pin')
         ask = RecordingPlayback([], then=compliant); r = v52.investigate(p, c, ask)
         self.assertIsNone(ask.payloads[0]['case']['side']); self.assertEqual(r['status'], 'proposal'); self.assertFalse(r['approved_for_trading'])
 

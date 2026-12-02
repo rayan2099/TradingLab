@@ -19,6 +19,8 @@ _CANDLE_PATTERN_SIDE = {
     'above_sell': ('buy', 'above_sell: a later close above the selling candle cancels its negativity'),
     'below_buy': ('sell', 'below_buy: a later close below the buying candle cancels its positivity'),
     'broken_buy': ('buy', 'broken_buy: a buying candle broken below its low then closed back above its high'),
+    'false_break': ('buy', 'false_break: a prior low broken then recovered above the breakout candle'),
+    'false_breakout': ('sell', 'false_breakout: a prior top broken then closed below the breakout candle'),
 }
 
 
@@ -61,7 +63,7 @@ def evaluate(p, c):
             x = engulf(*map(candle, seq)); match = bool(x and x['pattern'] == c['pattern'] and x['reference'] == c['reference'])
         elif c['pattern'] in ('inside', 'fakey'):
             x = mother_sequence(list(map(candle, seq))); match = x.get('state') == 'complete' and x.get('pattern') == c['pattern'] and x.get('index') == len(seq) - 1 and x.get('reference') == c['reference']
-        elif c['pattern'] in _CANDLE_PATTERN_SIDE:
+        elif c['pattern'] in ('above_sell', 'below_buy', 'broken_buy'):
             thr = THRESHOLD.get(c['frame'])
             if thr is not None:
                 prior = [b for b in bars if b['t'] < c['previous_t']]
@@ -70,6 +72,12 @@ def evaluate(p, c):
                 prim = {'above_sell': close_above_sell, 'below_buy': close_below_buy, 'broken_buy': broken_buy}[c['pattern']]
                 r = prim(seq2, thr)
                 match = r.get('state') == 'complete' and r.get('reference') == c['reference'] and r.get('index') == len(seq2) - 1
+        elif c['pattern'] in ('false_break', 'false_breakout') and 'prior_level' in c and len(seq) >= 2:
+            breakout = seq[0]; pl = c['prior_level']
+            if c['pattern'] == 'false_break':
+                match = breakout['l'] < pl and seq[-1]['c'] > breakout['h'] and c['reference'] == breakout['h']
+            else:
+                match = breakout['h'] > pl and seq[-1]['c'] < breakout['l'] and c['reference'] == breakout['l']
     side, basis = derive_side(c, seq)
     contacts = []; obstacles = []
     signal = seq[-1]; ref = c['reference']
