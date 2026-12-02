@@ -637,3 +637,11 @@
   paper account state is now persisted to `registries/paper_account.json`. Satisfies tasks 6 (dashboard)
   and 9 (status distinction in docs).
 - **Evidence:** `scripts/dashboard.py`, `docs/DASHBOARD.html`, `registries/dashboard.json`.
+
+### D-062 · Terminal browser auth fixed: token embedded in URL + auto-connect
+- **Decision:** the "repeated browser auth failures" root cause was manual token copy-paste. Fixed:
+  server.py prints a clickable `http://127.0.0.1:PORT/?token=...` URL, and index.html auto-fills the
+  token from the URL query and auto-connects. Smoke-tested: GET / =200, /api/stocks without token =401,
+  with token =200, readiness mode=replay. Auth is still enforced (no token -> 401) but local startup is
+  now seamless. Terminal tests still 3/3.
+- **Evidence:** patched terminal/server.py + terminal/index.html; smoke test above.

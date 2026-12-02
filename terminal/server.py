@@ -100,6 +100,6 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);a=p.parse_args()
     lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
-    print("Local terminal: http://127.0.0.1:"+str(a.port)+" | session token: "+token,flush=True)
+    print("Local terminal: http://127.0.0.1:"+str(a.port)+"/?token="+token+"  (click or paste; token auto-fills)",flush=True)
     ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token)).serve_forever()
 if __name__=="__main__":main()
