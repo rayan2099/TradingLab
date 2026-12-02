@@ -600,3 +600,12 @@
   and timeframes", halted=True. The autonomous loop is now fully logged and controlled (Workstreams C+D
   integrated). Fixed the Lab's symbol-validation constraint (journal entries must use a feed symbol).
 - **Evidence:** `scripts/autonomous_replay.py`; `/tmp/autonomous_replay.jsonl` (9 chained entries).
+
+### D-058 · PaddleOCR installed but blocked by macOS code-signing (Team ID) on the bundled Python
+- **Decision:** retried PaddleOCR now that disk freed to ~2.3 GiB; the install succeeded but the
+  bundled (DSH) Python's hardened runtime rejects every pip-installed compiled extension with
+  "different Team IDs" — first chardet (fixed by forcing the pure-Python wheel), then pydantic_core
+  (a required Rust/C extension for pydantic v2, cannot be pure-Python). So PaddleOCR cannot run in the
+  bundled Python. Workaround: install PaddleOCR in a NON-hardened Python (e.g. a fresh venv from a
+  Homebrew python3.11/3.12), which would load the binaries normally.
+- **Evidence:** chardet 7.7.0 (pure) import OK; pydantic_core dlopen "different Team IDs" error.
