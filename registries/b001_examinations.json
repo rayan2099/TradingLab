@@ -1,0 +1,128 @@
+[
+  {
+    "case": "B001-001",
+    "rule_hit": true,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-002",
+    "rule_hit": false,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": true
+  },
+  {
+    "case": "B001-004",
+    "rule_hit": false,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-006",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-007",
+    "rule_hit": false,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-008",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-009",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-010",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-011",
+    "rule_hit": false,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-012",
+    "rule_hit": true,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-013",
+    "rule_hit": true,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-014",
+    "rule_hit": true,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-015",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-016",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-017",
+    "rule_hit": false,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-018",
+    "rule_hit": true,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-019",
+    "rule_hit": false,
+    "decision_match": false,
+    "invalid_citations": [],
+    "abstained": false
+  },
+  {
+    "case": "B001-020",
+    "rule_hit": false,
+    "decision_match": true,
+    "invalid_citations": [],
+    "abstained": false
+  }
+]
