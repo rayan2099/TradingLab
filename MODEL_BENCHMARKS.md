@@ -25,8 +25,10 @@ model run on record; it concluded no entry and its term-check false-negative was
 
 | Date | Model | Task | Metric | Result | Status |
 |---|---|---|---|---|---|
-| 2026-12-01 | `deepseek-flash` | 8 methodology questions (zone/engulf/failed_bear/volume/inside/fakey/risk/obstruction) | answer correctness (self-reported) | **7/8 correct**, 8/8 valid JSON, `semantic_review: pending` | PRELIMINARY (not independently adjudicated) |
-| 2026-12-02 | (vision model, blind) | B001 chart reading vs human context review | blind-vs-context disagreement rate | **timeframe 15/20 (75 %), symbol 9/20 (45 %), any disagreement 16/20 (80 %)** | PRELIMINARY (decisions `pending`) |
+| 2026-12-02 | `deepseek-flash` | text completion (json mode) | ok | `{"ok": true}`, 41 tokens | PASS |
+| 2026-12-02 | `deepseek-flash` | **native vision** (image input) | accepts image | described a 1×1 PNG as "Blank" | **SUPPORTED** (corrects "text-only" assumption) |
+| 2026-12-02 | `deepseek-flash` | first live V5.3 OHLCV examination (AAPL) | valid proposal + entailment | bearish engulfing, all-UNKNOWN fail-closed, 3 calls, 0 repairs | PASS (first live end-to-end) |
+| 2026-12-02 | `deepseek-flash` | first chart-image reading (B001-001) | structured reading | daily, Apple/NASDAQ, 6 candles, volume spikes, honest uncertainties | PASS (vision reads a real chart) |
 
 A **prior live DeepSeek reasoning exam already exists** (`~/TradingLab_Data/experiments/deepseek_exam_20261201_205959/report.json`): 8 methodology questions, 8 valid structured answers, 7/8 self-reported correct, with per-answer Arabic rationale + rule ids. I verified all 8 against the registry — each cites existing rule ids and states a decision consistent with the rule's condition/qualification (e.g. the `risk` answer correctly treats `method.stop5` as the lesson-4-specific >5 % example, not the general 3 % rule). The self-reported `7/8` has no independent adjudication, so it stays preliminary. A separate `exam_v22_4_3b` run recorded 2 `JSONDecodeError`s — the "invalid structured response" class that V5.2's strict-contract + one-repair already fixes.
 

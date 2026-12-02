@@ -218,3 +218,22 @@
   candles, the ~9 intraday patterns) into one lookup makes it directly usable by the reasoning agent and
   preserves the original Arabic for fidelity. It complements (not replaces) `terms_v53.SPOKEN`.
 - **Evidence:** `runtime/glossary.py` + 6 tests (`test_glossary.py`); full suite 196 pass / 4 skip.
+
+### D-019 · First live end-to-end V5.3 examination (OHLCV) — deepseek-flash reasons + abstains correctly
+- **Decision:** run `run_v53.py --execute-model` on real AAPL data (1 case, 3 calls, ~27k tokens,
+  0 repairs). The model worked the chart and produced a valid, entailment-passing proposal: a bearish
+  engulfing (`side=sell`) with all four gates UNKNOWN and a `no entry` decision — zone negativity not
+  achieved, a nearby unbroken prior low obstruction, and weak volume (rank 18/21). Arabic reasons are in
+  the teacher's spoken voice (شمعة ابتلاعية سلبية، بار كميات، قمة سابقة، عائق) and cite specific
+  evidence ids. Fail-closed behavior and the term check both held.
+- **Evidence:** `/tmp/tradinglab_v53_live` (summary + proposals); 3 calls, entailment `pass`, 0 warnings.
+
+### D-020 · deepseek-flash native vision confirmed; first chart-image examination (B001-001)
+- **Decision:** `scripts/test_deepseek_api.py` confirmed deepseek-flash **accepts image input** (a 1×1
+  PNG → "Blank"), correcting the earlier assumption that the DeepSeek API is text-only. The first
+  chart-image examination (`scripts/examine_chart_image.py`) read benchmark B001-001 and returned a
+  structured reading — daily chart, Apple/NASDAQ, 6 notable candles, volume spikes — with honest
+  `uncertainties` (price bounds, axis labels). The teacher's reply for that case is a gap-candle
+  measurement point ("الشمعة ذات الفجوة تحدد من افتتاحها وحتى إغلاقها"), which the vision reading
+  does not yet reproduce; that gap is the adjudication work, not a vision failure.
+- **Evidence:** `scripts/test_deepseek_api.py`, `scripts/examine_chart_image.py`; B001-001 reading above.
