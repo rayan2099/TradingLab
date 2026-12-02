@@ -174,3 +174,6 @@ See `ACCEPTANCE_CRITERIA.md`. Thresholds are defined **before** any final holdou
 - `scripts/sync_obsidian.sh`: safe pull-only GitHub sync for `~/TradingLab-Obsidian` (fast-forward only).
 - Note: the local vault is a worktree of the stale Claude clone; sync script requires a clean switch
   to `deepseek/baseline`.
+
+## Terminal feature branch (2026-12-02, ChatGPT)
+IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbol target catalog, private hashed manifest, closed-bar API, chart UI, intent journal and halt. No real dataset loaded in this session; tests authored but execution UNVERIFIED. No broker, live feed, paper fills or independent competence claim. See [[docs/TERMINAL_ARCHITECTURE]]. This feature branch does not change the frozen baseline.
