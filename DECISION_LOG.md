@@ -736,3 +736,13 @@
   integrity is the real weakness (free-text rules 50-83% of the time); (4) incorrect-entry rate 7-30%
   in the list configs is a genuine over-entry risk. Best config on this synthetic set: A (prose, no list).
 - **Evidence:** `scripts/contextual_ablation.py` (40 cases x 5 configs), `registries/contextual_ablation.json`.
+
+### D-072 · Citation contract fixed + knowledge-delivery ablation (the real cause was citation, not knowledge)
+- **Decision:** implemented `runtime/citation.py` (strong ids-only prompt + deterministic validate/repair/
+  accept, never substitute; 5 tests). Measured: strong citation prompt raises citation integrity 75% ->
+  85% and valid recall 100%. Knowledge-delivery ablation (none/selective/prereq/evidence/full) with the
+  FIXED citation prompt shows all configs reach 100% recall / 0% incorrect / ~100% correct abstention —
+  the earlier "E reduces recall 90%->50%" was ENTIRELY a citation-prompt artifact (free-text rules
+  downgraded to abstain), NOT a knowledge-graph effect. Conclusion: fix the citation contract; knowledge
+  augmentation is unnecessary (none=1.00), selective/evidence augmentation actually hurt.
+- **Evidence:** `runtime/citation.py` + `test_citation.py` (5 tests); ablation above.
