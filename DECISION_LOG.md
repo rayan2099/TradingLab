@@ -356,3 +356,31 @@
   (`TradingLab_Data/code/TradingLab_v53`), not tracking `deepseek/baseline` — the sync script reports
   and requires a clean switch. Full suite 221 pass / 4 skip; all TRADINGLAB_HOME wikilinks resolve.
 - **Evidence:** merge commit `2f6a071`; session note `docs/sessions/2026-12-02_obsidian-continuity.md`.
+
+### D-032 · DeepSeek V4 Pro vs flash (Stage B interpretation, identical conditions)
+- **Decision:** benchmarked `deepseek-v4-pro` against `deepseek-flash` on the 18-case Stage B
+  (correct observations supplied; thinking disabled, json_object, identical prompts/scoring).
+  v4-pro: rule recall 61.1 %, decision 77.8 %; flash: rule recall 55.6 %, decision 55.6 %.
+  v4-pro is measurably better (+5.5pp recall, +22.2pp decision) but still ~61 % recall -> model
+  capability is a significant (not sole) blocker. Recommendation: use v4-pro for the runtime
+  reasoning layer, flash for cheap development.
+- **Evidence:** `scripts/stage_b_model.py`; tokens 4622 (v4-pro) vs 4547 (flash).
+
+### D-033 · v4-pro Stage A perception: no clear win over flash (perception needs a different fix)
+- **Decision:** Stage A (raw chart -> rules) on `deepseek-v4-pro`: config A recall 22.2 %, config B
+  11.1 % vs flash A=16.7 %/B=33.3 %. v4-pro is slightly better on A but worse on B -> NO clear
+  perception win. Combined with Stage B (v4-pro +22pp decision, +5.5pp recall), the conclusion is:
+  **v4-pro helps REASONING, not PERCEPTION.** The ~6-33 % perception floor must be fixed by
+  deterministic feature extraction + structured OHLCV (+ possibly a specialist vision model), not by
+  a stronger general model.
+- **Evidence:** Stage A on 18 B001 cases; see docs/MODEL_COMPARISON.md.
+
+### D-034 · Stage B failure-mode analysis + failed few-shot discrimination (negative result)
+- **Decision:** categorized the 9 Stage B failures: (1) DIRECTION/VARIANT confusion (volume.above vs
+  below; gap_up vs gap_down; zone.uptrend vs prior_low/high) = the dominant failure mode, plus
+  (2) category confusion (volume vs method.entry) and (3) one abstention. A naive global
+  discrimination preamble tested on v4-pro HURT recall (0.667 -> 0.500) vs baseline — a negative
+  result. Implication: the ~33-40 % mis-mapping is variant-level discrimination, and textual
+  opposites-listing does not fix it; next attempts must be structured per-case examples, chain-of-
+  thought, or deterministic observation supply (Config E), not a global note.
+- **Evidence:** Stage B failure table above; baseline 0.667/0.778 vs few-shot 0.500/0.667 on v4-pro.
