@@ -558,3 +558,12 @@
   structure + zone identified, no forced trade, proper abstention. This is the autonomous-investigation
   core the mission requires, fully unblocked on the existing 4,338 candles (no screenshots).
 - **Evidence:** `scripts/autonomous_session.py`, `registries/autonomous_session.json`.
+
+### D-053 · Controlled replay session (Workstream D): terminal Lab driven end-to-end, fail-closed
+- **Decision:** `scripts/replay_session.py` drives the merged terminal `Lab` over AAPL/MSFT/NVDA:
+  5 advance steps x 3 symbols x (analysis + paper_intent) + halt = 37 SHA256-chained journal entries.
+  Readiness confirms mode=replay, live_execution=False, live_feed/broker disconnected, halted=True,
+  blockers listed. This demonstrates controlled replay + persistent evidence + paper intents + fail-closed
+  controls on the existing data. The intent logic is currently a placeholder (always abstain); wiring the
+  multi-timeframe interpretation into the intent decision is the next refinement.
+- **Evidence:** `scripts/replay_session.py`; 37 chained journal entries; readiness JSON.
