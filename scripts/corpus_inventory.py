@@ -22,11 +22,11 @@ def ocr(path):
         top = ImageOps.autocontrast(top)
         with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as f:
             top.save(f.name); p = f.name
-        out = subprocess.run([TESS, p, '-', '--psm', '6'], capture_output=True, text=True).stdout
+        out = subprocess.run([TESS, p, '-', '-l', 'ara+eng', '--psm', '6'], capture_output=True, text=True).stdout
         os.unlink(p)
         return out
     except Exception:
-        return subprocess.run([TESS, str(path), '-', '--psm', '6'], capture_output=True, text=True).stdout
+        return subprocess.run([TESS, str(path), '-', '-l', 'ara+eng', '--psm', '6'], capture_output=True, text=True).stdout
 
 
 def classify(text):

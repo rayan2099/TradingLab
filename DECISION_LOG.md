@@ -512,3 +512,13 @@
   heterogeneous mix needing MULTIPLE sources (SAHMK Saudi + Alpaca/Polygon US + Binance crypto), and the
   68 unresolved need better OCR (PaddleOCR) or vision-identity fallback before reconstruction.
 - **Evidence:** `registries/corpus_inventory.json` (100 cases); `scripts/corpus_inventory.py`.
+
+### D-048 · Arabic OCR (ara+eng) reveals corpus is majority-Saudi; classifier needs specific markers
+- **Decision:** tesseract had Arabic data but was run English-only. Re-running with `-l ara+eng`
+  read the Arabic text (B001-010 -> Arabic prices + "المتقدمة"). The naive "any Arabic char -> Saudi"
+  classifier then over-classified (99/100), because Arabic is also the phone UI language on US charts.
+  Correct conclusion: the corpus is MAJORITY Saudi (the teacher's Tadawul course), with a minority of
+  US/crypto/diagram cases; the exact split needs specific market markers (TADAWUL/TASI/TickerChart/
+  company names), not "any Arabic". Identity extraction remains the hard perception limit on these
+  noisy mobile screenshots.
+- **Evidence:** `registries/corpus_inventory.json` re-run with ara+eng; `-l ara` sample above.
