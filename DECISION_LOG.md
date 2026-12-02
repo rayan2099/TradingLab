@@ -841,3 +841,14 @@
   methodology (7 zone types, 4 candle types, ~9 patterns, positivity/negativity, management) is NOT yet
   implemented or tested; this breakeven applies only to the simplified proxy.
 - **Evidence:** rejection funnel + signal-level backtest over `~/TradingLab_Data/alpaca_sip`.
+
+### D-083 · Signal reconciliation + correlation audit: signals are heavily correlated, not independent
+- **Decision:** reconciled the counts and audited independence. (1) 7,365 vs 6,507: the funnel used a
+  near-zone check on high OR low, the backtest on low only — ~858 signals differ by the zone-touch
+  definition. (2) De-duplication (30-min/symbol adjacency): 6,507 -> 5,809 (~11% adjacent-bar
+  duplicates of the same engulfing event). (3) Correlation: 5,809 signals cluster on 172 distinct days
+  (mean 33.8/day, 162/172 days have >10 signals) -> the signals are market-wide correlated and NOT
+  statistically independent; the effective independent sample is ~172 market-days, not 5,809 trades.
+  This materially weakens the "breakeven" confidence — the PF 0.973 rests on ~172 independent events.
+  Future metrics must report clustered/independent effective sample size, not raw signal count.
+- **Evidence:** reconciliation + de-dup + per-day clustering over the dev partition.
