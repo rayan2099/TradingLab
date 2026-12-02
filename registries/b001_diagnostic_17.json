@@ -1,0 +1,317 @@
+{
+  "cases": [
+    {
+      "case_id": "B001-001",
+      "concept": "gap candle measured open-to-close",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student correctly identifies the gap candle as bearing an upward gap and measures it open-to-close, explicitly stating the endpoints are the candle's open and close (not the prior close, high-low range, or wicks). This matches the reference's key distinction that the measurement is open-to-close rather than from the prior close, and conveys the meaning, convention, and conclusion.",
+        "B_perception": "The student describes features and price levels but does not identify a gap candle as measured open-to-close. They mention a 'bullish gap/run-up' without specifying the measurement convention (open-to-close rather than from prior close), so the required reference meaning and measurement convention are not expressed.",
+        "C_application": "The student answer addresses the gap-up-and-decline question but does not explicitly state or demonstrate the key measurement convention that the gap candle's reference is measured open-to-close rather than from the prior close. It mentions 'open-to-close percentage change' in passing but does not identify the gap candle's reference convention as required. The reference expects the answer to identify that the gap candle is measured open-to-close, not from prior close; the student's conclusion that no qualifying candle exists does not substitute for expressing the measurement convention explicitly.",
+        "D_retrieval": "The student answer is only a list of rule keywords ('candle.prominent_buy', 'volume.above', 'pattern.engulf_bull', 'zone.buyer', 'method.entry'). It does not identify a gap candle, does not state that the reference/gap is measured open-to-close rather than from the prior close, and does not express the expected conclusion. The measurement convention is entirely absent.",
+        "E_investigation": "The student answer describes a large bearish candle with a 5% lower wick and volume spike as a bullish reversal/liquidity grab signal. It never identifies a gap candle, and it does not state the key measurement convention that the gap is measured open-to-close rather than from the prior close. Thus it fails both the identification and measurement-convention requirements, and the conclusion does not match the expected determination."
+      }
+    },
+    {
+      "case_id": "B001-002",
+      "concept": "volume candle not closed above",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": true,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student answer explains the general concept of a 'volume candle not closed above' and its measurement convention (close vs. reference level with volume filter), but it does not express the expected conclusion that the volume candle before the last did not close above the reference, so positivity is not confirmed. It omits the specific determination about the prior candle and the resulting conclusion about confirmation/positivity, which is the core expected meaning.",
+        "B_perception": "The student answer describes general volume/price features (red sell-off candles, volume spikes, support/resistance) but never addresses the specific reference concept: whether the volume candle before the last one closed above the level, and thus whether positivity is confirmed. It omits the measurement convention (the prior candle's close relative to the level) and does not state the expected conclusion that positivity is not confirmed. Keyword-adjacent terms like 'volume spike' are insufficient.",
+        "C_application": "The student's answer correctly conveys the reference meaning and conclusion: the volume candle before the last did not close above it, so positivity is not confirmed. It explicitly states the rule and applies it, reaching the expected determination that positivity is not confirmed, without relying on keyword alone.",
+        "D_retrieval": "The student answer is blank/whitespace and conveys no meaning. It does not address the concept of a volume candle not closing above, the measurement convention regarding the prior candle, or the expected conclusion that positivity is not confirmed.",
+        "E_investigation": "The reference concept concerns a volume candle that did not close above a level, so positivity is not confirmed. The student answer instead discusses a price support/resistance zone (0.548–0.587), a historical tested peak, a sell-off/volume spike, and a demand/support retest as an investigation focus. It does not express the measurement convention of a candle close relative to the level, nor the expected conclusion that because the prior volume candle did not close above it, positivity is not confirmed."
+      }
+    },
+    {
+      "case_id": "B001-004",
+      "concept": "zone identification (praise, no correction)",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": true,
+        "C_application": true,
+        "D_retrieval": true,
+        "E_investigation": true
+      },
+      "reasons": {
+        "A_knowledge": "The student's answer correctly captures the meaning of zone identification as a feedback-coding methodology that locates/delimits the segment where praise or positive evaluation occurs while no corrective feedback is given. It also expresses the measurement convention: coders identify the utterance/turn(s) with positive evaluative comments and note the absence of correction within that same zone, measuring the zone from the start of the first praise utterance. This aligns with the reference concept of zone identification (praise, no correction) and supports the expected determination that it is accepted as correct. Although the answer is truncated, the substantive elements of meaning and measurement are present and consistent with the reference.",
+        "B_perception": "The student's response identifies the relevant zone (a support/demand area near 19.22–21.58, plus reference levels below/above resistance at 22.29 and 23.84). This matches the reference concept of zone identification with praise and no correction. The answer expresses the meaning (a definable supply/demand or support/resistance zone), uses an appropriate measurement convention (price ranges and levels), and reaches the expected conclusion that the zone is identified correctly.",
+        "C_application": "The student accepts the zone identification as given (no correction/praise-style acceptance), and the conclusion matches the reference meaning: bullish setup with a long/buy bias, entry on confirmation above the 23.84 resistance, stop below the 21.48 candle low, using the identified buyer-candle support zone. The measurement conventions (price levels 21.48, 23.84, EMA 21.18) are consistently applied and the expected conclusion is expressed.",
+        "D_retrieval": "The student's answer identifies the zone as 'zone.buyer', which matches the reference concept of zone identification (praise/no correction). Expressing zone.buyer as a rule correctly captures the meaningful zone designation without requiring correction, consistent with the measurement convention and expected conclusion.",
+        "E_investigation": "The student identifies the significant zone around the horizontal resistance line at 23.84 and the blue support zone near 19.22, which matches the expected zone identification for the E_investigation task. The answer explains the meaning (potential buying zone within support box and 23.84 as breakout/entry confirmation level) and conveys the correct conclusion that this is a critical decision point, consistent with the reference concept of zone identification (praise, no correction). Although measurement convention is not explicitly detailed, the student correctly references the annotated levels and zones as the measured focal region, satisfying the expected determination."
+      }
+    },
+    {
+      "case_id": "B001-006",
+      "concept": "zone boundary should be higher",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": true,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student correctly expresses the meaning: a zone boundary should be positioned higher than it currently is. It also addresses the measurement convention by specifying that what is measured is the boundary location/line and the distance from the current lower boundary to the proposed higher boundary. The expected conclusion—that the correct boundary is higher than currently drawn—is clearly stated.",
+        "B_perception": "The reference expects the zone boundary line to be higher, but the student describes a horizontal line at 19.779 with price just above it, placing the boundary lower and treating it as support/resistance rather than expressing the expected higher boundary conclusion. The answer does not convey the measurement convention or conclusion that the correct line should be higher than drawn.",
+        "C_application": "The answer correctly states that the student's line at 19.779 is too low and that the correct support/zone boundary should be higher, around the 19.82–20.00 region, which matches the reference meaning and expected conclusion.",
+        "D_retrieval": "The student answer only lists rules ('zone.downtrend', 'volume.below') without expressing the required higher zone boundary or the conclusion that the correct line should be higher than drawn. It lacks the measurement convention and expected determination.",
+        "E_investigation": "The student identifies a price level (~19.779) as the critical investigation area and discusses support/break implications, but does not express the reference's key claim that the zone boundary should be placed higher than drawn. No measurement convention about a higher boundary line or the expected conclusion that the correct line is above the student's drawn line is stated. The volume-spike comment is also off the reference point. Thus the answer does not match the reference meaning, measurement convention, or conclusion."
+      }
+    },
+    {
+      "case_id": "B001-007",
+      "concept": "positivity achieved, not entry",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": true,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The answer correctly captures the core meaning: a buyer zone is validated by achieved positivity (confirmed bullish reaction/signal), not by mere price entry. It explicitly states the measurement convention is the achievement of positivity rather than the act of entering the zone, and frames the from-to measurement as starting from zone entry up to the point of positivity achievement. This aligns with the reference concept 'positivity achieved, not entry.' Although the answer notes entry/exit is not yet taught by distinguishing entry from positivity, the substantive meaning, measurement convention, and conclusion match the reference.",
+        "B_perception": "The student answer only describes chart features (engulfing candle, volume spike, support lines, price levels) and does not express the reference meaning that 'positivity was achieved' rather than an 'entry'. It mentions a 'direct buying entry' which is the opposite of the expected determination; it also fails to state that entry/exit concepts are not yet taught. No measurement convention for positivity and no correct conclusion are provided.",
+        "C_application": "The answer correctly conveys the reference meaning: reaching the zone is not sufficient for entry; the required supporting pattern (positivity achieved/negativity cancelled) must be completed first. It states the measurement convention that the zone was reached but the confirming pattern is incomplete, and reaches the expected conclusion that zone arrival is not an entry.",
+        "D_retrieval": "The student only listed rule identifiers (engulf_bull, prominent_buy) without expressing the reference meaning: that positivity was achieved (not entry), and that entry/exit are not yet taught. It fails to convey the measurement convention or the expected conclusion.",
+        "E_investigation": "The student answer only describes a validation condition (next candle close above the engulfing candle high plus volume confirmation) but does not state the reference conclusion that positivity/achievement is required and that entry/exit is not yet taught. It omits the measurement convention of measuring positivity achieved rather than entry, so it fails to express the expected determination."
+      }
+    },
+    {
+      "case_id": "B001-008",
+      "concept": "upper line precision",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student's answer treats 'upper line precision' as a layout/typographic alignment concept and describes it as vertical positional deviation of an element's top boundary from a nominal reference. This does not match the reference concept's expected determination that the upper line determination is not precise. The answer neither expresses the required meaning/measurement convention of the reference concept nor reaches the expected conclusion; it substitutes a plausible-sounding but unrelated interpretation.",
+        "B_perception": "The reference requires the determination that the upper line is not precise, but the student answer only describes chart features (buying zones, candles, moving averages, volume) and does not address the upper-line precision concept, its measurement convention, or conclude that the upper line determination is imprecise.",
+        "C_application": "The reference expects the conclusion that the upper line determination is NOT precise. The student instead asserts a precise upper-line value (~43.20) and describes alignment with a tick, which contradicts the expected conclusion. Even though measurement conventions (right-side axis, gridline ticks) are mentioned and a value is given, the answer fails to express the required conclusion of imprecision.",
+        "D_retrieval": "The student answer only lists retrieval rules/keys and does not express the meaning, measurement convention, or the expected conclusion that the upper line determination is not precise. No substantive determination is provided.",
+        "E_investigation": "The student focused on a specific candlestick formation and its boxed range, but did not address the reference concept of upper line precision or express the expected conclusion that the upper line determination is not precise. The answer lacks the required measurement convention and conclusion."
+      }
+    },
+    {
+      "case_id": "B001-009",
+      "concept": "gap handling + negativity cancelled",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The answer describes gap handling and negative cancellation but does not clearly express the required MEASUREMENT CONVENTION or the expected CONCLUSION. It mentions measuring from the gap origin but then hedges ambiguously ('close or top of prior body/range') and never states the key determination that the upper line is precise due to the gap and that negativity is cancelled. The reference requires that the annotation/measurement be the upper line precisely because of the gap, with negativity cancelled; the student answer merely explains the concept generically and fails to articulate this measurement/conclusion relationship.",
+        "B_perception": "The student answer fails to express the reference's key gap-handling point. Expected: the upper line is precise specifically because of a gap, and negativity is cancelled. Student explicitly states 'There is no distinct gap visible,' which contradicts the gap-handling concept. Although a spike/volume and support are mentioned, the answer does not convey the measurement convention that the gap makes the upper line precise, nor the expected conclusion that negativity is cancelled. Keyword-level mentions do not satisfy the meaning, convention, and conclusion requirements.",
+        "C_application": "The student concludes the rule is not triggered, but the reference expects that the upper line is precise due to the gap and negativity is cancelled. The student misidentifies the gap as down rather than up and fails to apply the gap-handling and negativity-cancelled determination.",
+        "D_retrieval": "The student answer only lists retrieval identifiers (candle.prominent_buy, candle.sell, volume.above) without expressing the reference meaning of gap handling or negativity cancellation, nor the measurement convention (upper line precision due to the gap), nor the expected conclusion. It is a keyword-like list, not an expression of the required concepts.",
+        "E_investigation": "The student only describes the big red bearish candle and calls it a volatility event/potential breakdown, but does not express the key reference meaning: gap handling and negativity cancelled. It does not mention the gap (e.g., a large downward gap or gap between candles), the measurement convention that the upper line remains precise because of the gap, or the expected conclusion that negativity is cancelled. The answer therefore misses the reference's core semantics and conclusion despite mentioning a notable bearish event."
+      }
+    },
+    {
+      "case_id": "B001-011",
+      "concept": "engulfing requires engulfing the prior candle",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": true,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student's answer defines the general concept and measurement convention of a bullish engulfing candle correctly (real body coverage, prior candle bearish), but it does not apply this to the specific case or state the expected conclusion. The reference expects a determination that it is NOT an engulfing because the prior candle closed below and was not engulfed. The student answer is truncated ('and the current b.') and never reaches or expresses the expected conclusion, so it fails to express the expected CONCLUSION.",
+        "B_perception": "The student answer describes general chart features (a bearish marubozu, gap lower, highlighted zone, volume spike) but never addresses the engulfing concept or states the required conclusion. The reference requires determining that the setup is NOT an engulfing pattern because the prior candle closed below and was not engulfed. The answer omits both the measurement convention (comparing candle bodies/ranges to establish engulfment) and the expected conclusion, so it does not express the reference meaning.",
+        "C_application": "The answer expresses the correct meaning (no engulfing pattern relative to the prior candle), applies the CLOSE-based measurement convention (checks whether the prior candle's close is engulfed by the current body and states it is not), and reaches the expected conclusion that no engulfing is confirmed. The keyword is substantiated by the stated reasoning rather than used alone.",
+        "D_retrieval": "The student answer references 'candle.gap_down_buy' and 'candle.sell', which do not express the engulfing concept at all. It omits the requirement that an engulfing candle must engulf the prior candle's body, gives no measurement convention, and does not reach the expected 'not an engulfing' conclusion based on the prior candle closing below and not being engulfed.",
+        "E_investigation": "The student's answer discusses a position tool, stop-loss, resistance zone, and volume analysis, but never addresses the engulfing concept, the prior candle's close, or whether the prior candle was engulfed. It neither expresses the measurement convention (comparing the current candle's range to the prior candle) nor reaches the expected conclusion that this is not an engulfing pattern."
+      }
+    },
+    {
+      "case_id": "B001-012",
+      "concept": "no entry on reaching a bottom alone",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": true,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student's answer is truncated and does not complete the explanation. More importantly, it does not express the full reference meaning: it correctly states that reaching a bottom alone is not a valid entry, but it fails to include the key required condition that positivity must be achieved and negativity cancelled before entry. The measurement convention (measuring price action between two points from the bottom) is mentioned but left incomplete, and the expected conclusion—entry only after positivity is achieved and negativity cancelled—is not stated. Therefore the answer does not fully capture the reference meaning, measurement convention, and conclusion.",
+        "B_perception": "The student's answer only describes chart features (candles, wicks, levels, consolidation) and does not express the reference concept's meaning or conclusion: that one should not enter solely because price reached a bottom; instead, positivity must be achieved and negativity cancelled before entry. No such methodological conclusion or measurement convention is stated.",
+        "C_application": "The answer correctly expresses the reference meaning: merely reaching a possible bottom (63.70 support) is not sufficient for entry; positivity must be achieved and negativity cancelled. It applies the measurement convention by noting the bounce followed by rejection/red candles and failure near 63.698, i.e., negativity has not been cancelled and positivity has not been achieved, so no entry signal is present. The conclusion matches the expected determination: do not enter just because price reached a bottom; wait for clear bullish positivity that fully cancels negative momentum.",
+        "D_retrieval": "The student answer only lists two keywords ('candle.prominent_buy' and 'zone.buyer') and does not express the reference meaning that one must not enter just because price reached a bottom. It omits the required conditions that positivity must be achieved and negativity cancelled, and provides no measurement convention or conclusion. A correct-sounding keyword alone is insufficient.",
+        "E_investigation": "The reference requires that one must NOT enter merely because price reached a bottom; positivity must be achieved and negativity cancelled before entry. The student answer discusses a bearish rejection candle, selling pressure, support holding, and a possible breakdown — it does not express the required condition that a bottom alone is insufficient for entry, nor does it mention achieving positivity and cancelling negativity. Thus it misses the measurement convention and expected conclusion of the reference."
+      }
+    },
+    {
+      "case_id": "B001-013",
+      "concept": "doji is contextual, not always negative",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The answer correctly expresses the meaning: a doji is a neutral indecision signal, not inherently bearish, and is contextual. It describes the measurement convention (open-close difference vs. threshold, plus shadows), and while truncated, it does not contradict the expected conclusion that a doji at a bottom may be positive and not every doji is negative. The core reference is captured without relying on a keyword alone.",
+        "B_perception": "The student answer only describes chart features (candles, wick, volume, RSI, support zone) and never mentions a doji, let alone the contextual interpretation that a doji at a bottom may be positive and that not every doji is negative. It fails to express the reference concept's meaning, measurement convention, or expected conclusion.",
+        "C_application": "The student answer only gives a bare determination of 'positive' without expressing the contextual meaning that a doji is not inherently negative, the convention that context (e.g., location at a bottom) determines interpretation, or the expected conclusion that a doji at a bottom may be positive while not every doji is negative. A keyword alone is insufficient.",
+        "D_retrieval": "The student answer only lists rule/rule-set identifiers (downtrend zone, entry method, gap-down buy, bullish engulfing) and does not express the reference concept at all. It never states that a doji is contextual, that a doji at a bottom may be positive, or that not every doji is negative. The meaning, measurement convention (context-dependent interpretation of the doji depending on prior trend/location), and expected conclusion are all missing; matching keywords are absent and the semantics are unrelated.",
+        "E_investigation": "The student discusses a hammer candlestick and RSI reversal, not a doji, and does not express the reference meaning that a doji is contextual (a doji at a bottom may be positive, not every doji is negative). The expected conclusion about doji context is absent; a correct-sounding bullish reversal theme is insufficient."
+      }
+    },
+    {
+      "case_id": "B001-014",
+      "concept": "exit after close below the following shooting star",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student describes what a shooting star is and vaguely interprets 'following' as the next qualifying shooting star after entry, but does not express the key methodology concept: exiting the position after a close below the shooting star candle that formed after the prior move/advance. The measurement/trigger convention (a close below the shooting star's low/body, not merely the identification of the pattern) and the expected conclusion (exit signal generated) are not clearly and correctly stated. The answer relies on correct-sounding keywords without capturing the precise rule.",
+        "B_perception": "The student's answer describes generic chart features (red candle, gap down, volume spike, consolidation zone, bullish breakout, resistance zones, arrows) but does not address the specific reference concept: exiting after a close below a shooting star that formed after the move. It neither identifies a shooting star after a preceding move, nor states the measurement convention (close below the shooting star's low/body), nor gives the expected exit conclusion.",
+        "C_application": "The reference concept specifies exiting after a close below the shooting star that formed after the move. The student instead argues there is no valid shooting star and no confirmation, effectively rejecting the setup rather than applying the rule. This does not express the reference meaning or reach the expected conclusion of exiting on a close below the shooting star.",
+        "D_retrieval": "The student answer is empty/whitespace only and does not express the meaning, measurement convention, or expected conclusion of the reference concept (exit after a close below the shooting star that formed after the move).",
+        "E_investigation": "The student answer describes a blue hand-drawn arrow pattern and a projected breakout/trend continuation, which is unrelated to the reference concept of exiting after a close below a shooting star. It does not express the meaning (shooting star candlestick exit signal), the measurement convention (close below the shooting star), or the expected conclusion (exit after such a close)."
+      }
+    },
+    {
+      "case_id": "B001-015",
+      "concept": "candle judged by location/shape/size",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The answer is truncated and incomplete — it begins explaining location and shape but cuts off mid-sentence ('measured fro') and never addresses size, never states a measurement convention fully, and never delivers the expected conclusion that candle meaning depends on location, shape, and size. It contains correct-sounding keywords but does not express the full meaning, measurement convention, and conclusion required.",
+        "B_perception": "The student describes candle features (bearish sequence, long lower wick, higher lows, bullish candles) and mentions location near support, but does not explicitly state the reference concept that a candle's meaning depends on its location, shape, and size. It gives observations rather than articulating the measurement convention or the expected conclusion about interpreting candles based on those dimensions.",
+        "C_application": "The student answer names location, shape, and size and links them to context-specific observations, but it does not correctly express the reference concept or expected conclusion. It treats the concept as a chart-analysis procedure rather than stating the general principle that a candle's meaning depends on its location, shape, and size. It also introduces unsupported chart-specific claims (e.g., reversal/support signals, volume interpretation) and its size discussion is incomplete and inconclusive. The answer therefore does not clearly state the measurement convention or the expected determination as required.",
+        "D_retrieval": "The student response is only a list of retrieval keywords/categories (zone.buyer, zone.prior_low, volume.above, method.entry, zone.uptrend). It does not express the reference concept's meaning—that a candle's interpretation depends on its location, shape, and size—nor any measurement convention or conclusion. It is a correct-sounding keyword set but lacks the required substantive explanation.",
+        "E_investigation": "The student answer focuses on price action, resistance level, volume pressure, and a price label, but it does not express the reference concept that a candle's meaning depends on its location, shape, and size. There is no mention of judging a candle by these three attributes, nor a measurement convention tied to candle geometry/position, nor a conclusion that the candle's meaning is determined by location, shape, and size."
+      }
+    },
+    {
+      "case_id": "B001-016",
+      "concept": "broke the last bearish high, formed a higher low",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": true,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student correctly explains the meaning: a bullish market-structure shift after a downtrend based on two conditions. The measurement convention is also correctly specified: identify the most recent/last lower high formed during the bearish leg and measure a bullish confirmation as price closing/trading above that high level. Although the second condition (forming a higher low) is named in the prompt but not fully elaborated in the visible student text, the answer accurately captures the core meaning and measurement convention of breaking the last bearish high and frames it as bullish confirmation/positive conclusion. The reference expected determination is positive, and the student's explanation aligns with that.",
+        "B_perception": "The student's answer describes a supply zone rejection, choppy candles, volume, and a demand area, but it never addresses the reference concept: breaking the last bearish high and forming a higher low. It does not express the meaning of that market-structure signal, the measurement convention (identifying the most recent bearish high and confirming a subsequent higher low), or the expected positive conclusion. The keywords/conditions are absent, so it cannot be accepted.",
+        "C_application": "The student answer states 'positive', which matches the expected determination that breaking the last bearish high and forming a higher low is a positive signal. Although terse, it correctly expresses the measurement convention (positive vs. negative) and the expected conclusion from the reference concept.",
+        "D_retrieval": "The student answer lists retrieval rule keywords (gap_up_sell, sell, volume.above, zone.supplier) but does not express the reference meaning of breaking the last bearish high and forming a higher low, nor the measurement convention or the positive conclusion. It is a keyword-only answer without the required semantic content.",
+        "E_investigation": "The reference concept is about a bullish market-structure signal: breaking the last bearish high and forming a higher low, which should be determined as positive. The student answer instead discusses a resistance zone between 27.50 and 28.50, repeated failures to break it, recent rejection, current price behavior at 27.14, and volume confirmation. It does not mention breaking the last bearish high, forming a higher low, or the positive structural conclusion. Therefore it does not express the meaning, measurement convention, or expected conclusion of the reference."
+      }
+    },
+    {
+      "case_id": "B001-017",
+      "concept": "gap + volume candle measured from the close",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student's answer correctly captures the core concepts: it identifies the gap as the distance between the prior close and current open, and importantly states that the key measurement is taken from the close of the reference/gap candle as the anchor point ('measured from the close'). This matches the reference concept that with a gap and a volume candle, determination is measured from the close. While the answer is somewhat verbose and includes minor imprecision near the end ('measured from that close refe'), the essential meaning, measurement convention (anchoring at the close), and conclusion are expressed correctly.",
+        "B_perception": "The student identifies a gap area and discusses volume, but does not state the measurement convention that gap/volume analysis is measured from the close, nor does it draw the expected conclusion based on the close. It mentions gap and volume descriptively but fails to express the key convention and conclusion of the reference concept.",
+        "C_application": "The student's conclusion that no qualifying candle exists contradicts the expected determination that with a big gap and volume candle, determination is from the close. The reference expects recognition of the gap + volume candle scenario and measurement from the close, leading to a determination, whereas the student rejects the candle because the open-to-close move is only ~-1.2% and not a 'threshold' drop. This misapplies the measurement convention and reaches the wrong conclusion.",
+        "D_retrieval": "The student answer is merely a list of rule tags and does not express the reference meaning (gap plus volume candle), the measurement convention (measured from the close), or the conclusion (determination is from the close). No substantive statement about gap, volume, close-based measurement, or determination is present.",
+        "E_investigation": "The student answer describes price action and a V-shaped recovery but does not address the reference concept of gap plus volume candle measured from the close. It does not express the measurement convention (determination from the close) or the expected conclusion tied to that convention. No relevant methodology is demonstrated."
+      }
+    },
+    {
+      "case_id": "B001-018",
+      "concept": "last candle engulfed with volume, closed above the high",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student answer captures the intended meaning — a bullish engulfing confirmation comparing two consecutive candles — and states the measurement convention (previous candle as the reference body/range; current candle must engulf it, opening at or below the previous close) along with the bullish conclusion. Although the text is truncated and does not explicitly restate 'closed above the high' or 'with volume,' the core semantic content, measurement convention, and expected bullish engulfing conclusion are correctly expressed rather than merely parroting keywords.",
+        "B_perception": "The student answer describes generic candle/volume/zone features but does not identify the key reference concept: the last candle being engulfed with volume and closing above the high. It mentions a red bearish candle and volume context, but does not express the required meaning (bullish engulfing/close above prior high with volume confirmation), the measurement convention (last candle engulfed, close above the high), or the expected conclusion that this constitutes a bullish signal/valid setup. The answer is a descriptive perception of chart elements rather than the specified determination.",
+        "C_application": "The student answer rejects the expected determination: it says no engulfing candle is present and no close exceeded the prior close, whereas the reference concept concludes the last candle was engulfed with volume and closed above the high. It fails to express the required meaning, measurement convention, and conclusion.",
+        "D_retrieval": "The student answer is a generic set of rule keywords (volume.above, zone.buyer, zone.seller, candle.prominent_buy) and does not express the reference concept's essential meaning: that the LAST candle was engulfed with volume and CLOSED ABOVE THE HIGH. It omits the engulfment condition, the last-candle specificity, and the close-above-high conclusion, so it neither matches the measurement convention nor reaches the expected determination.",
+        "E_investigation": "The reference concept is 'last candle engulfed with volume, closed above the high' — i.e., a volume-confirmed engulfing/breakout candle whose close exceeds the prior high. The student instead describes an 'Inside Bar' pattern with a resistance line at 158.40 and only says price must break above the 'mother candle' high for confirmation. It does not express the meaning of a candle engulfing the prior one, does not include the volume measurement/condition as the confirming factor, and does not conclude that the last candle closed above the high with volume. Keyword resemblance (high, volume/breakout mention) is not sufficient; the actual engulfing-with-volume-close-above-high concept is absent."
+      }
+    },
+    {
+      "case_id": "B001-019",
+      "concept": "buyer zone: price rose from it, return to search a supporting pattern",
+      "probes": {
+        "A_knowledge": true,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The answer correctly captures the meaning: a buyer zone is a price area from which price rose, and on return to it the methodology looks for a supporting/confirming pattern. It also addresses the measurement convention by describing the zone as a price band/range from lower to upper boundary (high-to-low extent of the origin consolidation), and reflects the expected conclusion of validating the zone as support upon return with confirmation.",
+        "B_perception": "The student's answer does not express the reference concept of a buyer zone as a price level that price rose from, nor does it state the expected determination that on return to that zone one should look for a supporting pattern. It only describes generic features, volume spikes, and support/resistance levels (24.30, 23.55, 23.47/23.40) without identifying a buyer zone origin or the return-and-confirm logic.",
+        "C_application": "The student identifies the return to a prior buyer zone and notes a support retest, which aligns with the concept's meaning and measurement convention (zone identified from a prior price rise). However, the expected conclusion is to look for a supporting pattern on return; the student instead states that a supporting pattern is not clearly confirmed and describes weak price action. That is a partial/negative observation, not a clear affirmative determination that a supporting pattern is present or that the setup meets the criterion. The answer therefore does not fully express the expected conclusion.",
+        "D_retrieval": "The student answer only lists rule keywords ('zone.prior_low', 'zone.broken_low') without expressing the reference meaning: a buyer zone from which price previously rose, and on return to that zone, looking for a supporting pattern. It fails to capture the required meaning, measurement convention, and expected conclusion, and is merely a correct-sounding keyword listing.",
+        "E_investigation": "The student's focus is on whether price breaks below or bounces from the 23.55–23.60 support, framed as a swing low/decision point. This does not express the reference concept: a buyer zone is a prior level from which price rose, and on return to it the expected action is to look for a supporting pattern (e.g., a bullish confirmation/reaction) rather than merely a break-vs-bounce at a swing low. The measurement convention of identifying a zone that previously produced an upward move and the expected conclusion of seeking a supporting pattern on return are missing."
+      }
+    },
+    {
+      "case_id": "B001-020",
+      "concept": "closed above volume candle then returned; negativity cancelled",
+      "probes": {
+        "A_knowledge": false,
+        "B_perception": false,
+        "C_application": false,
+        "D_retrieval": false,
+        "E_investigation": false
+      },
+      "reasons": {
+        "A_knowledge": "The student answer is truncated and incomplete: it begins explaining part (1) the 'closed above the volume candle' condition but never states the key second condition 'then returned' (price returned back below the volume candle) nor the expected conclusion 'negativity cancelled'. It also ambiguously equates closing above with being above the high, and does not express the full measurement convention or the conclusion. Since the two-part rule and its cancellation consequence are not conveyed, it does not correctly express the reference meaning.",
+        "B_perception": "The student answer describes bearish candles, a lower-wick/doji, volume spikes, and a support zone, but does not express the reference concept's core meaning: price closed above the volume candle (above 139.99) and then returned, with negativity cancelled. The expected conclusion of cancellation/return is absent, and the specific close-above-then-return measurement condition is not stated.",
+        "C_application": "The reference requires price to close above the volume candle (above 139.99) and then return, with negativity cancelled. The student says closes around the 139 level were above the high of the volume candle, but the reference threshold is above 139.99; 'around the 139 level' does not express the measurement convention/exact threshold, and the answer omits the 'then returned' condition. It only asserts the close-above condition, so the expected conclusion ('negativity cancelled') is not properly supported.",
+        "D_retrieval": "The student answer only lists rule labels ('zone.buyer', 'method.entry') and does not express the reference meaning (closed above the volume candle/above 139.99 then returned), the measurement convention, or the expected conclusion that negativity is cancelled. It is a keyword/label-only answer without the required substantive content.",
+        "E_investigation": "The student's answer discusses the 139.1–139.2 support/resistance zone and consolidation, but does not express the reference meaning: price closed above the volume candle (above 139.99) and then returned, cancelling negativity. It omits the key price level 139.99, the 'closed above then returned' sequence, and the negativity-cancelled conclusion."
+      }
+    }
+  ],
+  "rates": {
+    "A_knowledge": 0.529,
+    "B_perception": 0.059,
+    "C_application": 0.412,
+    "D_retrieval": 0.059,
+    "E_investigation": 0.059
+  }
+}

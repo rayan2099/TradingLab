@@ -302,3 +302,14 @@
   now; playwright/qdrant/langgraph/lightweight-charts are future infra; TradingAgents strategies
   rejected), docs/COVERAGE_MATRIX.md (7/39 glossary rules module-ized; 32 missing).
 - **Evidence:** `scripts/autonomous_investigate.py`; report at `/tmp/tradinglab_investigate/AAPL_report.json`.
+
+### D-027 · Complete 17-case diagnostic (semantic grading) + Learning Engine expanded to 39/39
+- **Decision:** `scripts/diagnostic_17.py` ran A-E probes on all 17 B001 failures with an independent
+  semantic grader (checks meaning + measurement convention + conclusion against the teacher-derived
+  reference, NOT keywords). Semantic rates: knowledge 53 %, application 41 %, perception 6 %,
+  retrieval 6 %, investigation 6 %. This corrects the earlier keyword probe (100 %/100 %) — keyword
+  presence massively overestimated competence. The true profile: partial knowledge, near-zero
+  perception/retrieval/investigation. Separately, `learning.py` was expanded 7 -> 39/39 glossary
+  rules (retrieval top-3/top-5 50% -> 83%; top-1 stays 50%).
+- **Evidence:** `registries/b001_diagnostic_17.json`; `runtime/learning.py` (40 concepts);
+  retrieval `evaluate()` top-1 0.5 / top-3 0.833 / top-5 0.833.
