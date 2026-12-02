@@ -263,3 +263,20 @@
   is the target of the learning cycle (structured visual inspection + targeted rule retrieval).
 - **Evidence:** `registries/b001_reference_labels.json`, `scripts/run_benchmark.py`,
   `registries/b001_run.json`.
+
+### D-023 · Root cause isolated: retrieval (33%) + investigation (17%), NOT knowledge/application
+- **Decision:** run A-E controlled probes on 6 representative B001 failures. Rates:
+  A knowledge 100%, C application 100%, B perception 50%, D retrieval 33%, E investigation 17%.
+  So the model KNOWS the rules and can APPLY them when told which one, but cannot RETRIEVE the right
+  rule nor decide WHAT to investigate. The "methodological vs visual" question is answered: it is a
+  retrieval + investigation deficiency, not knowledge, and only partly perception.
+- **Evidence:** `scripts/root_cause.py` (6 cases × 5 probes).
+
+### D-024 · First Learning Engine: structured concepts + investigation order + retrieval index
+- **Decision:** `runtime/learning.py` encodes 8 concept modules (gap up/down, volume.above, engulfing,
+  zone.buyer, shooting, doji) with the full structure (Arabic term, teacher's definition, measurement
+  convention incl. NOT_from, visual triggers, applicability, examples, counterexamples, exceptions,
+  common mistakes, relationships, deterministic verification, exam cases) plus an ordered
+  INVESTIGATION checklist and a deterministic feature->concept RETRIEVAL index — targeting exactly the
+  two deficient capabilities (E and D). 5 tests.
+- **Evidence:** `runtime/learning.py` + `test_learning.py`; full suite 201 pass / 4 skip.
