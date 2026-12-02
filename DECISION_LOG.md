@@ -475,3 +475,11 @@
   today via Alpaca (price geometry). Image perception stays the fallback for non-reconstructible cases.
 - **Evidence:** docs/CORPUS_COVERAGE_AUDIT.md; OCR date hints (B001-003 "Jul 03 2025", B001-020
   "Sun 13 Jul", B001-013 "11:45 2025").
+
+### D-044 · Alignment engine built; OHLC-alone is ambiguous (needs date to disambiguate)
+- **Decision:** `runtime/align.py` (provider-independent) aligns a screenshot's OCR header OHLC to the
+  historical bars and reconstructs the window + deterministic facts (trend/swings/breaks). Round-trip
+  on AAPL: ALIGNED, but 38 bars matched the same OHLC within 0.15% -> OHLC is not unique; the header
+  DATE/TIMESTAMP (which OCR also extracts, e.g. "Sun 13 Jul") is required to pin the exact bar. So the
+  alignment key = (symbol, timeframe, date) with OHLC as a confirmation check, not the sole key.
+- **Evidence:** `runtime/align.py` (round-trip: bar_index 1397, n_matches 38).
