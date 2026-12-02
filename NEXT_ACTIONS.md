@@ -45,7 +45,7 @@
 | # | Action | Depends on | Status |
 |---|---|---|---|
 | E1 | Paper-execution simulator (fills, fees, slippage, sizing, risk halt) | B2 | pending |
-| E2 | `examination/` harness + `EXAMINATION_REGISTRY.md`/`ERROR_REGISTRY.md` tooling | A5 | pending |
+| E2 | `examination/` harness + `EXAMINATION_REGISTRY.md`/`ERROR_REGISTRY.md` tooling | A5 | **DONE** — `runtime/registry.py` (+ 11 tests) provides the append-only, integrity-checked store with unique ids, future-data separation, duplicate rejection, and optional holdout guard. The on-case `examination/` harness itself (batch runner) remains pending |
 | E3 | 1,000-case program (batches of ~50) with leakage isolation | C2, E1, E2 | BLOCKED on data |
 
 ## Phase F — Validation & financial experiment

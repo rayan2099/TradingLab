@@ -4,6 +4,11 @@
 > Every entry is one distinct, valid case. An examination is *not* a success merely because the
 > system completed it — it must be independently assessed.
 
+> **Machine-readable store:** `registries/examinations.jsonl` (+ `registries/outcomes.jsonl` for
+> later behavior), written and validated by `runtime/registry.py` (unique ids, required fields,
+> future-behavior separation, duplicate rejection, sha256 chain, optional holdout guard). See
+> `registries/README.md`. The table below is the human view; the JSONL is the source of truth.
+
 ## Per-examination fields (required)
 
 ```yaml

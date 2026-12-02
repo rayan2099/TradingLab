@@ -5,6 +5,10 @@
 > `knowledge-base` · `visual-perception` · `numerical-verification` · `context-retrieval` ·
 > `reasoning` · `investigation-orchestration` · `risk-management` · `data-acquisition` · `software`.
 
+> **Machine-readable store:** `registries/errors.jsonl`, written and validated by
+> `runtime/registry.py` (the layer/status taxonomy above is enforced in code). See
+> `registries/README.md`.
+
 ## Entry format
 
 ```yaml
