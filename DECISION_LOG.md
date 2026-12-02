@@ -313,3 +313,16 @@
   rules (retrieval top-3/top-5 50% -> 83%; top-1 stays 50%).
 - **Evidence:** `registries/b001_diagnostic_17.json`; `runtime/learning.py` (40 concepts);
   retrieval `evaluate()` top-1 0.5 / top-3 0.833 / top-5 0.833.
+
+### D-028 · Methodological Knowledge Compiler + chart-data fidelity + curriculum
+- **Decision:** `runtime/compiler.py` classifies all 40 concepts by executability — A (9 executable
+  patterns), B (18 measurable conventions the deterministic engine owns, e.g. gap open-to-close),
+  C (4 visual not-coded: doji/fakey/pin/shooting), D (2 context), E (3 qualification), F (4 unresolved:
+  divergence, volume.cause, fib) — 30 coded / 10 not-coded. Convention regression tests assert the
+  teacher's conventions (gap open-to-close NOT prior close; engulfing reference = close; buying
+  thresholds 1/3/10; volume by-eye; stop5 is lesson-4 not the 3% rule). Chart-data fidelity verified:
+  IEX is single-venue (~2-3% of consolidated volume) so the volume gate must stay conservative; 19
+  sessions 6.5h; 0 intraday missing bars; US vs Tadawul session mismatch documented. Curriculum gated
+  on L-levels (S0 zones -> S6 management) written.
+- **Evidence:** `runtime/compiler.py`, `runtime/test_compiler.py` (9 tests), `docs/CHART_DATA_FIDELITY.md`,
+  `docs/CURRICULUM.md`; full suite 216 pass / 4 skip.
