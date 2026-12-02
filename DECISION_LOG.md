@@ -96,3 +96,14 @@
 - **Alternatives:** (a) record "no candidate" runs as examinations — rejected (not a chart case);
   (b) bake the model call in — rejected (keep it optional/mocked).
 - **Evidence:** 3 tests in `runtime/test_examine.py`; full suite 186 pass / 4 skip.
+
+### D-009 · Obstruction distance in evidence + consolidated owner setup spec
+- **Decision:** (a) `evidence_v52.build` now attaches `distance_pct` to each obstruction level so the
+  model receives the objective "how far is the obstruction" fact instead of having to derive it from
+  `price` vs `reference`; (b) add `OWNER_SETUP.md`, the consolidated specification of the exact inputs
+  (keys, data paths, holdout manifest, transcript/style-guide) that unblock live reasoning, market
+  data, labels and platform access — the mission's §16 setup requirement.
+- **Rationale:** the deterministic, offline layer is now substantially complete; the remaining
+  high-value work is blocked on owner resources, so an exact, actionable setup spec is the highest-value
+  next artifact. `distance_pct` removes a class of "incorrect numerical conclusion" the model could make.
+- **Evidence:** 8 tests in `runtime/test_evidence.py`; full suite 187 pass / 4 skip.

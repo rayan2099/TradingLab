@@ -62,5 +62,18 @@ class EvidenceGrounded(unittest.TestCase):
         self.assertLess(len(grounded), len(legacy))
 
 
+class ObstructionDistance(unittest.TestCase):
+    def test_obstacle_levels_carry_distance_pct(self):
+        import qualification_v52 as q52
+        from test_v52 import platform, first_candidate
+        p = platform(); c = first_candidate(p)
+        sections, _ = ev.build(q52.evaluate(p, c), c)
+        ob = sections['obstruction.references']
+        self.assertGreater(len(ob['items']), 0)
+        for it in ob['items']:
+            self.assertIn('distance_pct', it)
+            self.assertAlmostEqual(it['distance_pct'], round(abs(it['price'] - c['reference']) / c['reference'] * 100, 4))
+
+
 if __name__ == '__main__':
     unittest.main()

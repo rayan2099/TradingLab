@@ -13,6 +13,8 @@
 6. `ACCEPTANCE_CRITERIA.md` — how success is measured.
 7. `METHODOLOGY_KNOWLEDGE.md` — the methodology, provenance, fidelity rules.
 8. `RESEARCH_REGISTRY.md` / `EXAMINATION_REGISTRY.md` / `ERROR_REGISTRY.md` / `MODEL_BENCHMARKS.md`.
+9. `OWNER_SETUP.md` — exact commands + inputs the owner must provide to unblock live reasoning,
+   market data, labels and platform access.
 
 ## Repository map
 
@@ -25,7 +27,7 @@
   - `registry.py` = machine-readable examination/error registry tooling.
   - `paper.py` = deterministic paper-execution simulator (fills/fees/slippage/sizing/5% halt).
   - `examine.py` = on-case examination runner (evaluate → model → entailment → registry).
-  - `test_*.py` = 186 tests (4 skip without private data).
+  - `test_*.py` = 187 tests (4 skip without private data).
 - `registries/` = examination/outcome/error JSONL stores (created on first use; see its README).
 - `docs/RISK_POLICY.md` + `user_data/strategies/lab_risk.py` = hard risk limits (authoritative).
 
@@ -34,7 +36,7 @@
 ```bash
 cd runtime
 python3.11 tools/make_synthetic_fixture.py     # if exam_data/v3_sample.json absent
-python3.11 -m unittest -v                      # expect 186 tests, 4 skipped
+python3.11 -m unittest -v                      # expect 187 tests, 4 skipped
 ```
 
 ## Private resources (NOT in repo — on the owner's Mac)
@@ -47,7 +49,8 @@ datasets · `TradingLab_Agent_Handover.md`. Full inventory + sha256 in `runtime/
 DeepSeek needs these to be present in the shell environment (never committed/logged):
 `DEEPSEEK_API_KEY` (reasoning calls), `ALPACA_API_KEY` + `ALPACA_SECRET_KEY` (market data),
 and the private data paths in `DATA_MANIFEST.json`. Real-money remains disabled until validated
-readiness + explicit owner authorization.
+readiness + explicit owner authorization. **Full, exact setup commands and the four blockers are
+in `OWNER_SETUP.md`.**
 
 ## Hard rules
 

@@ -134,6 +134,7 @@ def build(initial, candidate):
         x['id'] = f'zc{i}'
     for i, x in enumerate(obstacles, 1):
         x['id'] = f'ob{i}'
+        x['distance_pct'] = round(abs(x['price'] - ref) / ref * 100, 4) if ref else None
     raw_obs = g['obstruction'].get('references', [])
     by_frame = {}
     for x in raw_obs:
