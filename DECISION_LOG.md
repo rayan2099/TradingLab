@@ -522,3 +522,13 @@
   company names), not "any Arabic". Identity extraction remains the hard perception limit on these
   noisy mobile screenshots.
 - **Evidence:** `registries/corpus_inventory.json` re-run with ara+eng; `-l ara` sample above.
+
+### D-049 · Corrected market split (specific markers): Saudi 22 / US 1 / crypto 1 / diagram 1 / 75 unknown
+- **Decision:** re-classified the 100-case inventory with SPECIFIC market markers (not "any Arabic char",
+  which is the phone UI). Result: Saudi 22, US 1, crypto 1, diagram 1, unknown 75. Reconstruction
+  feasibility today: ~25 % classifiable (Saudi needs SAHMK with 90-day limit -> daily/weekly only;
+  US needs Alpaca/Polygon creds; crypto Binance free; diagram not reconstructible). The 75 unknown are
+  the perception-hardness floor: naive tesseract (even ara+eng + preprocessing) and general LLM vision
+  both fail on ~75 % of these noisy mobile screenshots. Next real lever is PaddleOCR or manual identity
+  annotation for the unknown subset.
+- **Evidence:** re-classification over `registries/corpus_inventory.json`.
