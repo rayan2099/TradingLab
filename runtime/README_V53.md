@@ -46,7 +46,7 @@ Candles get labels like «الابتلاعية البيعية مثالية −0.
 
 Every gate in a conclusion now needs a `reason_ar` field, and the validator checks three things:
 1. It is a non-empty string written in Arabic.
-2. It contains the teacher's term for **every** rule the gate cites. Matching ignores only spelling details: harakat, tatweel, alef and taa-marbuta forms, and the article with attached prefixes («ال», «وال», «بال», «لل», «فال» …). Otherwise the wording must be exact. If terms are missing, one error lists every gate and every missing term, so the model can fix them all in its single repair.
+2. It contains the teacher's term for **every** rule the gate cites. Matching ignores only spelling details: harakat, tatweel, alef and taa-marbuta forms, and the article with attached prefixes («ال», «وال», «بال», «لل», «فال» …), plus a bare و/ف/ب/ك/ل on the first word of an indefinite phrase («لمنطقة مقابلة»). Otherwise the wording must be exact. If terms are missing, one error lists every gate and every missing term, so the model can fix them all in its single repair.
 3. If it says «شمعة بيعية» or «شمعة شرائية» but cites no candle the code classified that way, the result gets a `CLASS_CLAIM_UNCITED` warning.
 
 Breaking rule 1 or 2 is repaired once. A second violation fails closed.

@@ -115,8 +115,22 @@ def normalize(s):
     return ' '.join(_strip_article(w) for w in words)
 
 
+_PREP = re.compile('^[وف]?[بكل]|^[وف]')
+
+
+def _first_word_ok(tok, want):
+    # The phrase may open with an attached و/ف/ب/ك/ل even without «ال» («لمنطقة مقابلة», «وقمة سابقة»).
+    if tok == want:
+        return True
+    m = _PREP.match(tok)
+    return bool(m) and tok[m.end():] == want and len(want) >= 3
+
+
 def contains_term(text, term):
-    return f' {normalize(term)} ' in f' {normalize(text)} '
+    want = normalize(term).split(); toks = normalize(text).split(); n = len(want)
+    if not want:
+        return False
+    return any(_first_word_ok(toks[i], want[0]) and toks[i + 1:i + n] == want[1:] for i in range(len(toks) - n + 1))
 
 
 def arabic_ratio(text):

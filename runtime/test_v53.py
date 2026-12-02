@@ -170,6 +170,10 @@ class TerminologyTests(Base):
         self.assertTrue(T.contains_term('السعر تحت قمم سابقة', 'قمم سابقة'))
         self.assertIn('قمم سابقة', T.accepted_terms('zone.prior_high'))
         self.assertIn('قيعان سابقة', T.accepted_terms('zone.prior_low'))
+        # Indefinite with an attached preposition (MSFT paid case).
+        self.assertTrue(T.contains_term('ولا عندنا تحول لمنطقة مقابلة', 'المنطقة المقابلة'))
+        self.assertTrue(T.contains_term('وقمة سابقة فوقنا', 'القمة السابقة'))
+        self.assertFalse(T.contains_term('منطقة غير مقابلة', 'المنطقة المقابلة'))
         # A short word is never cut down to a fragment.
         self.assertEqual(T.normalize('بال'), 'بال')
 
