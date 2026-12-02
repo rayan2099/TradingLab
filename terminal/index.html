@@ -1,0 +1,21 @@
+<!doctype html><html><meta charset="utf-8"><title>TradingLab Terminal</title><style>
+body{background:#101722;color:#e3eaf3;font:15px system-ui;margin:24px}button,select,input,textarea{background:#243246;color:white;border:1px solid #52647a;border-radius:5px;padding:8px;margin:4px}svg{width:100%;height:auto;background:#151f2d}pre{white-space:pre-wrap}small{color:#9eb2cb}button{cursor:pointer}</style>
+<h1>TradingLab Terminal</h1><p>Historical replay · real-money disabled</p>
+<input id="token" type="password" placeholder="Session token"><button id="connect">Connect</button>
+<select id="symbol"></select><select id="frame"><option>5</option><option>15</option><option>60</option><option value="1440">Daily</option></select>
+<button id="refresh">Refresh</button><button id="advance">Next closed bar</button><button id="halt">Halt session</button>
+<p id="status"></p><svg id="chart" viewBox="0 0 1000 420" role="img" aria-label="Candlestick and volume chart"></svg>
+<h2>Investigation journal</h2><textarea id="note" rows="4" cols="60" placeholder="Evidence, rule IDs, uncertainty and decision"></textarea><button id="save">Record analysis</button><pre id="facts"></pre>
+<script>
+const $=id=>document.getElementById(id);
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+$('token').value,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
+function draw(b){const svg=$('chart');svg.replaceChildren();if(!b.length)return;
+const lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h)),vm=Math.max(1,...b.map(x=>x.v));const y=v=>20+280*(hi-v)/(hi-lo||1),dx=930/b.length;
+function shape(tag,attrs){const e=document.createElementNS('http://www.w3.org/2000/svg',tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));svg.append(e);return e}
+for(let i=0;i<=4;i++){const p=lo+(hi-lo)*i/4;shape('line',{x1:0,x2:940,y1:y(p),y2:y(p),stroke:'#344254'});shape('text',{x:944,y:y(p),fill:'#c3d2e3','font-size':12}).textContent=p.toFixed(2)}
+b.forEach((c,i)=>{const x=10+(i+.5)*dx,col=c.c>=c.o?'#35b99a':'#ef626a';shape('line',{x1:x,x2:x,y1:y(c.h),y2:y(c.l),stroke:col});shape('rect',{x:x-dx*.3,y:Math.min(y(c.o),y(c.c)),width:dx*.6,height:Math.max(1,Math.abs(y(c.o)-y(c.c))),fill:col});shape('rect',{x:x-dx*.3,y:400-75*c.v/vm,width:dx*.6,height:75*c.v/vm,fill:col})})}
+async function refresh(){const state=await api('/api/readiness');$('status').textContent=new Date(state.cutoff).toISOString()+' | '+(state.halted?'HALTED':'REPLAY');if(!$('symbol').value)return;const d=await api('/api/chart?symbol='+encodeURIComponent($('symbol').value)+'&frame='+$('frame').value);draw(d.bars);$('facts').textContent=JSON.stringify({source:d.source,last:d.bars.at(-1),volume_rank:d.volume_rank},null,2)}
+async function connect(){const list=await api('/api/stocks');$('symbol').replaceChildren();for(const x of list){const o=document.createElement('option');o.value=x.symbol;o.textContent=x.symbol+(x.available?'':' (no data)');o.disabled=!x.available;$('symbol').append(o)}await refresh()}
+function run(fn){return async()=>{try{await fn()}catch(e){$('status').textContent=e.message}}}
+$('connect').onclick=run(connect);$('refresh').onclick=run(refresh);$('symbol').onchange=run(refresh);$('frame').onchange=run(refresh);$('advance').onclick=run(async()=>{await api('/api/action',{op:'advance'});await refresh()});$('halt').onclick=run(async()=>{await api('/api/action',{op:'halt'});await refresh()});$('save').onclick=run(async()=>{await api('/api/action',{op:'analysis',symbol:$('symbol').value,note:$('note').value});$('note').value='';$('status').textContent='Analysis recorded (not independently validated)'});
+</script></html>
