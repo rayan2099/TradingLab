@@ -24,7 +24,7 @@
 | zone (positivity achieved, not entry) | ✅ | ⚠️ | — | ❌ | — | — | — | same |
 | shooting star | ✅ | ⚠️ | — | ❌ | — | — | — | same |
 
-**Aggregate (6 probed concepts):** L1 ≈ 100 %, L2 ≈ 50 %, L4 ≈ 0 %; L3/L5/L6/L7 unmeasured.
+**Aggregate (measured 2026-12-02, semantic):** L1 ≈ 53 %, L2 ≈ 6 % (perception), **L3 = 100 %** (discrimination with deterministic facts, 8/8), L4 ≈ 6 % (blind vision) / 93 % (Config E facts); L5/L6/L7 unmeasured.
 
 ## Root-cause summary (drives the fix)
 

@@ -645,3 +645,12 @@
   with token =200, readiness mode=replay. Auth is still enforced (no token -> 401) but local startup is
   now seamless. Terminal tests still 3/3.
 - **Evidence:** patched terminal/server.py + terminal/index.html; smoke test above.
+
+### D-063 · Curriculum L3 (discrimination) measured: 8/8 = 100% with deterministic facts
+- **Decision:** ran the deferred L3 discrimination experiment (valid vs deceptive examples) on 8 pairs
+  (engulfing valid/deceptive, gap up/down, volume above/below, prior_low vs broken_low) with
+  deterministic facts. Result 8/8 = 100% correct discrimination. This fills the L3 competence level and
+  reinforces the ladder: L1 knowledge 53%, L2 recognition ~6% (perception), L3 discrimination 100%
+  (with facts), L4 discovery 5.6% (blind vision) — interpretation is strong when facts are supplied,
+  perception is the bottleneck. Curriculum execution now has L1/L2/L3/L4 measured.
+- **Evidence:** 8-pair discrimination run on deepseek-v4-pro; competence matrix updated.
