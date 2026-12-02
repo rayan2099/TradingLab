@@ -663,3 +663,12 @@
   zone-without-pattern) with "not_significant" (a judged negative). So contextual application is 50% —
   clearly harder than L3 discrimination (100%), and the abstain-vs-negative boundary is the weak spot.
 - **Evidence:** 6-case L5 run on deepseek-v4-pro.
+
+### D-065 · L5 abstain-vs-negative boundary: textual rule does NOT fix it (negative result)
+- **Decision:** tested an explicit "significant / not_significant / abstain" decision rule on the L5
+  contextual cases. Result: with-rule 3/6 (0.50) vs baseline 4/6 (0.67) — the rule did not help, and
+  the baseline itself varies 0.50-0.67 across runs (model noise at n=6). Consistent with the earlier
+  few-shot preamble negative: textual decision rules do not fix the model's contextual boundary. The
+  L5 abstain-vs-negative weakness is a genuine reasoning limitation, not a missing-instruction problem;
+  the deterministic path (Config E facts) is the reliable lever, not prompt additions.
+- **Evidence:** 6-case L5 A/B (baseline 4/6 vs rule 3/6) on deepseek-v4-pro.
