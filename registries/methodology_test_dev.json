@@ -1,0 +1,12 @@
+{
+  "symbols_tested": 22,
+  "trades": 5,
+  "wins": 0,
+  "losses": 5,
+  "win_rate": 0.0,
+  "expectancy_usd": -100.674,
+  "profit_factor": 0.0,
+  "max_drawdown": 0.0503,
+  "net_pnl": -503.37,
+  "fees": 124.7
+}

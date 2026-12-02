@@ -819,3 +819,13 @@
   volume confirmed: SIP daily volume 860M vs the old IEX 30.6M for the same window (~28x). This removes
   the principal data dependency. Credentials not committed; data lives under ~/TradingLab_Data/alpaca_sip.
 - **Evidence:** `~/TradingLab_Data/alpaca_sip/manifest.json`; verification above.
+
+### D-080 · Complete-methodology test on SIP data: only 5 trades (0/5), inconclusive but negative
+- **Decision:** `scripts/methodology_test.py` (daily zone + 5m confirmation + consolidated volume) on
+  the development partition (22 symbols, ~8 months) produced only 5 trades — 0 wins / 5 losses,
+  expectancy -$100.67, PF 0.0, net -$503.37. Honest reading: 5 trades is statistically meaningless, so
+  this does NOT prove "no edge"; but it also shows the qualification is TOO RESTRICTIVE (22 symbols x 8
+  months -> 5 entries) and/or the stop placement is too tight (all 5 stopped out). The methodology
+  implementation needs iteration (relax/refine qualification, revisit stop) before a viability
+  conclusion — the DATA is now adequate, the METHODOLOGY CODING is not yet.
+- **Evidence:** `scripts/methodology_test.py`, `registries/methodology_test_dev.json`.
