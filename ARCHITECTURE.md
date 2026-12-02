@@ -1,130 +1,99 @@
 # ARCHITECTURE.md — TradingLab
 
-> Current (verified) architecture and the target architecture it must evolve toward.
-> This documents *design decisions and rationale*; see `CURRENT_STATE.md` for the factual snapshot.
+> Current (verified) architecture, measured findings, and the target it evolves toward.
+> Factual snapshot in `CURRENT_STATE.md`; decisions in `DECISION_LOG.md`; frozen config in
+> `docs/EXPERIMENT_FREEZE.md`; partition in `docs/BENCHMARK_PARTITION.md`.
 
 ---
 
-## 1. Current architecture (verified against `runtime/` source)
+## 1. The measured result (what the architecture is FOR)
 
-The repository currently contains two adjacent but unmerged layers:
+Same 18-case set, three information paths into `deepseek-v4-pro`:
 
-```
-TradingLab
-├─ (main) Freqtrade paper-lab — 7 bots, risk v2        # merged baseline
-│    ├─ user_data/strategies/lab_risk.py   # hard risk limits (5% halt, 1% risk/trade)
-│    ├─ scripts/safety_check.py            # refuses to start on any rule break
-│    └─ user_data/strategies/*V1.py        # 6 indicator slots + benchmark (NOT methodology)
-│
-├─ research/     (codex, PR #5)  — evidence-traceable knowledge extraction
-│    ├─ COURSE_RULE_REGISTRY_V08.json      # 47 normalized rules (byte-identical to runtime copy)
-│    ├─ TRADING_RULES_MASTER.json          # codable rules + provenance
-│    ├─ TEACHER_KNOWLEDGE_BASE.md / MOD_KNOWLEDGE_BASE.md
-│    ├─ MESSAGE_REVIEW_INDEX.jsonl / CHART_CASES_DATASET.jsonl / FAILURE_CASES.jsonl
-│    ├─ RESEARCH_PROGRESS.json             # extraction checkpoint (in_progress)
-│    ├─ UNRESOLVED_QUESTIONS.md
-│    └─ tools/ (V05–V13 research scripts; historical)
-│
-└─ runtime/      (v52→v53, PR #6/#7) — the V5.x reasoning engine
-     ├─ methodology_v12.py    # OHLC primitives: engulf, mother_sequence, false_break, qualify
-     ├─ agent.py              # deterministic Platform + Agent state machine (ABSTAIN by design)
-     ├─ reasoning.py          # deterministic evidence: discover/volume/assess (hypotheses only)
-     ├─ alpaca_v4.py          # market data acquisition (Alpaca IEX 5-min raw bars)
-     ├─ chart_v53.py          # trading-environment navigation (viewport ops + SVG render)
-     ├─ evidence_v52.py       # rule selection (fixed map) + compact paged evidence
-     ├─ qualification_v5.py / v52.py   # candidate qualification + direction derivation
-     ├─ semantic_v51.py / v52.py / v53.py  # DeepSeek model controller (JSON contract)
-     ├─ terms_v53.py          # teacher Arabic terms + spoken voice
-     ├─ holdout_guard.py      # data-leakage isolation
-     └─ run_v3..v53.py + replay_*.py + test_*.py
-```
+| Supply | Rule recall |
+|---|---|
+| Raw vision (pixels) | 6–33 % |
+| Prose observation | 61–67 % |
+| **Deterministic computed facts (Config E)** | **93.3 %** |
 
-### Data flow today
-
-```
-Alpaca IEX bars (offline dataset.json or mocked transport)
-   → alpaca_v4.py (closed-bar paper calendar, future-bars rejected)
-   → agent.py Platform (timeframe/zoom/pan/inspect viewport)
-   → reasoning.py discover() → candidate (engulf/inside/fakey/failed_bear)
-   → qualification_v52.py derive_side()
-   → evidence_v52.py (relevant rules + paged evidence)
-   → semantic_v5x.py → DeepSeek (JSON: {action: inspect|conclude, gates:{zone,obstruction,volume,entry}})
-   → validate() (strict contract; references checked to EXIST, not to support)
-   → proposal (never authorizes orders; ABSTAIN + risk veto default)
-```
-
-The deterministic engine reaches `pattern_geometry:SUPPORTED` but `zone/obstruction/volume/entry:UNKNOWN`.
-The model layer may fill gates as *hypotheses*; they are never trusted to authorize anything.
+Conclusion: **the reasoning layer is not the bottleneck.** Interpretation reaches 93 % when given
+computed facts; the open problem is **observation/perception** (turning a chart into precise facts).
 
 ---
 
-## 2. Gap analysis vs the 11-layer target
+## 2. Current architecture (the two-stage pipeline)
 
-| # | Target layer | Current state | Gap |
-|---|---|---|---|
-| 1 | Market data acquisition | `alpaca_v4.py` (IEX 5-min, offline replay) | **present but unverified live**; IEX volume not consolidated; no OHLCV-on-demand |
-| 2 | Trading-environment navigation | `agent.py` + `chart_v53.py` viewport | present (deterministic viewport); **no real TradingView/other platform integration** |
-| 3 | Visual chart perception | **none** (SVG render only, never read back) | **MISSING** — needs a vision component + deterministic cross-check |
-| 4 | Deterministic verification | `reasoning.py`, `methodology_v12.py` | present for patterns; **zone/obstruction/volume are hypotheses, not verified facts** |
-| 5 | Methodological knowledge retrieval | `evidence_v52.relevant_rule_ids` — evidence-grounded (this session) | **improved** — rules included only when the deterministic evidence exhibits their condition; still a rule-mapping, not source-document retrieval |
-| 6 | Stateful multi-timeframe investigation | `agent.py` phases + `chart_v53.py` ops | present but **frame budget is engineering policy**, not methodology |
-| 7 | Contextual reasoning | `semantic_v5x.py` DeepSeek controller | present; **semantic accuracy null** (no labels) |
-| 8 | Independent evidence verification | `validate()` existence-only + **`entail.py` (this session)** | **partial** — structural entailment now enforced (overclaim/contradicts/unverifiable); mechanical clearance check implemented but degrades to `unverifiable` in the live V5.3 path |
-| 9 | Risk management | `lab_risk.py` (Freqtrade) + `risk_veto` | present (hard limits) but **engine always abstains; no risk-scored decision path** |
-| 10 | Paper execution | **`runtime/paper.py` (this session)** — deterministic fills/fees/slippage/sizing/5%-halt | **present as a standalone simulator**; not yet wired to a live engine run (`paper_orders` in the engine still 0) |
-| 11 | Examination & improvement | `run_examination_50.py` + `runtime/registry.py` + `runtime/examine.py` (this session) | **present** — machine-readable registry + on-case runner (evaluate → model → entailment → record); the multi-case batch harness + feedback loop still pending |
+```
+                    ┌─────────────────────────────────────────────────────────────┐
+                    │  PERCEPTION (observation layer)                              │
+  OHLCV / screenshot │  zones.py   — swing/trend/broken-level observations         │
+          │         │  chart_v53.py — gap/engulf/volume classify + SVG render      │
+          │         │  align.py  — date+OHLC alignment (reconstruction validation) │
+          │         │  scripts/ocr_headers.py — tesseract header identity          │
+          └────────►┴─────────────────────────────────────────────────────────────┘
+                    │  DETERMINISTIC FACTS (objective, never interpreted)
+                    ▼
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│  KNOWLEDGE (teacher-grounded, frozen)                                              │
+│  glossary.py  — 59 entries / 39 rule ids (Arabic→English→rule→lesson→definition)    │
+│  learning.py  — 40 concept modules (term, defn, measurement convention, triggers,  │
+│                 examples, counterexamples, exceptions, mistakes, relationships,     │
+│                 deterministic hook, exam cases)                                     │
+│  compiler.py  — A/B/C/D/E/F executability classification + source→exec traceability │
+│  retrieval.py — hybrid ranking (feature + Arabic + token-overlap + relationships)   │
+│  investigation.py — dynamic loop (observe→hypothesize→prioritize→reject→conclude)   │
+└───────────────────────────────────────────────────────────────────────────────────┘
+                    │  structured facts + retrieved concepts
+                    ▼
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│  INTERPRETATION (deepseek-v4-pro, thinking:disabled + json_object)                 │
+│  → structure / zone / completed pattern / decision / rules / reason                │
+└───────────────────────────────────────────────────────────────────────────────────┘
+                    │  fail-closed decision (observation|no_entry|abstain|exit)
+                    ▼
+┌───────────────────────────────────────────────────────────────────────────────────┐
+│  EXECUTION (terminal/, paper-only)                                                 │
+│  terminal/server.py — multi-instrument replay Lab (platform_v3 + chart_v53)        │
+│  advance/halt/analysis/zone/trendline/paper_intent; SHA256-chained journal;         │
+│  live_execution=False by design; paper intents are NOT fills.                      │
+└───────────────────────────────────────────────────────────────────────────────────┘
+```
 
----
+### Key runtime modules (verified)
+- `methodology_v12.py` — OHLC primitives (engulf, false_break/out, close_above/below, broken_buy, qualify).
+- `platform_v3.py` — ScheduledPlatform (closed-bar viewport, multi-timeframe read).
+- `entail.py` — deterministic evidence-entailment (verdicts ok/overclaim/contradicts/unverifiable).
+- `paper.py` — Account simulator (stop-first fill, sizing, 5% halt, slippage+fee).
+- `registry.py` — append-only SHA256-chained JSONL store (exam/outcome/error records).
 
-## 3. Target architecture (decision, subject to experiment)
-
-The deterministic/AI split is the load-bearing decision, already correct in spirit in V5.x and kept:
-
-- **Deterministic layer** owns all numerical/geometric/temporal facts: bar aggregation, pivots,
-  pattern geometry, zone range/retest/break arithmetic, volume comparison, no-lookahead,
-  risk arithmetic, position sizing, paper-fill simulation. It is fully unit-testable offline.
-- **AI layer (DeepSeek)** owns *interpretation*: what a structure *means* methodologically,
-  which rules apply, whether evidence is sufficient, and — only as a proposal — gate states.
-- **Evidence contract** between them: the AI may only cite evidence IDs the deterministic layer
-  produced; a new **entailment checker** (§4) verifies the cited evidence actually supports the
-  claimed gate state before a proposal is accepted for evaluation.
-
-### Proposed component additions (in dependency order)
-
-1. **`runtime/entail.py` (entailment checker) — IMPLEMENTED this session** — verify a proposal's
-   gate claim against the cited deterministic evidence (geometry → rule → state). Deterministic,
-   offline-testable. Repairs open issue #1 and the "incorrect conclusions" failure class without
-   needing private data or API keys. Wired into `semantic_v53.investigate`. Remaining follow-up:
-   feed V5.3 view candles back so the mechanical obstruction-clearance check works in the live path.
-2. **`retrieval/`** — replace fixed rule map with evidence-grounded rule retrieval over the
-   registry + `docs/CANDLES_VOLUME_RULES.md` + (later) the teacher/mod knowledge bases.
-3. **`perception/`** — vision component (specialist model or deterministic image → chart
-   reconstruction) with a deterministic cross-check; SVG render is the seed input.
-4. **`examination/`** — the registry-backed examination harness (`EXAMINATION_REGISTRY.md`,
-   `ERROR_REGISTRY.md`) and the 1,000-case program with leakage isolation via `holdout_guard.py`.
-5. **`execution/`** — paper-execution simulator (fills, fees, slippage, position sizing, risk
-   halt) wired to risk management; real money stays disabled.
-6. **`platform/`** — TradingView / supported-platform integration for autonomous navigation
-   (respecting access restrictions and data licensing).
-
-### Rationale (recorded decisions)
-
-- **Why deterministic-first for facts:** AI models misread numbers/spatial relations (V5.1 F4,
-  F5); arithmetic and geometry must be verifiable and replayable, so they live in tested code.
-- **Why DeepSeek as coordinator, not vision:** DeepSeek is strong at reasoning/extraction/code;
-  vision reliability must be demonstrated before trusting it for charts, so a specialist
-  component is added rather than assuming capability.
-- **Why strict JSON contract (no metadata leniency):** harmless-looking extra keys were a real
-  V5.1 failure (F2). Contract changes must be explicit code changes, never silent acceptance.
-- **Why keep ABSTAIN as the default:** the engine is not yet semantically validated; abstention
-  is the correct failure mode until acceptance criteria are met.
+### Scripts (the operational loop)
+- `autonomous_navigation.py` — agent-driven: selects instrument/timeframe + hypothesis each step.
+- `autonomous_session.py` — fixed multi-timeframe (5m/15m/60m) investigation.
+- `autonomous_replay.py` — agent-driven navigation journaled through the terminal Lab.
+- `config_e.py` / `investigate_deterministic.py` — deterministic-facts interpretation (the 93.3 % path).
+- `diagnostic_17.py`, `stage_b.py`, `root_cause.py`, `compare_architectures.py` — the controlled experiments.
 
 ---
 
-## 4. Naming and versioning conventions
+## 3. Workstreams (owner-directed split, 2026-12-02)
 
-- `runtime/` = active executable engine (V5.x lineage).
-- `research/` = extraction evidence trail + historical tooling (V05–V13 research scripts).
-- `verification/`, `retrieval/`, `perception/`, `examination/`, `execution/`, `platform/` =
-  new components, each with its own `test_*.py` and a README stating what it is and is not.
-- Version tags stay as the existing Vx scheme; new capability increments add a new Vx + README.
+- **A — Historical teacher research:** Saudi data (SAHMK Tadawul-licensed, 90-day intraday cap),
+  OCR identity, screenshot reconstruction. Blocked on: >1-year Saudi intraday data, US historical
+  credentials, PaddleOCR (needs a dedicated non-hardened venv + ~1.5 GiB).
+- **B — Terminal:** merged PR #10 (paper-only replay shell, 3/3 tests).
+- **C — Autonomous intelligence:** demonstrated (agent-driven multi-timeframe, fail-closed).
+- **D — Operational:** replay + journal + paper intents + halt, integrated.
+- **E — Separation:** B001 dev / B002 frozen / B003 untouched; `docs/INDEPENDENT_EVALUATION_PROTOCOL.md`.
+
+---
+
+## 4. Target architecture (what remains)
+
+1. **Perception floor:** replace OCR/vision identity extraction with a reliable multi-lingual OCR
+   (PaddleOCR in a venv) or manual annotation of the ~75 unreadable corpus cases.
+2. **Independent validation:** reconstruct teacher examples (Saudi + US) from authorized historical
+   OHLCV, run Config E against isolated teacher-derived labels, score precision/recall/FP/abstention.
+3. **Autonomous navigation → live:** extend the terminal with authorized live-feed + broker adapters
+   (never enabled without owner authorization + independent validation).
+
+Real-money execution remains disabled until independent validation + explicit owner authorization.
