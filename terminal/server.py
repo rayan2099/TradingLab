@@ -10,7 +10,7 @@ from chart_v53 import volume_rank
 from datetime import datetime, timezone
 from ptdp import AccountState, Gate, ReportStore, parse_time, render_ar, PTDPError
 from portfolio import Portfolio, COSTS, iso
-from local_monitor import inspect as inspect_market
+from local_monitor import inspect as inspect_market, shortlist
 MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
@@ -31,8 +31,9 @@ def assess(a):
         components[key]={k:c[k] for k in ("score","reason_ar","evidence_ref","methodology_ref")}
     return {"version":"toa-v1","score":sum(WEIGHTS[k]*c["score"]/100 for k,c in components.items()),"components":components,"probability":None,"probability_status":"unvalidated"}
 class Lab:
-    def __init__(self, manifest, cutoff, journal):
+    def __init__(self, manifest, cutoff, journal, event_mode=False):
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
+        self.event_mode=event_mode; self.screen=None; self.screen_done=False; self.deep_count=0
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
         self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.agent_lifecycle=None; self.agent_seen=None; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
@@ -48,7 +49,7 @@ class Lab:
             p=ScheduledPlatform(d["rows"],key,d["sessions"],1,d["source"])
             self.feeds[key]=p; self.times[key]=[x["t"]+300000 for x in d["rows"]]
         if not self.feeds or type(cutoff)!=int: raise ValueError("dataset and integer UTC ms cutoff required")
-        self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot()})
+        self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot(),"event_mode":self.event_mode})
     def log(self, action, details):
         e=dict(seq=self.seq+1,prev=self.prev,cutoff=self.cutoff,action=action,details=details)
         e["sha256"]=hashlib.sha256(json.dumps(e,sort_keys=True,allow_nan=False).encode()).hexdigest()
@@ -73,6 +74,26 @@ class Lab:
         if any(x["end"]>self.cutoff for x in bars): raise RuntimeError("future data")
         return dict(symbol=symbol,frame=frame,cutoff=self.cutoff,bars=bars,source=p.provider,
                     volume_rank=volume_rank(bars,len(bars)-1) if bars else None)
+    def screening(self):
+        if not self.event_mode:raise ValueError("event mode is disabled")
+        if self.screen is None or self.screen["cutoff"]!=self.cutoff:
+            self.screen=shortlist({s:self.chart(s,5,21)["bars"] for s in self.feeds},self.observations,self.cutoff)
+            # Initial investigation establishes context, even at the market open.
+            if not self.deep_count:
+                pool=[s for s in sorted(self.feeds) if s!="US:SPY" and self.chart(s,5,1)["bars"]]
+                if not self.screen["candidates"]:self.screen["candidates"]=[dict(symbol=s,priority=0,signals=[]) for s in pool[:3]]
+            # Periodic exploration reduces starvation from the heuristic ranking.
+            if self.deep_count and self.cutoff%3600000==0:
+                pool=sorted(s for s in self.feeds if s!="US:SPY" and self.chart(s,5,1)["bars"])
+                if pool:
+                    chosen=min(pool,key=lambda s:(self.observations.get(s,{}).get("cutoff",-1),s))
+                    if chosen not in [c["symbol"] for c in self.screen["candidates"]]:
+                        self.screen["candidates"]=self.screen["candidates"][:2]+[dict(symbol=chosen,priority=0,signals=[],exploration=True)]
+            self.screen["required_symbols"]=[c["symbol"] for c in self.screen["candidates"]]
+            if self.screen["required_symbols"] and "US:SPY" in self.feeds:self.screen["required_symbols"].append("US:SPY")
+            self.screen["requires_model"]=bool(self.screen["required_symbols"])
+            self.log("screening",self.screen)
+        return self.screen
     def action(self, a):
         op=a["op"]
         if op=="agent_status":
@@ -89,8 +110,16 @@ class Lab:
             if info!=self.agent_lifecycle:self.log("agent_status",info)
             self.agent_lifecycle=info
             return {"recorded":True}
+        if op=="local_done":
+            if not self.event_mode or a.get("cutoff")!=self.cutoff or self.screening()["requires_model"]:raise ValueError("model investigation required or stale")
+            if self.agent_cutoff==self.cutoff:raise ValueError("decision already finalized")
+            self.agent_cutoff=self.cutoff;self.screen_done=True
+            self.log("local_done",{"cutoff":self.cutoff,"screened":self.screen["scanned"],"universe":len(self.feeds),"methodology_verified":False})
+            return {"recorded":True}
         if op=="agent_done":
-            if a.get("cutoff")!=self.cutoff or self.covered!=set(self.feeds):raise ValueError("stale or incomplete agent observation")
+            required=set(self.screening()["required_symbols"]) if self.event_mode else set(self.feeds)
+            if a.get("cutoff")!=self.cutoff or self.covered!=required or not required:raise ValueError("stale or incomplete agent observation")
+            if self.event_mode:self.deep_count+=1;self.screen_done=True
             self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True}
         if op=="auto_advance":
             if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
@@ -104,7 +133,7 @@ class Lab:
                     sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
                 return {"advanced":False,"cutoff":self.cutoff}
             self.cutoff=min(nxt)
-            self.covered.clear()
+            self.covered.clear();self.screen=None;self.screen_done=False
             bars={}
             for sym,ts in self.times.items():
                 i=bisect.bisect_left(ts,self.cutoff)
@@ -141,8 +170,10 @@ class Lab:
         if op in ("analysis","zone","trendline","paper_intent"):
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
+            if self.event_mode and a["symbol"] not in self.screening()["required_symbols"]:raise ValueError("instrument not selected for deep investigation")
             if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
             if op=="paper_intent":
+                if a["symbol"]=="US:SPY":raise ValueError("SPY is reference only")
                 if self.agent_cutoff==self.cutoff:raise ValueError("decision already finalized")
                 return self.paper_intent(a)
             if a.get("cutoff")!=self.cutoff:raise ValueError("stale observation")
@@ -225,7 +256,7 @@ class Lab:
         return dict(mode="replay",data_mode="historical",providers=providers,
                     model=model or None,model_configured=bool(model),agent_lifecycle=lifecycle,replay_complete=not remaining,
                     live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
-                    observed_count=len(self.covered),universe_count=len(self.feeds),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
+                    observed_count=len(self.covered),universe_count=len(self.feeds),event_mode=self.event_mode,screening=self.screen,screen_done=self.screen_done,broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
@@ -246,6 +277,7 @@ def handler(lab,token,owner_token=None):
             try:
                 with lab.lock:
                     q=parse_qs(p.query)
+                    if p.path=="/api/screening":return self.send(lab.screening())
                     if p.path=="/api/identity":return self.send({"role":"owner" if self.owner_authorized() else "agent"})
                     if p.path=="/api/observations":return self.send(lab.observations)
                     if p.path=="/api/portfolio":return self.send(lab.portfolio.snapshot())
@@ -269,11 +301,12 @@ def handler(lab,token,owner_token=None):
             except (KeyError,ValueError,TypeError,PTDPError) as e:return self.send({"error":str(e)},400)
     return H
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);a=p.parse_args()
-    lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal)
+    p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);p.add_argument("--event-mode",action="store_true");a=p.parse_args()
+    lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal,event_mode=a.event_mode)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
     owner_token=token_urlsafe(32)
+    server=ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token))
     print("Owner token (do not share with agent): "+owner_token,flush=True)
     print("Local workstation: http://127.0.0.1:"+str(a.port)+"/workstation  |  Session token: "+token,flush=True)
-    ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token)).serve_forever()
+    server.serve_forever()
 if __name__=="__main__":main()
