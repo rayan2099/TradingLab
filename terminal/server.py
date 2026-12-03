@@ -34,7 +34,7 @@ class Lab:
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
-        self.portfolio=Portfolio(); self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
+        self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
             if entry["market"] not in UNIVERSE or not entry["symbol"].isalnum() or key in self.feeds:
@@ -121,6 +121,26 @@ class Lab:
             if a.get("cutoff")!=self.cutoff:raise ValueError("stale observation")
             if op=="analysis":
                 if not isinstance(a.get("note"),str) or not a["note"].strip():raise ValueError("analysis note required")
+                # Preserve the observation, but only chart levels that match a revealed OHLC value.
+                obs=dict(a); valid=[]; rejected=0
+                supplied=a.get("levels",[])
+                if not isinstance(supplied,list):supplied=[];rejected+=1
+                for level in supplied[:24]:
+                    try:
+                        if not isinstance(level,dict):raise ValueError()
+                        frame=level["frame"]; price=level["price"]; end=level["bar_end"]
+                        if type(frame)!=int or frame not in FRAMES or type(end)!=int or end>self.cutoff:raise ValueError()
+                        if type(price) not in (float,int) or not math.isfinite(price) or price<=0:raise ValueError()
+                        if level["kind"] not in ("support","resistance","trigger","invalidation"):raise ValueError()
+                        reason=level["reason_ar"]
+                        if not isinstance(reason,str) or not reason.strip():raise ValueError()
+                        rows=self.chart(a["symbol"],frame,500)["bars"]
+                        if not any(x["end"]==end and any(abs(x[k]-price)<=1e-6 for k in "ohlc") for x in rows):raise ValueError()
+                        valid.append(dict(frame=frame,price=price,bar_end=end,kind=level["kind"],reason_ar=reason[:500]))
+                    except (KeyError,TypeError,ValueError):rejected+=1
+                obs["levels"]=valid;obs["rejected_levels"]=rejected
+                if obs.get("decision") not in ("wait","reject","candidate"):obs["decision"]="unclassified"
+                self.observations[a["symbol"]]=obs;a=obs
                 self.covered.add(a["symbol"])
             self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
         raise ValueError("unknown or prohibited operation")
@@ -166,7 +186,7 @@ class Lab:
                 "methodology_verified":False,"approval_required":res["ok"] and res["status"]=="complete_awaiting_approval"}
     def readiness(self):
         return dict(mode="replay",live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
-                    broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
+                    observed_count=len(self.covered),universe_count=len(self.feeds),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
@@ -187,6 +207,7 @@ def handler(lab,token,owner_token=None):
             try:
                 with lab.lock:
                     q=parse_qs(p.query)
+                    if p.path=="/api/observations":return self.send(lab.observations)
                     if p.path=="/api/portfolio":return self.send(lab.portfolio.snapshot())
                     if p.path=="/api/proposals":return self.send(lab.proposals)
                     if p.path=="/api/activity":return self.send([json.loads(line) for line in lab.journal.read_text().splitlines()][-100:])
