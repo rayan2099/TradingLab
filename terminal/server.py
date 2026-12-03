@@ -241,6 +241,7 @@ def handler(lab,token,owner_token=None):
             try:
                 with lab.lock:
                     q=parse_qs(p.query)
+                    if p.path=="/api/identity":return self.send({"role":"owner" if self.owner_authorized() else "agent"})
                     if p.path=="/api/observations":return self.send(lab.observations)
                     if p.path=="/api/portfolio":return self.send(lab.portfolio.snapshot())
                     if p.path=="/api/proposals":return self.send(lab.proposals)
