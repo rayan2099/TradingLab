@@ -62,8 +62,8 @@ charts are mostly **2024 – mid-2026**).
 | **EODHD** | 5m from Oct 2020 for "other exchanges", **no 15m** | resample from 5m | – | yes | $29.99/month (intraday plan) | Personal plan | **Saudi coverage not confirmed**; an EODHD forum reply says they do not carry Saudi stocks |
 | **TradingView** | listed; bar depth not stated | – | – | – | Tadawul real-time add-on ~$29.95/month (unverified) | Export of bars not stated; ToS generally prohibit bulk extraction | Unknown, not a data licence |
 
-Local entitlements found: none with data. `الدوره التاسعه.utws` (Telegram download) is a TickerChart
-**workspace** (layouts, drawings for two symbols, indicator settings), no price history. No TickerChart or
+Local entitlements found: none with data. A TickerChart workspace file among the owner's downloads is a
+**workspace** only (layouts, drawings, indicator settings), no price history. No TickerChart or
 other market-data application is installed on the Mac.
 
 ### What is achievable, cheapest first
