@@ -282,6 +282,8 @@ def close_position(acct, pos, price, at, why, costs, journal):
     acct['positions'] = [p for p in acct['positions'] if p['id'] != pos['id']]
     acct['closed'].append(done)
     journal.append('exit', done)
+    gate_for(pos['track']).record_outcome(pos['report_sha256'], {k: done[k] for k in (
+        'symbol', 'qty', 'entry', 'entry_at', 'exit', 'exit_at', 'exit_why', 'pnl_usd', 'r')} | {'real_money': False})
     return done
 
 
@@ -575,6 +577,9 @@ def cmd_draft(a):
     p = out / f"{rid}.json"
     p.write_text(json.dumps(rep, ensure_ascii=False, indent=1))
     r_ps = price - a.stop
+    worst = price + 0.5 * r_ps * 1.0  # the gate accepts a fill up to 0.5R above the plan
+    if (worst * (1 + costs['slippage_pct']) - a.stop) / (worst * (1 + costs['slippage_pct'])) > RULES['max_stop_pct']:
+        print(f'  WARNING: a fill up to 0.5R above the plan would make the stop wider than 3 % (C3); leave margin')
     print(f'draft {p}\n  entry(planned) {price:.4f} stop {a.stop:.4f} ({r_ps / price * 100:.2f} %) target {a.target:.4f} '
           f'({(a.target - price) / r_ps:.2f}R) qty {qty:.6f} risk ~{qty * r_ps:.2f} USD')
 
@@ -772,6 +777,7 @@ def cmd_step(a):
                        + (' PARTIAL (1 % volume cap)' if partial else ''))
         except (ptdp.PTDPError, Refused) as e:
             journal.append('order_refused', {'symbol': o['symbol'], 'report_sha256': o['report_sha256'], 'why': str(e)})
+            gate.record_outcome(o['report_sha256'], {'symbol': o['symbol'], 'filled': False, 'why': str(e), 'at': iso(t_open)})
             log.append(f"ORDER {o['symbol']} NOT FILLED: {e}")
     sess['orders'] = []
     # 3. positions: target intrabar (D1), then the close checks (D2, D3), then the time exit (D4)
