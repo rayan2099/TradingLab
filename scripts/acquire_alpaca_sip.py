@@ -45,7 +45,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=str(Path.home() / 'TradingLab_Data' / 'alpaca_sip'))
     ap.add_argument('--months', type=int, default=12)
+    ap.add_argument('--symbols-file', help='JSON list of symbols, or a screen output with "picked"')
+    ap.add_argument('--extra', default='', help='comma-separated extra symbols (e.g. SPY)')
+    ap.add_argument('--start', help='YYYY-MM-DD; overrides --months'); ap.add_argument('--end', help='ISO time')
+    ap.add_argument('--intraday-start', help='YYYY-MM-DD; 5m/15m/60m start (default: --start)')
+    ap.add_argument('--timeframes', default=','.join(TIMEFRAMES), help='subset of ' + ','.join(TIMEFRAMES))
     a = ap.parse_args()
+    global UNIVERSE
+    if a.symbols_file:
+        raw = json.load(open(a.symbols_file))
+        UNIVERSE = [x['symbol'] if isinstance(x, dict) else x for x in (raw['picked'] if isinstance(raw, dict) else raw)]
+    UNIVERSE = UNIVERSE + [x for x in a.extra.split(',') if x]
     key = os.environ.get('ALPACA_API_KEY'); secret = os.environ.get('ALPACA_SECRET_KEY')
     if not (key and secret):
         print(json.dumps({'error': 'ALPACA_API_KEY/ALPACA_SECRET_KEY not set'}))
@@ -54,11 +64,18 @@ def main():
     import datetime as dt
     end = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(minutes=20)).strftime('%Y-%m-%dT%H:%M:%SZ')
     start = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=30 * a.months)).strftime('%Y-%m-%d')
+    if a.start:
+        start = a.start
+    if a.end:
+        end = a.end
     report = {'universe': len(UNIVERSE), 'start': start, 'end': end, 'symbols': {}}
     for sym in UNIVERSE:
         entry = {'timeframes': {}}
         for name, tf in TIMEFRAMES.items():
-            bars, err = fetch_bars(sym, tf, start, end, key, secret)
+            if name not in a.timeframes.split(','):
+                continue
+            st = a.intraday_start if (a.intraday_start and name in ('5m', '15m', '60m')) else start
+            bars, err = fetch_bars(sym, tf, st, end, key, secret)
             if err:
                 entry['timeframes'][name] = {'bars': 0, 'error': err}
                 print(f'{sym} {name}: ERROR {err}', flush=True)

@@ -185,3 +185,13 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - Interpretation = 93.3% with deterministic facts (deepseek-v4-pro); perception/reconstruction proven
   on synthetic fixtures; corpus = majority-Saudi ~2025 (25% classifiable, 75% perception floor).
 - Remaining: Saudi deep-history data (A), independent teacher-derived labels, PaddleOCR (disk now ~2.3GiB).
+
+## 2026-12-03 — practical demonstration + SAR 1,000 simulation (Claude, branch claude/project-thread-bvavvt)
+- IMPLEMENTED + TESTED: `practice/` engine, replay CLI, simulator; 8 tests incl. a no-look-ahead check on private SIP data; runtime suite 250 pass / 4 skip.
+- Data: private Alpaca SIP, 22 US large caps, 5m/15m/daily, 2025-12-08 → 2026-12-02 (`~/TradingLab_Data/alpaca_sip`).
+- MEASURED (not independently validated): no statistically demonstrable edge (all mean-R CIs straddle 0; not separable from matched random entries). v2 fixes beat v1 out of sample (+0.27R/trade), within noise. Fees make SAR 1,000 non-viable. Details: `docs/practice/VIABILITY_VERDICT.md`.
+
+## 2026-12-03 (round 2): blind analyst sessions + Saudi data review (Claude, branch claude/project-thread-bvavvt)
+- IMPLEMENTED: blind replay mode (record-before-advance enforced in code) and `practice/round2.py`. TESTED on 30 sessions.
+- MEASURED (descriptive, 5 trades, within one trade of each other): my selective reading +1.34R vs engine v1 −3.50R / v2 −12.96R on the same days. Both engine halts come from one overnight gap trade. See `docs/practice/ROUND2_RESULTS.md`.
+- Saudi intraday data: none free; options and costs in `docs/SAUDI_MARKET_DATA.md`. Owner decision needed before any purchase.
