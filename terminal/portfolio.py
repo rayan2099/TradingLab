@@ -36,11 +36,15 @@ class Portfolio:
                     fill=raw*(1+COSTS["slippage_pct"])
                     if fill>=permit.target:raise ValueError("entry beyond target")
                     st=self.state()
-                    qty=permit.redeem(permit.symbol,raw,permit.stop,permit.target,at,st)
-                    qty=min(qty,max(0,(self.cash-.02)/fill))
+                    qty=min(permit.max_qty,max(0,(self.cash-.02)/fill))
+                    from ptdp import size_for_risk
+                    qty=min(qty,size_for_risk(raw,permit.stop,st.equity,COSTS,.01))
                     fee=commission(qty*fill,COSTS);cost=qty*fill+fee
                     risk=cost-(qty*permit.stop*(1-COSTS["slippage_pct"])-commission(qty*permit.stop*(1-COSTS["slippage_pct"]),COSTS))
                     if qty<=0 or cost>self.cash or risk>st.equity*.01:raise ValueError("actual risk or cash limit")
+                    if qty+1e-7<permit.max_qty:raise ValueError("quantity changed; fresh approval required")
+                    allowed=permit.redeem(permit.symbol,raw,permit.stop,permit.target,at,st)
+                    if abs(allowed-qty)>1e-7:raise ValueError("permit quantity mismatch")
                     self.cash-=cost;self.fees+=fee;self.positions[s]=dict(symbol=s,sha=sha,qty=qty,entry=fill,stop=permit.stop,target=permit.target,cost=cost,risk=risk,entry_at=at,entry_fee=fee,mechanism=r["risk"]["stop"]["mechanism"],exit_pending=False)
                     proposals[sha]["status"]="filled";log("paper_fill",self.positions[s])
                 except (ValueError,PTDPError) as e:
