@@ -10,7 +10,8 @@ class OwnerPaperTest(unittest.TestCase):
         rows=[dict(t=self.start+i*300000,o=88.85,h=89.0,l=88.5,c=88.85,v=10000) for i in range(4)]
         rows[2].update(h=90.0)
         data=p/'data.json';data.write_text(json.dumps(dict(symbol='AAPL',source='synthetic test only',sessions=[dict(start=self.start,end=self.start+1200000)],rows=rows)))
-        self.lab=Lab([dict(market='US',symbol='AAPL',path=str(data),sha256=hashlib.sha256(data.read_bytes()).hexdigest())],self.start+300000,p/'journal.jsonl')
+        self.manifest=[dict(market='US',symbol='AAPL',path=str(data),sha256=hashlib.sha256(data.read_bytes()).hexdigest())]
+        self.journal=p/'journal.jsonl';self.lab=Lab(self.manifest,self.start+300000,self.journal)
     def proposal(self):
         r=json.loads((Path(__file__).resolve().parents[1]/'runtime/fixtures/ptdp_synthetic_long.json').read_text())
         r['header'].update(symbol='AAPL',currency='USD',market='US',data_source='synthetic test only',analysis_time=iso(self.lab.cutoff),data_cutoff=iso(self.lab.cutoff))
@@ -76,4 +77,19 @@ class OwnerPaperTest(unittest.TestCase):
         self.assertAlmostEqual(portfolio['starting_capital']*portfolio['sar_per_usd'],1000)
         self.assertEqual(portfolio['exposure'],0)
         self.assertEqual(portfolio['planned_risk'],0)
+    def test_restart_restores_pending_permit_then_prevents_duplicate_fill(self):
+        result=self.lab.action(self.proposal());sha=result['ptdp']['sha256']
+        self.lab.action(dict(op='owner_decision',sha256=sha,choice='approve'))
+        recovered=Lab(self.manifest,0,self.journal);self.assertTrue(recovered.portfolio.pending)
+        recovered.action(dict(op='advance'));self.assertTrue(recovered.portfolio.positions)
+        again=Lab(self.manifest,0,self.journal);self.assertFalse(again.portfolio.pending);self.assertTrue(again.portfolio.positions)
+        fills=[json.loads(x) for x in self.journal.read_text().splitlines() if json.loads(x)['action']=='paper_fill']
+        self.assertEqual(len(fills),1)
+    def test_restart_restores_observation_clock_and_halt(self):
+        self.lab.action(dict(op='analysis',symbol='US:AAPL',cutoff=self.lab.cutoff,note='اختبار استعادة',decision='wait'))
+        cutoff=self.lab.cutoff;recovered=Lab(self.manifest,0,self.journal)
+        self.assertEqual(recovered.cutoff,cutoff);self.assertEqual(recovered.observations['US:AAPL']['note'],'اختبار استعادة')
+        recovered.action(dict(op='halt'));halted=Lab(self.manifest,0,self.journal)
+        self.assertTrue(halted.halted);self.assertTrue(halted.readiness()['halted'])
+        with self.assertRaises(ValueError):halted.action(dict(op='advance'))
 if __name__=='__main__':unittest.main()

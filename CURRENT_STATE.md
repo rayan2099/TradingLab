@@ -223,3 +223,10 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - 11 terminal tests pass; English and Arabic rendering verified with historical IEX data.
 - No paid model call, live feed, broker route, frozen-protocol change or independent validation.
 - Evidence: `docs/WORKSTATION_UI_UX_AUDIT.md`.
+
+## 2026-12-03 — operational acceptance and cost controls
+- IMPLEMENTED + TESTED from baseline `c175cef`: atomic recovery, single-use permit restoration,
+  explicit stable prompt-cache prefix, persistent API budget ledger, SIP completeness validation and
+  synthetic headless-browser acceptance. Terminal suite: 32 passed; no paid model calls.
+- Private audit: 124 SIP instruments, 208,320 bars, 22 common sessions, all digests verified, no gap filling.
+- Evidence and honest benchmark gaps: `docs/WORKSTATION_OPERATIONAL_ACCEPTANCE.md`.

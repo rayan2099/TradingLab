@@ -42,6 +42,17 @@ class Portfolio:
     def queue(self,key,permit,report,cutoff):
         if self.halted or self.pending or self.positions:raise ValueError("single-position policy")
         self.pending=(key,permit,report,cutoff)
+    def export_state(self):
+        return dict(cash=self.cash,peak=self.peak,positions=self.positions,closed=self.closed,pending=None if not self.pending else
+            dict(symbol=self.pending[0],report_sha256=self.pending[1].report_sha256,report=self.pending[2],approved_cutoff=self.pending[3]),
+            halted=self.halted,marks=self.marks,history=self.history,fees=self.fees)
+    @classmethod
+    def restore(cls,state,gate):
+        p=cls()
+        for key in ('cash','peak','positions','closed','halted','marks','history','fees'):setattr(p,key,state[key])
+        pending=state.get('pending')
+        if pending:p.pending=(pending['symbol'],gate.restore_permit(pending['report_sha256']),pending['report'],pending['approved_cutoff'])
+        return p
     def close(self,s,raw,at,reason,gate,log):
         p=self.positions.pop(s);fill=raw*(1-COSTS["slippage_pct"]);fee=commission(fill*p["qty"],COSTS);net=fill*p["qty"]-fee;self.cash+=net;self.fees+=fee
         t=dict(p,exit=fill,exit_at=at,reason=reason,pnl=net-p["cost"],exit_fee=fee);self.closed.append(t)

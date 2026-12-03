@@ -143,3 +143,8 @@
 1. [AGENT] Add durable replay/account recovery with hash-chain verification before restoring pending orders.
 2. [AGENT] Add structured agent disconnection, credential, budget, invalid-response and stale-data states.
 3. [AGENT] Automate bilingual browser acceptance for approval choices, portfolio updates and preference reload.
+
+## 2026-12-03 — operational acceptance follow-up
+1. [OWNER] If desired, explicitly authorize a bounded optimized API run with a USD ceiling to measure cache reads, actual token usage and screening recall.
+2. [AGENT] Add a filesystem session lease and partial-fill recovery after the one-position simulator policy is revised.
+3. [ENV] Restore the approved synthetic runtime fixture and Pillow dependency before claiming all repository regressions green.

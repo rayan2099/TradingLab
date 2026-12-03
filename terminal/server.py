@@ -18,6 +18,19 @@ UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
           "SA": "2222 1120 1180 2010 7010 1211 2082 1150 2280 4190".split()}
 FRAMES=(5,15,60,1440)
 WEIGHTS={"zone":25,"golden_rule":20,"pattern":20,"confluence":15,"volume_liquidity":5,"risk_reward":10,"opposing_evidence":5}
+def validate_dataset(d,entry):
+    if d["symbol"] not in (entry["symbol"],entry["market"]+":"+entry["symbol"]):raise ValueError("symbol mismatch")
+    source=d.get("source","");sip="Alpaca historical SIP 5Min" in source
+    stamps=[x["t"] for x in d["rows"]]
+    if stamps!=sorted(set(stamps)):raise ValueError("candles are duplicated or unordered")
+    for row in d["rows"]:
+        if any(type(row.get(k)) not in (int,float) or not math.isfinite(row[k]) for k in "ohlcv"):raise ValueError("invalid OHLCV")
+        if not 0<row["l"]<=min(row["o"],row["c"])<=max(row["o"],row["c"])<=row["h"] or row["v"]<0:raise ValueError("invalid OHLCV geometry")
+    if sip:
+        for session in d["sessions"]:
+            actual=[t for t in stamps if session["start"]<=t<session["end"]]
+            if actual!=list(range(session["start"],session["end"],300000)):raise ValueError("incomplete Alpaca SIP session")
+    return {"feed":"sip" if sip else "unspecified","timeframe":"5Min" if sip else None,"sessions":len(d["sessions"]),"bars":len(stamps)}
 def assess(a):
     """Research rubric, not a probability; missing evidence never earns a score."""
     if not isinstance(a,dict) or a.get("version")!="toa-v1" or set(a["components"])!=set(WEIGHTS):
@@ -33,10 +46,10 @@ def assess(a):
     return {"version":"toa-v1","score":sum(WEIGHTS[k]*c["score"]/100 for k,c in components.items()),"components":components,"probability":None,"probability_status":"unvalidated"}
 class Lab:
     def __init__(self, manifest, cutoff, journal, event_mode=False):
-        self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
+        self.lock=threading.RLock(); self.feeds={}; self.times={};self.feed_metadata={}; self.cutoff=cutoff
         self.event_mode=event_mode; self.screen=None; self.screen_done=False; self.deep_count=0; self.memories={}; self.last_deep=None
-        self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
-        if self.journal.exists(): raise ValueError("use a fresh journal for every session")
+        self.journal=Path(journal);self.state_path=self.journal.with_suffix(self.journal.suffix+".state.json"); self.seq=0; self.prev=None; self.halted=False;self.ready=False
+        self.manifest_fingerprint=hashlib.sha256(json.dumps([{k:x[k] for k in ('market','symbol','sha256')} for x in manifest],sort_keys=True,separators=(',',':')).encode()).hexdigest()
         self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.agent_lifecycle=None; self.agent_seen=None; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
@@ -45,18 +58,54 @@ class Lab:
             raw=Path(entry["path"]).read_bytes()
             if hashlib.sha256(raw).hexdigest()!=entry["sha256"]: raise ValueError("dataset digest mismatch")
             d=json.loads(raw)
-            if d["symbol"] not in (entry["symbol"],key): raise ValueError("symbol mismatch")
+            self.feed_metadata[key]=validate_dataset(d,entry)
             if entry["market"]=="SA" and d.get("market")!="SA": raise ValueError("Saudi dataset market not verified")
             p=ScheduledPlatform(d["rows"],key,d["sessions"],1,d["source"])
             self.feeds[key]=p; self.times[key]=[x["t"]+300000 for x in d["rows"]]
         if not self.feeds or type(cutoff)!=int: raise ValueError("dataset and integer UTC ms cutoff required")
-        self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot(),"event_mode":self.event_mode})
+        if self.journal.exists():
+            self._restore();self.ready=True;self.log("session_recovered",{"cutoff":self.cutoff,"portfolio":self.portfolio.snapshot()})
+        else:
+            if self.state_path.exists():raise ValueError("state checkpoint exists without journal")
+            self.ready=True;self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot(),"event_mode":self.event_mode})
+    def _journal_entries(self):
+        entries=[];prev=None
+        for line in self.journal.read_text(encoding="utf8").splitlines():
+            e=json.loads(line);body={k:v for k,v in e.items() if k!='sha256'}
+            digest=hashlib.sha256(json.dumps(body,sort_keys=True,allow_nan=False).encode()).hexdigest()
+            if e.get('seq')!=len(entries)+1 or e.get('prev')!=prev or e.get('sha256')!=digest:raise ValueError("session journal integrity check failed")
+            entries.append(e);prev=e['sha256']
+        if not entries:raise ValueError("empty recovery journal")
+        return entries
+    def _restore(self):
+        if not self.state_path.exists():raise ValueError("recovery checkpoint missing")
+        entries=self._journal_entries();state=json.loads(self.state_path.read_text())
+        if state.get('version')!=1 or state.get('manifest_fingerprint')!=self.manifest_fingerprint:raise ValueError("checkpoint dataset mismatch")
+        if state.get('seq')!=len(entries) or state.get('prev')!=entries[-1]['sha256']:raise ValueError("checkpoint and journal are not synchronized")
+        if not self.gate.store.verify_chain():raise ValueError("PTDP journal integrity check failed")
+        if state['event_mode']!=self.event_mode:raise ValueError("checkpoint mode mismatch")
+        self.seq=state['seq'];self.prev=state['prev'];self.cutoff=state['cutoff'];self.halted=state['halted']
+        self.screen=state['screen'];self.screen_done=state['screen_done'];self.deep_count=state['deep_count'];self.memories=state['memories'];self.last_deep=state['last_deep']
+        self.observations=state['observations'];self.agent_cutoff=state['agent_cutoff'];self.covered=set(state['covered']);self.proposals=state['proposals']
+        self.agent_status=state['agent_status'];self.agent_lifecycle=state['agent_lifecycle'];self.agent_seen=None
+        if self.agent_lifecycle:
+            self.agent_lifecycle=dict(self.agent_lifecycle,status='disconnected',code='interrupted',cutoff=self.cutoff)
+        self.portfolio=Portfolio.restore(state['portfolio'],self.gate)
+    def _checkpoint(self):
+        state=dict(version=1,manifest_fingerprint=self.manifest_fingerprint,seq=self.seq,prev=self.prev,event_mode=self.event_mode,
+            cutoff=self.cutoff,halted=self.halted,screen=self.screen,screen_done=self.screen_done,deep_count=self.deep_count,memories=self.memories,last_deep=self.last_deep,
+            observations=self.observations,agent_cutoff=self.agent_cutoff,covered=sorted(self.covered),agent_status=self.agent_status,
+            agent_lifecycle=self.agent_lifecycle,proposals=self.proposals,portfolio=self.portfolio.export_state())
+        tmp=self.state_path.with_suffix(self.state_path.suffix+'.tmp')
+        with tmp.open('w',encoding='utf8') as f:json.dump(state,f,ensure_ascii=False,allow_nan=False);f.flush();os.fsync(f.fileno())
+        os.replace(tmp,self.state_path)
     def log(self, action, details):
         e=dict(seq=self.seq+1,prev=self.prev,cutoff=self.cutoff,action=action,details=details)
         e["sha256"]=hashlib.sha256(json.dumps(e,sort_keys=True,allow_nan=False).encode()).hexdigest()
         with self.journal.open("a",encoding="utf8") as f:
             f.write(json.dumps(e,allow_nan=False)+"\n"); f.flush(); os.fsync(f.fileno())
         self.seq+=1;self.prev=e["sha256"]
+        if self.ready:self._checkpoint()
     def catalog(self):
         out=[]
         for s in sorted(set(self.feeds)|{m+":"+x for m,ss in UNIVERSE.items() for x in ss}):
@@ -110,7 +159,11 @@ class Lab:
             if a.get("cutoff")!=self.cutoff:raise ValueError("stale agent state")
             used=a.get("calls_used",0);limit=a.get("calls_limit",0)
             if type(used)!=int or type(limit)!=int or not 0<=used<=limit<=20:raise ValueError("invalid call budget")
-            info=dict(status=status,model=model,code=code,calls_used=used,calls_limit=limit,cutoff=self.cutoff)
+            budget=a.get("budget")
+            if budget is not None:
+                keys={'completed','input_tokens','output_tokens','reasoning_tokens','cached_tokens','cache_write_tokens','request_bytes','estimated_usd','remaining_estimated_usd','cache_hit_rate','stop_reason'}
+                if set(budget)!=keys or any(type(budget[k]) not in (int,float) for k in keys-{'stop_reason'}) or budget['stop_reason'] is not None and not isinstance(budget['stop_reason'],str):raise ValueError("invalid API budget telemetry")
+            info=dict(status=status,model=model,code=code,calls_used=used,calls_limit=limit,cutoff=self.cutoff,budget=budget)
             self.agent_seen=time.monotonic()
             if info!=self.agent_lifecycle:self.log("agent_status",info)
             self.agent_lifecycle=info
