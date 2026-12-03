@@ -148,6 +148,27 @@ class F2ExtraTopLevelKeys(Base):
         self.assertEqual(e.exception.code, 'UNRECOGNIZED_EVIDENCE')
 
 
+class EvidenceArchive(Base):
+    """A saved record must resolve its own citations without re-running the case (review on PR #6)."""
+
+    def test_cited_ids_resolve_from_the_record(self):
+        r = json.loads(json.dumps(self.v52(RecordingPlayback([{'action': 'inspect', 'frame': 15}], then=compliant))))
+        self.assertEqual(r['status'], 'proposal')
+        arch = r['evidence_archive']; secs = arch['sections']
+        self.assertEqual(arch['initial_sha256'], r['evidence_archive_sha256']); self.assertIn('frame_15', secs)
+        ids = set(secs)
+        for k, sec in secs.items():
+            ids.update(f'{k}:{b["t"]}' for b in sec.get('bars', []) if isinstance(b, dict) and 't' in b)
+            ids.update(it['id'] for it in sec.get('items', []) if isinstance(it, dict) and 'id' in it)
+        for name, g in r['proposal'].items():
+            for ref in g['evidence']:
+                self.assertIn(ref, ids, (name, ref))
+
+    def test_failed_case_keeps_archive(self):
+        r = self.v52(Playback(trace('AAPL', 0)['responses']))
+        self.assertEqual(r['status'], 'failed_closed'); self.assertIn('frame_15', r['evidence_archive']['sections'])
+
+
 class F3ErrorsKeepMessages(Base):
     """V5.1 saved only type(e).__name__; the message was lost."""
 

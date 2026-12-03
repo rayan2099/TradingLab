@@ -220,6 +220,13 @@ class Case:
         return f'{k} now lists {min(n, len(self.catalogue[k]))} of {len(self.catalogue[k])} items'
 
 
+def _archive(case):
+    """Every section the model could cite (initial evidence, full catalogues, inspected frames), so a saved
+    record resolves ids like ob1 or frame_15:<t> without re-running the case."""
+    return {'initial_sha256': digest(case.initial), 'sections': copy.deepcopy(case.sections),
+            'catalogue': copy.deepcopy(case.catalogue)}
+
+
 def _meta(ask):
     m = getattr(ask, 'last_meta', None)
     return dict(m) if isinstance(m, dict) else None
@@ -237,7 +244,8 @@ def investigate(p, c, ask, initial_fn=evaluate_v52):
     def fail(code, message, stage, **detail):
         diagnostics.append(dict(code=code, message=message, stage=stage, round=case.round, call=calls, **detail))
         return dict(result, status='failed_closed', error={'code': code, 'message': message}, diagnostics=diagnostics, trace=trace,
-                    metrics=_metrics(case, calls, repairs, blocked_repeats, trace), evidence_ids=sorted(case.sections))
+                    metrics=_metrics(case, calls, repairs, blocked_repeats, trace), evidence_ids=sorted(case.sections),
+                    evidence_archive=_archive(case))
 
     case.round = 1; repair = None
     while True:
@@ -261,7 +269,7 @@ def investigate(p, c, ask, initial_fn=evaluate_v52):
                 case.history.append({'round': case.round, 'action': 'conclude', 'result': 'accepted'})
                 return dict(result, status='proposal', proposal=gates, warnings=warnings, diagnostics=diagnostics, trace=trace,
                             metrics=_metrics(case, calls, repairs, blocked_repeats, trace), evidence_ids=sorted(case.sections),
-                            reference_validation='passed', semantic_validation='pending_independent_review')
+                            evidence_archive=_archive(case), reference_validation='passed', semantic_validation='pending_independent_review')
             res = case.apply(ans)
         except ProtocolError as e:
             if e.code == 'REPEATED_INSPECTION':
