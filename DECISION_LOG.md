@@ -891,3 +891,9 @@
 - **Results:** demo (4 seed-picked sessions): analyst +4.1R / 3 trades, engine v1 −4R / 4. Period A v1: 153 trades, +0.20R (CI −0.09…+0.49), SAR 1,127.82 at zero commission. Period B v1: −0.17R, SAR 891.55. v2: +0.10R (CI −0.29…+0.49), SAR 1,087.31. Buy-and-hold B: SAR 980.29. Max drawdown above the 5 % halt in every run. Saudi retail commissions destroy the account in every run.
 - **Verdict:** not financially viable as tested; live trading stays disabled. See `docs/practice/VIABILITY_VERDICT.md`, `docs/practice/MISTAKES_REVIEW.md`.
 - **Evidence:** commits 55df6ab (v1 freeze), 958b2be (v2 freeze); private outputs in `~/TradingLab_Data/experiments/practice_20261203/`.
+
+### D-088 · Round 2: 30 blind analyst sessions vs the engine; Saudi data acquisition review
+- **Decision:** measure my own reading separately from the coded strategy. `replay.py --blind` hides all engine output and refuses to reveal a bar until a decision is journaled. 30 pre-registered Period A symbol-days (one symbol per date), engine v1/v2 computed afterwards on the same days. Period B was not used.
+- **Results:** me 5 trades, +1.34R, SAR 1,014.46, no halt; v1 25 trades, −3.50R, halted 14 Jul at SAR 911.61; v2 20 trades, −12.96R, halted at SAR 916.81. The difference is selectivity: on the 20 days I declined, v1 lost −12.96R. Five trades are descriptive only.
+- **Saudi data:** no free route to Tadawul intraday history. SAHMK Business (SAR 1,499/month) gives 15m for 6 months and 5m for 90 days. Saudi Exchange historical/tick licences (~SAR 30,000/yr, unverified) cover all periods. TickerChart export rights are unknown. Nothing bought, no accounts created. See `docs/SAUDI_MARKET_DATA.md`.
+- **Evidence:** `docs/practice/ROUND2_PROTOCOL.md`, `docs/practice/ROUND2_RESULTS.md`; commits 3870727 (pre-registration), then the post-session replay fixes.
