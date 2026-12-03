@@ -31,7 +31,7 @@ Code: [`practice/`](../../practice/). Status: IMPLEMENTED, TESTED (synthetic + n
 ## Account and costs
 - SAR 1,000 = USD 266.67 at 3.75. Long only, no leverage, **fractional shares assumed**.
 - 1 % equity risk per trade (RISK_POLICY), at most 3 open positions, notional capped by cash.
-- The 5 % drawdown halt is *measured and reported* (RISK_POLICY: hard halt in paper/live, measured in backtests).
+- The 5 % drawdown halt is *measured and reported* (RISK_POLICY: hard halt in paper/live, measured in backtests). Since 2026-12-03 (owner rule) `simulate` enforces it by default; `--halt 0` reproduces the round 1 tables.
 - Fill at the **next bar's open**, slippage 2 bp per side. Commission scenarios: (a) zero commission (e.g. [Riyad Capital](https://www.riyadcapital.com/us-market) basic plan); (b) 0.5 %, min USD 0.50, max USD 3 ([Raseed](https://raseedinvest.com/en/support/how-much-does-raseed-charge-per-trade)); (c) USD 1.99 minimum per order ([Sahm Capital](https://www.sahmcapital.com/pricing)). All three come from a web-search summary, not verified on the brokers' fee pages.
 
 ## Baselines and reporting

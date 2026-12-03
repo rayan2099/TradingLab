@@ -193,5 +193,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 
 ## 2026-12-03 (round 2): blind analyst sessions + Saudi data review (Claude, branch claude/project-thread-bvavvt)
 - IMPLEMENTED: blind replay mode (record-before-advance enforced in code) and `practice/round2.py`. TESTED on 30 sessions.
-- MEASURED (descriptive, 5 trades): my selective reading +1.34R vs engine v1 −3.50R / v2 −12.96R on the same days; both engines hit the 5 % halt. See `docs/practice/ROUND2_RESULTS.md`.
+- MEASURED (descriptive, 5 trades, within one trade of each other): my selective reading +1.34R vs engine v1 −3.50R / v2 −12.96R on the same days. Both engine halts come from one overnight gap trade. See `docs/practice/ROUND2_RESULTS.md`.
 - Saudi intraday data: none free; options and costs in `docs/SAUDI_MARKET_DATA.md`. Owner decision needed before any purchase.

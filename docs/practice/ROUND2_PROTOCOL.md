@@ -33,3 +33,8 @@ not looked at bar by bar. Code: [`practice/round2.py`](../../practice/round2.py)
 - Until resolve, I do not open the round 1 Period A trade lists or review rows (`periodA/trades_*.json`, `review_rows.json`).
 - **Contamination disclosed:** I saw Period A *aggregate* statistics in round 1 (for example, opening-bar entries and tight stops did badly). Rules 4 and 5 partly reflect that.
 - About 10–20 trades are **descriptive only**. They cannot show that I beat the engine or that any edge exists.
+
+## Deviations recorded after the run (see ROUND2_RESULTS)
+- **"2R must fit below the next seller":** applied from session 1, but not written into the frozen rules above.
+- **INTC 3 Aug:** the stop used the pattern low, because the structural day-low stop exceeded 3 %.
+- **Decision granularity:** "wait" decisions often covered several bars (median 6). No bar was revealed without a prior decision.

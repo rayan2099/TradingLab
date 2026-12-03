@@ -259,6 +259,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--start'); ap.add_argument('--end'); ap.add_argument('--version', default='v1')
     ap.add_argument('--out'); ap.add_argument('--baseline', action='store_true')
+    ap.add_argument('--halt', type=float, default=0.05, help='drawdown halt; 0 reproduces the round 1 backtest-mode tables')
     a = ap.parse_args()
     start, end = date.fromisoformat(a.start), date.fromisoformat(a.end)
     syms = sorted(x for x in os.listdir(ROOT) if x.isupper())
@@ -266,7 +267,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     report = {'buy_and_hold': buy_and_hold(markets, start, end), 'runs': []}
     for cost in COSTS:
-        res = simulate(markets, start, end, a.version, cost)
+        res = simulate(markets, start, end, a.version, cost, halt=a.halt)
         tag = f'{a.version}_{cost}'
         with open(os.path.join(a.out, f'trades_{tag}.json'), 'w') as f:
             json.dump({k: v for k, v in res.items() if k != 'params'}, f, indent=1, default=str)
