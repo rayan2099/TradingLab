@@ -17,7 +17,7 @@ status: TESTED
   - Protocol, code and engine v3 frozen (83cd12f) before any new symbol was fetched.
 
 ## Completed work
-- [METHOD_TAXONOMY](../practice/METHOD_TAXONOMY.md), [ROUND3_DIAGNOSIS](../practice/ROUND3_DIAGNOSIS.md), [ROUND3_PROTOCOL](../practice/ROUND3_PROTOCOL.md) (with Deviations), [ROUND3_RESULTS](../practice/ROUND3_RESULTS.md), [DECISION_LOG D-089](../../DECISION_LOG.md).
+- [METHOD_TAXONOMY](../practice/METHOD_TAXONOMY.md), [ROUND3_DIAGNOSIS](../practice/ROUND3_DIAGNOSIS.md), [ROUND3_PROTOCOL](../practice/ROUND3_PROTOCOL.md) (with Deviations), [ROUND3_RESULTS](../practice/ROUND3_RESULTS.md), [DECISION_LOG D-090](../../DECISION_LOG.md).
 - 8 Dev practice sessions with outcome review. They produced I-a..I-d, my category-I rules for Eval.
 - 30 Eval blind sessions, engine runs v3/v2 with and without the halt, random baselines, and the teacher's recall test.
 
