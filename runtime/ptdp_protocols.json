@@ -15,6 +15,13 @@
       "scope": "system hypothesis walk-forward on local datasets; paper only",
       "status": "existing engineering experiment; listed here for owner review in the PTDP gate PR",
       "real_money": false
+    },
+    {
+      "id": "forward-discretionary-v1",
+      "doc": "docs/forward/FORWARD_PROTOCOL.md",
+      "scope": "practice/forward.py single-clock replay of US sessions after 2026-12-02 on authorized Alpaca SIP bars fetched after each close; Claude decides, the harness fills; SAR 1,000 virtual capital (USD 266.67); long only; 1% risk incl. costs; 5% drawdown halt",
+      "status": "authorised by owner message cmsg_01HQSEBXCPjGGo16mFvVNwDuYESQrDrqALyW14N2SaGVKQ (2026-12-03); pending owner review of this entry in a pull request",
+      "real_money": false
     }
   ]
 }

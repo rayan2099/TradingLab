@@ -7,4 +7,4 @@ A plan whose row was pushed after the open is excluded from the evaluation track
 
 | Session date (US) | Track | Plan sha256 | Written (UTC) |
 |---|---|---|---|
-| 2026-12-03 | learning (shakedown) | `8f64f93f9b05ff8656a6a8d5e87340d3a3d6100e03f640492f7b5da82a9e37db` | 2026-12-03 ~10:50 |
+| 2026-12-03 | learning (shakedown) | `8f64f93f9b05ff8656a6a8d5e87340d3a3d6100e03f640492f7b5da82a9e37db` | 2026-12-03 10:11 (pushed in ed2a443) |
