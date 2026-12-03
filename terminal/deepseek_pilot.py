@@ -1,0 +1,62 @@
+"""Explicit, bounded DeepSeek workstation research client. No real money.
+Never grants owner approval. Only sends revealed market data and repository rule summaries.
+"""
+import argparse,json,os,time,urllib.request,urllib.error
+from pathlib import Path
+from urllib.parse import quote
+ROOT=Path(__file__).resolve().parents[1]
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--execute-model",action="store_true")
+    p.add_argument("--model",required=True)
+    p.add_argument("--max-calls",type=int,required=True)
+    p.add_argument("--max-request-bytes",type=int,default=200000)
+    p.add_argument("--max-total-bytes",type=int,default=1000000)
+    a=p.parse_args()
+    if not a.execute_model or not 1<=a.max_calls<=20: p.error("explicit paid-call opt-in and 1–20 call ceiling required")
+    token=os.environ["TRADINGLAB_TERMINAL_TOKEN"]; key=os.environ["DEEPSEEK_API_KEY"]
+    def api(path,body=None):
+        req=urllib.request.Request("http://127.0.0.1:8777"+path,data=None if body is None else json.dumps(body,allow_nan=False).encode(),headers={"Authorization":"Bearer "+token,"Content-Type":"application/json"})
+        with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
+    rules=json.loads((ROOT/"runtime/COURSE_RULE_REGISTRY_V08.json").read_text())["rules"]
+    schema=json.loads((ROOT/"runtime/ptdp_schema.json").read_text())
+    system="""You are an UNQUALIFIED research trader using Abu Abdullah's registered methodology. Return JSON only, {actions:[...]}. Read all supplied charts; identify location, golden rule, entry pattern, opposing evidence; never invent. For every symbol return op analysis, symbol, note (Arabic factual observations with bar timestamps, decision wait/reject/candidate). Never approve. Only propose if a completed pattern is grounded in actual closed bars, one USD long next_open order at latest 5m close, one position, fixed cost model, 5m stop, full first-target exit. A proposal action has op paper_intent, symbol, ptdp_report conforming exactly to provided schema, opportunity_assessment {version:toa-v1,components:{zone,golden_rule,pattern,confluence,volume_liquidity,risk_reward,opposing_evidence}} each with score 0..100, reason_ar, evidence_ref, methodology_ref. Score is quality, not probability. Use exact registry terms and source IDs; no synthetic examples. Use timestamps with timezone, data cutoff equal to supplied clock, and the precise approval question هل تعتمد تنفيذ الصفقة وفق الخطة الموضحة أعلاه؟. If unsure, wait. Do not force opportunities. The data may be previously examined; this is operational testing, not independent evidence."""
+    calls=0;sent=0;last=None
+    while calls<a.max_calls:
+        state=api("/api/readiness");cut=state["cutoff"]
+        if state["halted"]:break
+        if cut==last or state.get("agent_cutoff")==cut:time.sleep(1);continue
+        syms=[x["symbol"] for x in api("/api/stocks") if x["available"]]
+        if len(syms)>5:raise SystemExit("pilot is limited to five loaded symbols; select smaller manifest")
+        obs=[]
+        for s in syms:
+            frames=[api("/api/chart?symbol="+quote(s)+"&frame="+str(f)+"&limit=45") for f in (1440,60,15,5)]
+            if any(x["cutoff"]!=cut for x in frames):break
+            obs.append(dict(symbol=s,frames=frames))
+        if len(obs)!=len(syms):continue
+        port=api("/api/portfolio")
+        payload={"cutoff":cut,"portfolio":{k:port[k] for k in ("cash","equity","positions","pending","halted")},"costs":{"commission_pct":0.0,"commission_min":0.02,"commission_max":None,"slippage_pct":0.001},"observations":obs,"rules":rules,"report_schema":schema}
+        reqbody=json.dumps({"model":a.model,"messages":[{"role":"system","content":system},{"role":"user","content":json.dumps(payload,ensure_ascii=False)}],"response_format":{"type":"json_object"},"max_tokens":5000,"stream":False},ensure_ascii=False).encode()
+        if len(reqbody)>a.max_request_bytes or sent+len(reqbody)>a.max_total_bytes:raise SystemExit("request budget exhausted; replay paused")
+        calls+=1;sent+=len(reqbody)
+        req=urllib.request.Request("https://api.deepseek.com/chat/completions",data=reqbody,headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"})
+        try:
+            with urllib.request.urlopen(req,timeout=180) as resp: raw=json.load(resp)
+        except urllib.error.HTTPError as e:raise SystemExit("model HTTP "+str(e.code)+"; replay paused")
+        actions=json.loads(raw["choices"][0]["message"]["content"])["actions"]
+        if not isinstance(actions,list) or any(not isinstance(x,dict) or x.get("op") not in ("analysis","paper_intent") or x.get("symbol") not in syms for x in actions):raise SystemExit("invalid model output; replay paused")
+        if {x["symbol"] for x in actions if x["op"]=="analysis" and isinstance(x.get("note"),str) and x["note"].strip()}!=set(syms):raise SystemExit("incomplete scan; replay paused")
+        if sum(x["op"]=="paper_intent" for x in actions)>1:raise SystemExit("multiple proposals unsupported")
+        if api("/api/readiness")["cutoff"]!=cut:raise SystemExit("stale scan")
+        for x in actions:
+            x["cutoff"]=cut
+            if x["op"]=="paper_intent":
+                report=x.get("ptdp_report")
+                if not isinstance(report,dict):raise SystemExit("missing report")
+                report["agent"]={"name":"deepseek-research","model":a.model,"version":"workstation-pilot-v1"}
+            result=api("/api/action",x)
+            if x["op"]=="paper_intent":print("PTDP accepted:",result.get("accepted"),"errors:",result.get("ptdp",{}).get("errors"),flush=True)
+        api("/api/action",{"op":"agent_done","cutoff":cut});last=cut
+        print("Completed model scan",calls,"/",a.max_calls,"cutoff",cut,"usage",raw.get("usage",{}),flush=True)
+    print("Pilot call limit reached or session halted. No further model calls.",flush=True)
+if __name__=="__main__":main()

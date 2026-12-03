@@ -8,7 +8,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"))
 from platform_v3 import ScheduledPlatform
 from chart_v53 import volume_rank
 from datetime import datetime, timezone
-from ptdp import AccountState, Gate, ReportStore, parse_time
+from ptdp import AccountState, Gate, ReportStore, parse_time, render_ar, PTDPError
+from portfolio import Portfolio, COSTS, iso
 MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
@@ -33,7 +34,7 @@ class Lab:
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
-        self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
+        self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
             if entry["market"] not in UNIVERSE or not entry["symbol"].isalnum() or key in self.feeds:
@@ -46,7 +47,7 @@ class Lab:
             p=ScheduledPlatform(d["rows"],key,d["sessions"],1,d["source"])
             self.feeds[key]=p; self.times[key]=[x["t"]+300000 for x in d["rows"]]
         if not self.feeds or type(cutoff)!=int: raise ValueError("dataset and integer UTC ms cutoff required")
-        self.log("start",{"cutoff":cutoff})
+        self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot()})
     def log(self, action, details):
         e=dict(seq=self.seq+1,prev=self.prev,cutoff=self.cutoff,action=action,details=details)
         e["sha256"]=hashlib.sha256(json.dumps(e,sort_keys=True,allow_nan=False).encode()).hexdigest()
@@ -65,25 +66,82 @@ class Lab:
                     volume_rank=volume_rank(bars,len(bars)-1) if bars else None)
     def action(self, a):
         op=a["op"]
+        if op=="agent_done":
+            if a.get("cutoff")!=self.cutoff or self.covered!=set(self.feeds):raise ValueError("stale or incomplete agent observation")
+            self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True}
+        if op=="auto_advance":
+            if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
+            return self.action({"op":"advance"})
         if op=="advance":
             if any(p["status"]=="pending" for p in self.proposals.values()):raise ValueError("review pending proposal before advancing")
-            if self.halted: raise ValueError("session halted")
+            if self.halted or (self.portfolio.halted and not self.portfolio.positions): raise ValueError("session halted")
             nxt=[ts[i] for ts in self.times.values() if (i:=bisect.bisect_right(ts,self.cutoff))<len(ts)]
-            if not nxt:return {"advanced":False,"cutoff":self.cutoff}
-            self.cutoff=min(nxt); self.log(op,{});return {"advanced":True,"cutoff":self.cutoff}
+            if not nxt:
+                if self.portfolio.pending:
+                    sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
+                return {"advanced":False,"cutoff":self.cutoff}
+            self.cutoff=min(nxt)
+            self.covered.clear()
+            bars={}
+            for sym,ts in self.times.items():
+                i=bisect.bisect_left(ts,self.cutoff)
+                if i<len(ts) and ts[i]==self.cutoff:
+                    b=self.chart(sym,5,1)["bars"]
+                    if b:bars[sym]=b[-1]
+            self.portfolio.step(bars,self.cutoff,self.gate,self.log,self.proposals)
+            self.log(op,{"portfolio":self.portfolio.snapshot()})
+            return {"advanced":True,"cutoff":self.cutoff}
         if op=="owner_decision":
             p=self.proposals[a["sha256"]]; choice=a["choice"]
             if p["status"]!="pending" or choice not in ("approve","reject","wait"):raise ValueError("invalid decision")
             if choice=="approve" and (not p["assessment"] or self.halted or p["cutoff"]!=self.cutoff):raise ValueError("stale or halted proposal")
-            p["status"]={"approve":"approval_recorded_not_executed","reject":"rejected","wait":"deferred"}[choice]
+            if choice=="approve":
+                if self.portfolio.halted or self.portfolio.pending or self.portfolio.positions:raise ValueError("portfolio unavailable")
+                if parse_time(p["report"]["decision"]["valid_until"])<parse_time(iso(self.cutoff)):raise ValueError("expired")
+                permit=self.gate.approve(a["sha256"],by="owner",at=iso(self.cutoff))
+                self.portfolio.queue(p["symbol"],permit,p["report"],self.cutoff)
+            p["status"]={"approve":"approved_pending_fill","reject":"rejected","wait":"deferred"}[choice]
             self.log(op,{"sha256":a["sha256"],"choice":choice,"executed":False});return {"status":p["status"],"executed":False}
         if op=="halt":
-            self.halted=True;self.log(op,{});return {"halted":True}
+            self.halted=True;self.portfolio.halted=True
+            if self.portfolio.pending:
+                sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
+            for p in self.proposals.values():
+                if p["status"]=="pending":p["status"]="rejected"
+            for sym in list(self.portfolio.positions):
+                self.portfolio.close(sym,self.portfolio.marks[sym],iso(self.cutoff),"owner_halt",self.gate,self.log)
+            self.log(op,{"portfolio":self.portfolio.snapshot()});return {"halted":True}
         if op in ("analysis","zone","trendline","paper_intent"):
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
             if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
-            if op=="paper_intent":return self.paper_intent(a)
+            if op=="paper_intent":
+                if self.agent_cutoff==self.cutoff:raise ValueError("decision already finalized")
+                return self.paper_intent(a)
+            if a.get("cutoff")!=self.cutoff:raise ValueError("stale observation")
+            if op=="analysis":
+                if not isinstance(a.get("note"),str) or not a["note"].strip():raise ValueError("analysis note required")
+                # Preserve the observation, but only chart levels that match a revealed OHLC value.
+                obs=dict(a); valid=[]; rejected=0
+                supplied=a.get("levels",[])
+                if not isinstance(supplied,list):supplied=[];rejected+=1
+                for level in supplied[:24]:
+                    try:
+                        if not isinstance(level,dict):raise ValueError()
+                        frame=level["frame"]; price=level["price"]; end=level["bar_end"]
+                        if type(frame)!=int or frame not in FRAMES or type(end)!=int or end>self.cutoff:raise ValueError()
+                        if type(price) not in (float,int) or not math.isfinite(price) or price<=0:raise ValueError()
+                        if level["kind"] not in ("support","resistance","trigger","invalidation"):raise ValueError()
+                        reason=level["reason_ar"]
+                        if not isinstance(reason,str) or not reason.strip():raise ValueError()
+                        rows=self.chart(a["symbol"],frame,500)["bars"]
+                        if not any(x["end"]==end and any(abs(x[k]-price)<=1e-6 for k in "ohlc") for x in rows):raise ValueError()
+                        valid.append(dict(frame=frame,price=price,bar_end=end,kind=level["kind"],reason_ar=reason[:500]))
+                    except (KeyError,TypeError,ValueError):rejected+=1
+                obs["levels"]=valid;obs["rejected_levels"]=rejected
+                if obs.get("decision") not in ("wait","reject","candidate"):obs["decision"]="unclassified"
+                self.observations[a["symbol"]]=obs;a=obs
+                self.covered.add(a["symbol"])
             self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
         raise ValueError("unknown or prohibited operation")
     def paper_intent(self, a):
@@ -99,7 +157,20 @@ class Lab:
                 if parse_time(rep["header"]["data_cutoff"])>parse_time(now):extra.append("safeguard: report data_cutoff is after the replay cutoff (future data)")
                 if rep["header"]["symbol"] not in (a["symbol"],a["symbol"].split(":")[-1]):extra.append("header.symbol does not match the intent")
             except (KeyError,TypeError,ValueError,AttributeError):pass
-            rv=self.gate.submit(rep,AccountState(equity=float(cap) or 1.0,peak_equity=float(cap) or 1.0,cash=float(cap) or 1.0),now=now)
+            if rep.get("mode")!="paper_user":return {"recorded":False,"executed":False,"accepted":False,"methodology_verified":False,"ptdp":{"errors":["paper_user only"]}}
+            if rep.get("decision",{}).get("status")=="complete_awaiting_approval":
+                try:
+                    if not a["symbol"].startswith("US:") or rep["header"]["currency"]!="USD" or rep["header"]["side"]!="long":raise ValueError()
+                    if parse_time(rep["header"]["data_cutoff"])!=parse_time(now):raise ValueError()
+                    if len(rep["execution_plan"]["orders"])!=1 or rep["execution_plan"]["orders"][0]["type"]!="next_open":raise ValueError()
+                    if rep["risk"]["costs"]!=COSTS or rep["targets"]["first"]["exit_fraction"]!=1 or rep["risk"]["stop"]["confirm_timeframe"] not in ("5m","5"):raise ValueError()
+                    last=self.chart(a["symbol"],5,1)["bars"][-1]
+                    if last["end"]!=self.cutoff or abs(last["c"]-rep["execution_plan"]["orders"][0]["price"])>1e-6:raise ValueError()
+                    if self.portfolio.positions or self.portfolio.pending or self.portfolio.halted or any(p["status"]=="pending" for p in self.proposals.values()):raise ValueError()
+                    assessment=assess(a["opportunity_assessment"])
+                    rep=dict(rep,opportunity_assessment=assessment)
+                except (KeyError,ValueError,TypeError,IndexError):extra.append("unsupported or stale paper plan; requires current USD long, one next_open, 5m stop, fixed costs, assessment and empty account")
+            rv=self.gate.submit(rep,self.portfolio.state(),now=now)
             res=dict(ok=rv.ok and not extra,status=rv.status,errors=rv.errors+extra,warnings=rv.warnings,sha256=rv.sha256)
         assessment=None
         if res["ok"] and a.get("opportunity_assessment") is not None:
@@ -107,14 +178,15 @@ class Lab:
             except (ValueError,TypeError,KeyError):
                 res["ok"]=False; res["errors"].append("invalid opportunity assessment")
         if res["ok"] and rep.get("mode")=="paper_user" and res["status"]=="complete_awaiting_approval":
-            self.proposals[res["sha256"]]=dict(report=rep,symbol=a["symbol"],status="pending",cutoff=self.cutoff,assessment=assessment)
+            if res["sha256"] in self.proposals:raise ValueError("duplicate proposal")
+            self.proposals[res["sha256"]]=dict(report=self.gate.store.report(res["sha256"]),report_ar=render_ar(self.gate.store.report(res["sha256"])),symbol=a["symbol"],status="pending",cutoff=self.cutoff,assessment=assessment)
         details={k:v for k,v in a.items() if k!="ptdp_report"}
         self.log("paper_intent" if res["ok"] else "paper_intent_rejected",dict(details,ptdp=dict(res)))
         return {"recorded":True,"executed":False,"accepted":res["ok"],"ptdp":res,
                 "methodology_verified":False,"approval_required":res["ok"] and res["status"]=="complete_awaiting_approval"}
     def readiness(self):
         return dict(mode="replay",live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
-                    broker_connected=False,halted=self.halted,cutoff=self.cutoff,
+                    observed_count=len(self.covered),universe_count=len(self.feeds),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
@@ -135,6 +207,8 @@ def handler(lab,token,owner_token=None):
             try:
                 with lab.lock:
                     q=parse_qs(p.query)
+                    if p.path=="/api/observations":return self.send(lab.observations)
+                    if p.path=="/api/portfolio":return self.send(lab.portfolio.snapshot())
                     if p.path=="/api/proposals":return self.send(lab.proposals)
                     if p.path=="/api/activity":return self.send([json.loads(line) for line in lab.journal.read_text().splitlines()][-100:])
                     if p.path=="/api/stocks":return self.send(lab.catalog())
@@ -150,9 +224,9 @@ def handler(lab,token,owner_token=None):
                 if not 0<n<=MAX_ACTION:raise ValueError()
                 a=json.loads(self.rfile.read(n))
                 if not isinstance(a,dict):raise ValueError()
-                if a.get("op")=="owner_decision" and not self.owner_authorized():return self.send({"error":"owner token required"},403)
+                if a.get("op") in ("owner_decision","advance","auto_advance","halt") and not self.owner_authorized():return self.send({"error":"owner token required"},403)
                 with lab.lock:return self.send(lab.action(a))
-            except (KeyError,ValueError,TypeError):return self.send({"error":"invalid or prohibited action"},400)
+            except (KeyError,ValueError,TypeError,PTDPError) as e:return self.send({"error":str(e)},400)
     return H
 def main():
     p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);a=p.parse_args()

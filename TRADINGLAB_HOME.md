@@ -57,3 +57,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 ## Workstation owner review
 - [[docs/WORKSTATION_V1]] — setup and limitations
 - [[docs/OPPORTUNITY_ASSESSMENT_STANDARD]] — experimental scoring and probability calibration
+- [[docs/WORKSTATION_PAPER_V2]] — supervised paper replay development and limitations
