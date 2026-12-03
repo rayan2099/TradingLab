@@ -22,7 +22,7 @@ class Lab:
         self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
-            if entry["symbol"] not in UNIVERSE[entry["market"]] or key in self.feeds:
+            if entry["market"] not in UNIVERSE or not entry["symbol"].isalnum() or key in self.feeds:
                 raise ValueError("invalid or duplicate instrument")
             raw=Path(entry["path"]).read_bytes()
             if hashlib.sha256(raw).hexdigest()!=entry["sha256"]: raise ValueError("dataset digest mismatch")
@@ -40,7 +40,7 @@ class Lab:
             f.write(json.dumps(e,allow_nan=False)+"\n"); f.flush(); os.fsync(f.fileno())
         self.seq+=1;self.prev=e["sha256"]
     def catalog(self):
-        return [{"symbol":m+":"+s,"available":m+":"+s in self.feeds} for m,ss in UNIVERSE.items() for s in ss]
+        return [{"symbol":s,"available":s in self.feeds} for s in sorted(set(self.feeds)|{m+":"+s for m,ss in UNIVERSE.items() for s in ss})]
     def chart(self,symbol,frame=5,limit=120):
         if type(frame)!=int or frame not in FRAMES or type(limit)!=int or not 1<=limit<=500:
             raise ValueError("invalid frame or limit")
@@ -100,10 +100,12 @@ def handler(lab,token):
         def do_GET(self):
             p=urlsplit(self.path)
             if p.path=="/":return self.send(Path(__file__).with_name("index.html").read_text(),html=True)
+            if p.path=="/workstation":return self.send(Path(__file__).with_name("workstation.html").read_text(),html=True)
             if not self.authorized():return self.send({"error":"unauthorized"},401)
             try:
                 with lab.lock:
                     q=parse_qs(p.query)
+                    if p.path=="/api/activity":return self.send([json.loads(line) for line in lab.journal.read_text().splitlines()][-100:])
                     if p.path=="/api/stocks":return self.send(lab.catalog())
                     if p.path=="/api/readiness":return self.send(lab.readiness())
                     if p.path=="/api/chart":return self.send(lab.chart(q["symbol"][0],int(q.get("frame",[5])[0]),int(q.get("limit",[120])[0])))
@@ -124,6 +126,6 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);a=p.parse_args()
     lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
-    print("Local terminal: http://127.0.0.1:"+str(a.port)+"/?token="+token+"  (click or paste; token auto-fills)",flush=True)
+    print("Local workstation: http://127.0.0.1:"+str(a.port)+"/workstation  |  Session token: "+token,flush=True)
     ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token)).serve_forever()
 if __name__=="__main__":main()
