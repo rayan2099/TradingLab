@@ -114,3 +114,7 @@ with no trade.
 
 ## Deviations (also recorded in the protocol)
 See [ROUND3_PROTOCOL § Deviations](ROUND3_PROTOCOL.md#deviations-recorded-after-the-run-2026-12-03).
+
+**Reproducibility.** The numbers above reproduce at commit a00454d (pre-gate). From the PTDP gate commit
+on, `practice/simulate.py` always applies the 5 % halt and gate sizing, so the "no halt" runs no longer
+reproduce at HEAD.
