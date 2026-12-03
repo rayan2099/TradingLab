@@ -16,10 +16,43 @@ class Portfolio:
         e=self.equity();return AccountState(equity=e,peak_equity=self.peak,cash=self.cash,halted=self.halted,open_risk=sum(p["risk"] for p in self.positions.values()))
     def snapshot(self):
         e=self.equity();realized=sum(t["pnl"] for t in self.closed)
-        return dict(currency="USD",sar_per_usd=FX,cash=self.cash,equity=e,peak=self.peak,drawdown=max(0,1-e/self.peak),realized=realized,unrealized=e-1000/FX-realized,fees=self.fees,positions=list(self.positions.values()),closed=self.closed,history=self.history,halted=self.halted,pending=bool(self.pending))
+        start=1000/FX;exposure=sum(p["qty"]*self.marks.get(s,p["entry"]) for s,p in self.positions.items())
+        planned_risk=sum(p["risk"] for p in self.positions.values())
+        pending=None
+        if self.pending:
+            s,permit,report,approved=self.pending
+            pending=dict(symbol=s,status="approved_pending_fill",approved_cutoff=approved,
+                         entry=report["execution_plan"]["orders"][0]["price"],stop=permit.stop,
+                         target=permit.target,quantity=permit.max_qty,report_sha256=permit.report_sha256)
+        positions=[]
+        for s,p in self.positions.items():
+            mark=self.marks.get(s,p["entry"]);net=mark*(1-COSTS["slippage_pct"])*p["qty"]
+            net-=commission(net,COSTS)
+            positions.append(dict(p,current_price=mark,current_pnl=net-p["cost"],
+                                  distance_to_stop=(mark-p["stop"])/mark,
+                                  distance_to_target=(p["target"]-mark)/mark))
+        return dict(currency="USD",sar_per_usd=FX,starting_capital=start,cash=self.cash,equity=e,
+                    peak=self.peak,drawdown=max(0,1-e/self.peak),max_drawdown=max(
+                        [max(0,1-x["equity"]/max(y["equity"] for y in self.history[:i+1]))
+                         for i,x in enumerate(self.history)] or [0]),
+                    total_return=e/start-1,realized=realized,unrealized=e-start-realized,
+                    fees=self.fees,exposure=exposure,planned_risk=planned_risk,
+                    positions=positions,closed=self.closed,history=self.history,
+                    halted=self.halted,pending=bool(pending),pending_order=pending)
     def queue(self,key,permit,report,cutoff):
         if self.halted or self.pending or self.positions:raise ValueError("single-position policy")
         self.pending=(key,permit,report,cutoff)
+    def export_state(self):
+        return dict(cash=self.cash,peak=self.peak,positions=self.positions,closed=self.closed,pending=None if not self.pending else
+            dict(symbol=self.pending[0],report_sha256=self.pending[1].report_sha256,report=self.pending[2],approved_cutoff=self.pending[3]),
+            halted=self.halted,marks=self.marks,history=self.history,fees=self.fees)
+    @classmethod
+    def restore(cls,state,gate):
+        p=cls()
+        for key in ('cash','peak','positions','closed','halted','marks','history','fees'):setattr(p,key,state[key])
+        pending=state.get('pending')
+        if pending:p.pending=(pending['symbol'],gate.restore_permit(pending['report_sha256']),pending['report'],pending['approved_cutoff'])
+        return p
     def close(self,s,raw,at,reason,gate,log):
         p=self.positions.pop(s);fill=raw*(1-COSTS["slippage_pct"]);fee=commission(fill*p["qty"],COSTS);net=fill*p["qty"]-fee;self.cash+=net;self.fees+=fee
         t=dict(p,exit=fill,exit_at=at,reason=reason,pnl=net-p["cost"],exit_fee=fee);self.closed.append(t)

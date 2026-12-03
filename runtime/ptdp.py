@@ -630,6 +630,17 @@ class Gate:
         self.store.append('approval', sha, approval)
         return self._issue(report, sha, approval) if decision == 'approved' else None
 
+    def restore_permit(self, sha):
+        """Rebuild one approved unused paper permit from the verified append-only store."""
+        report=self.store.report(sha)
+        entries=[e for e in self.store.entries if e['report_sha256']==sha]
+        approvals=[e for e in entries if e['kind']=='approval' and e['payload'].get('decision')=='approved']
+        if report is None or report.get('mode')!='paper_user' or len(approvals)!=1:
+            raise PTDPError('permit is not an approved user permit')
+        if any(e['kind'] in {'execution','execution_refused','outcome'} for e in entries):
+            raise PTDPError('permit was already consumed or terminated')
+        return self._issue(report,sha,approvals[0]['payload'])
+
     def _issue(self, report, sha, approval):
         if approval['kind'] == 'experimental_protocol':
             self.store.append('approval', sha, dict(approval, decision='approved', report_sha256=sha))

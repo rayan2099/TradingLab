@@ -38,4 +38,10 @@ class TerminalTest(unittest.TestCase):
         rep['decision']['valid_until']='2027-06-01T11:00:00+00:00'
         r=self.lab.action(dict(op='paper_intent',symbol='US:AAPL',ptdp_report=rep))
         self.assertFalse(r['accepted'])
+    def test_incomplete_sip_dataset_is_rejected(self):
+        p=Path(self.tmp.name);data=p/'bad_sip.json';start=1801000000000
+        rows=[dict(t=start+i*300000,o=10,h=11,l=9,c=10,v=1) for i in (0,2)]
+        data.write_text(json.dumps(dict(symbol='AAPL',source='Alpaca historical SIP 5Min; test',sessions=[dict(start=start,end=start+900000)],rows=rows)))
+        manifest=[dict(market='US',symbol='AAPL',path=str(data),sha256=hashlib.sha256(data.read_bytes()).hexdigest())]
+        with self.assertRaisesRegex(ValueError,'incomplete Alpaca SIP session'):Lab(manifest,start,p/'bad.jsonl')
 if __name__=='__main__':unittest.main()

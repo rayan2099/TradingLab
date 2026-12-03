@@ -945,3 +945,17 @@
 - **Status:** IMPLEMENTED and TESTED (synthetic). The Dec 3 session is a learning-track shakedown; the
   evaluation track starts with the first session after the `forward-freeze-v1` tag. Not validated on
   forward results yet.
+
+### D-092 · Workstation displays authoritative operational state (2026-12-03)
+- **Decision:** provider, data mode, model identity, account values, exposure, risk and order state come
+  from the server/simulator contract. The UI does not infer live connectivity or fabricate missing values.
+  Local preferences may persist but never affect evidence, risk or authorization state.
+- **Status:** IMPLEMENTED and TESTED on `codex/workstation-ui-ux-enhancement`; not independently validated.
+
+### D-093 · Cacheable prefix and persistent conservative API authorization (2026-12-03)
+- **Decision:** stable methodology context is an explicit developer-message cache prefix; changing market evidence remains an uncached suffix. Every paid run requires call, byte and estimated-USD ceilings persisted atomically. Response usage, not request bytes, is authoritative for token/cache accounting; expenditure remains estimated until billing reconciliation.
+- **Status:** IMPLEMENTED and TESTED without API calls. Pricing/caching contract sourced from official OpenAI documentation.
+
+### D-094 · Recovery is checkpoint plus two verified hash chains (2026-12-03)
+- **Decision:** restart only when checkpoint, session journal, PTDP journal, dataset fingerprint and mode agree. Restore only an approved unused permit; consumed/refused/outcome-linked permits cannot be rebuilt. Risk halts persist and agent lifecycle returns disconnected.
+- **Status:** IMPLEMENTED and TESTED on synthetic fixtures.
