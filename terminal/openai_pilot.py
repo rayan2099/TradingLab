@@ -99,7 +99,9 @@ def main():
                 trade_report["agent"]={"name":"openai-research","model":a.model,"version":"workstation-pilot-v1"}
             result=api("/api/action",x)
             if x["op"]=="paper_intent":print("PTDP accepted:",result.get("accepted"),"errors:",result.get("ptdp",{}).get("errors"),flush=True)
-        api("/api/action",{"op":"agent_done","cutoff":cut});last=cut;report("ready")
+        completion=api("/api/action",{"op":"agent_done","cutoff":cut})
+        last=cut if completion.get("finalized",True) else None
+        report("ready" if last==cut else "waiting")
         print("Completed model scan",calls,"/",a.max_calls,"cutoff",cut,"request bytes",len(reqbody),"stable prefix",prefix_hash[:12],"budget",budget.snapshot(),flush=True)
     report("budget_exhausted","call_budget") if calls>=a.max_calls else report("disconnected")
     print("Pilot call limit reached or session halted. No further model calls.",flush=True)
