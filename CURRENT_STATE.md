@@ -216,3 +216,10 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
   `practice/forward*.py`, `scripts/forward_fetch.sh`. Paper only; real-money execution stays disabled.
 - Learning-track shakedown on 2026-12-03 after the close; evaluation from the first session after the
   `forward-freeze-v1` tag. Plan hashes in `docs/forward/PLAN_LEDGER.md`.
+
+## 2026-12-03 — workstation operational UI enhancement
+- IMPLEMENTED + TESTED on `codex/workstation-ui-ux-enhancement`: authoritative provider/data-mode/model
+  disclosure, state-filtered watchlist, persistent UI preferences and simulator-derived risk metrics.
+- 11 terminal tests pass; English and Arabic rendering verified with historical IEX data.
+- No paid model call, live feed, broker route, frozen-protocol change or independent validation.
+- Evidence: `docs/WORKSTATION_UI_UX_AUDIT.md`.

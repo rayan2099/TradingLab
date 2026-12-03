@@ -55,7 +55,15 @@ class Lab:
             f.write(json.dumps(e,allow_nan=False)+"\n"); f.flush(); os.fsync(f.fileno())
         self.seq+=1;self.prev=e["sha256"]
     def catalog(self):
-        return [{"symbol":s,"available":s in self.feeds} for s in sorted(set(self.feeds)|{m+":"+s for m,ss in UNIVERSE.items() for s in ss})]
+        out=[]
+        for s in sorted(set(self.feeds)|{m+":"+x for m,ss in UNIVERSE.items() for x in ss}):
+            item={"symbol":s,"available":s in self.feeds}
+            if s in self.feeds:
+                chart=self.chart(s,5,1);bar=chart["bars"][-1] if chart["bars"] else None
+                item.update(provider=chart["source"],last_price=bar["c"] if bar else None,
+                            last_bar_end=bar["end"] if bar else None)
+            out.append(item)
+        return out
     def chart(self,symbol,frame=5,limit=120):
         if type(frame)!=int or frame not in FRAMES or type(limit)!=int or not 1<=limit<=500:
             raise ValueError("invalid frame or limit")
@@ -185,7 +193,12 @@ class Lab:
         return {"recorded":True,"executed":False,"accepted":res["ok"],"ptdp":res,
                 "methodology_verified":False,"approval_required":res["ok"] and res["status"]=="complete_awaiting_approval"}
     def readiness(self):
-        return dict(mode="replay",live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
+        providers=sorted({p.provider for p in self.feeds.values()})
+        remaining=any(bisect.bisect_right(ts,self.cutoff)<len(ts) for ts in self.times.values())
+        model=os.environ.get("TRADINGLAB_AGENT_MODEL","").strip()
+        return dict(mode="replay",data_mode="historical",providers=providers,
+                    model=model or None,model_configured=bool(model),replay_complete=not remaining,
+                    live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
                     observed_count=len(self.covered),universe_count=len(self.feeds),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):

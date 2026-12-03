@@ -52,4 +52,16 @@ class OwnerPaperTest(unittest.TestCase):
         self.assertEqual(o['decision'],'wait')
     def test_missing_assessment_rejected(self):
         a=self.proposal();del a['opportunity_assessment'];self.assertFalse(self.lab.action(a)['accepted'])
+    def test_operational_metadata_and_portfolio_metrics(self):
+        ready=self.lab.readiness()
+        self.assertEqual(ready['data_mode'],'historical')
+        self.assertEqual(ready['providers'],['synthetic test only'])
+        self.assertFalse(ready['live_feed_connected'])
+        stock=next(x for x in self.lab.catalog() if x['symbol']=='US:AAPL')
+        self.assertEqual(stock['provider'],'synthetic test only')
+        self.assertEqual(stock['last_bar_end'],self.lab.cutoff)
+        portfolio=self.lab.portfolio.snapshot()
+        self.assertAlmostEqual(portfolio['starting_capital']*portfolio['sar_per_usd'],1000)
+        self.assertEqual(portfolio['exposure'],0)
+        self.assertEqual(portfolio['planned_risk'],0)
 if __name__=='__main__':unittest.main()

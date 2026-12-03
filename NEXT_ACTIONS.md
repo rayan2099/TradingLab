@@ -138,3 +138,8 @@
 3. [OWNER] Review and merge the `forward-discretionary-v1` protocol entry (PR #14).
 4. [OWNER, optional] To run without you: a local scheduled task in the Claude app and a sandbox write
    allowance for two private data folders (`docs/forward/OPERATIONS.md`). Not created by Claude.
+
+## 2026-12-03 — workstation UI follow-up
+1. [AGENT] Add durable replay/account recovery with hash-chain verification before restoring pending orders.
+2. [AGENT] Add structured agent disconnection, credential, budget, invalid-response and stale-data states.
+3. [AGENT] Automate bilingual browser acceptance for approval choices, portfolio updates and preference reload.

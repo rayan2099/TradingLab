@@ -945,3 +945,9 @@
 - **Status:** IMPLEMENTED and TESTED (synthetic). The Dec 3 session is a learning-track shakedown; the
   evaluation track starts with the first session after the `forward-freeze-v1` tag. Not validated on
   forward results yet.
+
+### D-092 · Workstation displays authoritative operational state (2026-12-03)
+- **Decision:** provider, data mode, model identity, account values, exposure, risk and order state come
+  from the server/simulator contract. The UI does not infer live connectivity or fabricate missing values.
+  Local preferences may persist but never affect evidence, risk or authorization state.
+- **Status:** IMPLEMENTED and TESTED on `codex/workstation-ui-ux-enhancement`; not independently validated.
