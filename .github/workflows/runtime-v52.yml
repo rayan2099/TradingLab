@@ -1,7 +1,7 @@
-name: Runtime V5.1 baseline + V5.2 offline tests
+name: Runtime V5.1 baseline + V5.2/V5.3 offline tests
 on:
   push:
-    branches: [claude/v52-controller-recovery]
+    branches: [claude/v52-controller-recovery, claude/v53-chart-tools-arabic]
   pull_request:
     paths:
       - 'runtime/**'
