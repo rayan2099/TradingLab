@@ -132,3 +132,47 @@ For hypothetical equal-share orders at SAR 88.85 and 88.65, stop 88.20 and first
 Before costs and assuming execution at the stop price. A candle-close stop or gap may result in greater loss. The original example's 2.5:1 claim is not supported by these prices. A 35-candle volume lookback, RSI divergence, 50/50 allocation and 3%–5% thresholds are illustrative, not verified teacher rules.
 
 **No methodological justification, no trade. No verified risk calculation, no trade. No authorization, no live execution.**
+
+## 6. Owner-provided worked example — Al Rajhi Bank (1120)
+
+**Purpose:** Use this example as the reference for the tone, sequence and specificity of the agent's Arabic pre-trade briefing. It is a hypothetical communication example supplied by the owner, not a verified historical or current market observation, a trade signal, an approved order, or proof that every technique mentioned is part of Abu Abdullah's methodology.
+
+### Original example (preserved as supplied)
+
+**Scenario:** The agent detects a valid setup on Al Rajhi Bank (1120) (or any Saudi stock/asset) and pauses to brief the owner before placing the order.
+
+> **تنبيه فرصة مضاربة لحظية — سهم الراجحي (1120)**
+>
+> **1. قراءة الفاصل الكبير (تحديد المكان):** السعر وصل الآن إلى **منطقة صانع سوق** واضحة على فاصل **الساعة**، تتمثل في **منطقة طلب بكر** متوافقة مع تبادل أدوار لقمة سابقة مخترقة عند مستوى **88.40 ريال** (تجنبنا التداول في الفراغ وانتظرنا وصول السعر للمنطقة).
+>
+> **2. القراءة اللحظية (القانون الذهبي والنظرة الشمولية):** بالنزول إلى فاصل **5 دقائق**، نلاحظ تطبيق **القانون الذهبي** من خلال **انتفاء السلبية وتحقق الإيجابية** عبر نموذج متراكب (**3 في 1**):
+>
+> - أولاً: ظهور **شمعة كميات عالية** (أعلى فوليوم خلال آخر 35 شمعة) عند 88.45 ريال تدل على امتصاص البيع.
+> - ثانياً: إغلاق **شمعة ابتلاعية شرائية** اخترقت قمة شمعة الكميات وأغلقت فوق **آخر قمة هابطة** عند 88.80 ريال.
+> - ثالثاً: وجود **دايفرجنس إيجابي** واضح على مؤشر RSI يؤكد ضعف زخم البائعين.
+>
+> **3. خطة التنفيذ وإدارة الصفقة (تطبيق قواعد المخاطرة):**
+>
+> - **حالة الفلتر:** المسافة إلى قاع النموذج تبلغ **0.75%** فقط (ضمن الحد المسموح به وأقل بكثير من سقف الـ 3%–5%).
+> - **الدخول (تجزئة الكميات):** لن ندخل بكامل السيولة عند الإغلاق؛ سيتم تنفيذ **50% من الكمية الآن** بسعر السوق (88.85 ريال)، ووضع **أمر شراء معلق لـ 50% المتبقية** عند منتصف الشمعة الابتلاعية (88.65 ريال) لتحسين متوسط التكلفة.
+> - **وقف الخسارة:** إغلاق شمعة 5 دقائق تحت قاع شمعة الكميات عند **88.20 ريال**.
+> - **الأهداف والتدرج في الفواصل:**
+>   - **الهدف الأول (طول النموذج اللحظي):** **89.50 ريال** (يحقق عائد يتجاوز ضعف المخاطرة 2.5:1).
+>   - **التدرج:** عند الوصول للهدف الأول، سأراقب إغلاق **فاصل 15 دقيقة**؛ في حال تشكل نموذج إيجابي جديد، سنرفع الوقف لحماية الأرباح ونستمر مع الموجة نحو منطقة العرض على الساعة عند **90.20 ريال**.
+>
+> هل أعتمد تنفيذ أمر الشراء المقسّم الآن؟
+
+### How the agent must follow this example
+
+- Preserve the narrative sequence: تحديد المكان → القانون الذهبي والنظرة الشمولية → النموذج اللحظي → خطة التنفيذ وإدارة الصفقة → الاعتماد.
+- Use precise Arabic methodology terms, actual observed prices, explicit timeframes and concrete evidence. Replace all illustrative values with verified observations from the current asset; do not copy the example's conclusions.
+- Expand the concise briefing to satisfy every mandatory field in section 2, especially opposing evidence, source provenance, cash risk, quantities, costs, partial fills, cancellation conditions and approval validity. The original example is intentionally incomplete as an execution record.
+- Distinguish observed volume from an inferred absorption explanation; high volume alone does not prove absorption. Do not claim RSI divergence, the 35-bar lookback, a 3-in-1 confluence, the 3%–5% ceiling, or 50/50 allocation are teacher rules without source evidence. Do not count correlated observations as independent confirmations.
+- Verify the zone boundaries, freshness, role reversal, candle closes, completed pattern and exact invalidation against the chart; do not infer a valid entry from positive context alone.
+- Present the actual negative and conflicting evidence, including any nearby seller zone, rather than automatically approving a plausible-looking setup.
+- Correct the arithmetic in the original example using section 5: with only the first order filled, the gross first-target reward:risk is 1.00:1 and price risk is about 0.73%; with both equal-share orders filled, the ratio is 1.36:1 and price risk about 0.62%. Neither equals 2.5:1. Recalculate with fees, slippage and actual stop execution; the 5-minute close condition can increase loss.
+- The second target and timeframe progression are conditional, not promised outcomes. An unfilled order must be cancelled if its validity conditions fail.
+- Because this sample lacks verified source references, actual quantities, portfolio risk, market timestamp and independently observed chart evidence, it must not pass the execution gate. For this example as supplied, the compliant status is **بيانات غير كافية — الامتناع عن اتخاذ القرار**. The agent may ask for approval only after all applicable requirements are verified, and approval alone cannot enable live trading.
+- During a historical exercise, freeze the complete report before the next candle is revealed; do not use the sample as a labeled benchmark answer or as a substitute for an unseen examination.
+
+The desired output is a substantive explanation that the owner can audit, not a generic checklist or a rehearsed justification for every trade. If the evidence does not support an entry, state that clearly and wait.
