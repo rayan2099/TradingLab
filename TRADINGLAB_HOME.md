@@ -49,3 +49,6 @@ Never infer readiness from software test counts. Never expose held-out reference
 ## TradingLab Terminal
 - [[docs/TERMINAL_ARCHITECTURE]] — replay API, agent interface and live-readiness gates.
 - [[docs/sessions/2026-12-02_terminal-chatgpt]] — implementation handoff.
+
+## Pre-trade decision standard
+- [[docs/PRE_TRADE_DECISION_PROTOCOL]] — mandatory Arabic pre-trade analysis, risk validation and approval; runtime enforcement pending.
