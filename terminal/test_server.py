@@ -23,4 +23,19 @@ class TerminalTest(unittest.TestCase):
     def test_intent_not_execution(self):
         r=self.lab.action(dict(op='paper_intent',symbol='US:AAPL'))
         self.assertFalse(r['executed']);self.assertFalse(r['methodology_verified'])
+        self.assertFalse(r['accepted'])  # PTDP: no report, no trade intent
+    def report(self):
+        rep=json.loads((Path(__file__).resolve().parents[1]/'runtime/fixtures/ptdp_synthetic_long.json').read_text())
+        rep['header']['symbol']='AAPL';return rep
+    def test_intent_with_valid_report_needs_approval(self):
+        r=self.lab.action(dict(op='paper_intent',symbol='US:AAPL',ptdp_report=self.report()))
+        self.assertTrue(r['accepted'],r['ptdp']['errors']);self.assertTrue(r['approval_required']);self.assertFalse(r['executed'])
+        last=json.loads((Path(self.tmp.name)/'journal.jsonl').read_text().splitlines()[-1])
+        self.assertEqual(last['action'],'paper_intent');self.assertNotIn('ptdp_report',last['details'])
+    def test_intent_with_future_report_rejected(self):
+        rep=self.report()
+        for k in ('analysis_time','data_cutoff'):rep['header'][k]='2027-06-01T10:00:00+00:00'
+        rep['decision']['valid_until']='2027-06-01T11:00:00+00:00'
+        r=self.lab.action(dict(op='paper_intent',symbol='US:AAPL',ptdp_report=rep))
+        self.assertFalse(r['accepted'])
 if __name__=='__main__':unittest.main()

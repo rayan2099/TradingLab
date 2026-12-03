@@ -13,10 +13,24 @@ Entry model (system hypothesis, clearly NOT teacher-confirmed):
     * target = +3% (the experimental objective); one position at a time
 
 Future bars are never used to decide an entry. Real money stays disabled.
+
+PTDP v1.0: every entry first gets a pre-trade report (``ptdp_builder``) that the gate
+validates and freezes, accepted or rejected, before the next bar is read. Only a permit
+from the gate can open a position (protocol ``runtime-walkforward-hypothesis``).
 """
+
+PROTOCOL = 'runtime-walkforward-hypothesis'
+
+
+def _iso(ms):
+    return datetime.fromtimestamp(ms / 1000, tz=timezone.utc).isoformat()
 from alpaca_v4 import WeeklyPlatform
 from qualification_v52 import evaluate
+from datetime import datetime, timezone
+
 from paper import Account
+from ptdp import Gate, ReportStore
+from ptdp_builder import build_long_report
 from reasoning import detect_candle_patterns
 from methodology_v12 import engulf
 from adaptive import candle, same_session
@@ -40,8 +54,12 @@ def _bullish_candidates(window, frame):
     return out
 
 
-def walk_forward(d, symbol=None, start_cash=1000.0, frame=5, warmup=40):
-    """Walk forward over the dataset; return (account, trades, summary)."""
+def walk_forward(d, symbol=None, start_cash=1000.0, frame=5, warmup=40, gate=None):
+    """Walk forward over the dataset; return (account, trades, summary).
+
+    ``gate`` defaults to an in-memory PTDP gate; pass ``Gate(ReportStore(dir))`` to keep the reports."""
+    gate = gate or Gate(ReportStore())
+    reviews = []
     symbol = symbol or d.get('symbol', 'UNKNOWN')
     p = WeeklyPlatform(d, len(d['rows']))  # full dataset as the closed-bar view
     bars = p.read_frame(frame)
@@ -69,8 +87,31 @@ def walk_forward(d, symbol=None, start_cash=1000.0, frame=5, warmup=40):
                 target = entry * 1.03
                 if stop >= entry or target <= entry:
                     continue
+                t = _iso(c['known_at'])
+                obstacles = [o['price'] for o in r['gates']['obstruction'].get('references') or [] if o['price'] > entry]
+                seller = ({'lo': min(obstacles), 'hi': min(obstacles), 'type_ar': 'قمة سابقة', 'rule_id': 'zone.prior_high'}
+                          if obstacles else None)
+                lo = min(x['price'] for x in contacts)
+                report = build_long_report(
+                    report_id=f'wf-{symbol}-{c["known_at"]}', mode='historical_experiment', protocol=PROTOCOL,
+                    symbol=symbol, asset_name=symbol, market=d.get('market', 'US'), currency='USD', price=entry,
+                    analysis_time=t, data_cutoff=t, timezone='UTC', data_source=d.get('source', 'dataset'),
+                    zone={'lo': lo, 'hi': max(x['price'] for x in contacts), 'rule_id': 'zone.prior_low',
+                          'type_ar': 'قاع سابق صعد منه السعر وعاد له', 'timeframe': 'فاصل أكبر'},
+                    seller_zone=seller,
+                    trigger={'rule_id': c.get('course_rule', 'pattern.engulf_bull'), 'tf': frame, 'at': t,
+                             'level': entry, 'pattern_low': stop, 'candles': [_iso(signal['t'])]},
+                    stop=stop, target=target, equity=acct.state({symbol: entry}).equity,
+                    costs={'commission_pct': acct.fee_rate, 'slippage_pct': acct.slippage},
+                    target_rationale_ar='الهدف ثلاثة بالمئة، فرضية النظام مو من الدروس',
+                    engineering_notes=[{'term': 'هدف ثلاثة بالمئة ووقف لا يتجاوز ثلاثة بالمئة', 'source': 'runtime/walkforward.py',
+                                        'relation_ar': 'أرقام النظام للتجربة، مو قاعدة من الدروس'}])
+                rv = gate.submit(report, acct.state({symbol: entry}))
+                reviews.append({'sha256': rv.sha256, 'ok': rv.ok, 'status': rv.status, 'permit': rv.permit is not None})
+                if rv.permit is None:
+                    continue
                 try:
-                    acct.open_long(symbol, entry, stop, target, c['known_at'])
+                    acct.open_long(symbol, entry, stop, target, t, permit=rv.permit)
                     opened += 1
                 except Exception:
                     pass
@@ -82,6 +123,9 @@ def walk_forward(d, symbol=None, start_cash=1000.0, frame=5, warmup=40):
         'closed': len(acct.closed_trades), 'cash': round(acct.cash, 2),
         'equity': round(acct.equity({symbol: bars[-1]['c']}), 2),
         'halted': acct.halted, 'start_cash': start_cash,
+        'ptdp': {'reports': len(reviews), 'permits': sum(1 for x in reviews if x['permit']),
+                 'rejected_by_method': sum(1 for x in reviews if x['ok'] and x['status'] == 'rejected'),
+                 'invalid_reports': sum(1 for x in reviews if not x['ok']), 'chain_ok': gate.store.verify_chain()},
     }
     if acct.closed_trades:
         pnls = [t['pnl'] for t in acct.closed_trades]

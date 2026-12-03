@@ -7,6 +7,9 @@ from secrets import compare_digest, token_urlsafe
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"runtime"))
 from platform_v3 import ScheduledPlatform
 from chart_v53 import volume_rank
+from datetime import datetime, timezone
+from ptdp import AccountState, Gate, ReportStore, parse_time
+MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
           "SA": "2222 1120 1180 2010 7010 1211 2082 1150 2280 4190".split()}
@@ -16,6 +19,7 @@ class Lab:
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
+        self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
             if entry["symbol"] not in UNIVERSE[entry["market"]] or key in self.feeds:
@@ -57,11 +61,31 @@ class Lab:
         if op in ("analysis","zone","trendline","paper_intent"):
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
-            if len(json.dumps(a))>8192:raise ValueError("action too large")
+            if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
+            if op=="paper_intent":return self.paper_intent(a)
             self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
         raise ValueError("unknown or prohibited operation")
+    def paper_intent(self, a):
+        """PTDP v1.0: a trade intent is accepted only with a valid pre-trade report whose data
+        cutoff is not after the replay cutoff. The report is frozen either way. Nothing executes."""
+        rep=a.get("ptdp_report"); now=datetime.fromtimestamp(self.cutoff/1000,tz=timezone.utc).isoformat()
+        if not isinstance(rep,dict):
+            res=dict(ok=False,status="missing",errors=["PTDP v1.0: paper_intent needs ptdp_report"],sha256=None)
+        else:
+            cap=(rep.get("execution_plan") or {}).get("capital") or 0.0
+            extra=[]
+            try:
+                if parse_time(rep["header"]["data_cutoff"])>parse_time(now):extra.append("safeguard: report data_cutoff is after the replay cutoff (future data)")
+                if rep["header"]["symbol"] not in (a["symbol"],a["symbol"].split(":")[-1]):extra.append("header.symbol does not match the intent")
+            except (KeyError,TypeError,ValueError,AttributeError):pass
+            rv=self.gate.submit(rep,AccountState(equity=float(cap) or 1.0,peak_equity=float(cap) or 1.0,cash=float(cap) or 1.0),now=now)
+            res=dict(ok=rv.ok and not extra,status=rv.status,errors=rv.errors+extra,warnings=rv.warnings,sha256=rv.sha256)
+        details={k:v for k,v in a.items() if k!="ptdp_report"}
+        self.log("paper_intent" if res["ok"] else "paper_intent_rejected",dict(details,ptdp=dict(res)))
+        return {"recorded":True,"executed":False,"accepted":res["ok"],"ptdp":res,
+                "methodology_verified":False,"approval_required":res["ok"] and res["status"]=="complete_awaiting_approval"}
     def readiness(self):
-        return dict(mode="replay",live_execution=False,live_feed_connected=False,
+        return dict(mode="replay",live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
                     broker_connected=False,halted=self.halted,cutoff=self.cutoff,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token):
@@ -90,7 +114,7 @@ def handler(lab,token):
             if self.path!="/api/action":return self.send({"error":"not found"},404)
             try:
                 n=int(self.headers.get("Content-Length","0"))
-                if not 0<n<=8192:raise ValueError()
+                if not 0<n<=MAX_ACTION:raise ValueError()
                 a=json.loads(self.rfile.read(n))
                 if not isinstance(a,dict):raise ValueError()
                 with lab.lock:return self.send(lab.action(a))

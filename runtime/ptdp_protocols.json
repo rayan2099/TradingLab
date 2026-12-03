@@ -1,0 +1,20 @@
+{
+  "schema": "tradinglab.ptdp.protocols.v1",
+  "note": "Autonomous historical experiments may simulate execution only under a protocol listed here (PTDP v1.0 §3). Adding an entry is an owner decision: it lands only through a reviewed pull request. Period B (2026-10-01..2026-12-02, US) is spent and must not be used for tuning under any protocol.",
+  "protocols": [
+    {
+      "id": "practice-round3",
+      "doc": "docs/practice/ROUND3_PROTOCOL.md",
+      "scope": "practice/simulate.py and practice/round3.py on authorized Alpaca SIP historical bars; SAR 1,000 virtual capital; long only; 5% drawdown halt",
+      "status": "pre-registered 2026-12-03; listed here for owner review in the PTDP gate PR",
+      "real_money": false
+    },
+    {
+      "id": "runtime-walkforward-hypothesis",
+      "doc": "runtime/walkforward.py",
+      "scope": "system hypothesis walk-forward on local datasets; paper only",
+      "status": "existing engineering experiment; listed here for owner review in the PTDP gate PR",
+      "real_money": false
+    }
+  ]
+}
