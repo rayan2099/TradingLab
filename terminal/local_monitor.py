@@ -41,3 +41,24 @@ def inspect(symbol,bars,levels,cutoff):
         if baseline>0 and cur["v"]>=2*baseline:
             found.append(event("volume_expansion",ratio=round(cur["v"]/baseline,3)))
     return found
+
+def shortlist(symbol_bars,observations,cutoff,limit=3):
+    """Experimental scheduling priority, never a trade-quality score.
+    All symbols scanned; deterministic ties. No future bars, no model calls.
+    """
+    if not 1<=limit<=4:raise ValueError("shortlist limit")
+    ranked=[];scanned=0
+    for symbol,bars in sorted(symbol_bars.items()):
+        prior=observations.get(symbol,{})
+        if prior.get("cutoff",0)>cutoff:raise ValueError("future observation")
+        signals=inspect(symbol,bars,prior.get("levels",[]),cutoff)
+        if bars and bars[-1]["end"]==cutoff:scanned+=1
+        if symbol=="US:SPY":continue
+        weights={"close_cross_up":4,"close_cross_down":2,"range_contact":1,
+                 "bullish_body_engulf":3,"bearish_body_engulf":2,"volume_expansion":2,
+                 "inside_range":1,"session_gap":0}
+        score=sum(weights[k] for k in {x["kind"] for x in signals})
+        if score:ranked.append(dict(symbol=symbol,priority=score,signals=signals))
+    ranked.sort(key=lambda x:(-x["priority"],x["symbol"]))
+    return dict(cutoff=cutoff,scanned=scanned,universe=len(symbol_bars),
+                candidates=ranked[:limit],eligible_count=len(ranked),methodology_verified=False)
