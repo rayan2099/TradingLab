@@ -253,11 +253,22 @@ class Lab:
             for sym in list(self.portfolio.positions):
                 self.portfolio.close(sym,self.portfolio.marks[sym],iso(self.cutoff),"owner_halt",self.gate,self.log)
             self.log(op,{"portfolio":self.portfolio.snapshot()});return {"halted":True}
+        if op=="agent_exit":
+            # Risk-reducing only: the agent may close an open paper position at the next 5m open. It can never open,
+            # add, or move a stop; no owner approval is needed to reduce risk (protective exits are not delayed).
+            s=a.get("symbol");reason=a.get("reason_ar")
+            if a.get("cutoff")!=self.cutoff or s not in self.portfolio.positions:raise ValueError("no open paper position for this symbol")
+            if not isinstance(reason,str) or not reason.strip():raise ValueError("exit reason required")
+            pos=self.portfolio.positions[s]
+            if not pos["exit_pending"]:
+                pos["exit_pending"]=True;pos["exit_reason"]="agent_exit_next_open"
+                self.log("agent_exit_requested",{"symbol":s,"reason_ar":reason[:600],"cutoff":self.cutoff})
+            return {"recorded":True,"exit":"next_open"}
         if op in ("analysis","zone","trendline","paper_intent"):
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
             if self.event_mode and a["symbol"] not in self.screening()["required_symbols"]:raise ValueError("instrument not selected for deep investigation")
-            if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
+            if len(json.dumps(a,ensure_ascii=False).encode())>(MAX_ACTION if op=="paper_intent" else 16384):raise ValueError("action too large")
             if op=="paper_intent":
                 if a["symbol"]=="US:SPY":raise ValueError("SPY is reference only")
                 if self.agent_cutoff==self.cutoff:raise ValueError("decision already finalized")
@@ -373,7 +384,7 @@ def handler(lab,token,owner_token=None):
                     if p.path=="/api/observations":return self.send(lab.observations)
                     if p.path=="/api/portfolio":return self.send(lab.portfolio.snapshot())
                     if p.path=="/api/proposals":return self.send(lab.proposals)
-                    if p.path=="/api/activity":return self.send([json.loads(line) for line in lab.journal.read_text().splitlines()][-100:])
+                    if p.path=="/api/activity":return self.send([e for e in map(json.loads,lab.journal.read_text().splitlines()) if e["action"]!="agent_status"][-200:])
                     if p.path=="/api/stocks":return self.send(lab.catalog())
                     if p.path=="/api/readiness":return self.send(lab.readiness())
                     if p.path=="/api/chart":return self.send(lab.chart(q["symbol"][0],int(q.get("frame",[5])[0]),int(q.get("limit",[120])[0])))
@@ -395,7 +406,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);p.add_argument("--event-mode",action="store_true");a=p.parse_args()
     lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal,event_mode=a.event_mode)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
-    owner_token=token_urlsafe(32)
+    owner_token=os.environ.get("TRADINGLAB_OWNER_TOKEN") or token_urlsafe(32)
     server=ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token))
     print("Owner token (do not share with agent): "+owner_token,flush=True)
     print("Local workstation: http://127.0.0.1:"+str(a.port)+"/workstation  |  Session token: "+token,flush=True)

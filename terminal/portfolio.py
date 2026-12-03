@@ -88,7 +88,7 @@ class Portfolio:
             b=bars.get(s)
             if not b:continue
             at=iso(b["end"])
-            if p["exit_pending"]:self.close(s,b["o"],iso(b["t"]),"close_stop_next_open",gate,log)
+            if p["exit_pending"]:self.close(s,b["o"],iso(b["t"]),p.get("exit_reason","close_stop_next_open"),gate,log)
             elif p["mechanism"]=="touch" and b["l"]<=p["stop"]:self.close(s,min(b["o"],p["stop"]),at,"stop_first",gate,log)
             elif b["h"]>=p["target"] and not (p["mechanism"]=="close" and b["c"]<p["stop"]):self.close(s,max(b["o"],p["target"]),at,"target",gate,log)
             elif p["mechanism"]=="close" and b["c"]<p["stop"]:p["exit_pending"]=True;log("protective_exit_pending",{"symbol":s})
