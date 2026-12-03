@@ -39,6 +39,17 @@ class OwnerPaperTest(unittest.TestCase):
         self.lab.action(dict(op='agent_done',cutoff=self.lab.cutoff))
         self.assertTrue(self.lab.action(dict(op='auto_advance'))['advanced'])
         self.assertTrue(all(b['end']<=self.lab.cutoff for b in self.lab.chart('US:AAPL')['bars']))
+    def test_observation_annotations_require_closed_price_match(self):
+        cut=self.lab.cutoff
+        a=dict(op='analysis',symbol='US:AAPL',cutoff=cut,note='ملاحظة اختبارية',decision='wait',levels=[
+            dict(frame=5,price=88.85,bar_end=cut,kind='support',reason_ar='إغلاق شمعة'),
+            dict(frame=5,price=88.85,bar_end=cut+300000,kind='trigger',reason_ar='شمعة لاحقة'),
+            dict(frame=5,price=999,bar_end=cut,kind='resistance',reason_ar='سعر غير مطابق')])
+        self.lab.action(a)
+        o=self.lab.observations['US:AAPL']
+        self.assertEqual(len(o['levels']),1)
+        self.assertEqual(o['rejected_levels'],2)
+        self.assertEqual(o['decision'],'wait')
     def test_missing_assessment_rejected(self):
         a=self.proposal();del a['opportunity_assessment'];self.assertFalse(self.lab.action(a)['accepted'])
 if __name__=='__main__':unittest.main()
