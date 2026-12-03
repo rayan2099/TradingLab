@@ -193,6 +193,7 @@ class Lab:
             self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True,"finalized":True}
         if op=="auto_advance":
             if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
+            if self.event_mode and any(m.get("timing_completed") and m["state"]=="review_due" for m in self.memories.values()):raise ValueError("pending timing review")
             return self.action({"op":"advance"})
         if op=="advance":
             if any(p["status"]=="pending" for p in self.proposals.values()):raise ValueError("review pending proposal before advancing")
