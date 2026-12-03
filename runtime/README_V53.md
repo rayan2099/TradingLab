@@ -84,4 +84,4 @@ One AAPL 5 m case was run with `run_v53.py --execute-model` (5 calls, 162 KB of 
 - `chart_v53.py`, `terms_v53.py`, `semantic_v53.py`: the session, the glossary and the controller.
 - `run_v53.py`: paid runner. Needs `--execute-model` plus ceilings, at most 5 calls per case. Never run by CI.
 - `mock_policy_v53.py`, `replay_v53_datasets.py`: offline replay.
-- `test_v53.py`: 33 tests (2 run only with the private transcripts or style guide).
+- `test_v53.py`: 34 tests (2 run only with the private transcripts or style guide).

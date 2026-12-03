@@ -275,7 +275,8 @@ def investigate(p, c, ask, initial_fn=evaluate_v52, system=None):
     def finish(**kw):
         return dict(result, diagnostics=diagnostics, trace=trace, metrics=_metrics(case, calls, repairs, repeats, trace),
                     evidence_ids=sorted(case.sections), views=case.views, inspections=case.inspections, volume_profiles=case.profiles,
-                    renders=case.renders, **kw)
+                    renders=case.renders, evidence_archive={'initial_sha256': digest(initial), 'sections': copy.deepcopy(case.sections),
+                                                            'catalogue': copy.deepcopy(case.catalogue)}, **kw)
 
     def fail(code, message, stage, **detail):
         diagnostics.append(dict(code=code, message=message, stage=stage, round=case.round, call=calls, **detail))

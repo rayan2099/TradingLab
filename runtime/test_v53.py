@@ -148,6 +148,18 @@ class CandleClassTests(unittest.TestCase):
         self.assertIn('على اليومي', T.label_ar(1440, 0.4, []))
 
 
+class EvidenceArchiveTests(Base):
+    def test_record_keeps_cited_sections(self):
+        r, _ = self.run_case()
+        r = json.loads(json.dumps(r, ensure_ascii=False))
+        arch = r['evidence_archive']
+        self.assertEqual(arch['initial_sha256'], r['evidence_archive_sha256'])
+        self.assertTrue({'zone.contacts', 'obstruction.references'} <= set(arch['sections']))
+        items = {it['id'] for sec in arch['sections'].values() if isinstance(sec, dict) for it in sec.get('items', []) if isinstance(it, dict) and 'id' in it}
+        cited = {ref for g in r['proposal'].values() for ref in g['evidence']}
+        self.assertTrue(cited & items)  # zc*/ob* ids now resolve from the saved record
+
+
 class TerminologyTests(Base):
     def test_glossary_comes_from_registry(self):
         self.assertEqual(len(T.RULE_TERMS), len(ev.REGISTRY))
