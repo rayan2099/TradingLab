@@ -210,3 +210,9 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
   - It is indistinguishable from random without the gate (352 trades).
   - My blind sessions: +5.23R over 6 trades (fragile: about +0.3R with a mechanical exit rule).
   - Details: `docs/practice/ROUND3_RESULTS.md`.
+
+## 2026-12-03 (forward paper trading): Claude as the discretionary trader (branch claude/project-thread-bvavvt)
+- Frozen method, protocol, harness, scoring and operating requirements in `docs/forward/`,
+  `practice/forward*.py`, `scripts/forward_fetch.sh`. Paper only; real-money execution stays disabled.
+- Learning-track shakedown on 2026-12-03 after the close; evaluation from the first session after the
+  `forward-freeze-v1` tag. Plan hashes in `docs/forward/PLAN_LEDGER.md`.

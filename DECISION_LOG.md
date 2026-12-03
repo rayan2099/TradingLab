@@ -925,3 +925,23 @@
   - Hypothesis 6 is open for the method and is the leading explanation for the engine as coded.
   - Not viable for money. The next evidence must be forward (post-2026-12-02) blind sessions.
 - **Evidence:** `docs/practice/ROUND3_RESULTS.md`, `practice/round3.py`, `practice/round3_recall.py`; private outputs in `~/TradingLab_Data/experiments/round3_20261203/`.
+
+### D-091 · Forward discretionary paper trading (2026-12-03)
+- **Decision:** the owner's message of 2026-12-03 ("Transition to forward discretionary paper trading"):
+  Claude decides, deterministic code handles data, fills, costs, risk and evidence.
+  - Method frozen as `docs/forward/FORWARD_METHOD_V1.md`; every rule is classed T/U/M/E/I and mapped to
+    the PTDP classifications.
+  - Protocol `docs/forward/FORWARD_PROTOCOL.md`: an evaluation track (frozen, scored) and a learning
+    track; SAR 1,000 = USD 266.67; 1 % risk with costs; 5 % halt; costs from the SEC, FINRA and Alpaca
+    fee pages; scoring, baselines and the stopping rule fixed in advance.
+  - Harness `practice/forward.py`: one 15m bar at a time on one clock, every symbol decided first,
+    mechanical exits D1–D4, permits from the PTDP gate, hash-chained journal. 27 tests on synthetic bars.
+  - Requirements to run unattended: `docs/forward/OPERATIONS.md`.
+- **Engineering assumptions (E):** fill model, $0.02 fee per side, 1 % bar-volume cap, the 99.8 %
+  definition of "engulfing at the highs", the 3-session time exit, the watchlist cap of 8.
+- **Owner review:** `runtime/ptdp_protocols.json` gains `forward-discretionary-v1`, added by Claude and
+  pending the owner's merge. Permits are issued under it before the merge, on the strength of the
+  owner's instruction to proceed.
+- **Status:** IMPLEMENTED and TESTED (synthetic). The Dec 3 session is a learning-track shakedown; the
+  evaluation track starts with the first session after the `forward-freeze-v1` tag. Not validated on
+  forward results yet.
