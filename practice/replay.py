@@ -80,8 +80,16 @@ def cmd_init(a):
         raise SystemExit('no session')
     ctx = S.session_context(mkt, d)
     st = {'symbol': a.symbol, 'date': a.date, 'cursor': idx[0] - 1, 'first': idx[0], 'last': idx[-1],
-          'seen_zones': [], 'position': None, 'closed': [], 'last_trade_day': None, 'extend_sessions': a.hold}
+          'seen_zones': [], 'position': None, 'closed': [], 'last_trade_day': None, 'extend_sessions': a.hold,
+          'blind': bool(a.blind), 'order': None, 'apos': None}
     _save_state(a.out, st)
+    if st['blind']:
+        _journal(a.out, st, {'kind': 'context', 'session': a.date, 'symbol': a.symbol, 'blind': True,
+                             'latest_data_time': str(mkt.days_before(d)[-1]['d']), 'prev_close': ctx['prev_close']})
+        _save_state(a.out, st)
+        _views(a.out, mkt, st, ctx, ['weekly', 'daily'])
+        print(json.dumps({'prev_close': ctx['prev_close']}))
+        return
     _journal(a.out, st, {'kind': 'context', 'session': a.date, 'symbol': a.symbol,
                          'latest_data_time': str(mkt.days_before(d)[-1]['d']),
                          'trend': ctx['trend'], 'prev_close': ctx['prev_close'],
@@ -105,7 +113,14 @@ def _views(out, mkt, st, ctx, tfs, nbars=None):
     zones += [{'lo': z['lo'], 'hi': z['hi'], 'side': 'sell', 'label': f"sell {z['kind']}"} for z in ctx['sell']
               if ctx['prev_close'] and z['lo'] <= ctx['prev_close'] * 1.12]
     lines = []
-    pos = st.get('position')
+    if st.get('blind'):
+        zones = []
+        ap = st.get('apos')
+        if ap:
+            lines = [{'y': ap['fill'], 'label': 'entry', 'color': (30, 30, 200)},
+                     {'y': ap['stop'], 'label': 'stop', 'color': (200, 30, 30)},
+                     {'y': ap['target'], 'label': 'target', 'color': (20, 140, 60)}]
+    pos = None if st.get('blind') else st.get('position')
     if pos and pos.get('pending'):
         lines = [{'y': pos['stop'], 'label': 'stop (pending)', 'color': (200, 30, 30)}]
     if pos and not pos.get('pending'):
@@ -170,6 +185,8 @@ def _manage(mkt, st, n):
 
 def cmd_step(a):
     st = _load_state(a.out)
+    if st.get('blind'):
+        return blind_step(a, st)
     mkt = S.Market(ROOT, st['symbol'])
     d0 = date.fromisoformat(st['date'])
     ctx = S.session_context(mkt, d0)
@@ -218,6 +235,88 @@ def cmd_step(a):
             break
 
 
+def _last_entry(out):
+    with open(os.path.join(out, 'journal.jsonl')) as f:
+        lines = f.read().splitlines()
+    return json.loads(lines[-1])
+
+
+def blind_step(a, st):
+    """Analyst-only replay: no engine output. Refuses to reveal a bar unless the latest journal entry is
+    an analyst decision taken at the current cursor (record-before-advance). Shows nothing after the
+    session ends; an open analyst trade is resolved later, sealed, by practice.round2."""
+    last = _last_entry(a.out)
+    if last.get('kind') != 'decision' or last.get('cursor') != st['cursor'] - st['first'] + 1:
+        raise SystemExit('REFUSED: record a decision at this cursor first (replay decide ...)')
+    mkt = S.Market(ROOT, st['symbol'])
+    d0 = date.fromisoformat(st['date'])
+    ctx = S.session_context(mkt, d0)
+    steps = 0
+    while steps < a.max:
+        n = st['cursor'] + 1
+        if n > st['last']:
+            print('END OF SESSION (outcome of any open trade is sealed)'); break
+        st['cursor'] = n; steps += 1
+        b = mkt.m15[n]
+        msgs = []
+        o = st.get('order')
+        ap = st.get('apos')
+        if ap and ap.get('pending'):
+            fill = b['o']
+            if fill <= ap['stop'] or (fill - ap['stop']) / fill > E.PARAMS['max_stop_pct']:
+                msgs.append(f'entry cancelled at open {fill:.2f}'); st['apos'] = None; ap = None
+            else:
+                ap.update({'pending': False, 'fill': fill, 'fill_n': n, 'target': fill + ap['r_mult'] * (fill - ap['stop'])})
+                msgs.append(f"FILLED {fill:.2f} stop {ap['stop']:.2f} target {ap['target']:.2f}")
+        if ap and not ap.get('pending') and st.get('exit_req'):
+            ex = b['o']; r = (ex - ap['fill']) / (ap['fill'] - ap['stop'])
+            st.setdefault('aclosed', []).append({**ap, 'exit': ex, 'exit_n': n, 'why': 'analyst_exit', 'R': r})
+            st['apos'] = None; ap = None; st['exit_req'] = None; msgs.append(f'EXIT analyst {ex:.2f} ({r:+.2f}R)')
+        if ap and not ap.get('pending'):
+            ex = None
+            if b['l'] <= ap['stop']:
+                ex = min(b['o'], ap['stop']); why = 'stop'
+            elif b['h'] >= ap['target']:
+                ex = max(b['o'], ap['target']); why = 'target'
+            if ex is not None:
+                r = (ex - ap['fill']) / (ap['fill'] - ap['stop'])
+                st.setdefault('aclosed', []).append({**ap, 'exit': ex, 'exit_n': n, 'why': why, 'R': r})
+                st['apos'] = None; msgs.append(f'EXIT {why} {ex:.2f} ({r:+.2f}R)')
+        trig = False
+        if o and not st.get('apos') and not st.get('aclosed'):
+            if b['c'] > o['above']:
+                st['apos'] = {'pending': True, 'stop': o['stop'], 'r_mult': o['r'], 'signal_n': n, 'why': o['why']}
+                st['order'] = None; trig = True; msgs.append(f"TRIGGER close {b['c']:.2f} > {o['above']:.2f}: buy next open")
+            elif o.get('until') and n - st['first'] + 1 >= o['until']:
+                st['order'] = None; msgs.append('order expired')
+        cur = n - st['first'] + 1
+        _journal(a.out, st, {'kind': 'bar', 'cursor': cur, 'bar_time': b['et'].isoformat(), 'latest_data_time': b['end'].isoformat(),
+                             'ohlcv': [b['o'], b['h'], b['l'], b['c'], b['v']], 'events': msgs})
+        _save_state(a.out, st)
+        print(f"[{cur:03d}] {b['et'].strftime('%H:%M')} O{b['o']:.2f} H{b['h']:.2f} L{b['l']:.2f} C{b['c']:.2f} V{b['v']:,} {' | '.join(msgs)}")
+        if trig or msgs:
+            break
+    _views(a.out, mkt, st, ctx, ['15m', '5m'])
+
+
+def cmd_decide(a):
+    """Record an analyst decision at the current cursor: wait, standing order, cancel, or exit."""
+    st = _load_state(a.out)
+    cur = st['cursor'] - st['first'] + 1
+    entry = {'kind': 'decision', 'cursor': cur, 'action': a.action, 'text': a.text}
+    if a.action == 'order':
+        st['order'] = {'above': a.above, 'stop': a.stop, 'r': a.r, 'until': a.until, 'why': a.text}
+        entry.update(st['order'])
+    elif a.action == 'cancel':
+        st['order'] = None
+    elif a.action == 'exit_next_open':
+        entry['note'] = 'analyst exit at next open'
+        st['exit_req'] = cur
+    _journal(a.out, st, entry)
+    _save_state(a.out, st)
+    print('decision recorded at cursor', cur, a.action)
+
+
 def cmd_note(a):
     st = _load_state(a.out)
     if a.analyst_open is not None:
@@ -237,12 +336,15 @@ def cmd_view(a):
 def main():
     ap = argparse.ArgumentParser()
     sp = ap.add_subparsers(dest='cmd', required=True)
-    i = sp.add_parser('init'); i.add_argument('--symbol'); i.add_argument('--date'); i.add_argument('--out'); i.add_argument('--hold', type=int, default=3)
+    i = sp.add_parser('init'); i.add_argument('--symbol'); i.add_argument('--date'); i.add_argument('--out'); i.add_argument('--hold', type=int, default=3); i.add_argument('--blind', action='store_true')
     s = sp.add_parser('step'); s.add_argument('--out'); s.add_argument('--until-event', action='store_true'); s.add_argument('--max', type=int, default=1)
     n = sp.add_parser('note'); n.add_argument('--out'); n.add_argument('--text'); n.add_argument('--analyst-open', choices=['yes', 'no'], default=None)
+    dd = sp.add_parser('decide'); dd.add_argument('--out'); dd.add_argument('--action', choices=['wait', 'order', 'cancel', 'exit_next_open'], required=True)
+    dd.add_argument('--text', required=True); dd.add_argument('--above', type=float); dd.add_argument('--stop', type=float)
+    dd.add_argument('--r', type=float, default=2.0); dd.add_argument('--until', type=int)
     v = sp.add_parser('view'); v.add_argument('--out'); v.add_argument('--tf'); v.add_argument('--bars', type=int, default=None)
     a = ap.parse_args()
-    {'init': cmd_init, 'step': cmd_step, 'note': cmd_note, 'view': cmd_view}[a.cmd](a)
+    {'init': cmd_init, 'step': cmd_step, 'note': cmd_note, 'view': cmd_view, 'decide': cmd_decide}[a.cmd](a)
 
 
 if __name__ == '__main__':
