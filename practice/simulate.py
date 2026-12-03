@@ -100,7 +100,9 @@ def run_trade(mkt, n_fill, stop, target_r, p, fill_px=None):
     return {'fill': fill, 'stop': stop, 'target': target, 'exit': bars[m]['c'], 'exit_n': m, 'why': 'data_end'}
 
 
-def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.01, max_pos=3):
+def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.01, max_pos=3, halt=0.05):
+    """halt: stop opening positions once mark-to-market equity is this far below its peak (owner rule,
+    2026-12-03: applies to every simulated experiment). Open positions still run to their exits."""
     p = params_for(version)
     slip, comm = COSTS[cost_name]
     cash = start_sar / SAR_PER_USD
@@ -118,6 +120,7 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
     last_trade_day = {}
     trades, equity_curve, signals = [], [], 0
     peak, max_dd = cash, 0.0
+    halted_on = None
 
     def equity():
         return cash + sum(pos['qty'] * last_px.get(s, pos['fill']) for s, pos in positions.items())
@@ -170,7 +173,7 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
                 del positions[s]
         last_px[s] = b['c']
         # 3) evaluate this closed bar for a new signal
-        if s not in positions and s not in pending:
+        if s not in positions and s not in pending and not halted_on:
             key = (s, b['d'])
             if key not in ctx_cache:
                 ctx_cache[key] = S.session_context(m, b['d'], p)
@@ -182,12 +185,15 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
         eq = equity()
         peak = max(peak, eq)
         max_dd = max(max_dd, 1 - eq / peak)
+        if halt and not halted_on and 1 - eq / peak >= halt:
+            halted_on = str(b['d'])
+            pending.clear()
         if b['last']:
             equity_curve.append((str(b['d']), round(eq * SAR_PER_USD, 2)))
     final = equity() * SAR_PER_USD
     return {'version': version, 'cost': cost_name, 'start': str(start), 'end': str(end), 'signals': signals,
             'trades': trades, 'final_sar': round(final, 2), 'return_pct': round(final / start_sar - 1, 4),
-            'max_drawdown_pct': round(max_dd, 4), 'equity_curve': equity_curve, 'params': p}
+            'max_drawdown_pct': round(max_dd, 4), 'halted_on': halted_on, 'halt': halt, 'equity_curve': equity_curve, 'params': p}
 
 
 def summarize(res):
