@@ -46,8 +46,8 @@ class Lab:
             if entry["market"]=="SA" and d.get("market")!="SA": raise ValueError("Saudi dataset market not verified")
             p=ScheduledPlatform(d["rows"],key,d["sessions"],1,d["source"])
             self.feeds[key]=p; self.times[key]=[x["t"]+300000 for x in d["rows"]]
-        if not self.feeds or type(cutoff)!=int: raise ValueError("dataset and integer UTC ms cutoff required")
-        self.log("start",{"cutoff":cutoff})
+        if not self.feeds or type(cutoff)!=int or cutoff%300000: raise ValueError("dataset and integer UTC ms cutoff required")
+        self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot()})
     def log(self, action, details):
         e=dict(seq=self.seq+1,prev=self.prev,cutoff=self.cutoff,action=action,details=details)
         e["sha256"]=hashlib.sha256(json.dumps(e,sort_keys=True,allow_nan=False).encode()).hexdigest()
@@ -74,9 +74,12 @@ class Lab:
             return self.action({"op":"advance"})
         if op=="advance":
             if any(p["status"]=="pending" for p in self.proposals.values()):raise ValueError("review pending proposal before advancing")
-            if self.halted: raise ValueError("session halted")
+            if self.halted or (self.portfolio.halted and not self.portfolio.positions): raise ValueError("session halted")
             nxt=[ts[i] for ts in self.times.values() if (i:=bisect.bisect_right(ts,self.cutoff))<len(ts)]
-            if not nxt:return {"advanced":False,"cutoff":self.cutoff}
+            if not nxt:
+                if self.portfolio.pending:
+                    sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
+                return {"advanced":False,"cutoff":self.cutoff}
             self.cutoff=min(nxt)
             bars={}
             for sym,ts in self.times.items():
@@ -99,12 +102,20 @@ class Lab:
             p["status"]={"approve":"approved_pending_fill","reject":"rejected","wait":"deferred"}[choice]
             self.log(op,{"sha256":a["sha256"],"choice":choice,"executed":False});return {"status":p["status"],"executed":False}
         if op=="halt":
-            self.halted=True;self.log(op,{});return {"halted":True}
+            self.halted=True;self.portfolio.halted=True
+            if self.portfolio.pending:
+                sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
+            for p in self.proposals.values():
+                if p["status"]=="pending":p["status"]="rejected"
+            for sym in list(self.portfolio.positions):
+                self.portfolio.close(sym,self.portfolio.marks[sym],iso(self.cutoff),"owner_halt",self.gate,self.log)
+            self.log(op,{"portfolio":self.portfolio.snapshot()});return {"halted":True}
         if op in ("analysis","zone","trendline","paper_intent"):
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
             if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
             if op=="paper_intent":return self.paper_intent(a)
+            if a.get("cutoff")!=self.cutoff:raise ValueError("stale observation")
             self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
         raise ValueError("unknown or prohibited operation")
     def paper_intent(self, a):
@@ -141,6 +152,7 @@ class Lab:
             except (ValueError,TypeError,KeyError):
                 res["ok"]=False; res["errors"].append("invalid opportunity assessment")
         if res["ok"] and rep.get("mode")=="paper_user" and res["status"]=="complete_awaiting_approval":
+            if res["sha256"] in self.proposals:raise ValueError("duplicate proposal")
             self.proposals[res["sha256"]]=dict(report=self.gate.store.report(res["sha256"]),report_ar=render_ar(self.gate.store.report(res["sha256"])),symbol=a["symbol"],status="pending",cutoff=self.cutoff,assessment=assessment)
         details={k:v for k,v in a.items() if k!="ptdp_report"}
         self.log("paper_intent" if res["ok"] else "paper_intent_rejected",dict(details,ptdp=dict(res)))
