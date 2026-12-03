@@ -12,8 +12,9 @@ def validate(spec,levels):
         c=dict(op=x["op"],frame=x["frame"])
         if x["op"] in ("close_above","close_below","touch"):
             p=x.get("price")
-            if type(p) not in (float,int) or not math.isfinite(p) or not any(l["frame"]==x["frame"] and abs(l["price"]-p)<=1e-6 for l in levels):return []
+            if type(p) not in (float,int) or not math.isfinite(p) or not any(abs(l["price"]-p)<=1e-6 for l in levels):return []
             c["price"]=p
+            c["references"]=[dict(frame=l["frame"],bar_end=l["bar_end"],price=l["price"]) for l in levels if abs(l["price"]-p)<=1e-6]
         clean.append(c)
     return clean
 def advance(memory,frames,cutoff):
@@ -24,7 +25,7 @@ def advance(memory,frames,cutoff):
     idx=m.get("timing_index",0)
     if idx>=len(steps):return m
     x=steps[idx];bars=frames.get(x["frame"],[])
-    if any(b["end"]>cutoff for b in bars):raise ValueError("future timing evidence")
+    if any(b["end"]>cutoff for series in frames.values() for b in series):raise ValueError("future timing evidence")
     if not bars or bars[-1]["end"]!=cutoff or cutoff<=m.get("timing_last",m["cutoff"]):return m
     cur=bars[-1];prev=bars[-2] if len(bars)>1 else None
     op=x["op"];p=x.get("price")
