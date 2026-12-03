@@ -35,7 +35,7 @@ def main():
         state=api("/api/readiness");cut=state["cutoff"]
         if state["halted"] or state.get("replay_complete"):break
         if any(p["status"]=="pending" for p in api("/api/proposals").values()):report("waiting");time.sleep(2);continue
-        if cut==last or state.get("agent_cutoff")==cut:time.sleep(1);continue
+        if cut==last or state.get("agent_cutoff")==cut:report("waiting");time.sleep(2);continue
         syms=[x["symbol"] for x in api("/api/stocks") if x["available"]]
         if len(syms)>5:fail("unsupported_universe")
         report("investigating")
@@ -69,9 +69,9 @@ def main():
             x["cutoff"]=cut
             if x["op"]=="analysis":x["agent"]={"provider":"openai","model":a.model,"response_id":raw.get("id")}
             if x["op"]=="paper_intent":
-                report=x.get("ptdp_report")
-                if not isinstance(report,dict) or x["symbol"]=="US:SPY":fail("invalid_response")
-                report["agent"]={"name":"openai-research","model":a.model,"version":"workstation-pilot-v1"}
+                trade_report=x.get("ptdp_report")
+                if not isinstance(trade_report,dict) or x["symbol"]=="US:SPY":fail("invalid_response")
+                trade_report["agent"]={"name":"openai-research","model":a.model,"version":"workstation-pilot-v1"}
             result=api("/api/action",x)
             if x["op"]=="paper_intent":print("PTDP accepted:",result.get("accepted"),"errors:",result.get("ptdp",{}).get("errors"),flush=True)
         api("/api/action",{"op":"agent_done","cutoff":cut});last=cut;report("ready")
