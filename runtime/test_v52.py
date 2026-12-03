@@ -289,6 +289,13 @@ class F5OversizedPayload(Base):
         self.assertEqual(len(ask.payloads[1]['evidence']['obstruction.references']['items']), 2 * ev.PAGE)
         self.assertEqual(r['evidence_archive_sha256'], digest(init)); self.assertEqual(r['status'], 'proposal')
 
+    def test_malformed_expand_section_is_repaired_not_crashed(self):
+        init = self.heavy_initial()
+        for bad in ([], {}, 3, None):
+            ask = RecordingPlayback([{'action': 'expand', 'section': bad}], then=compliant)
+            r = v52.investigate(self.p, self.c, ask, initial_fn=lambda p, c: init)
+            self.assertEqual(r['diagnostics'][0]['code'], 'INVALID_EXPAND', bad); self.assertEqual(r['status'], 'proposal', bad)
+
     def test_v52_request_much_smaller_than_v51(self):
         init = self.heavy_initial(); old = []
         old_payload = {'symbol': self.p.symbol, 'rules': v51.RULES, 'candidate': self.c, 'cutoff': self.p.cutoff, 'source': self.p.source(5), 'evidence': {'initial': init}, 'final_round': False}

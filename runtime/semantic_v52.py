@@ -213,7 +213,7 @@ class Case:
             self.sections[f'frame_{f}'] = ev.frame_section(f, bars, self.p.source(f)); self.inspected.append(f)
             return f'added evidence frame_{f} ({len(bars)} closed bars, last end {bars[-1]["end"] if bars else None})'
         # expand
-        if set(ans) != {'action', 'section'} or ans['section'] not in self.expandable():
+        if set(ans) != {'action', 'section'} or not isinstance(ans['section'], str) or ans['section'] not in self.expandable():
             raise ProtocolError('INVALID_EXPAND', f'expand must be {{"action":"expand","section":<one of {sorted(self.expandable())}>}}; got {_excerpt(ans, 200)}')
         k = ans['section']; self.pages[k] += 1; n = self.pages[k] * ev.PAGE
         self.sections[k]['items'] = self.catalogue[k][:n]; self.sections[k]['omitted'] = max(0, len(self.catalogue[k]) - n)
