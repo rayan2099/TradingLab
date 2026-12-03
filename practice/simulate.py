@@ -33,8 +33,8 @@ COSTS = {
 VERSIONS = {
     'v1': {},
     # v2: fixes decided in the mistakes review (see docs/practice/MISTAKES_REVIEW.md)
-    'v2': {'veto_inside_seller': True, 'pattern_window_bars': 26, 'max_zone_width_pct': 0.04,
-           'skip_opening_bar': True, 'min_stop_atr': 1.0},
+    # D1 (seller-zone veto) and D3 (zone width cap) were NOT supported by Period A and are left out.
+    'v2': {'pattern_window_bars': 26, 'skip_opening_bar': True, 'min_stop_atr': 1.0},
 }
 
 
