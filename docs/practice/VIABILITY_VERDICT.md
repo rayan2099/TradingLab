@@ -36,6 +36,8 @@ The finals in the table assume the halt was not applied (backtest mode).
 - One analyst (me) on 4 demo sessions. No independent grader.
 
 ## Why this is not a verdict on the teacher
+> **Superseded in part, 2026-12-03 (round 3).** The owner clarified that the method is not Saudi-specific. The teacher's own group messages agree: candles and volume are valid for all markets and timeframes (`g#25223`). So the first bullet below no longer explains the result, and Saudi data is not the missing piece. The diagnosis now points to *which stocks and which days* were traded: speculative momentum names and today's top gainers, per the teacher. See [ROUND3_DIAGNOSIS](ROUND3_DIAGNOSIS.md).
+
 - The method was built for **Tadawul** (1 %/3 %/10 % thresholds set on Saudi stocks, long only, his screen and liquidity tools). It was tested on **US mega-caps**, the only intraday data authorized and available. Saudi intraday data is still the missing piece.
 - The code turns a discretionary, confluence-based method into fixed thresholds. Zones are over-generated (1,175 of about 1,430 symbol-days counted as "at a zone"), and "النظرة الشمولية" is approximated by counting zones, which is not what he means.
 - The teacher himself tells students not to trade until they have practised a great deal (lesson 5).

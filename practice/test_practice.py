@@ -67,6 +67,27 @@ class ZoneTests(unittest.TestCase):
             self.assertFalse(any(b['c'] < z['lo'] for b in later), z)
 
 
+class CloseStopTests(unittest.TestCase):
+    def _mkt(self, rows):
+        class M: pass
+        m = M()
+        m.m15 = [dict(bar(*r, d=date(2026, 9, 1)), last=(i == len(rows) - 1)) for i, r in enumerate(rows)]
+        m.sessions = [date(2026, 9, 1)]
+        return m
+
+    def test_wick_below_stop_does_not_exit_on_close_rule(self):
+        m = self._mkt([(100, 100.5, 99.8, 100.2), (100.2, 100.3, 98.5, 99.6), (99.6, 102.5, 99.5, 102.2)])
+        x = SIM.run_trade(m, 0, 99.0, 2.0, SIM.params_for('v3'))
+        self.assertEqual(x['why'], 'target')
+        y = SIM.run_trade(m, 0, 99.0, 2.0, SIM.params_for('v2'))
+        self.assertEqual(y['why'], 'stop')
+
+    def test_close_below_exits_next_open(self):
+        m = self._mkt([(100, 100.5, 99.8, 100.2), (100.2, 100.3, 98.5, 98.7), (98.4, 98.9, 98.0, 98.6)])
+        x = SIM.run_trade(m, 0, 99.0, 2.0, SIM.params_for('v3'))
+        self.assertEqual((x['why'], x['exit']), ('stop', 98.4))
+
+
 @unittest.skipUnless(os.path.isdir(SIP), 'private SIP data not present')
 class NoLookAheadTests(unittest.TestCase):
     def test_decision_identical_on_truncated_data(self):
