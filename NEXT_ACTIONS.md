@@ -116,3 +116,16 @@
 ## 2026-12-03 — PTDP v1.0 gate (see runtime/README_PTDP.md)
 - Every experiment builds a PTDP report per trade through `ptdp.Gate`; `paper.Account` cannot open without a permit. Status: IMPLEMENTED, TESTED (synthetic). Not independently validated.
 - Next: make the V5.3 reasoning agent write its own PTDP report (not the mechanical builder) and run it through the gate on fresh, non-Period-B data; rebuild or delete the five retired scripts; owner to confirm the protocols in `runtime/ptdp_protocols.json`.
+
+## 2026-12-03 (round 3), see docs/practice/ROUND3_RESULTS.md
+1. [AGENT] **Forward blind sessions** on dates after 2026-12-02 (the only fully fresh data):
+   - top-gainer selection, one bar per step, no batching;
+   - I-d written as a mechanical rule before starting;
+   - target about 30 trades, 5 % halt, no money.
+2. [AGENT] Code the missing teacher pieces before any new engine test, each sourced:
+   - uptrend zone (zone 1);
+   - "room to target" (I-c/`g#4222`);
+   - market quality (`g#3872`, needs a US equivalent).
+   Freeze, then test on forward data only.
+3. [AGENT] Replace the fixed 3 % stop cap (category M, Saudi-calibrated) with a volatility-relative cap. Pre-register it; do not tune on Sep–Nov.
+4. [OWNER] No decision needed. Nothing was bought, and no accounts were created.
