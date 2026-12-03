@@ -53,3 +53,7 @@ Never infer readiness from software test counts. Never expose held-out reference
 ## Pre-trade decision standard
 - [[docs/PRE_TRADE_DECISION_PROTOCOL]] — mandatory Arabic pre-trade analysis, risk validation and approval.
 - [[runtime/README_PTDP]] — the enforcing gate (schema, validator, permits, report store); example: [[docs/examples/ptdp_synthetic_report.ar]].
+
+## Workstation owner review
+- [[docs/WORKSTATION_V1]] — setup and limitations
+- [[docs/OPPORTUNITY_ASSESSMENT_STANDARD]] — experimental scoring and probability calibration
