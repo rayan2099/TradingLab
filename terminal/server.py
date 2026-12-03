@@ -34,7 +34,7 @@ class Lab:
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
-        self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
+        self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.agent_lifecycle=None; self.agent_seen=None; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
             if entry["market"] not in UNIVERSE or not entry["symbol"].isalnum() or key in self.feeds:
@@ -74,6 +74,20 @@ class Lab:
                     volume_rank=volume_rank(bars,len(bars)-1) if bars else None)
     def action(self, a):
         op=a["op"]
+        if op=="agent_status":
+            status=a.get("status");model=a.get("model");code=a.get("code")
+            allowed={"connected","investigating","waiting","ready","budget_exhausted","failed","disconnected"}
+            codes={None,"missing_key","authentication","rate_limit","provider_error","network","invalid_response","request_budget","call_budget","stale_scan","unsupported_universe","local_error","interrupted"}
+            if status not in allowed or code not in codes or not isinstance(model,str) or not 1<=len(model)<=100:raise ValueError("invalid lifecycle state")
+            if not all(c.isalnum() or c in "-._:" for c in model):raise ValueError("invalid model identifier")
+            if a.get("cutoff")!=self.cutoff:raise ValueError("stale agent state")
+            used=a.get("calls_used",0);limit=a.get("calls_limit",0)
+            if type(used)!=int or type(limit)!=int or not 0<=used<=limit<=20:raise ValueError("invalid call budget")
+            info=dict(status=status,model=model,code=code,calls_used=used,calls_limit=limit,cutoff=self.cutoff)
+            self.agent_seen=time.monotonic()
+            if info!=self.agent_lifecycle:self.log("agent_status",info)
+            self.agent_lifecycle=info
+            return {"recorded":True}
         if op=="agent_done":
             if a.get("cutoff")!=self.cutoff or self.covered!=set(self.feeds):raise ValueError("stale or incomplete agent observation")
             self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True}
@@ -195,9 +209,16 @@ class Lab:
     def readiness(self):
         providers=sorted({p.provider for p in self.feeds.values()})
         remaining=any(bisect.bisect_right(ts,self.cutoff)<len(ts) for ts in self.times.values())
-        model=os.environ.get("TRADINGLAB_AGENT_MODEL","").strip()
+        configured=os.environ.get("TRADINGLAB_AGENT_MODEL","").strip()
+        lifecycle=dict(self.agent_lifecycle or {"status":"disconnected","model":None,"code":None})
+        age=None if self.agent_seen is None else round(time.monotonic()-self.agent_seen,1)
+        if age is not None and age>210 and lifecycle["status"] not in ("failed","budget_exhausted","disconnected"):
+            lifecycle["status"]="disconnected";lifecycle["code"]="network"
+        model=lifecycle.get("model") or configured
+        lifecycle["heartbeat_age_seconds"]=age
+        lifecycle["awaiting_approval"]=any(p["status"]=="pending" for p in self.proposals.values())
         return dict(mode="replay",data_mode="historical",providers=providers,
-                    model=model or None,model_configured=bool(model),replay_complete=not remaining,
+                    model=model or None,model_configured=bool(model),agent_lifecycle=lifecycle,replay_complete=not remaining,
                     live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
                     observed_count=len(self.covered),universe_count=len(self.feeds),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
