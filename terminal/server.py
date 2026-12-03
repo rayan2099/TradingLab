@@ -115,7 +115,9 @@ class Lab:
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
             if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
-            if op=="paper_intent":return self.paper_intent(a)
+            if op=="paper_intent":
+                if self.agent_cutoff==self.cutoff:raise ValueError("decision already finalized")
+                return self.paper_intent(a)
             if a.get("cutoff")!=self.cutoff:raise ValueError("stale observation")
             if op=="analysis":
                 if not isinstance(a.get("note"),str) or not a["note"].strip():raise ValueError("analysis note required")
