@@ -1,0 +1,29 @@
+[
+  {
+    "name": "deterministic",
+    "trades": 9,
+    "closed": 7,
+    "equity": 9521.89,
+    "drawdown": 0.0478,
+    "halted": false,
+    "api_calls": 0
+  },
+  {
+    "name": "hybrid (screen+AI)",
+    "trades": 1,
+    "closed": 1,
+    "equity": 10054.02,
+    "drawdown": 0.0,
+    "halted": false,
+    "api_calls": 41
+  },
+  {
+    "name": "ai (unscreened)",
+    "trades": 1,
+    "closed": 1,
+    "equity": 10122.2,
+    "drawdown": 0.0,
+    "halted": false,
+    "api_calls": 105
+  }
+]

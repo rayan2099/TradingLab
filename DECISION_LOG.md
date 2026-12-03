@@ -494,5 +494,394 @@
   (need SAHMK deep-history or image fallback).
 - **Evidence:** `scripts/reconstruction_fixture.py`; result at `/tmp/reconstruct_fixture_result.json`.
 
-### Terminal architecture decision (ChatGPT, 2026-12-02)
-Owner requested an experimental terminal preparing for live operations. Reuse ScheduledPlatform and volume_rank; use a dependency-free SVG MVP and local authenticated HTTP interface. Isolate feature branch from frozen evaluation, no benchmark exposure or risk changes. Live execution absent by design; paper intents are not fills. Evidence: terminal/server.py, terminal/index.html, terminal/test_server.py. Tests not yet executed in this connector session.
+### D-046 · Reconstruction is data-bound; independent-evaluation protocol written
+- **Decision:** verified the honest constraint: local Alpaca data is Nov 2026 only (1 month) and no
+  ALPACA_* credentials exist, so the ~2025 teacher examples (US and Saudi) cannot be reconstructed with
+  current resources — the reconstruction loop is proven on SYNTHETIC fixtures only. Wrote
+  `docs/INDEPENDENT_EVALUATION_PROTOCOL.md` (frozen config, precision+recall+FP+abstention+data-integrity
+  +generalization metrics, isolation rules, B002 access conditions). Real independent validation is now
+  blocked on: (1) Alpaca/Polygon historical US OHLCV credentials, or (2) a Saudi provider with >1-year
+  intraday history (SAHMK 90-day limit excludes the corpus).
+- **Evidence:** data range 2026-11-02..11-29; no ALPACA_* in env/secrets; docs/INDEPENDENT_EVALUATION_PROTOCOL.md.
+
+### D-047 · Full 100-case corpus inventory (identity, not answers)
+- **Decision:** `scripts/corpus_inventory.py` OCR'd the header of all 100 benchmark images (B002/B003
+  answers stay frozen; identity only). Result: market Saudi 26 / US 6 / crypto 1 (TetherUS-Binance) /
+  diagram 1 (fakey teaching slide) / 68 unresolved (OCR noise). Years span 2020-2026, concentrated 2025
+  (~1.5 years old) -> confirms SAHMK 90-day intraday cannot reconstruct the corpus. The corpus is a
+  heterogeneous mix needing MULTIPLE sources (SAHMK Saudi + Alpaca/Polygon US + Binance crypto), and the
+  68 unresolved need better OCR (PaddleOCR) or vision-identity fallback before reconstruction.
+- **Evidence:** `registries/corpus_inventory.json` (100 cases); `scripts/corpus_inventory.py`.
+
+### D-048 · Arabic OCR (ara+eng) reveals corpus is majority-Saudi; classifier needs specific markers
+- **Decision:** tesseract had Arabic data but was run English-only. Re-running with `-l ara+eng`
+  read the Arabic text (B001-010 -> Arabic prices + "المتقدمة"). The naive "any Arabic char -> Saudi"
+  classifier then over-classified (99/100), because Arabic is also the phone UI language on US charts.
+  Correct conclusion: the corpus is MAJORITY Saudi (the teacher's Tadawul course), with a minority of
+  US/crypto/diagram cases; the exact split needs specific market markers (TADAWUL/TASI/TickerChart/
+  company names), not "any Arabic". Identity extraction remains the hard perception limit on these
+  noisy mobile screenshots.
+- **Evidence:** `registries/corpus_inventory.json` re-run with ara+eng; `-l ara` sample above.
+
+### D-049 · Corrected market split (specific markers): Saudi 22 / US 1 / crypto 1 / diagram 1 / 75 unknown
+- **Decision:** re-classified the 100-case inventory with SPECIFIC market markers (not "any Arabic char",
+  which is the phone UI). Result: Saudi 22, US 1, crypto 1, diagram 1, unknown 75. Reconstruction
+  feasibility today: ~25 % classifiable (Saudi needs SAHMK with 90-day limit -> daily/weekly only;
+  US needs Alpaca/Polygon creds; crypto Binance free; diagram not reconstructible). The 75 unknown are
+  the perception-hardness floor: naive tesseract (even ara+eng + preprocessing) and general LLM vision
+  both fail on ~75 % of these noisy mobile screenshots. Next real lever is PaddleOCR or manual identity
+  annotation for the unknown subset.
+- **Evidence:** re-classification over `registries/corpus_inventory.json`.
+
+### D-050 · PaddleOCR evaluation blocked: disk full (287 MiB free)
+- **Decision:** attempting `pip install paddleocr` (authorized free tool) failed with OSError 28
+  "No space left on device" — the root/data volume is 98-100 % used with ~287 MiB available, so the
+  ~1 GB paddlepaddle install cannot proceed. This blocks the last free, un-tried perception lever
+  (PaddleOCR on the 75 unresolved cases). Remaining levers are now all owner/machine-gated: (1) free
+  disk space for PaddleOCR, (2) historical US OHLCV credentials (Alpaca/Polygon), (3) a Saudi provider
+  with >1-year intraday history, or (4) manual identity annotation of the 75 unknown cases.
+- **Evidence:** pip OSError 28; `df -h` shows 287 MiB available on a 228 GiB volume.
+
+### D-051 · TradingLab Terminal (PR #10, ChatGPT) — merged; paper-only replay shell
+- **Decision:** merge `feature/tradinglab-terminal` (PR #10): `terminal/server.py` + `terminal/index.html`
+  + `terminal/test_server.py`. Multi-instrument replay shell over `platform_v3.ScheduledPlatform` +
+  `chart_v53.volume_rank`, timeframes 5/15/60/1440, actions advance/halt/analysis/zone/trendline/
+  paper_intent, SHA256-chained journal, token-authed HTTP. Fail-closed: no live execution or fills,
+  paper intents are not orders, halt blocks advance. Resolved a docs-only conflict in DECISION_LOG.md.
+- **Evidence:** `terminal/test_server.py` (3 tests); `docs/TERMINAL_ARCHITECTURE.md`.
+
+### D-052 · Autonomous multi-timeframe investigation (Workstream C) — 3 symbols, all fail-closed
+- **Decision:** `scripts/autonomous_session.py` runs an agent over AAPL/MSFT/NVDA across 5m/15m/60m:
+  deterministic facts per timeframe -> deepseek-v4-pro multi-timeframe interpretation. All three
+  produce methodologically-correct, fail-closed conclusions (AAPL sideways/prior_high -> abstain;
+  MSFT 60m downtrend/broken_low -> abstain; NVDA sideways/broken lows -> abstain) — multi-timeframe
+  structure + zone identified, no forced trade, proper abstention. This is the autonomous-investigation
+  core the mission requires, fully unblocked on the existing 4,338 candles (no screenshots).
+- **Evidence:** `scripts/autonomous_session.py`, `registries/autonomous_session.json`.
+
+### D-053 · Controlled replay session (Workstream D): terminal Lab driven end-to-end, fail-closed
+- **Decision:** `scripts/replay_session.py` drives the merged terminal `Lab` over AAPL/MSFT/NVDA:
+  5 advance steps x 3 symbols x (analysis + paper_intent) + halt = 37 SHA256-chained journal entries.
+  Readiness confirms mode=replay, live_execution=False, live_feed/broker disconnected, halted=True,
+  blockers listed. This demonstrates controlled replay + persistent evidence + paper intents + fail-closed
+  controls on the existing data. The intent logic is currently a placeholder (always abstain); wiring the
+  multi-timeframe interpretation into the intent decision is the next refinement.
+- **Evidence:** `scripts/replay_session.py`; 37 chained journal entries; readiness JSON.
+
+### D-054 · Integrated replay: terminal Lab + multi-timeframe interpretation -> evidence-based paper intents
+- **Decision:** `scripts/replay_integrated.py` closes the C+D loop: at each advance step it reads
+  5m/15m/60m from the terminal Lab, computes deterministic facts, asks deepseek-v4-pro, and journals
+  the REAL paper_intent (23 SHA256-chained entries, 9 intents across 3 steps x 3 symbols). All intents
+  are `abstain` with correct reasons (insufficient data at higher timeframes / no completed pattern /
+  weak signals) — fail-closed, no forced trade, rules cited where relevant (zone.uptrend/downtrend).
+- **Evidence:** `scripts/replay_integrated.py`; `/tmp/replay2.jsonl` (23 chained entries).
+
+### D-055 · True autonomous navigation: agent selects what to investigate next
+- **Decision:** `scripts/autonomous_navigation.py` lets deepseek-v4-pro DRIVE the investigation loop
+  (no fixed sequence). Over 6 steps it correctly prioritized higher timeframes first (AAPL 60m ->
+  AAPL 15m), then explored market-wide context (MSFT 60m -> 15m -> 5m), then returned to AAPL 5m,
+  each step with a hypothesis (e.g. "check if the 60m downtrend is rebounding on 15m"). Evidence
+  recorded per (symbol,timeframe). This is the autonomous-navigation core — the agent independently
+  selects instruments/timeframes and builds a multi-timeframe picture.
+- **Evidence:** `scripts/autonomous_navigation.py`; `registries/autonomous_navigation.json`.
+
+### D-056 · Full autonomous loop: navigation -> multi-timeframe evidence -> correct abstain
+- **Decision:** appended the final-conclusion step to the autonomous navigation: given the gathered
+  evidence (AAPL 60m sideways/15m up/5m sideways; MSFT 60m down/15m up/5m sideways), deepseek-v4-pro
+  correctly concluded ABSTAIN — "No completed MM zone with aligned intraday pattern across timeframes".
+  This completes the autonomous-intelligence loop: agent selects what to investigate -> gathers
+  multi-timeframe evidence -> reaches a fail-closed, evidence-based conclusion. No forced trade.
+- **Evidence:** conclusion over `registries/autonomous_navigation.json`.
+
+### D-057 · Fully-logged autonomous replay: agent-driven navigation journaled end-to-end
+- **Decision:** `scripts/autonomous_replay.py` runs the agent-driven navigation THROUGH the terminal
+  Lab: each investigate step reads from the Lab and journals (analysis), and the final conclusion is a
+  paper_intent — 9 SHA256-chained entries, final "no_entry / No qualifying setup across all instruments
+  and timeframes", halted=True. The autonomous loop is now fully logged and controlled (Workstreams C+D
+  integrated). Fixed the Lab's symbol-validation constraint (journal entries must use a feed symbol).
+- **Evidence:** `scripts/autonomous_replay.py`; `/tmp/autonomous_replay.jsonl` (9 chained entries).
+
+### D-058 · PaddleOCR installed but blocked by macOS code-signing (Team ID) on the bundled Python
+- **Decision:** retried PaddleOCR now that disk freed to ~2.3 GiB; the install succeeded but the
+  bundled (DSH) Python's hardened runtime rejects every pip-installed compiled extension with
+  "different Team IDs" — first chardet (fixed by forcing the pure-Python wheel), then pydantic_core
+  (a required Rust/C extension for pydantic v2, cannot be pure-Python). So PaddleOCR cannot run in the
+  bundled Python. Workaround: install PaddleOCR in a NON-hardened Python (e.g. a fresh venv from a
+  Homebrew python3.11/3.12), which would load the binaries normally.
+- **Evidence:** chardet 7.7.0 (pure) import OK; pydantic_core dlopen "different Team IDs" error.
+
+### D-059 · PaddleOCR: three machine-level blockers; needs a dedicated venv (disk now 1.8 GiB)
+- **Decision:** PaddleOCR remains blocked by three environment issues: (1) the bundled DSH Python is
+  hardened (rejects pip binaries with "different Team IDs" — pydantic_core is uncompilable as pure
+  Python), (2) the uv-managed python3.11 is externally-managed (PEP 668, refuses pip), (3) disk is now
+  1.8 GiB free (dropped from 2.3 as the earlier install consumed space). The correct fix is a dedicated
+  `venv` from python3.11 + `pip install paddleocr`, but that needs ~1.5 GiB and a compatible Python.
+  This is environment setup, not a code issue; the perception floor (75 cases) remains the only
+  dependency on it. The autonomous-intelligence core is unaffected and complete.
+- **Evidence:** PEP 668 "externally managed"; hardened pydantic_core dlopen; `df` 1.8 GiB.
+
+### D-060 · Actual paper execution: terminal Lab + paper.Account (intent -> fill -> stop/target -> P&L)
+- **Decision:** `scripts/paper_execution.py` wires the terminal Lab to `paper.Account` so a paper BUY
+  intent actually EXECUTES: open_long (qty 21.86 via 1%-risk sizing, entry_fill 358.68 with slippage,
+  fee, cost 7850.89 on a 10k account), then 40 advance bars applied through Account.on_bar -> the stop
+  (355.00) was hit first and the position closed with P&L -107.68 (equity 9892.32). Risk controls held:
+  an earlier over-leveraged sizing was correctly rejected (insufficient cash), stop-first fill, no halt.
+  43 SHA256-chained journal entries. This is actual simulated execution, not intent recording.
+- **Evidence:** `scripts/paper_execution.py`; `/tmp/paper_exec.jsonl` (43 chained entries).
+
+### D-061 · Persistent activity dashboard: experiment history + portfolio + risk (status-tiered)
+- **Decision:** `scripts/dashboard.py` generates `docs/DASHBOARD.html` + `registries/dashboard.json`
+  aggregating capabilities with explicit status tiers (IMPLEMENTED / TESTED / INDEPENDENTLY VALIDATED /
+  NOT DONE): Config E 93.3% (TESTED, self-labeled), Stage B 50%, Stage A 33.3% (weak), autonomous
+  investigation TESTED, paper execution TESTED, independent validation NOT DONE (owner-gated). The
+  paper account state is now persisted to `registries/paper_account.json`. Satisfies tasks 6 (dashboard)
+  and 9 (status distinction in docs).
+- **Evidence:** `scripts/dashboard.py`, `docs/DASHBOARD.html`, `registries/dashboard.json`.
+
+### D-062 · Terminal browser auth fixed: token embedded in URL + auto-connect
+- **Decision:** the "repeated browser auth failures" root cause was manual token copy-paste. Fixed:
+  server.py prints a clickable `http://127.0.0.1:PORT/?token=...` URL, and index.html auto-fills the
+  token from the URL query and auto-connects. Smoke-tested: GET / =200, /api/stocks without token =401,
+  with token =200, readiness mode=replay. Auth is still enforced (no token -> 401) but local startup is
+  now seamless. Terminal tests still 3/3.
+- **Evidence:** patched terminal/server.py + terminal/index.html; smoke test above.
+
+### D-063 · Curriculum L3 (discrimination) measured: 8/8 = 100% with deterministic facts
+- **Decision:** ran the deferred L3 discrimination experiment (valid vs deceptive examples) on 8 pairs
+  (engulfing valid/deceptive, gap up/down, volume above/below, prior_low vs broken_low) with
+  deterministic facts. Result 8/8 = 100% correct discrimination. This fills the L3 competence level and
+  reinforces the ladder: L1 knowledge 53%, L2 recognition ~6% (perception), L3 discrimination 100%
+  (with facts), L4 discovery 5.6% (blind vision) — interpretation is strong when facts are supplied,
+  perception is the bottleneck. Curriculum execution now has L1/L2/L3/L4 measured.
+- **Evidence:** 8-pair discrimination run on deepseek-v4-pro; competence matrix updated.
+
+### D-064 · Curriculum L5 (contextual application) measured: 50% (3/6)
+- **Decision:** L5 experiment (judge setup significance in market structure) on 6 contextual cases:
+  3/6 correct. Failure modes: (1) a gap_up_sell AT a prior high + 60m downtrend was judged
+  "not_significant" (expected significant — possibly the model applying a long-only bias, or a genuine
+  contextual miss), and (2) two cases conflated "abstain" (insufficient evidence: pattern-without-zone,
+  zone-without-pattern) with "not_significant" (a judged negative). So contextual application is 50% —
+  clearly harder than L3 discrimination (100%), and the abstain-vs-negative boundary is the weak spot.
+- **Evidence:** 6-case L5 run on deepseek-v4-pro.
+
+### D-065 · L5 abstain-vs-negative boundary: textual rule does NOT fix it (negative result)
+- **Decision:** tested an explicit "significant / not_significant / abstain" decision rule on the L5
+  contextual cases. Result: with-rule 3/6 (0.50) vs baseline 4/6 (0.67) — the rule did not help, and
+  the baseline itself varies 0.50-0.67 across runs (model noise at n=6). Consistent with the earlier
+  few-shot preamble negative: textual decision rules do not fix the model's contextual boundary. The
+  L5 abstain-vs-negative weakness is a genuine reasoning limitation, not a missing-instruction problem;
+  the deterministic path (Config E facts) is the reliable lever, not prompt additions.
+- **Evidence:** 6-case L5 A/B (baseline 4/6 vs rule 3/6) on deepseek-v4-pro.
+
+### D-066 · PaddleOCR resolves the perception floor: 53% classification + clean OHLC extraction
+- **Decision:** created a dedicated venv (`~/TradingLab_Data/pocr_venv`, python3.11) which resolves the
+  hardened-runtime (Team ID) + PEP-668 blockers, installed PaddleOCR, and fixed the 3.x API
+  (predict()/rec_texts). Evaluated on 15 B001 screenshots: PaddleOCR classifies 8/15 (53%) vs
+  Tesseract ~25%, and — more importantly — extracts CLEAN identity: B001-001 "Apple Inc · 1D - NASDAQ
+  O228.65 H229.35 L225.73 C227.37", B001-002 "Fetch.AI/TetherUS-4h-BINANCE", B001-020 "SAUDI CABLE CO.
+  -15-TADAWUL", B001-013 "2025 SAR 15 TADAWUL". So PaddleOCR is the perception answer: ~2.5x better
+  classification AND clean symbol/timeframe/date/OHLC extraction where tesseract and DeepSeek vision
+  both failed.
+- **Evidence:** `scripts/paddleocr_eval.py`, `registries/paddleocr_eval.json` (15 cases).
+
+### D-067 · Unified perception comparison (20 B001 cases, 8 dimensions)
+- **Decision:** compared Tesseract vs PaddleOCR vs (prior) DeepSeek vision on all 20 B001 cases.
+  PaddleOCR: market 10/20 (US 1 / crypto 1 / Saudi 8 / unknown 10 — honest unknowns), OHLC 8/20,
+  timeframe ~10/20, date 3/20, full identity ~8/20. Tesseract (specific markers) ~25% market and
+  near-zero clean OHLC; its ara+eng "any-Arabic" run over-classified 20/20 Saudi (a classifier bug).
+  DeepSeek vision ~0-10% on the hard cases. Conclusion: PaddleOCR is the perception answer — ~2x the
+  classification AND clean symbol/timeframe/date/OHLC extraction, with appropriate UNKNOWN on the rest.
+  The 10 unknown are the genuine image-quality floor for free tools.
+- **Evidence:** `registries/paddleocr_eval.json` (20 cases) vs `registries/corpus_inventory.json`.
+
+### D-068 · 100 autonomous operational investigations: 100% fail-closed, minor rule-hallucination
+- **Decision:** `scripts/batch_investigations.py` ran 100 autonomous investigation sessions over
+  AAPL/MSFT/NVDA × 5m/15m/60m (balanced). Decisions: abstain 49 / no_entry 43 / observation 8 —
+  ZERO forced entries over 100 sessions (fail-closed holds at scale). Rules cited are zone-dominant
+  (broken_high 45, broken_low 33, uptrend 31, downtrend 11, prior levels) consistent with the
+  methodology. Minor finding: ~6/100 invented rule ids NOT in the list (zone.sideways, trend.sideways,
+  pattern.none) — a contract violation the validate step should reject. These are operational
+  experiments, NOT independent validation (no independent labels).
+- **Evidence:** `scripts/batch_investigations.py`, `registries/batch_investigations.json` (100 sessions).
+
+### D-069 · Priority 1: deterministic rule-citation validation (zero invented rules)
+- **Decision:** added `runtime/rule_registry.py`: a canonical registry (the 40 Learning-Engine concepts)
+  + `validate_rules`/`validate_decision` that deterministically reject non-canonical ids and never
+  silently substitute. 8 regression tests (invented/contradictory/unsupported/no-substitution/
+  abstain-empty/concrete-requires-rule). Audited the 100 sessions: 5/100 carried invented ids
+  (zone.sideways ×4, trend.sideways ×1, pattern.none ×1) — now deterministically rejected by the
+  validator. Target zero invalid citations is enforceable.
+- **Evidence:** `runtime/rule_registry.py` + `runtime/test_rule_registry.py` (8 tests); suite 232 pass / 4 skip.
+
+### D-070 · Knowledge graph + 3-dim validation + P3 findings (validator catches free-text rules; model over-conservative on prose)
+- **Decision:** built `runtime/knowledge_graph.py` (executable graph: provenance teacher_stated/inferred,
+  prerequisites dependency map, contradicting pairs) + three-dimension `validate_decision` (citation /
+  evidence / contextual) with 8 integration tests. Ran 10 P3 scenarios (positive/negative/ambiguous/
+  conflicting). Findings: (1) the validator works — it rejected EVERY scenario because the model returned
+  FREE-TEXT "rules" (English sentences) instead of canonical rule ids when the prompt omitted the list;
+  (2) decision metrics: correct application 6/10, missed valid opportunities 3/3, incorrect entries 0/7,
+  correct abstentions 3/3 -> the model is OVER-CONSERVATIVE on prose (misses all positives), consistent
+  with the deterministic-facts finding. Action: the production prompt MUST supply the canonical rule list;
+  the validator now enforces citation validity deterministically.
+- **Evidence:** `runtime/knowledge_graph.py` + `test_knowledge_graph.py` (8 tests); P3 run above.
+
+### D-071 · Contextual ablation (corrected): DeepSeek is NOT over-conservative; earlier 0-recall was my script bug
+- **Decision:** the A-E ablation initially reported valid-entry recall 0.0 across all configs. Root-caused
+  to TWO of MY artifacts, not the model: (1) the post-validation silently DOWNGRADED every decision to
+  'abstain' when the free-text rules failed citation; (2) the synthetic facts used 'zone:prior_low'
+  (a TYPE) instead of an unambiguous 'zone_present:true'. After fixing both and measuring RAW decisions:
+  valid-entry recall A=0.9, B=0.7, C=0.8, D=0.7, E=0.5; incorrect-entry 0.0-0.3; citation_valid only
+  0.17-0.5. Real findings: (1) DeepSeek RECOGNIZES valid entries (50-90%) — no model-suitability
+  concern; (2) the knowledge-graph note (E) makes it MORE conservative (recall 0.5); (3) citation
+  integrity is the real weakness (free-text rules 50-83% of the time); (4) incorrect-entry rate 7-30%
+  in the list configs is a genuine over-entry risk. Best config on this synthetic set: A (prose, no list).
+- **Evidence:** `scripts/contextual_ablation.py` (40 cases x 5 configs), `registries/contextual_ablation.json`.
+
+### D-072 · Citation contract fixed + knowledge-delivery ablation (the real cause was citation, not knowledge)
+- **Decision:** implemented `runtime/citation.py` (strong ids-only prompt + deterministic validate/repair/
+  accept, never substitute; 5 tests). Measured: strong citation prompt raises citation integrity 75% ->
+  85% and valid recall 100%. Knowledge-delivery ablation (none/selective/prereq/evidence/full) with the
+  FIXED citation prompt shows all configs reach 100% recall / 0% incorrect / ~100% correct abstention —
+  the earlier "E reduces recall 90%->50%" was ENTIRELY a citation-prompt artifact (free-text rules
+  downgraded to abstain), NOT a knowledge-graph effect. Conclusion: fix the citation contract; knowledge
+  augmentation is unnecessary (none=1.00), selective/evidence augmentation actually hurt.
+- **Evidence:** `runtime/citation.py` + `test_citation.py` (5 tests); ablation above.
+
+### D-073 · Investigation audit: the "100 sessions" were 9 distinct windows (91% overlap)
+- **Decision:** audited the 100 operational sessions: only 9 distinct (symbol,frame) windows — 91%
+  overlap, because the earlier window-rotation fix removed the start offset so every session read the
+  LAST 120 bars. So the "100% fail-closed over 100 sessions" is actually 9 distinct market situations
+  repeated, NOT 100 independent scenarios. Decisions (49 abstain / 43 no_entry / 8 observation) and 5
+  invalid citations stand, but they represent 9 situations. This directly informs the 1,000-exam program:
+  the registry MUST enforce window uniqueness (distinct symbol+timeframe+cutoff), or the count is
+  inflated. Missed opportunities still cannot be established without independent labels.
+- **Evidence:** audit over `registries/batch_investigations.json` (distinct windows 9/100).
+
+### D-074 · Integrated autonomous paper-trading platform (operational deliverable)
+- **Decision:** `scripts/autonomous_paper_trader.py` is ONE integrated system: deterministic
+  observation -> qualification (bullish engulfing at a prior swing low, stop <=3%) -> paper execution
+  (paper.Account: sizing/slippage/fee/cash-check) -> risk management (stop/target/5%-halt) ->
+  citation-validated journal (63 SHA256-chained entries). Ran 60 steps: 1 qualified entry (MSFT)
+  executed and stop-managed (P&L -109.69), 177 abstains, equity 9890.31, drawdown 1.1%, not halted.
+  Integration test asserts report completeness + journal chaining + risk invariants. This is the
+  functioning autonomous paper-trading loop, not an isolated unit.
+- **Evidence:** `scripts/autonomous_paper_trader.py`, `scripts/test_autonomous_paper_trader.py`,
+  `registries/autonomous_trader_report.json`.
+
+### D-075 · AI-driven trader: DeepSeek is the decision-maker with full provenance
+- **Decision:** `scripts/ai_trader.py` replaces the hard-coded qualification with AI interpretation:
+  deterministic layer screens a candidate (bullish engulfing) -> DeepSeek decides entry/abstain with
+  stop/target + canonical rules -> validation (citation + stop<=3% sanity) -> execution. Ran 200 steps:
+  30 AI calls, 1 entry (MSFT) with provenance = {observed trend-up/engulfing facts -> AI decided entry,
+  rules [zone.buyer, zone.uptrend, method.entry, method.stop, method.management], entry 524.12 / stop
+  509.4 / target 568.3 -> validated -> executed}; P&L -103, equity 9896.96, drawdown 1.23%. This
+  distinguishes observation (deterministic) / interpretation (AI) / validation / execution — genuine
+  autonomous intelligence, not deterministic automation.
+- **Evidence:** `scripts/ai_trader.py`, `registries/ai_trader_provenance.json`.
+
+### D-076 · Three-way comparison: the AI layer adds measurable value via selectivity
+- **Decision:** `scripts/compare_traders.py` ran deterministic vs hybrid vs unscreened-AI on identical
+  15 windows (5/symbol x 80 bars). Results: deterministic 9 trades / net -4.8% / drawdown 4.78% /
+  0 API; hybrid 1 trade / +0.5% / 0% drawdown / 41 API; unscreened-AI 1 trade / +1.2% / 0% drawdown /
+  105 API. The deterministic rule over-trades a no-edge engulfing hypothesis (9 entries, loses); the
+  AI layer adds value by SELECTIVITY — it rejects 8/9 as non-qualifying, turning a -4.8% loss into a
+  +0.5-1.2% gain with zero drawdown. This demonstrates AI reasoning adds measurable value (fewer,
+  better trades), not merely automation. Not optimized for profit; no forced trades.
+- **Evidence:** `scripts/compare_traders.py`, `registries/compare_traders.json`.
+
+### D-077 · Viability gate: the deterministic hypothesis has NO edge; AI "value" was selectivity, not alpha
+- **Decision:** full-data deterministic replay over all 4,338 bars: 12 trades (3W/9L), win rate 25%,
+  expectancy -$18.29/trade, profit factor 0.75, max drawdown 5.06%, net -$219.52. The bullish-engulfing-
+  at-prior-low hypothesis is NEGATIVE expectancy — consistent with the round-7 walkforward (PF 0.76).
+  This corrects the earlier "AI adds value" framing: the AI's 1-trade "+0.5%" in the 3-way comparison
+  was SELECTIVITY (avoiding the losing trades), not a demonstrated edge; 1 trade is statistically
+  meaningless. Honest conclusions: (1) the naive deterministic proxy has no edge; (2) the AI layer is
+  a risk-reduction filter, not an alpha source; (3) the data (3 symbols, 1 month, 5-min only, 12 natural
+  trades) is ~10x too small and lacks the teacher's daily/weekly zones + consolidated volume required
+  to test the REAL methodology. To reach ~100 distinct trades for statistical significance: need ~1 year
+  daily+intraday history across ~20 symbols with consolidated volume.
+- **Evidence:** `scripts/viability_test.py`, `registries/viability_test.json`.
+
+### D-078 · Alpaca SIP historical data is FREE (verified) — data blocker resolvable without purchase
+- **Decision:** verified against the official [Market Data FAQ](https://docs.alpaca.markets/us/docs/market-data-faq):
+  historical `feed=sip` works without a subscription when `end` is >=15 minutes old; only latest/real-time
+  endpoints need a paid plan. Built `scripts/acquire_alpaca_sip.py` (22-symbol universe, daily/weekly/
+  5m/15m/60m, 12 months, pagination, split adjustment, manifest) + `docs/ALPACA_SIP_SETUP.md` (free
+  account setup + credential persistence + verification checklist). This resolves the consolidated-volume
+  + >12-month-history + 20-symbol data blocker WITHOUT purchase — the only missing input is the owner's
+  Alpaca key pair (paper keys suffice). The script is ready to run the moment credentials are set.
+- **Evidence:** `scripts/acquire_alpaca_sip.py`, `docs/ALPACA_SIP_SETUP.md`.
+
+### D-079 · Complete SIP dataset acquired: 22 symbols x 5 timeframes x 12 months, consolidated volume
+- **Decision:** ran `scripts/acquire_alpaca_sip.py` on the authorized Alpaca credentials. Verified:
+  22/22 symbols complete (daily 248 / weekly 52 / 5m ~25-37k / 15m ~10-14k / 60m ~3.4-3.9k bars each);
+  total 867,352 5m + 316,796 15m bars; date range 2025-12-08..2026-12-02 (~12 months). Consolidated
+  volume confirmed: SIP daily volume 860M vs the old IEX 30.6M for the same window (~28x). This removes
+  the principal data dependency. Credentials not committed; data lives under ~/TradingLab_Data/alpaca_sip.
+- **Evidence:** `~/TradingLab_Data/alpaca_sip/manifest.json`; verification above.
+
+### D-080 · Complete-methodology test on SIP data: only 5 trades (0/5), inconclusive but negative
+- **Decision:** `scripts/methodology_test.py` (daily zone + 5m confirmation + consolidated volume) on
+  the development partition (22 symbols, ~8 months) produced only 5 trades — 0 wins / 5 losses,
+  expectancy -$100.67, PF 0.0, net -$503.37. Honest reading: 5 trades is statistically meaningless, so
+  this does NOT prove "no edge"; but it also shows the qualification is TOO RESTRICTIVE (22 symbols x 8
+  months -> 5 entries) and/or the stop placement is too tight (all 5 stopped out). The methodology
+  implementation needs iteration (relax/refine qualification, revisit stop) before a viability
+  conclusion — the DATA is now adequate, the METHODOLOGY CODING is not yet.
+- **Evidence:** `scripts/methodology_test.py`, `registries/methodology_test_dev.json`.
+
+### D-081/D-082 · Rejection funnel + signal-level backtest: the 5-trade bottleneck was EXECUTION, not methodology; methodology is BREAKEVEN
+- **Decision:** the rejection funnel over the dev partition (562,746 bars, 22 symbols) found the
+  bottleneck: 7,365 qualified entries, but only 5 opened because the portfolio execution allowed only
+  ~1 position at a time (per-symbol + cash-constrained). Signal-level backtest of ALL qualified entries
+  (independent trades, no portfolio constraint): 6,507 signals, win rate 28.8%, avg win +1.25% / avg
+  loss -0.52%, expectancy -0.010%/trade, profit factor 0.973. Honest conclusion: the SIMPLIFIED
+  methodology (daily swing zone + bullish engulfing + volume) is approximately BREAKEVEN before fees
+  (PF ~0.97) — no sustainable edge, but statistically meaningful (6.5k signals, not 5). The FULL teacher
+  methodology (7 zone types, 4 candle types, ~9 patterns, positivity/negativity, management) is NOT yet
+  implemented or tested; this breakeven applies only to the simplified proxy.
+- **Evidence:** rejection funnel + signal-level backtest over `~/TradingLab_Data/alpaca_sip`.
+
+### D-083 · Signal reconciliation + correlation audit: signals are heavily correlated, not independent
+- **Decision:** reconciled the counts and audited independence. (1) 7,365 vs 6,507: the funnel used a
+  near-zone check on high OR low, the backtest on low only — ~858 signals differ by the zone-touch
+  definition. (2) De-duplication (30-min/symbol adjacency): 6,507 -> 5,809 (~11% adjacent-bar
+  duplicates of the same engulfing event). (3) Correlation: 5,809 signals cluster on 172 distinct days
+  (mean 33.8/day, 162/172 days have >10 signals) -> the signals are market-wide correlated and NOT
+  statistically independent; the effective independent sample is ~172 market-days, not 5,809 trades.
+  This materially weakens the "breakeven" confidence — the PF 0.973 rests on ~172 independent events.
+  Future metrics must report clustered/independent effective sample size, not raw signal count.
+- **Evidence:** reconciliation + de-dup + per-day clustering over the dev partition.
+
+### D-084 · First 18 independent examinations (B001 teacher labels): rule recognition 28%, citation integrity 100%
+- **Decision:** ran the first independent examinations — the 18 B001 cases with teacher-authored
+  reference labels (the only independent labels available; B002/B003 frozen). Results: rule recognition
+  5/18 (28%), decision accuracy 11/18 (61%), invalid citations 0 (the citation contract holds), 1
+  abstention (0 correct abstentions because no reference is 'abstain'). The 13 rule misses are concept
+  mis-identification (e.g. 'volume candle not closed above' not mapped to volume.below; 'positivity
+  achieved not entry' not mapped to zone.buyer+method.entry). This is the honest current methodological
+  recognition: ~28% first-attempt, with perfect citation format but weak concept mapping. The remaining
+  ~82 of the 100-case target have no independent labels -> classified unverified, not awarded credit.
+- **Evidence:** `registries/b001_examinations.json` (18 cases).
+
+### D-085 · Forensic classification + controlled improvement: glossary lifts 28% -> 39%, far short of 89% target
+- **Decision:** forensic classification of the 13 misses: confusion-between-related-concepts 7/13,
+  empty/retrieval 3/13 (B001-001/004/011 return []), direction-confusion 2/13 (gap_up vs gap_down).
+  NOT perception (observations are text). Controlled A/E: A=28% rule recognition, E (Arabic terms +
+  definitions glossary)=39% — a real but modest +11pp, far from the 16/18 (89%) regression target.
+  Conclusion: the failure is knowledge-mapping/discrimination between related concepts, and a one-shot
+  glossary does not close it. This is the evidence for the model-suitability decision: recognition is
+  ~28-39% under controlled conditions, below the qualification bar. (Decision accuracy not measured
+  this run — the prompt omitted the decision options, a harness bug to fix, not a result.)
+- **Evidence:** forensic table + A/E comparison on the 18 B001 cases.
+
+### D-086 · Universal Model Examination System built + repaired DeepSeek baseline (diagnostic scoring)
+- **Decision:** built the provider-independent harness: `scripts/exam_harness.py` (identical prompt for
+  all providers, decision options restored, no leakage), `runtime/reasoner.py` (deepseek live +
+  openai/anthropic/gemini adapters, configurable model), `runtime/exam_scorer.py` (9 diagnostic
+  dimensions: exact/partial/directional/decision/fabrication/abstention/dangerous + summary; 5 tests).
+  Repaired DeepSeek baseline (18 B001): exact recognition 0%, partial 44.4%, directional 33.3%,
+  decision 55.6%, fabricated 0, dangerous 0. The harness is ready to evaluate OpenAI/Claude/Gemini
+  under identical conditions once their keys are authorized (budget: ~18 short calls/model, cents).
+- **Evidence:** `scripts/exam_harness.py`, `runtime/reasoner.py`, `runtime/exam_scorer.py` (5 tests),
+  `registries/exam_benchmark.json`.

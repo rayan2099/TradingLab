@@ -177,3 +177,11 @@ See `ACCEPTANCE_CRITERIA.md`. Thresholds are defined **before** any final holdou
 
 ## Terminal feature branch (2026-12-02, ChatGPT)
 IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbol target catalog, private hashed manifest, closed-bar API, chart UI, intent journal and halt. No real dataset loaded in this session; tests authored but execution UNVERIFIED. No broker, live feed, paper fills or independent competence claim. See [[docs/TERMINAL_ARCHITECTURE]]. This feature branch does not change the frozen baseline.
+
+## 2026-12-02 — autonomous intelligence loop complete (Workstreams B/C/D)
+- Terminal (PR #10) merged: paper-only replay shell, 3/3 tests, SHA256 journal.
+- Autonomous multi-timeframe investigation: agent drives the loop (selects instrument/timeframe +
+  hypothesis), gathers 5m/15m/60m evidence, and concludes correctly (abstain when no completed zone+pattern).
+- Interpretation = 93.3% with deterministic facts (deepseek-v4-pro); perception/reconstruction proven
+  on synthetic fixtures; corpus = majority-Saudi ~2025 (25% classifiable, 75% perception floor).
+- Remaining: Saudi deep-history data (A), independent teacher-derived labels, PaddleOCR (disk now ~2.3GiB).

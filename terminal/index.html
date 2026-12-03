@@ -7,7 +7,7 @@ body{background:#101722;color:#e3eaf3;font:15px system-ui;margin:24px}button,sel
 <p id="status"></p><svg id="chart" viewBox="0 0 1000 420" role="img" aria-label="Candlestick and volume chart"></svg>
 <h2>Investigation journal</h2><textarea id="note" rows="4" cols="60" placeholder="Evidence, rule IDs, uncertainty and decision"></textarea><button id="save">Record analysis</button><pre id="facts"></pre>
 <script>
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);const _q=new URLSearchParams(location.search).get('token');if(_q){document.getElementById('token').value=_q;setTimeout(connect,100);}
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+$('token').value,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});const d=await r.json();if(!r.ok)throw Error(d.error);return d}
 function draw(b){const svg=$('chart');svg.replaceChildren();if(!b.length)return;
 const lo=Math.min(...b.map(x=>x.l)),hi=Math.max(...b.map(x=>x.h)),vm=Math.max(1,...b.map(x=>x.v));const y=v=>20+280*(hi-v)/(hi-lo||1),dx=930/b.length;
