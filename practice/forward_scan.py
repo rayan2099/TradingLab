@@ -19,8 +19,9 @@ import argparse, os, statistics
 from datetime import date
 
 from . import engine as E
+from . import forward as F
 
-ROOT = os.environ.get('TRADINGLAB_SIP', os.path.expanduser('~/TradingLab_Data/alpaca_sip_r3'))
+ROOT = F.HIST  # symbol list; bars come from the merged history + forward fetch (F.daily_before)
 K = 3
 
 
@@ -64,7 +65,7 @@ def charts(d, symbols, out):
     from .render import render
     os.makedirs(out, exist_ok=True)
     for s in symbols:
-        days = [x for x in E.daily_bars(E.load_symbol(ROOT, s)['daily']) if x['d'] < d]
+        days = F.daily_before(s, d)
         render(days[-120:], os.path.join(out, f'{s}_daily.png'), f'{s} DAILY (closed bars before {d})')
         render(E.weekly_from_daily(days)[:-1][-52:], os.path.join(out, f'{s}_weekly.png'), f'{s} WEEKLY (completed weeks)')
     print('charts in', out)
@@ -74,6 +75,17 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--date', required=True); ap.add_argument('--top', type=int, default=25)
     ap.add_argument('--charts', nargs='*'); ap.add_argument('--out')
     a = ap.parse_args(); d = date.fromisoformat(a.date)
+    for track in ('learning', 'eval'):
+        tp = F.BASE / track
+        for p in (tp.iterdir() if tp.exists() else []):
+            if p.is_dir() and p.name < a.date and (p / 'session.json').exists():
+                import json
+                if not json.load(open(p / 'session.json'))['done']:
+                    raise SystemExit(f'{track} session {p.name} is not finished; finish it before planning {d}')
+    prev = max((x for x in F.spy_sessions() if x < d), default=None)
+    if prev is None or not any(x['d'] == prev for x in F.daily_before('SPY', d)):
+        raise SystemExit(f'the daily bar of the previous session ({prev}) is not fetched yet')
+    print(f'daily bars through {prev}')
     if a.charts:
         return charts(d, a.charts, a.out)
     rows = []
@@ -81,7 +93,7 @@ def main():
         if not os.path.isdir(os.path.join(ROOT, s)) or s == 'SPY':
             continue
         try:
-            days = [x for x in E.daily_bars(E.load_symbol(ROOT, s)['daily']) if x['d'] < d]
+            days = F.daily_before(s, d)
         except Exception:
             continue
         r = read(days)

@@ -50,7 +50,7 @@ def sim_long(bars, i, stop_pct, r_mult, costs, max_sessions=3):
         max_high = max(max_high, b['h'])
         if b['c'] < stop or (prev is not None and F.engulf_at_high(prev, b, max_high)):
             pending = True
-        if b['last'] and sess_n >= max_sessions and not pending:
+        if b['last'] and sess_n >= max_sessions:  # D4 at the close wins over a signal on the same close, as in the harness
             px = b['c']
             break
         prev = b

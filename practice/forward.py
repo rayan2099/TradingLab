@@ -40,6 +40,7 @@ from . import engine as E
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'runtime'))
 import ptdp  # noqa: E402
 import terms_v53 as T  # noqa: E402
+from ptdp_builder import NEGATION_RULES  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 ET = ZoneInfo('America/New_York')
@@ -56,7 +57,13 @@ COSTS = {  # FORWARD_PROTOCOL § 3; regulatory sell fees modelled as a $0.02 min
 RULES = {'max_stop_pct': 0.03, 'room_r': 2.0, 'max_positions': 3, 'max_total_risk_pct': 0.03,
          'first_entry_end': '10:00', 'last_entry_end': '15:00', 'engulf_high_frac': 0.998, 'time_exit_sessions': 3,
          'volume_cap': 0.01, 'halt_pct': 0.05, 'sma_n': 200}
-BARS = 26  # 15m bars 09:30-16:00 ET
+# NYSE early closes inside the forward window (13:00 ET). Bars after the close in the data are after-hours
+# trades and are dropped. Holidays need no entry: they have no bars.
+EARLY_CLOSE = {date(2026, 11, 27): 13 * 60, date(2026, 12, 24): 13 * 60, date(2027, 11, 26): 13 * 60}
+FROZEN = ['practice/forward.py', 'practice/forward_scan.py', 'practice/forward_score.py', 'practice/test_forward.py',
+          'scripts/forward_fetch.sh', 'docs/forward/FORWARD_METHOD_V1.md', 'docs/forward/FORWARD_PROTOCOL.md',
+          'runtime/ptdp_protocols.json', 'runtime/ptdp.py', 'runtime/ptdp_schema.json']
+MAX_WATCH = 8
 TRIGGERS = ('pattern.engulf_bull', 'pattern.failed_bear', 'pattern.false_break', 'pattern.inside', 'pattern.fakey',
             'pattern.broken_buy', 'pattern.above_sell', 'pattern.pin', 'pattern.doji_bull', 'volume.above')
 
@@ -86,8 +93,30 @@ def daily_before(sym, d):
     return [x for x in E.daily_bars(_load(sym, 'daily')) if x['d'] < d]
 
 
+def close_minute(d):
+    return EARLY_CLOSE.get(d, 16 * 60)
+
+
 def intraday(sym, minutes=15):
-    return E.rth_bars(_load(sym, f'{minutes}m'), minutes)
+    out = []
+    for b in E.rth_bars(_load(sym, f'{minutes}m'), minutes):
+        if b['end'].hour * 60 + b['end'].minute <= close_minute(b['d']):
+            b['last'] = b['end'].hour * 60 + b['end'].minute == close_minute(b['d'])
+            out.append(b)
+    return out
+
+
+def session_ends(d):
+    n = (close_minute(d) - 570) // 15
+    return [bar_end(d, k) for k in range(n)]
+
+
+def by_end(sym, d):
+    return {b['end']: b for b in intraday(sym) if b['d'] == d}
+
+
+def spy_sessions():
+    return sorted({b['d'] for b in intraday('SPY')})
 
 
 def bar_end(d, k):
@@ -286,10 +315,35 @@ def ledger_row(d, track):
     return None
 
 
-def ledger_commit_time(sha):
-    out = subprocess.run(['git', '-C', str(REPO), 'log', '--all', '--format=%cI', '-S', sha, '--',
-                          'docs/forward/PLAN_LEDGER.md'], capture_output=True, text=True).stdout.split()
-    return min((datetime.fromisoformat(x) for x in out), default=None)
+def ledger_commit(sha):
+    """(commit, commit time, on a remote branch) of the first commit that added the plan hash to the ledger."""
+    out = subprocess.run(['git', '-C', str(REPO), 'log', '--all', '--format=%H %cI', '-S', sha, '--',
+                          'docs/forward/PLAN_LEDGER.md'], capture_output=True, text=True).stdout.split('\n')
+    rows = sorted((datetime.fromisoformat(t), h) for h, t in (x.split() for x in out if x.strip()))
+    if not rows:
+        return None, None, False
+    t, h = rows[0]
+    remote = subprocess.run(['git', '-C', str(REPO), 'branch', '-r', '--contains', h], capture_output=True, text=True).stdout
+    return h, t, bool(remote.strip())
+
+
+def plan_watchlist(text):
+    """Symbols listed as '1. SYM ...' under the plan's '## Watchlist' heading."""
+    out, inside = [], False
+    for line in text.splitlines():
+        if line.startswith('## '):
+            inside = line.strip().lower() == '## watchlist'
+            continue
+        m = re.match(r'^\s*\d+\.\s+([A-Z][A-Z.]*)\b', line)
+        if inside and m:
+            out.append(m.group(1))
+    return out
+
+
+def frozen_diff():
+    r = subprocess.run(['git', '-C', str(REPO), 'diff', '--quiet', 'forward-freeze-v1', '--'] + FROZEN)
+    head = subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    return r.returncode != 0, head
 
 
 def freeze_time():
@@ -305,36 +359,74 @@ def cmd_open(a):
     jdir = tdir(a.track)
     if sess_path(a.track, d).exists():
         raise SystemExit('session already open')
+    other = 'eval' if a.track == 'learning' else 'learning'
+    if (BASE / other / d.isoformat() / 'session.json').exists():
+        raise SystemExit(f'{d} is already a {other}-track session; one track per day')
+    acct = load_account(a.track)
+    last = max((date.fromisoformat(x['date']) for x in acct['sessions']), default=None)
+    if any(p.name > d.isoformat() for p in tdir(a.track).iterdir() if p.is_dir() and re.match(r'\d{4}-', p.name)):
+        raise SystemExit('a later session already exists on this track; sessions run in date order')
+    for p in tdir(a.track).iterdir():
+        if p.is_dir() and re.match(r'\d{4}-', p.name) and p.name < d.isoformat():
+            if not json.loads((p / 'session.json').read_text())['done']:
+                raise SystemExit(f'session {p.name} is not finished')
+    if acct['positions'] and last is not None:
+        nxt = min((x for x in spy_sessions() if x > last), default=None)
+        if nxt != d:
+            raise SystemExit(f'positions are open: the next session must be {nxt}, so no bar of a position is skipped')
     plan = Path(a.plan)
+    text = plan.read_text(encoding='utf-8')
     sha = hashlib.sha256(plan.read_bytes()).hexdigest()
     row = ledger_row(d, a.track)
     opening = datetime(d.year, d.month, d.day, 9, 30, tzinfo=ET)
-    committed = ledger_commit_time(sha) if row == sha else None
-    plan_ok = row == sha and committed is not None and committed < opening
+    commit, committed, on_origin = ledger_commit(sha) if row == sha else (None, None, False)
+    plan_ok = row == sha and committed is not None and committed < opening and on_origin
+    watch = plan_watchlist(text)
+    watch_from_plan = bool(watch)
     if a.track == 'eval':
         ft = freeze_time()
         if ft is None or ft >= opening:
             raise SystemExit('eval track: no forward-freeze-v1 tag before this session')
+        changed, head = frozen_diff()
+        if changed:
+            raise SystemExit('eval track: frozen files differ from forward-freeze-v1')
         if not plan_ok:
-            raise SystemExit(f'eval track: plan hash not committed before the open (row={row}, sha={sha}, at={committed})')
-    acct = load_account(a.track)
+            raise SystemExit(f'eval track: plan hash not on origin before the open (row={row}, sha={sha}, at={committed})')
+        if a.watch:
+            raise SystemExit('eval track: the watchlist comes from the plan file only')
+    else:
+        head = subprocess.run(['git', '-C', str(REPO), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+        if not watch:
+            watch = sorted(set(a.watch or []))
+    if len(watch) > MAX_WATCH:
+        raise SystemExit(f'watchlist has {len(watch)} names; the method allows {MAX_WATCH} (A4)')
     held = [p['symbol'] for p in acct['positions']]
-    watch = sorted(set(a.watch or []))
     clock = sorted(set(watch + held + ['SPY']))
+    ends = session_ends(d)
+    spy = by_end('SPY', d)
+    if any(t not in spy for t in ends):
+        raise SystemExit(f'SPY is missing bars for {d}; fetch the day first')
+    gaps = {}
     for s in clock:
-        n = len([b for b in intraday(s) if b['d'] == d])
-        if n != BARS:
-            raise SystemExit(f'{s}: {n} 15m bars for {d}, need {BARS}; fetch the day first')
-    sess = {'date': d.isoformat(), 'track': a.track, 'plan_sha256': sha, 'ledger_row': row,
-            'ledger_commit': committed.isoformat() if committed else None, 'plan_before_open': plan_ok,
-            'watch': watch, 'passed': {}, 'added': {}, 'cursor': -1, 'decisions': {}, 'orders': [],
+        have = by_end(s, d)
+        if not have:
+            raise SystemExit(f'{s}: no 15m bars for {d}; fetch the day first')
+        miss = [hhmm(t) for t in ends if t not in have]
+        if miss:
+            gaps[s] = miss
+    sess = {'date': d.isoformat(), 'track': a.track, 'plan_sha256': sha, 'ledger_row': row, 'ledger_commit_sha': commit,
+            'ledger_commit': committed.isoformat() if committed else None, 'ledger_on_origin': on_origin,
+            'plan_before_open': plan_ok, 'code_head': head, 'watch_from_plan': watch_from_plan, 'bars': len(ends),
+            'missing_bars': gaps, 'watch': watch, 'passed': {}, 'added': {}, 'cursor': -1, 'decisions': {}, 'orders': [],
             'exits': acct.pop('pending_exits', []), 'done': False}
     save(jdir / 'account.json', acct)
     (jdir / d.isoformat()).mkdir(exist_ok=True)
     save(sess_path(a.track, d), sess)
-    Journal(jdir / 'journal.jsonl').append('open', {k: sess[k] for k in ('date', 'track', 'plan_sha256', 'ledger_commit',
-                                                                          'plan_before_open', 'watch')} | {'held': held})
-    print(f"session {d} open | plan before open: {plan_ok} | watch {watch} | held {held}")
+    Journal(jdir / 'journal.jsonl').append('open', {k: sess[k] for k in (
+        'date', 'track', 'plan_sha256', 'ledger_commit_sha', 'ledger_commit', 'ledger_on_origin', 'plan_before_open',
+        'code_head', 'watch_from_plan', 'watch', 'bars', 'missing_bars')} | {'held': held})
+    print(f"session {d} open | plan before open: {plan_ok} | watch {watch} (from plan: {watch_from_plan}) | held {held}"
+          + (f" | missing bars {gaps}" if gaps else ''))
 
 
 def clock_symbols(sess, acct):
@@ -390,10 +482,10 @@ def cmd_gainers(a):
     v = View(d, 1)  # the screen uses bars closed by 10:00 only, whatever the cursor
     rows = []
     for s in universe():
-        t = v.today(s)
+        t = [b for b in v.today(s) if b['end'] == v.now]
         dd = v.daily(s)
-        if len(t) >= 2 and dd:
-            rows.append((t[1]['c'] / dd[-1]['c'] - 1, s))
+        if t and dd:
+            rows.append((t[0]['c'] / dd[-1]['c'] - 1, s))
     top = [x for x in sorted(rows, reverse=True) if x[0] > 0][:5]
     for chg, s in top:
         print(f'{s} {chg * 100:+.2f}% at 10:00')
@@ -428,8 +520,16 @@ def cmd_draft(a):
     t_now = iso(v.now)
     nxt = iso(bar_end(d, sess['cursor'] + 1))
     TODO = 'TODO'
+    out = tdir(a.track) / d.isoformat() / 'reports'
+    out.mkdir(exist_ok=True)
+    rid = f"{a.track}-{a.date}-{a.sym}-{hhmm(v.now).replace(':', '')}"
+    charts = draw_report_charts(v, a, out, rid, price)
+    neg = a.trigger in NEGATION_RULES
+    told = {'present': True, 'factor_ar': TODO, 'how_ar': TODO, 'at': t_now, 'level': price, 'by_close': True,
+            'complete': True}
+    other = {'present': False, 'how_ar': TODO}
     rep = {
-        'schema': 'tradinglab.ptdp.v1', 'report_id': f"{a.track}-{a.date}-{a.sym}-{hhmm(v.now).replace(':', '')}",
+        'schema': 'tradinglab.ptdp.v1', 'report_id': rid,
         'mode': 'historical_experiment', 'experimental_protocol': PROTOCOL,
         'agent': {'name': 'claude', 'model': None, 'version': 'forward-method-v1'},
         'header': {'asset_name': TODO, 'symbol': a.sym, 'market': 'US', 'price': price, 'currency': 'USD',
@@ -441,10 +541,8 @@ def cmd_draft(a):
                                'timeframe': 'يومي', 'formed': TODO, 'why_ar': TODO},
                 'seller_zone': {'lo': a.seller[0], 'hi': a.seller[1], 'type_ar': TODO, 'rule_id': a.seller_rule,
                                 'timeframe': 'يومي', 'formed': TODO, 'why_ar': TODO},
-                'zone_state': 'مختبرة', 'zone_state_evidence_ar': TODO, 'tf_alignment_ar': TODO, 'why_here_ar': TODO},
-        'golden_rule': {'negation_of_negative': {'present': False, 'how_ar': TODO},
-                        'positive': {'present': True, 'factor_ar': TODO, 'how_ar': TODO, 'at': t_now, 'level': price,
-                                     'by_close': True, 'complete': True}},
+                'zone_state': TODO, 'zone_state_evidence_ar': TODO, 'tf_alignment_ar': TODO, 'why_here_ar': TODO},
+        'golden_rule': {'negation_of_negative': told if neg else other, 'positive': other if neg else told},
         'entry_trigger': {'rule_id': a.trigger, 'timeframe': '15m', 'at': t_now, 'level': price,
                           'description_ar': T.spoken_term(a.trigger) + ' ' + TODO},
         'patterns': [{'rule_id': a.trigger, 'name_ar': T.spoken_term(a.trigger), 'timeframe': '15m',
@@ -452,7 +550,7 @@ def cmd_draft(a):
                       'confirm_level': price, 'invalidation_level': a.stop, 'volume_ar': TODO,
                       'relation_to_htf_ar': TODO}],
         'confluence_ar': TODO,
-        'opposing_evidence': [{'factor_ar': TODO, 'kind': 'seller_zone', 'blocking': False, 'why_not_blocking_ar': TODO}],
+        'opposing_evidence': [{'factor_ar': TODO, 'kind': TODO, 'blocking': TODO, 'why_not_blocking_ar': TODO}],
         'execution_plan': {'capital': round(acct['equity'], 2),
                            'orders': [{'price': price, 'qty': round(qty, 6), 'type': 'next_open',
                                        'validity_ar': 'صالح لافتتاح الشمعة التالية فقط'}],
@@ -470,19 +568,33 @@ def cmd_draft(a):
                              _ref(a.seller_rule, 'أقرب بائع فوق، يحدد الهدف'),
                              _ref(a.trigger, 'شرط الدخول على فاصل ربع ساعة'),
                              _ref('method.stop', 'الوقف تحت أدنى نقطة بين النموذج والإغلاق')],
-        'evidence': {'charts': [{'timeframe': '1d', 'from': TODO, 'to': iso(datetime(d.year, d.month, d.day, tzinfo=ET)), 'ref': TODO},
-                                {'timeframe': '15m', 'from': TODO, 'to': t_now, 'ref': TODO}],
-                     'notes': TODO},
+        'evidence': {'charts': charts, 'notes': TODO},
         'decision': {'status': 'complete_awaiting_approval', 'reasons_ar': [TODO], 'valid_until': nxt,
                      'invalidate_if_ar': TODO, 'approval_question_ar': ptdp.APPROVAL_QUESTION_AR},
     }
-    out = tdir(a.track) / d.isoformat() / 'reports'
-    out.mkdir(exist_ok=True)
-    p = out / f"{rep['report_id']}.json"
+    p = out / f"{rid}.json"
     p.write_text(json.dumps(rep, ensure_ascii=False, indent=1))
     r_ps = price - a.stop
     print(f'draft {p}\n  entry(planned) {price:.4f} stop {a.stop:.4f} ({r_ps / price * 100:.2f} %) target {a.target:.4f} '
           f'({(a.target - price) / r_ps:.2f}R) qty {qty:.6f} risk ~{qty * r_ps:.2f} USD')
+
+
+def draw_report_charts(v, a, out, rid, price):
+    """Actual chart evidence for the report: daily (closed bars before the session) with the buyer and seller
+    zones, and 15m (revealed bars only) with the planned entry, stop and target."""
+    from .render import render
+    days = v.daily(a.sym)[-120:]
+    bars = v.bars(a.sym)[-80:]
+    zones = [{'lo': a.zone[0], 'hi': a.zone[1], 'side': 'buy', 'label': a.zone_rule},
+             {'lo': a.seller[0], 'hi': a.seller[1], 'side': 'sell', 'label': a.seller_rule}]
+    lines = [{'y': price, 'color': (30, 30, 200), 'label': 'entry'}, {'y': a.stop, 'color': (200, 30, 30), 'label': 'stop'},
+             {'y': a.target, 'color': (30, 150, 30), 'label': 'target'}]
+    p1, p2 = out / f'{rid}_daily.png', out / f'{rid}_15m.png'
+    render(days, str(p1), f'{a.sym} DAILY (closed before {v.d})', zones=zones)
+    render(bars, str(p2), f'{a.sym} 15m to {hhmm(v.now)} ET {v.d}', zones=zones, lines=lines)
+    return [{'timeframe': '1d', 'from': iso(datetime(days[0]['d'].year, days[0]['d'].month, days[0]['d'].day, tzinfo=ET)),
+             'to': iso(datetime(days[-1]['d'].year, days[-1]['d'].month, days[-1]['d'].day, 16, tzinfo=ET)), 'ref': p1.name},
+            {'timeframe': '15m', 'from': iso(bars[0]['et']), 'to': iso(bars[-1]['end']), 'ref': p2.name}]
 
 
 def _todo_left(obj):
@@ -509,6 +621,9 @@ def place_order(a, d, sess, acct, sym, report_path, journal):
     rep = json.loads(Path(report_path).read_text())
     if _todo_left(rep):
         raise Refused('report still has TODO fields')
+    rdir = Path(report_path).parent
+    if not all((rdir / c['ref']).exists() for c in rep['evidence']['charts']):
+        raise Refused('the report cites chart files that do not exist')
     if rep['header']['symbol'] != sym or rep['header']['analysis_time'] != iso(v.now):
         raise Refused('report symbol or analysis time does not match the current bar')
     trig = rep['entry_trigger']['rule_id']
@@ -603,27 +718,36 @@ def cmd_step(a):
     k += 1
     journal = Journal(tdir(a.track) / 'journal.jsonl')
     costs = COSTS['primary']
-    t_open, t_end = bar_end(d, k) - timedelta(minutes=15), bar_end(d, k)
-    allb = {}
+    ends = session_ends(d)
+    t_open, t_end = ends[k] - timedelta(minutes=15), ends[k]
+    last_bar = k == len(ends) - 1
+    allb, missing = {}, []
     for s in set(clock_symbols(sess, acct) + [o['symbol'] for o in sess['orders']] + ['SPY']):
-        day = [b for b in intraday(s) if b['d'] == d]
-        allb[s] = day[k]
-        assert day[k]['end'] == t_end, (s, day[k]['end'], t_end)
-    log = []
+        b = by_end(s, d).get(t_end)
+        if b is None:
+            missing.append(s)   # no trade printed in this bar (halt or no volume): nothing is revealed or filled
+        else:
+            allb[s] = b
+    log = [f'NO BAR (no trades) for {sorted(missing)}'] if missing else []
     # 1. exits pending from the previous close (D2, D3, discretionary): next open
+    waiting = []
     for x in sess['exits']:
         pos = next((p for p in acct['positions'] if p['symbol'] == x['symbol']), None)
-        if pos:
+        if pos and x['symbol'] not in allb:
+            waiting.append(x)   # exits at the first bar that trades
+        elif pos:
             done = close_position(acct, pos, allb[x['symbol']]['o'], iso(t_open), x['why'], costs, journal)
             log.append(f"EXIT {x['symbol']} at open {done['exit']:.4f}: {x['why']} | R {done['r']}")
-    sess['exits'] = []
+    sess['exits'] = waiting
     # 2. orders: fill at this bar's open through the permit
     eq_before = equity(acct, {})
     gate = gate_for(a.track) if sess['orders'] else None
     for o in sess['orders']:
-        b = allb[o['symbol']]
-        fill = b['o'] * (1 + costs['slippage_pct'])
+        b = allb.get(o['symbol'])
         try:
+            if b is None:
+                raise ptdp.PTDPError('no bar at the fill time; the permit expires unused')
+            fill = b['o'] * (1 + costs['slippage_pct'])
             if (fill - o['stop']) / fill > RULES['max_stop_pct']:
                 raise ptdp.PTDPError('C3: stop wider than 3 % at the fill')
             permit = reissue(gate, o['report_sha256'])
@@ -654,7 +778,12 @@ def cmd_step(a):
     prev_bars = {}
     for pos in list(acct['positions']):
         s = pos['symbol']
-        b = allb[s]
+        b = allb.get(s)
+        if b is None:
+            if last_bar and pos['sessions'] >= RULES['time_exit_sessions']:
+                log.append(f'{s}: D4 due but no bar at the close; exits at the next bar that trades')
+                sess['exits'].append({'symbol': s, 'why': 'D4 time exit (no bar at the 3rd session close)'})
+            continue
         hist = [x for x in intraday(s) if x['end'] <= t_end]
         prev = hist[-2] if len(hist) >= 2 and pos['entry_at'] < iso(hist[-1]['et']) else None
         prev_bars[s] = prev
@@ -670,12 +799,12 @@ def cmd_step(a):
         pos['max_high'] = max(pos['max_high'], b['h'])
         pos['last'] = b['c']
         why, notes = checks(pos, b, prev)
-        if k == BARS - 1 and pos['sessions'] >= RULES['time_exit_sessions']:
+        if last_bar and pos['sessions'] >= RULES['time_exit_sessions']:
             done = close_position(acct, pos, b['c'], iso(t_end), 'D4 time exit at the close of the 3rd session', costs, journal)
             log.append(f"EXIT {s} D4 time at {done['exit']:.4f} | R {done['r']}")
             continue
         if why:
-            if k == BARS - 1:
+            if last_bar:
                 why += ' (exit at the next session open)'
             sess['exits'].append({'symbol': s, 'why': why})
             log.append(f'SIGNAL {s}: {why} -> exit at the next open')
@@ -683,6 +812,9 @@ def cmd_step(a):
             log.append(f'{s}: ' + '; '.join(notes))
     # 4. mark to market at this close, peak and halt
     marks = {s: b['c'] for s, b in allb.items()}
+    for p in acct['positions']:
+        if p['symbol'] in marks:
+            p['last'] = marks[p['symbol']]
     eq = equity(acct, marks)
     acct['equity'] = eq
     acct['peak'] = max(acct['peak'], eq)
@@ -692,9 +824,9 @@ def cmd_step(a):
         log.append(f'HALT: drawdown {dd * 100:.2f} % from peak')
     sess['cursor'] = k
     reveal = {s: {x: allb[s][x] for x in ('o', 'h', 'l', 'c', 'v')} for s in sorted(allb)}
-    journal.append('reveal', {'date': d.isoformat(), 'cursor': k, 'bar_end': iso(t_end), 'bars': reveal,
+    journal.append('reveal', {'date': d.isoformat(), 'cursor': k, 'bar_end': iso(t_end), 'bars': reveal, 'no_bar': sorted(missing),
                               'equity': round(eq, 6), 'peak': round(acct['peak'], 6), 'halted': acct['halted']})
-    if k == BARS - 1:
+    if last_bar:
         for p in acct['positions']:
             p['sessions'] += 1
         acct['pending_exits'] = sess['exits']   # a signal on the last close exits at the next session's open
@@ -724,12 +856,32 @@ def cmd_status(a):
         print(f"  {c['entry_date']} {c['symbol']} {c['entry']:.4f} -> {c['exit']:.4f} {c['exit_why']} R {c['r']} pnl {c['pnl_usd']:+.4f}")
 
 
+def replay_cash(journal_path):
+    """Cash and open quantities rebuilt from the journal's fills and exits alone (independent of account.json)."""
+    cash, open_ = START_USD, {}
+    for line in Path(journal_path).read_text(encoding='utf-8').splitlines():
+        e = json.loads(line)
+        x = e['payload']
+        if e['kind'] == 'fill':
+            cash -= x['qty'] * x['entry'] + x['entry_fee']
+            open_[x['id']] = x['qty']
+        elif e['kind'] == 'exit':
+            cash += x['qty'] * x['exit'] - x['exit_fee']
+            open_.pop(x['id'], None)
+    return cash, open_
+
+
 def cmd_verify(a):
     d = tdir(a.track)
-    ok, bad = Journal.verify(d / 'journal.jsonl') if (d / 'journal.jsonl').exists() else (True, None)
+    j = d / 'journal.jsonl'
+    ok, bad = Journal.verify(j) if j.exists() else (True, None)
     store = ptdp.ReportStore(d / 'ptdp')
-    print(f'journal chain ok: {ok} {bad or ""} | ptdp chain ok: {store.verify_chain()} ({len(store.entries)} entries)')
-    return 0 if ok and store.verify_chain() else 1
+    acct = load_account(a.track)
+    cash, open_ = replay_cash(j) if j.exists() else (START_USD, {})
+    cash_ok = abs(cash - acct['cash']) < 1e-6 and set(open_) == {p['id'] for p in acct['positions']}
+    print(f'journal chain ok: {ok} {bad or ""} | ptdp chain ok: {store.verify_chain()} ({len(store.entries)} entries) | '
+          f'cash from journal {cash:.6f} vs account {acct["cash"]:.6f}: {"ok" if cash_ok else "MISMATCH"}')
+    return 0 if ok and store.verify_chain() and cash_ok else 1
 
 
 def main(argv=None):
@@ -740,8 +892,7 @@ def main(argv=None):
         x = sub.add_parser(name)
         x.add_argument('--track', required=True)
         x.set_defaults(fn=fn)
-        if name not in ('status', 'verify'):
-            x.add_argument('--date', required=True)
+        x.add_argument('--date', required=name not in ('status', 'verify'))
         return x
     o = p('open', cmd_open); o.add_argument('--plan', required=True); o.add_argument('--watch', nargs='*')
     s = p('show', cmd_show); s.add_argument('--sym', nargs='*'); s.add_argument('--n', type=int, default=8)

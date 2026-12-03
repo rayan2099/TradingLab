@@ -34,9 +34,26 @@
   `practice/forward.py` on one clock.
 - **The clock:**
   - Each step reveals one completed 15m bar for every watched symbol, SPY and every open position.
-  - A decision for every watched symbol and position must be recorded first.
+  - A decision for every watched symbol and position must be recorded first. A decision is never edited.
   - The `decide` call must quote the last revealed bar's time.
   - Data after the cursor is never loaded into any view.
+  - **One `decide` and one `step` per tool call.** I never loop them in a script. The harness cannot tell a
+    loop from reading, so this is my rule, and a breach is a deviation.
+- **Session order.** One track per date. Sessions run in date order, and the previous session must be
+  finished first. With a position open, the next session must be the next trading day, so no bar of a
+  position is skipped.
+- **Missing bars.** A symbol with no trade in a 15m bar gets no bar that step:
+  - an order for it expires unused;
+  - a pending exit waits for the next bar that trades;
+  - a D4 time exit due at a missing close happens at the next bar that trades.
+- **Half days** (2026-11-27, 2026-12-24, 2027-11-26) end at 13:00 ET with 14 bars. Bars after the close are
+  after-hours trades and are dropped.
+- **Plan timing evidence:**
+  - the ledger commit must be earlier than 09:30 ET and contained in a remote branch;
+  - the push time shown on GitHub is the independent evidence;
+  - the evaluation track also requires the `forward-freeze-v1` tag before the session, with the frozen
+    files unchanged from it (the harness checks `git diff`).
+  - The watchlist is read from the hashed plan file, so it cannot change after the open.
 - **Missed run:** a missed post-close run delays a session; it never leaves a position unmanaged, because
   every bar is still decided in order.
 - **Integrity limit:** the bars are on disk when the session is replayed. The guarantee is the harness's
@@ -76,6 +93,10 @@
 Every trade, accepted or rejected:
 1. A full Arabic PTDP report (`runtime/ptdp_schema.json`), mode `historical_experiment`, protocol
    `forward-discretionary-v1`, `analysis_time` = the revealed bar's close.
+   - `forward.py draft` computes the size and draws the actual charts: daily with the zones, 15m with
+     entry, stop and target.
+   - Every judgement field starts as `TODO` (including zone state, golden-rule side, opposing evidence), and
+     an order with a `TODO` left or a missing chart is refused.
 2. `Gate.submit` freezes it before the next bar is revealed.
 3. The fill redeems the permit.
 4. Outcomes are written back with `Gate.record_outcome`.
@@ -134,4 +155,5 @@ Frozen at the commit tagged `forward-freeze-v1`, together with:
 - `FORWARD_METHOD_V1.md`;
 - `practice/forward.py`, `practice/forward_scan.py`, `practice/forward_score.py`, `scripts/forward_fetch.sh`
   and `practice/test_forward.py`;
+- `runtime/ptdp.py` and `runtime/ptdp_schema.json` as they stand at the tag;
 - the `forward-discretionary-v1` protocol entry.

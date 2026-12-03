@@ -26,7 +26,7 @@ during evaluation go to the learning log and never alter past decisions.
 | A1 | Two timeframes. Daily and weekly say *where* buying is valid; 15m (5m for reading) says *when*, the stop, the target and the size. | U | lesson 1 |
 | A2 | **Universe:** U3, 150 speculative US stocks chosen on Apr–Jun 2026 data only (rule in `scripts/screen_universe_r3.py`). Plus the day's top-5 gainers at 10:00 ET from the same U3, chosen with data closed by 10:00. | E (U3), T (top gainers `g#2121`, `g#5464`) | |
 | A3 | Scan all of U3 with `practice/forward_scan.py` (trend, nearest prior low and high, room). The scan only sorts; I choose from the charts. | E | |
-| A4 | **Watchlist:** at most 8 names. Each has a named buyer zone from the registry: `zone.uptrend`, `zone.prior_low`, `zone.opposite`, `zone.broken_high`, `zone.fib`, `volume.range`, `candle.prominent_buy` or `zone.current`. Each has its nearest seller zone, an entry scenario (which pattern, at what level), a rejection condition, an invalidation level and my expectation. | T (zones), I (the cap of 8) | lesson 1–2 |
+| A4 | **Watchlist:** at most 8 names. Each has a named buyer zone from the registry: `zone.uptrend`, `zone.prior_low`, `zone.opposite`, `zone.broken_high`, `zone.fib`, `volume.range`, `candle.prominent_buy` or `zone.current`. Each has its nearest seller zone, an entry scenario (which pattern, at what level), a rejection condition, an invalidation level and my expectation. The names are listed as `1. SYM ...` under the plan's `## Watchlist` heading; the harness reads the watchlist from there and nowhere else. | T (zones), I (the cap of 8), E (the format) | lesson 1–2 |
 | A5 | **Uptrend (zone 1) is preferred.** A downtrend name is allowed only when the pattern itself is تحقق الإيجابية or انتفاء السلبية at a buyer zone. | T | `zone.downtrend`, lesson 1 |
 | A6 | Exclude event-driven names whose price is pinned by a deal (merger arbitrage). | I | |
 | A7 | The plan is hashed and the hash pushed to `docs/forward/PLAN_LEDGER.md` before 14:30 UTC (13:30 UTC in US summer time). | E | |
@@ -39,7 +39,7 @@ during evaluation go to the learning log and never alter past decisions.
 | B3 | Golden rule: either تحقق الإيجابية or انتفاء السلبية is complete, by a close. | U | `msg 26`, `msg 44` |
 | B4 | 15m close above its 200-bar average. | T | `g#25237` |
 | B5 | First tradable bar: the one ending 10:00 ET. The 09:30 bar is read, never traded. | E (v2 skip-open), T (screen at 10:00) | |
-| B6 | Entry mechanics: buy at the next 15m open after the confirming close, or a standing order "close above line X, then buy next open". One order, no batches. | T (entry on completion, `method.entry`), E (no batches: account too small) | |
+| B6 | Entry mechanics: buy at the next 15m open after the confirming close, with the PTDP report frozen at that close. One order, no batches, no standing orders (a standing order would need its report written before the trigger closes). | T (entry on completion, `method.entry`), E (no batches: account too small; no standing orders) | |
 | B7 | No new entry after the 15:00 ET bar closes. | E | |
 | B8 | **Room:** the first target (nearest daily or 15m seller) must be at least 2R from entry, or there is no trade. | T | `g#4222`, lesson 1 zone-1 caution, `g#4353` |
 | B9 | On a gapped top gainer, no entry after the opening 15m candle has given back more than half its range. | I (I-a) | dev lessons |

@@ -28,7 +28,7 @@ def write(root, sym, tf, bars):
     (p / f'{tf}.json').write_text(json.dumps({'bars': bars}))
 
 
-def make_data(root, day_bars, later=None):
+def make_data(root, day_bars, later=None, syms=('AAA',), vol=100000, drop=()):
     """AAA: gentle 15m uptrend 90 -> ~99 before D, then ``day_bars`` [(o,h,l,c)] on D (rest flat green),
     then ``later`` {date: [(o,h,l,c)]} or flat green bars. SPY flat."""
     fifteen, daily = [], []
@@ -46,14 +46,16 @@ def make_data(root, day_bars, later=None):
                 rows.append((last, last + 0.01, last - 0.005, last + 0.005)); last += 0.005
             px = rows[-1][3]
         for k, (o, h, l, c) in enumerate(rows):
-            fifteen.append({'t': utc(d, 570 + 15 * k), 'o': o, 'h': h, 'l': l, 'c': c, 'v': 100000})
+            if (d, k) not in drop:
+                fifteen.append({'t': utc(d, 570 + 15 * k), 'o': o, 'h': h, 'l': l, 'c': c, 'v': vol})
         daily.append({'t': f'{d.isoformat()}T05:00:00Z', 'o': rows[0][0], 'h': max(r[1] for r in rows),
                       'l': min(r[2] for r in rows), 'c': rows[-1][3], 'v': 2600000})
     pre = [{'t': f'{(date(2026, 8, 1) + timedelta(days=i)).isoformat()}T04:00:00Z', 'o': 80 + i * 0.1, 'h': 80.5 + i * 0.1,
             'l': 79.5 + i * 0.1, 'c': 80.2 + i * 0.1, 'v': 2000000} for i in range(60)]
-    write(root, 'AAA', '15m', fifteen)
-    write(root, 'AAA', '5m', [])
-    write(root, 'AAA', 'daily', pre + daily)
+    for sym in syms:
+        write(root, sym, '15m', fifteen)
+        write(root, sym, '5m', [])
+        write(root, sym, 'daily', pre + daily)
     spy15 = [{'t': utc(d, 570 + 15 * k), 'o': 500, 'h': 501, 'l': 499, 'c': 500, 'v': 1e6} for d in SESSIONS for k in range(26)]
     write(root, 'SPY', '15m', spy15)
     write(root, 'SPY', '5m', [])
@@ -105,17 +107,19 @@ class Harness(unittest.TestCase):
         self.decide('AAA=watch:reading the open')
         self.run_cmd('step')
 
-    def order(self, stop=99.0, target=102.2):
-        self.run_cmd('draft', '--sym', 'AAA', '--stop', str(stop), '--target', str(target), '--trigger', 'pattern.engulf_bull',
+    def order(self, stop=99.0, target=102.2, sym='AAA'):
+        self.run_cmd('draft', '--sym', sym, '--stop', str(stop), '--target', str(target), '--trigger', 'pattern.engulf_bull',
                      '--zone-rule', 'zone.prior_low', '--zone', '98', '99', '--seller-rule', 'zone.prior_high', '--seller', '103', '104')
-        p = next((F.BASE / 'learning' / D.isoformat() / 'reports').glob('*.json'))
+        p = next((F.BASE / 'learning' / D.isoformat() / 'reports').glob(f'*-{sym}-*.json'))
         s = p.read_text()
         for a, b in (('"from": "TODO"', '"from": "2026-11-01T09:30:00-05:00"'), ('"formed": "TODO"', '"formed": "2026-11-12"'),
                      ('"ref": "TODO"', '"ref": "synthetic"'), ('"opportunity_type": "TODO"', '"opportunity_type": "شراء من منطقة مقابلة"'),
-                     ('"asset_name": "TODO"', '"asset_name": "سهم تجريبي"'), ('TODO', 'نص عربي تجريبي للاختبار')):
+                     ('"asset_name": "TODO"', '"asset_name": "سهم تجريبي"'), ('"zone_state": "TODO"', '"zone_state": "مختبرة"'),
+                     ('"kind": "TODO"', '"kind": "seller_zone"'), ('"blocking": "TODO"', '"blocking": false'),
+                     ('TODO', 'نص عربي تجريبي للاختبار')):
             s = s.replace(a, b)
         p.write_text(s)
-        return self.decide('AAA=order:engulfing at the zone', report=f'AAA={p}')
+        return self.decide(f'{sym}=order:engulfing at the zone', report=f'{sym}={p}')
 
     def step_hold(self, n=1, d=D):
         out = ''
@@ -315,6 +319,100 @@ class Harness(unittest.TestCase):
         i = next(j for j, b in enumerate(bars) if b['d'] == D and F.hhmm(b['et']) == '10:00')
         r = sim_long(bars, i, (t['entry'] - 99.0) / t['entry'], (102.2 - t['entry']) / (t['entry'] - 99.0), F.COSTS['primary'])
         self.assertAlmostEqual(r, t['r'], places=2)
+
+    def open_multi(self, syms, plan_lines=None, **kw):
+        make_data(F.HIST, ENTRY_DAY, syms=syms, **kw)
+        self.plan.write_text('# plan\n## Watchlist\n' + '\n'.join(f'{i + 1}. {x} note' for i, x in enumerate(plan_lines or syms))
+                             + '\n## Other\n1. ZZZ not a watch name\n')
+        self.run_cmd('open', '--plan', str(self.plan))
+        self.step_hold(2)
+
+    def test_watchlist_comes_from_the_plan_and_two_symbols_share_one_clock(self):
+        self.open_multi(('AAA', 'BBB'))
+        sess = self.sess()
+        self.assertEqual(sess['watch'], ['AAA', 'BBB'])
+        self.assertTrue(sess['watch_from_plan'])
+        self.decide('AAA=watch:x')
+        with self.assertRaises(SystemExit):   # BBB undecided
+            self.run_cmd('step')
+        with self.assertRaises(SystemExit):   # not on the clock
+            self.decide('ZZZ=watch:x')
+
+    def test_watchlist_cap(self):
+        syms = tuple(f'A{c}' for c in 'ABCDEFGHI')
+        make_data(F.HIST, ENTRY_DAY, syms=syms)
+        self.plan.write_text('## Watchlist\n' + '\n'.join(f'{i + 1}. {x}' for i, x in enumerate(syms)))
+        with self.assertRaises(SystemExit):
+            self.run_cmd('open', '--plan', str(self.plan))
+
+    def test_three_position_cap(self):
+        self.open_multi(('AAA', 'BBB', 'CCC', 'DDD'))
+        for sym in ('AAA', 'BBB', 'CCC'):
+            self.assertIn('order placed', self.order(sym=sym))
+        out = self.order(sym='DDD')
+        self.assertIn('C5', out)
+
+    def test_volume_cap_partial_fill(self):
+        self.open_multi(('AAA',), vol=50)
+        self.order()
+        out = self.step_hold()
+        self.assertIn('PARTIAL', out)
+        self.assertAlmostEqual(F.load_account('learning')['positions'][0]['qty'], 0.5)
+
+    def test_missing_bar_order_expires_and_no_reveal(self):
+        self.open_multi(('AAA',), drop={(D, 2)})
+        self.order()
+        out = self.step_hold()
+        self.assertIn('NO BAR', out)
+        self.assertIn('NOT FILLED', out)
+        self.assertEqual(F.load_account('learning')['positions'], [])
+
+    def test_half_day_has_14_bars_and_drops_after_hours(self):
+        hd = date(2026, 11, 27)
+        make_data(F.HIST, ENTRY_DAY)
+        self.assertEqual(len(F.session_ends(hd)), 14)
+        self.assertTrue(all(b['end'].hour < 13 or (b['end'].hour == 13 and b['end'].minute == 0)
+                            for b in F.intraday('AAA') if b['d'] == hd))
+
+    def test_one_track_per_day_and_date_order(self):
+        make_data(F.HIST, ENTRY_DAY)
+        self.run_cmd('open', '--plan', str(self.plan), '--watch', 'AAA')
+        buf = io.StringIO()
+        with self.assertRaises(SystemExit), contextlib.redirect_stdout(buf):
+            F.main(['open', '--track', 'eval', '--date', D.isoformat(), '--plan', str(self.plan)])
+        with self.assertRaises(SystemExit):   # D is not finished
+            self.run_cmd('open', '--plan', str(self.plan), '--watch', 'AAA', d=SESSIONS[10])
+
+    def test_positions_force_the_next_session(self):
+        self.open_to_10()
+        self.order(target=103.0)
+        self.step_hold(24)
+        with self.assertRaises(SystemExit):   # skips 11-23 while a position is open
+            self.run_cmd('open', '--plan', str(self.plan), '--watch', d=date(2026, 11, 24))
+
+    def test_gainers_screen_and_add_needs_a_note(self):
+        make_data(F.HIST, ENTRY_DAY, syms=('AAA', 'BBB'))
+        self.run_cmd('open', '--plan', str(self.plan), '--watch', 'BBB')
+        with self.assertRaises(SystemExit):
+            self.run_cmd('gainers')            # 10:00 bar not revealed
+        self.step_hold(2)
+        out = self.run_cmd('gainers')
+        self.assertIn('AAA', out)
+        with self.assertRaises(SystemExit):
+            self.run_cmd('gainers', '--add', 'AAA')
+        self.run_cmd('gainers', '--add', 'AAA', '--note', 'plan: engulf at 99-100, stop 99, target 102.2')
+        self.assertIn('AAA', F.clock_symbols(self.sess(), F.load_account('learning')))
+
+    def test_verify_rebuilds_cash_from_the_journal(self):
+        self.open_to_10([*ENTRY_DAY, (100.0, 100.5, 99.8, 100.3), (100.3, 102.5, 100.2, 102.4)])
+        self.order()
+        self.step_hold(2)
+        out = self.run_cmd('verify')
+        self.assertIn('ok', out.split('cash from journal')[1])
+        acct = F.load_account('learning')
+        acct['cash'] += 1
+        F.save(F.tdir('learning') / 'account.json', acct)
+        self.assertIn('MISMATCH', self.run_cmd('verify'))
 
     def test_live_execution_stays_off(self):
         self.assertIs(F.ptdp.LIVE_EXECUTION_ENABLED, False)
