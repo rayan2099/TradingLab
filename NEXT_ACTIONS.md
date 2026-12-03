@@ -112,3 +112,7 @@
 1. [OWNER] Choose a Saudi data route: (a) check whether your TickerChart subscription can export 15m/5m candles and what its terms allow; (b) one month of SAHMK Business (SAR 1,499 + VAT) for 6 months of 15m; (c) a Saudi Exchange historical-data quote. Nothing is bought until you approve.
 2. [AGENT] Forward blind sessions on live-delayed data (Dec 2026 onward), one bar at a time, to grow the analyst sample past 30 trades. Period B stays closed.
 3. [AGENT] Engine: do not tune on Period A/B again. Selectivity (pre-open zone + room) is the measured difference, to be tested forward, not fitted.
+
+## 2026-12-03 — PTDP v1.0 gate (see runtime/README_PTDP.md)
+- Every experiment builds a PTDP report per trade through `ptdp.Gate`; `paper.Account` cannot open without a permit. Status: IMPLEMENTED, TESTED (synthetic). Not independently validated.
+- Next: make the V5.3 reasoning agent write its own PTDP report (not the mechanical builder) and run it through the gate on fresh, non-Period-B data; rebuild or delete the five retired scripts; owner to confirm the protocols in `runtime/ptdp_protocols.json`.

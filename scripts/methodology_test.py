@@ -18,6 +18,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'runtime'))
 import zones  # noqa: E402
 from paper import Account  # noqa: E402
 
+# PTDP v1.0 (docs/PRE_TRADE_DECISION_PROTOCOL.md): paper.Account.open_long now needs a permit from
+# ptdp.Gate for a frozen pre-trade report. This script predates the protocol and opens positions
+# without a report, so it is retired until it builds its reports with runtime/ptdp_builder.py.
+if __name__ == '__main__':
+    raise SystemExit('retired by PTDP v1.0: this script opens trades without a pre-trade report (see runtime/README_PTDP.md)')
+
 DATA = Path.home() / 'TradingLab_Data' / 'alpaca_sip'
 SYMBOLS = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'META', 'GOOGL', 'TSLA', 'AMD', 'JPM', 'XOM',
            'AVGO', 'COST', 'NFLX', 'ADBE', 'CRM', 'INTC', 'DIS', 'KO', 'PEP', 'WMT', 'JNJ', 'PG']

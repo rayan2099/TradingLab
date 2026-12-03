@@ -6,6 +6,12 @@ Walk-forward over closed 15m bars in time order across all symbols. Entries are 
 bar's close and filled at the NEXT bar's open. Stop/target are checked intrabar (stop first if
 both are touched in one bar; gaps fill at the open). Long only, no leverage, fractional shares.
 Real orders are impossible: this module has no broker code.
+
+PTDP v1.0 (docs/PRE_TRADE_DECISION_PROTOCOL.md) is mandatory: on the signal bar's close a full
+pre-trade report is built, validated and frozen by the gate (practice/ptdp_bridge.py), accepted or
+rejected, before the next bar is read. The next-open fill must redeem the gate's permit, which
+revalidates price, expiry and risk (loss at the stop, costs included, <= 1 % of equity; 5 % halt).
+The target is the one in the frozen plan. There is no switch to turn the gate off.
 """
 from __future__ import annotations
 
@@ -18,6 +24,7 @@ import statistics
 from datetime import date
 
 from . import engine as E
+from . import ptdp_bridge as G
 from . import strategy as S
 
 ROOT = os.environ.get('TRADINGLAB_SIP', os.path.expanduser('~/TradingLab_Data/alpaca_sip'))
@@ -123,9 +130,14 @@ def run_trade(mkt, n_fill, stop, target_r, p, fill_px=None):
     return {'fill': fill, 'stop': stop, 'target': target, 'exit': bars[m]['c'], 'exit_n': m, 'why': 'data_end'}
 
 
-def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.01, max_pos=3, halt=0.05, allowed=None):
+def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.01, max_pos=3, halt=0.05, allowed=None,
+             gate=None):
     """halt: stop opening positions once mark-to-market equity is this far below its peak (owner rule,
-    2026-12-03: applies to every simulated experiment). Open positions still run to their exits."""
+    2026-12-03: applies to every simulated experiment). Open positions still run to their exits.
+    The PTDP gate refuses new trades at a 5 % drawdown even when ``halt`` is 0.
+    gate: a ``ptdp.Gate``; pass one with a ReportStore directory to keep every report."""
+    gate = gate or G.new_gate()
+    ptdp = {'reports': 0, 'permits': 0, 'rejected_by_method': 0, 'invalid_reports': 0, 'refused_at_fill': 0, 'errors': {}}
     p = params_for(version)
     slip, comm = COSTS[cost_name]
     cash = start_sar / SAR_PER_USD
@@ -158,14 +170,21 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
             stop = sig['stop']
             if fill > stop and (fill - stop) / fill <= p['max_stop_pct'] and len(positions) < max_pos:
                 eq = equity()
-                qty = eq * risk / (fill - stop)
+                try:
+                    allowed_qty = sig['_permit'].redeem(s, fill, stop, sig['target'], b['et'].isoformat(),
+                                                        G.account_state(eq, max(peak, eq), cash, halted_on))
+                except G.PTDPError:
+                    ptdp['refused_at_fill'] += 1
+                    allowed_qty = 0.0
+                qty = min(eq * risk / (fill - stop), allowed_qty)
                 fee = comm(qty * fill)
                 if qty * fill + fee > cash:
                     qty = max(0.0, (cash - comm(cash)) / fill)
                     fee = comm(qty * fill)
-                if qty * fill >= 1.0:
+                if allowed_qty > 0 and qty * fill >= 1.0:
                     cash -= qty * fill + fee
-                    positions[s] = {'qty': qty, 'fill': fill, 'stop': stop, 'target': fill + p['target_r'] * (fill - stop),
+                    positions[s] = {'qty': qty, 'fill': fill, 'stop': stop, 'target': sig['target'],
+                                    'ptdp': sig['_permit'].report_sha256,
                                     'n_fill': n, 'd0': b['d'], 'fee_in': fee, 'pattern': sig['pattern']['pattern'],
                                     'zones': [z['kind'] + '/' + z['tf'] for z in sig['zones']], 'signal_t': sig['t'],
                                     'risk_pct': (fill - stop) / fill, 'confluence': sig['confluence']}
@@ -205,7 +224,10 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
                                'fill': round(pos['fill'], 4), 'stop': round(pos['stop'], 4), 'exit': round(px, 4),
                                'R_gross': round(r, 3), 'pnl_usd': round(pnl, 4), 'fees_usd': round(fee + pos['fee_in'], 4),
                                'notional_usd': round(pos['qty'] * pos['fill'], 2), 'risk_pct': round(pos['risk_pct'], 5),
-                               'pattern': pos['pattern'], 'zones': pos['zones'], 'confluence': pos['confluence']})
+                               'pattern': pos['pattern'], 'zones': pos['zones'], 'confluence': pos['confluence'],
+                               'ptdp_report_sha256': pos['ptdp']})
+                gate.record_outcome(pos['ptdp'], {'exit_t': b['et'].isoformat(), 'why': why, 'fill': pos['fill'],
+                                                  'exit': px, 'R_gross': r, 'pnl_usd': pnl})
                 del positions[s]
         last_px[s] = b['c']
         # 3) evaluate this closed bar for a new signal
@@ -217,7 +239,21 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
             if ev:
                 signals += 1
                 if len(positions) + len(pending) < max_pos:
-                    pending[s] = ev
+                    # PTDP: report built and frozen on this close, before the next bar is read
+                    eq_now = equity()
+                    rep_ = G.report_for_signal(m, ctx_cache[key], ev, p, version, cost_name, eq_now, risk, cash)
+                    rv = gate.submit(rep_, G.account_state(eq_now, max(peak, eq_now), cash, halted_on), now=b['end'].isoformat())
+                    ptdp['reports'] += 1
+                    if not rv.ok:
+                        ptdp['invalid_reports'] += 1
+                        for e in rv.errors:
+                            k = e.split(':')[0]
+                            ptdp['errors'][k] = ptdp['errors'].get(k, 0) + 1
+                    elif rv.permit is None:
+                        ptdp['rejected_by_method'] += 1
+                    else:
+                        ptdp['permits'] += 1
+                        pending[s] = dict(ev, _permit=rv.permit)
         eq = equity()
         peak = max(peak, eq)
         max_dd = max(max_dd, 1 - eq / peak)
@@ -229,7 +265,8 @@ def simulate(markets, start, end, version, cost_name, start_sar=1000.0, risk=0.0
     final = equity() * SAR_PER_USD
     return {'version': version, 'cost': cost_name, 'start': str(start), 'end': str(end), 'signals': signals,
             'trades': trades, 'final_sar': round(final, 2), 'return_pct': round(final / start_sar - 1, 4),
-            'max_drawdown_pct': round(max_dd, 4), 'halted_on': halted_on, 'halt': halt, 'equity_curve': equity_curve, 'params': p}
+            'max_drawdown_pct': round(max_dd, 4), 'halted_on': halted_on, 'halt': halt, 'equity_curve': equity_curve, 'params': p,
+            'ptdp': dict(ptdp, chain_ok=gate.store.verify_chain())}
 
 
 def summarize(res):
@@ -237,6 +274,7 @@ def summarize(res):
     rs = [t['R_gross'] for t in tr]
     n = len(rs)
     out = {k: res[k] for k in ('version', 'cost', 'start', 'end', 'signals', 'final_sar', 'return_pct', 'max_drawdown_pct')}
+    out['ptdp'] = {k: v for k, v in res.get('ptdp', {}).items() if k != 'errors'}
     out['trades'] = n
     if n:
         wins = sum(1 for r in rs if r > 0)
@@ -308,8 +346,9 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     report = {'buy_and_hold': buy_and_hold(markets, start, end), 'runs': []}
     for cost in COSTS:
-        res = simulate(markets, start, end, a.version, cost, halt=a.halt)
         tag = f'{a.version}_{cost}'
+        res = simulate(markets, start, end, a.version, cost, halt=a.halt,
+                       gate=G.new_gate(os.path.join(a.out, f'ptdp_{tag}')))
         with open(os.path.join(a.out, f'trades_{tag}.json'), 'w') as f:
             json.dump({k: v for k, v in res.items() if k != 'params'}, f, indent=1, default=str)
         sm = summarize(res)

@@ -1,0 +1,218 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "tradinglab.ptdp.v1",
+  "title": "TradingLab Pre-Trade Decision Protocol report (PTDP v1.0)",
+  "description": "Machine-readable form of docs/PRE_TRADE_DECISION_PROTOCOL.md section 2. Structural rules live here; the semantic rules (Arabic, terminology, timing, risk arithmetic, approval) are enforced by runtime/ptdp.py. Keys are English, narrative values (fields ending in _ar) are Arabic. The gate fills `computed`; `approval` and `outcome` are appended after the report is frozen.",
+  "type": "object",
+  "required": ["schema", "report_id", "mode", "header", "decision", "methodology_refs", "evidence"],
+  "properties": {
+    "schema": {"enum": ["tradinglab.ptdp.v1"]},
+    "report_id": {"type": "string", "minLength": 1},
+    "mode": {"enum": ["historical_experiment", "paper_user", "live"]},
+    "experimental_protocol": {"type": ["string", "null"]},
+    "agent": {"type": "object", "properties": {"name": {"type": "string"}, "model": {"type": ["string", "null"]}, "version": {"type": "string"}}},
+    "header": {
+      "type": "object",
+      "required": ["asset_name", "symbol", "market", "price", "currency", "analysis_time", "data_cutoff", "data_source", "market_status", "opportunity_type", "side", "pattern_status"],
+      "properties": {
+        "asset_name": {"type": "string", "minLength": 1},
+        "symbol": {"type": "string", "minLength": 1},
+        "market": {"type": "string", "minLength": 1},
+        "price": {"type": "number"},
+        "currency": {"type": "string", "minLength": 1},
+        "analysis_time": {"type": "string", "minLength": 10},
+        "timezone": {"type": "string"},
+        "data_cutoff": {"type": "string", "minLength": 10},
+        "data_source": {"type": "string", "minLength": 1},
+        "market_status": {"type": "string", "minLength": 1},
+        "opportunity_type": {"type": "string", "minLength": 1},
+        "side": {"enum": ["long", "short"]},
+        "pattern_status": {"enum": ["مكتمل", "قيد التكون", "غير موجود"]}
+      }
+    },
+    "htf": {
+      "type": "object",
+      "required": ["trend_ar", "timeframe", "buyer_zone", "zone_state", "why_here_ar"],
+      "properties": {
+        "trend_ar": {"type": "string", "minLength": 1},
+        "timeframe": {"type": "string", "minLength": 1},
+        "buyer_zone": {"$ref": "#/$defs/zone"},
+        "seller_zone": {"oneOf": [{"$ref": "#/$defs/zone"}, {"type": "null"}]},
+        "zone_state": {"enum": ["بكر", "مختبرة", "مخترقة", "ملغاة"]},
+        "zone_state_evidence_ar": {"type": "string"},
+        "tf_alignment_ar": {"type": "string"},
+        "why_here_ar": {"type": "string", "minLength": 1}
+      }
+    },
+    "golden_rule": {
+      "type": "object",
+      "required": ["negation_of_negative", "positive"],
+      "properties": {
+        "negation_of_negative": {"$ref": "#/$defs/golden_part"},
+        "positive": {"$ref": "#/$defs/golden_part"}
+      }
+    },
+    "entry_trigger": {
+      "type": "object",
+      "required": ["rule_id", "timeframe", "at", "level", "description_ar"],
+      "properties": {
+        "rule_id": {"type": "string"},
+        "timeframe": {"type": "string"},
+        "at": {"type": "string"},
+        "level": {"type": "number"},
+        "description_ar": {"type": "string", "minLength": 1}
+      }
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["rule_id", "name_ar", "timeframe", "candles", "confirm_level", "invalidation_level", "volume_ar", "relation_to_htf_ar"],
+        "properties": {
+          "rule_id": {"type": "string"},
+          "name_ar": {"type": "string", "minLength": 1},
+          "timeframe": {"type": "string"},
+          "candles": {"type": "array", "minItems": 1, "items": {"type": "string"}},
+          "levels": {"type": "object"},
+          "confirm_level": {"type": "number"},
+          "invalidation_level": {"type": "number"},
+          "volume_ar": {"type": "string"},
+          "relation_to_htf_ar": {"type": "string"}
+        }
+      }
+    },
+    "confluence_ar": {"type": "string"},
+    "opposing_evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["factor_ar", "kind", "blocking"],
+        "properties": {
+          "factor_ar": {"type": "string", "minLength": 1},
+          "kind": {"enum": ["seller_zone", "unresolved_negative", "timeframe_conflict", "volume_liquidity", "incomplete_pattern", "unconfirmed_break", "spread", "news_gap", "other"]},
+          "blocking": {"type": "boolean"},
+          "why_not_blocking_ar": {"type": "string"}
+        }
+      }
+    },
+    "execution_plan": {
+      "type": "object",
+      "required": ["capital", "orders", "cancel_conditions_ar"],
+      "properties": {
+        "capital": {"type": "number"},
+        "orders": {
+          "type": "array", "minItems": 1,
+          "items": {"type": "object", "required": ["price", "qty", "type"],
+                    "properties": {"price": {"type": "number"}, "qty": {"type": "number"},
+                                   "type": {"enum": ["limit", "market", "stop_limit", "next_open"]},
+                                   "validity_ar": {"type": "string"}}}
+        },
+        "allocation_rationale_ar": {"type": "string"},
+        "cancel_conditions_ar": {"type": "string", "minLength": 1}
+      }
+    },
+    "risk": {
+      "type": "object",
+      "required": ["stop", "costs", "gap_risk_ar"],
+      "properties": {
+        "stop": {"type": "object", "required": ["level", "reason_ar", "confirm_timeframe", "mechanism"],
+                 "properties": {"level": {"type": "number"}, "reason_ar": {"type": "string", "minLength": 1},
+                                "confirm_timeframe": {"type": "string"}, "mechanism": {"enum": ["touch", "close"]}}},
+        "costs": {"type": "object", "required": ["slippage_pct"],
+                  "properties": {"commission_pct": {"type": "number"}, "commission_min": {"type": "number"},
+                                 "commission_max": {"type": ["number", "null"]}, "commission_fixed": {"type": "number"},
+                                 "slippage_pct": {"type": "number"}}},
+        "gap_risk_ar": {"type": "string", "minLength": 1},
+        "portfolio_impact_ar": {"type": "string"},
+        "claimed": {"type": "object", "description": "Numbers the agent states; the gate recomputes them and rejects a mismatch."}
+      }
+    },
+    "targets": {
+      "type": "object",
+      "required": ["first"],
+      "properties": {
+        "first": {"type": "object", "required": ["price", "rationale_ar", "exit_fraction"],
+                  "properties": {"price": {"type": "number"}, "rationale_ar": {"type": "string", "minLength": 1},
+                                 "exit_fraction": {"type": "number"}}},
+        "next": {"type": "array", "items": {"type": "object", "required": ["price", "condition_ar"],
+                                            "properties": {"price": {"type": "number"}, "timeframe": {"type": "string"}, "condition_ar": {"type": "string"}}}},
+        "management_ar": {"type": "string"}
+      }
+    },
+    "scenarios": {
+      "type": "object",
+      "required": ["positive_ar", "negative_ar", "neutral_ar", "partial_fill_ar"],
+      "properties": {
+        "positive_ar": {"type": "string", "minLength": 1},
+        "negative_ar": {"type": "string", "minLength": 1},
+        "neutral_ar": {"type": "string", "minLength": 1},
+        "partial_fill_ar": {"type": "string", "minLength": 1}
+      }
+    },
+    "methodology_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["term", "source", "classification", "relation_ar"],
+        "properties": {
+          "term": {"type": "string", "minLength": 1},
+          "rule_id": {"type": ["string", "null"]},
+          "source": {"type": "string"},
+          "classification": {"enum": ["منصوص عليها", "مستنبطة", "إضافة هندسية", "فرضية بحثية"]},
+          "relation_ar": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "required": ["charts"],
+      "properties": {
+        "charts": {"type": "array", "items": {"type": "object", "required": ["timeframe", "to"],
+                                              "properties": {"timeframe": {"type": "string"}, "from": {"type": "string"},
+                                                             "to": {"type": "string"}, "ref": {"type": "string"}}}},
+        "notes": {"type": "string"}
+      }
+    },
+    "decision": {
+      "type": "object",
+      "required": ["status", "reasons_ar"],
+      "properties": {
+        "status": {"enum": ["complete_awaiting_approval", "incomplete_waiting", "rejected", "insufficient_data"]},
+        "reasons_ar": {"type": "array", "items": {"type": "string"}},
+        "valid_until": {"type": "string"},
+        "invalidate_if_ar": {"type": "string"},
+        "approval_question_ar": {"type": "string"}
+      }
+    },
+    "computed": {"type": "object"},
+    "approval": {"type": "object"},
+    "outcome": {"type": "object"}
+  },
+  "$defs": {
+    "zone": {
+      "type": "object",
+      "required": ["lo", "hi", "type_ar"],
+      "properties": {
+        "lo": {"type": "number"}, "hi": {"type": "number"},
+        "type_ar": {"type": "string", "minLength": 1},
+        "rule_id": {"type": ["string", "null"]},
+        "timeframe": {"type": "string"},
+        "formed": {"type": "string"},
+        "why_ar": {"type": "string"}
+      }
+    },
+    "golden_part": {
+      "type": "object",
+      "required": ["present"],
+      "properties": {
+        "present": {"type": "boolean"},
+        "factor_ar": {"type": "string"},
+        "how_ar": {"type": "string"},
+        "at": {"type": "string"},
+        "level": {"type": ["number", "null"]},
+        "by_close": {"type": "boolean"},
+        "complete": {"type": "boolean"}
+      }
+    }
+  }
+}

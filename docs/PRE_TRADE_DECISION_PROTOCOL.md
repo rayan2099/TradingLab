@@ -118,7 +118,7 @@ No trade may be executed without satisfying applicable methodological and risk r
 - Maintain GitHub and Obsidian continuity.
 - Applies to all current and future TradingLab reasoning agents regardless of provider.
 
-**Implementation status:** documentation standard proposed; runtime enforcement and tests are not delivered by this document. Do not claim enforcement until implemented and verified.
+**Implementation status (2026-12-03):** runtime gate IMPLEMENTED and TESTED on synthetic data in `runtime/ptdp.py` (schema `runtime/ptdp_schema.json`, builder, permits, hash-chained report store); enforced in `paper.Account.open_long`, `runtime/walkforward.py`, `practice/simulate.py` and the terminal `paper_intent`. See [runtime/README_PTDP.md](../runtime/README_PTDP.md). Not yet INDEPENDENTLY VALIDATED, and not yet exercised on a reasoning agent's own report.
 
 ## 5. Illustrative numerical verification (not a trading recommendation)
 

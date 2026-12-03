@@ -1,0 +1,106 @@
+{
+  "schema": "tradinglab.ptdp.v1",
+  "report_id": "synthetic-example-001",
+  "mode": "paper_user",
+  "experimental_protocol": null,
+  "agent": {"name": "fixture", "model": null, "version": "ptdp-gate-1"},
+  "header": {
+    "asset_name": "سهم تجريبي ببيانات مصطنعة",
+    "symbol": "SYNTH",
+    "market": "SA (synthetic)",
+    "price": 88.85,
+    "currency": "SAR",
+    "analysis_time": "2026-12-03T11:15:00+03:00",
+    "timezone": "Asia/Riyadh",
+    "data_cutoff": "2026-12-03T11:15:00+03:00",
+    "data_source": "synthetic fixture (not market data)",
+    "market_status": "مفتوح",
+    "opportunity_type": "شراء من منطقة مقابلة",
+    "side": "long",
+    "pattern_status": "مكتمل"
+  },
+  "htf": {
+    "trend_ar": "مسار صاعد على اليومي، قمم وقيعان صاعدة",
+    "timeframe": "يومي",
+    "buyer_zone": {"lo": 88.20, "hi": 88.90, "type_ar": "قاع سابق صعد منه السعر وعاد له", "rule_id": "zone.prior_low",
+                   "timeframe": "يومي", "formed": "2026-11-20", "why_ar": "صعد السعر من هذا القاع بقوة، يعني فيه مشتري قوي، والآن عاد السعر له"},
+    "seller_zone": {"lo": 90.40, "hi": 91.10, "type_ar": "قمة سابقة", "rule_id": "zone.prior_high", "timeframe": "يومي", "formed": "2026-11-25",
+                    "why_ar": "هبط السعر من هذه القمة، فيه مشتري متعلق فوق"},
+    "zone_state": "مختبرة",
+    "zone_state_evidence_ar": "السعر لمس هذا القاع مرة قبل وصعد منه، والآن هذه المرة الثانية",
+    "tf_alignment_ar": "اليومي مسار صاعد وفاصل ربع ساعة عاد للمنطقة نفسها، الفواصل متوافقة",
+    "why_here_ar": "لاحظ، السعر الآن عند قاع سابق على اليومي صعد منه السعر قبل. إذن نحن نتداول من منطقة مقابلة معتبرة، مو في الفراغ."
+  },
+  "golden_rule": {
+    "negation_of_negative": {"present": true, "factor_ar": "شمعة بيعية على فاصل ربع ساعة نزلت للمنطقة",
+                             "how_ar": "أغلق السعر أعلى قمة الشمعة البيعية، إذن انتفاء سلبية", "at": "2026-12-03T11:15:00+03:00",
+                             "level": 88.80, "by_close": true, "complete": true},
+    "positive": {"present": false, "how_ar": "ما عندنا شمعة شرائية بارزة هنا، الدخول مبني على انتفاء السلبية"}
+  },
+  "entry_trigger": {"rule_id": "pattern.above_sell", "timeframe": "15m", "at": "2026-12-03T11:15:00+03:00", "level": 88.80,
+                    "description_ar": "إغلاق أعلى شمعة بيعية على فاصل ربع ساعة داخل منطقة المشتري"},
+  "patterns": [
+    {"rule_id": "pattern.above_sell", "name_ar": "الإغلاق أعلى شمعة بيعية", "timeframe": "15m",
+     "candles": ["2026-12-03T10:45:00+03:00", "2026-12-03T11:15:00+03:00"],
+     "levels": {"selling_candle_high": 88.80, "pattern_low": 88.25},
+     "confirm_level": 88.80, "invalidation_level": 88.20,
+     "volume_ar": "الشمعة اللي أغلقت أعلاها كمياتها أعلى من البارات اللي قبلها، ترتيب للكمية فقط وما يُحكم عليه إلا بالعين",
+     "relation_to_htf_ar": "النموذج تكون داخل القاع السابق على اليومي، يعني نموذج داعم للصعود في المكان الصح"}
+  ],
+  "confluence_ar": "عندنا سببين في نفس المكان: قاع سابق على اليومي وإغلاق أعلى شمعة بيعية على ربع ساعة. هذه النظرة الشمولية.",
+  "opposing_evidence": [
+    {"factor_ar": "قمة سابقة على اليومي عند 90.40، فيها مشتري متعلق", "kind": "seller_zone", "blocking": false,
+     "why_not_blocking_ar": "القمة فوق الهدف الأول 89.50، المكان يتسع للهدف"},
+    {"factor_ar": "الفارق السعري والعمولة يأكلون جزء من الربح", "kind": "spread", "blocking": false,
+     "why_not_blocking_ar": "حسبنا العمولة والانزلاق والصفقة تبقى رابحة عند الهدف الأول"}
+  ],
+  "execution_plan": {
+    "capital": 10000.0,
+    "orders": [
+      {"price": 88.85, "qty": 50, "type": "limit", "validity_ar": "صالح حتى نهاية الجلسة"},
+      {"price": 88.65, "qty": 50, "type": "limit", "validity_ar": "صالح حتى نهاية الجلسة"}
+    ],
+    "allocation_rationale_ar": "الأمر الثاني أقرب لقاع المنطقة فالمخاطرة فيه أقل، وقسمنا الكمية بحيث تبقى الخسارة تحت حد المخاطرة في كل سيناريو",
+    "cancel_conditions_ar": "نلغي الأوامر المعلقة إذا أغلقت شمعة ربع ساعة تحت 88.20 أو انتهت الجلسة"
+  },
+  "risk": {
+    "stop": {"level": 88.20, "reason_ar": "أدنى نقطة بينهما وقف الخسارة، تحت قاع النموذج", "confirm_timeframe": "15m", "mechanism": "close"},
+    "costs": {"commission_pct": 0.0015, "commission_min": 0.0, "commission_max": null, "slippage_pct": 0.0005},
+    "gap_risk_ar": "الوقف بإغلاق شمعة ربع ساعة، فالتنفيذ عند الوقف غير مضمون، وأي فجوة ممكن تزيد الخسارة",
+    "portfolio_impact_ar": "ما فيه صفقات مفتوحة غيرها",
+    "claimed": {"rr_gross_first": 1.0, "rr_gross_all": 1.3636}
+  },
+  "targets": {
+    "first": {"price": 89.50, "rationale_ar": "أقرب قمة على فاصل ربع ساعة قبل القمة السابقة على اليومي", "exit_fraction": 1.0},
+    "next": [{"price": 90.40, "timeframe": "يومي", "condition_ar": "ما ننتقل للفاصل الأكبر إلا إذا تكون نموذج داعم للصعود فوق الهدف الأول"}],
+    "management_ar": "عند الهدف الأول نخرج بالكمية كلها، ولا ننقل الوقف إلا بإغلاق"
+  },
+  "scenarios": {
+    "positive_ar": "إذا صعد السعر للهدف الأول نخرج",
+    "negative_ar": "إذا أغلقت شمعة ربع ساعة تحت 88.20 نخرج في الشمعة اللي بعدها",
+    "neutral_ar": "إذا بقي السعر يتذبذب في المنطقة لنهاية الجلسة نلغي الأمر الثاني ونراجع",
+    "partial_fill_ar": "إذا تنفذ الأمر الأول فقط نبقي نفس الوقف والهدف، والخسارة محسوبة في الجدول"
+  },
+  "methodology_refs": [
+    {"term": "القاع السابق", "rule_id": "zone.prior_low", "source": "COURSE_RULE_REGISTRY_V08 zone.prior_low", "classification": "مستنبطة",
+     "relation_ar": "منطقة المشتري اللي نتداول منها"},
+    {"term": "الإغلاق أعلى شمعة بيعية", "rule_id": "pattern.above_sell", "source": "COURSE_RULE_REGISTRY_V08 pattern.above_sell", "classification": "مستنبطة",
+     "relation_ar": "شرط الدخول، انتفاء سلبية"},
+    {"term": "وقف الخسارة", "rule_id": "method.stop", "source": "COURSE_RULE_REGISTRY_V08 method.stop", "classification": "مستنبطة",
+     "relation_ar": "الوقف تحت أدنى نقطة في النموذج"},
+    {"term": "توزيع الكمية على أمرين", "rule_id": null, "source": "", "classification": "إضافة هندسية",
+     "relation_ar": "تقسيم الكمية قرار تنفيذ عندنا، مو قاعدة من الدروس"}
+  ],
+  "evidence": {
+    "charts": [{"timeframe": "1d", "from": "2026-09-01T00:00:00+03:00", "to": "2026-12-02T15:00:00+03:00", "ref": "synthetic"},
+               {"timeframe": "15m", "from": "2026-12-02T10:00:00+03:00", "to": "2026-12-03T11:15:00+03:00", "ref": "synthetic"}],
+    "notes": "بيانات مصطنعة للاختبار فقط"
+  },
+  "decision": {
+    "status": "complete_awaiting_approval",
+    "reasons_ar": ["السعر في قاع سابق على اليومي، وأغلق أعلى شمعة بيعية على ربع ساعة، والمخاطرة تحت الحد في كل سيناريو"],
+    "valid_until": "2026-12-03T12:00:00+03:00",
+    "invalidate_if_ar": "أغلقت شمعة ربع ساعة تحت 88.20 أو ابتعد السعر عن الدخول",
+    "approval_question_ar": "هل تعتمد تنفيذ الصفقة وفق الخطة الموضحة أعلاه؟"
+  }
+}

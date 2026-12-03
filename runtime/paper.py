@@ -17,6 +17,8 @@ authorizes a real order and never claims profitability from a small sample.
 """
 from __future__ import annotations
 
+from ptdp import AccountState, PTDPError
+
 RISK_PER_TRADE = 0.01        # a stopped-out trade costs at most ~1% of equity
 FEE_BUFFER = 0.003           # round-trip fees + slippage assumed per trade (lab_risk)
 HARD_DRAWDOWN_LIMIT = 0.05   # 5% below peak equity -> exit everything, halt (latched)
@@ -82,13 +84,28 @@ class Account:
         return stake / entry
 
     # -- trading -----------------------------------------------------------
-    def open_long(self, symbol, entry, stop, target, opened_at):
-        """Open a market long at entry (with slippage and fee). Rejected while halted."""
+    def state(self, price_by_symbol=None):
+        """Snapshot for the PTDP gate."""
+        prices = price_by_symbol or {}
+        eq = self.equity(prices)
+        self.peak_equity = max(self.peak_equity, eq)
+        open_risk = sum(p['qty'] * max(0.0, p['entry_fill'] - p['stop']) for p in self.positions.values())
+        return AccountState(equity=eq, peak_equity=self.peak_equity, cash=self.cash, halted=self.halted, open_risk=open_risk)
+
+    def open_long(self, symbol, entry, stop, target, opened_at, permit=None):
+        """Open a market long at entry (with slippage and fee). Rejected while halted.
+
+        PTDP v1.0 gate: ``permit`` must come from ``ptdp.Gate`` for a frozen, valid and approved
+        pre-trade report. Without one nothing opens. The permit revalidates price, stop, target,
+        expiry and the risk limits at this moment and caps the quantity."""
+        if permit is None:
+            raise PTDPError('PTDP v1.0: no pre-trade report permit; nothing may be opened without one')
         if self.halted:
             raise RiskLimitError('account is halted; no new trades')
         if not (stop < entry < target):
             raise RiskLimitError('require stop < entry < target for a long')
-        qty = self.size_qty(entry, stop, price_by_symbol={symbol: entry})
+        allowed = permit.redeem(symbol, entry, stop, target, opened_at, self.state({symbol: entry}))
+        qty = min(self.size_qty(entry, stop, price_by_symbol={symbol: entry}), allowed)
         fill = entry * (1 + self.slippage)
         fee = fill * qty * self.fee_rate
         cost = fill * qty + fee
@@ -97,7 +114,7 @@ class Account:
         self.cash -= cost
         pos = {'id': self._next_id, 'symbol': symbol, 'qty': qty, 'entry': entry,
                'entry_fill': fill, 'stop': stop, 'target': target, 'cost': cost,
-               'opened_at': opened_at}
+               'opened_at': opened_at, 'ptdp_report_sha256': permit.report_sha256}
         self._next_id += 1
         self.positions[pos['id']] = pos
         return pos
