@@ -31,12 +31,22 @@ def main():
         report("failed",code);raise SystemExit("Pilot stopped: "+code)
     if not key:fail("missing_key")
     report("connected")
-    while calls<a.max_calls:
+    while True:
         state=api("/api/readiness");cut=state["cutoff"]
         if state["halted"] or state.get("replay_complete"):break
         if any(p["status"]=="pending" for p in api("/api/proposals").values()):report("waiting");time.sleep(2);continue
         if cut==last or state.get("agent_cutoff")==cut:report("waiting");time.sleep(2);continue
-        syms=[x["symbol"] for x in api("/api/stocks") if x["available"]]
+        screen=api("/api/screening") if state.get("event_mode") else None
+        if screen is not None:
+            if screen["cutoff"]!=cut:continue
+            if not screen["requires_model"]:
+                api("/api/action",dict(op="local_done",cutoff=cut));last=cut
+                report("ready")
+                continue
+            syms=screen["required_symbols"]
+        else:
+            syms=[x["symbol"] for x in api("/api/stocks") if x["available"]]
+        if calls>=a.max_calls:break
         if len(syms)>5:fail("unsupported_universe")
         report("investigating")
         obs=[]
@@ -46,7 +56,7 @@ def main():
             obs.append(dict(symbol=s,frames=frames))
         if len(obs)!=len(syms):continue
         port=api("/api/portfolio")
-        payload={"cutoff":cut,"portfolio":{k:port[k] for k in ("cash","equity","positions","pending","halted")},"costs":{"commission_pct":0.0,"commission_min":0.02,"commission_max":None,"slippage_pct":0.001},"observations":obs,"rules":rules,"report_schema":schema}
+        payload={"screening":screen,"cutoff":cut,"portfolio":{k:port[k] for k in ("cash","equity","positions","pending","halted")},"costs":{"commission_pct":0.0,"commission_min":0.02,"commission_max":None,"slippage_pct":0.001},"observations":obs,"rules":rules,"report_schema":schema}
         reqbody=json.dumps({"model":a.model,"instructions":system,"input":json.dumps(payload,ensure_ascii=False),"text":{"format":{"type":"json_object"}},"reasoning":{"effort":a.effort},"max_output_tokens":a.max_output_tokens,"store":False},ensure_ascii=False).encode()
         if len(reqbody)>a.max_request_bytes or sent+len(reqbody)>a.max_total_bytes:report("budget_exhausted","request_budget");return
         calls+=1;sent+=len(reqbody);report("investigating")
