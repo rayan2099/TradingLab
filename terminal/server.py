@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from ptdp import AccountState, Gate, ReportStore, parse_time, render_ar, PTDPError
 from portfolio import Portfolio, COSTS, iso
 from local_monitor import inspect as inspect_market, shortlist
+from opportunity_memory import plan as memory_plan, update as memory_update, prioritize
 MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
@@ -33,7 +34,7 @@ def assess(a):
 class Lab:
     def __init__(self, manifest, cutoff, journal, event_mode=False):
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
-        self.event_mode=event_mode; self.screen=None; self.screen_done=False; self.deep_count=0
+        self.event_mode=event_mode; self.screen=None; self.screen_done=False; self.deep_count=0; self.memories={}; self.last_deep=None
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
         self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.agent_lifecycle=None; self.agent_seen=None; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
@@ -78,6 +79,10 @@ class Lab:
         if not self.event_mode:raise ValueError("event mode is disabled")
         if self.screen is None or self.screen["cutoff"]!=self.cutoff:
             self.screen=shortlist({s:self.chart(s,5,21)["bars"] for s in self.feeds},self.observations,self.cutoff)
+            self.screen["raw_candidates"]=self.screen["candidates"]
+            self.screen["candidates"]=prioritize(self.screen,self.memories,self.observations,self.cutoff,self.last_deep)
+            self.screen["tracked_count"]=len(self.memories)
+            self.screen["review_due_count"]=sum(m["state"] in ("review_due","expired") for m in self.memories.values())
             # Initial investigation establishes context, even at the market open.
             if not self.deep_count:
                 pool=[s for s in sorted(self.feeds) if s!="US:SPY" and self.chart(s,5,1)["bars"]]
@@ -119,7 +124,7 @@ class Lab:
         if op=="agent_done":
             required=set(self.screening()["required_symbols"]) if self.event_mode else set(self.feeds)
             if a.get("cutoff")!=self.cutoff or self.covered!=required or not required:raise ValueError("stale or incomplete agent observation")
-            if self.event_mode:self.deep_count+=1;self.screen_done=True
+            if self.event_mode:self.deep_count+=1;self.screen_done=True;self.last_deep=self.cutoff
             self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True}
         if op=="auto_advance":
             if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
@@ -142,6 +147,10 @@ class Lab:
                     if b:bars[sym]=b[-1]
             for sym in bars:
                 prior=self.observations.get(sym,{})
+                if sym in self.memories:
+                    old=self.memories[sym];new=memory_update(old,self.chart(sym,5,21)["bars"],self.cutoff)
+                    self.memories[sym]=new
+                    if old["state"]!=new["state"]:self.log("opportunity_memory",new)
                 signals=inspect_market(sym,self.chart(sym,5,21)["bars"],prior.get("levels",[]),self.cutoff)
                 if signals:self.log("local_monitor",{"symbol":sym,"signals":signals,"mode":"shadow_only","methodology_verified":False})
             self.portfolio.step(bars,self.cutoff,self.gate,self.log,self.proposals)
@@ -199,6 +208,8 @@ class Lab:
                 obs["levels"]=valid;obs["rejected_levels"]=rejected
                 if obs.get("decision") not in ("wait","reject","candidate"):obs["decision"]="unclassified"
                 self.observations[a["symbol"]]=obs;a=obs
+                if self.event_mode and a["symbol"]!="US:SPY":
+                    m=memory_plan(a["symbol"],obs,self.memories.get(a["symbol"]));self.memories[a["symbol"]]=m;self.log("opportunity_memory",m)
                 self.covered.add(a["symbol"])
             self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
         raise ValueError("unknown or prohibited operation")
@@ -256,7 +267,7 @@ class Lab:
         return dict(mode="replay",data_mode="historical",providers=providers,
                     model=model or None,model_configured=bool(model),agent_lifecycle=lifecycle,replay_complete=not remaining,
                     live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
-                    observed_count=len(self.covered),universe_count=len(self.feeds),event_mode=self.event_mode,screening=self.screen,screen_done=self.screen_done,broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
+                    observed_count=len(self.covered),universe_count=len(self.feeds),event_mode=self.event_mode,screening=self.screen,screen_done=self.screen_done,tracked_count=len(self.memories),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
@@ -279,6 +290,7 @@ def handler(lab,token,owner_token=None):
                     q=parse_qs(p.query)
                     if p.path=="/api/screening":return self.send(lab.screening())
                     if p.path=="/api/identity":return self.send({"role":"owner" if self.owner_authorized() else "agent"})
+                    if p.path=="/api/opportunity-memory":return self.send(lab.memories)
                     if p.path=="/api/observations":return self.send(lab.observations)
                     if p.path=="/api/portfolio":return self.send(lab.portfolio.snapshot())
                     if p.path=="/api/proposals":return self.send(lab.proposals)
