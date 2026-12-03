@@ -195,3 +195,15 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - IMPLEMENTED: blind replay mode (record-before-advance enforced in code) and `practice/round2.py`. TESTED on 30 sessions.
 - MEASURED (descriptive, 5 trades, within one trade of each other): my selective reading +1.34R vs engine v1 −3.50R / v2 −12.96R on the same days. Both engine halts come from one overnight gap trade. See `docs/practice/ROUND2_RESULTS.md`.
 - Saudi intraday data: none free; options and costs in `docs/SAUDI_MARKET_DATA.md`. Owner decision needed before any purchase.
+
+## 2026-12-03 (round 3): method where the teacher says it applies (Claude, branch claude/project-thread-bvavvt)
+- IMPLEMENTED + TESTED:
+  - engine v3 (close stop, SMA200 15m, after-10:00 signals);
+  - `replay --stop-mode close` and the `pass` action;
+  - `practice/round3.py` (screen, select, resolve, simulate), `round3_diag.py`, `round3_recall.py`;
+  - universe screen and parameterised SIP acquisition. 10 practice tests pass.
+- MEASURED (not independently validated):
+  - Coded engine on Sep–Nov US speculative stocks is inconclusive with the gate (51 trades).
+  - It is indistinguishable from random without the gate (352 trades).
+  - My blind sessions: +5.23R over 6 trades (fragile: about +0.3R with a mechanical exit rule).
+  - Details: `docs/practice/ROUND3_RESULTS.md`.

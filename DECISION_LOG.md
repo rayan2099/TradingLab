@@ -897,3 +897,24 @@
 - **Results:** me 5 trades, +1.34R, SAR 1,014.46, no halt; v1 25 trades, −3.50R, halted 14 Jul at SAR 911.61; v2 20 trades, −12.96R, halted at SAR 916.81. Every gap between them is within one trade: two overnight gap trades (NFLX −7.04R for the engine, INTC) dominate. Without them: me −1.00R / 4 trades, v1 −3.91R / 23, v2 −5.91R / 19. Trading less looked helpful (v1 −5.91R on the 19 non-gap days I declined) but this is a hypothesis to test forward, not a finding.
 - **Saudi data:** no free route to Tadawul intraday history. SAHMK Business (SAR 1,499/month) gives 15m for 6 months and 5m for 90 days. Saudi Exchange lists Historical Data and tick-data licences at ~SAR 30,000/yr, but these appear to be distribution licences, and the figures come from search snippets because the site blocks automated reading (unverified). TickerChart export rights are unknown. Nothing bought, no accounts created. See `docs/SAUDI_MARKET_DATA.md`.
 - **Evidence:** `docs/practice/ROUND2_PROTOCOL.md`, `docs/practice/ROUND2_RESULTS.md`; commits 3870727 (pre-registration), then the post-session replay fixes.
+
+### D-089 · Round 3: the method on US speculative top gainers (teacher's selection + close stop)
+- **Decision:** the owner's round 3 mandate.
+  - Classify every rule as U/T/M/E/I (`docs/practice/METHOD_TAXONOMY.md`) and diagnose the six hypotheses on spent data (`ROUND3_DIAGNOSIS.md`).
+  - Pre-register a test where the teacher says the method applies (`ROUND3_PROTOCOL.md`, commit 83cd12f):
+    - 150 speculative US stocks chosen on Apr–Jun data, Alpaca SIP, no new subscription;
+    - causal 10:00 ET top-gainer screen;
+    - engine v3 = v2 + close-based stop (`g#25823`), 15m SMA200 (`g#25237`), signals after 10:00;
+    - 30 blind sessions on Eval (Sep 1–Dec 2).
+- **Results (Eval, once):**
+  - v3 + gate: 51 trades without the halt, −0.24R (CI −0.88…+0.40), inconclusive (<100 trades).
+  - v2 on all U3: 352 trades, −0.16R (CI −0.34…+0.02), inside the matched-random band, so no edge as coded.
+  - Halted runs stop early in September.
+  - Teacher's test: the engine caught the #1 gainer before noon on 5/65 days.
+  - #1 gainer at 10:00 fell a median 2.0 % to the close (post hoc, a TradingLab-selection confound).
+  - My sessions: 6 trades, +5.23R journaled, SAR 1,052.65, no halt. A mechanical I-d exit gives about +0.3R. The engine lost −3.95R (v2) / −3.34R (v3) on the same days and halted.
+- **Verdict:**
+  - Hypotheses 1, 2 and 5 remain supported; 3 and 4 are partly supported.
+  - Hypothesis 6 is open for the method and is the leading explanation for the engine as coded.
+  - Not viable for money. The next evidence must be forward (post-2026-12-02) blind sessions.
+- **Evidence:** `docs/practice/ROUND3_RESULTS.md`, `practice/round3.py`, `practice/round3_recall.py`; private outputs in `~/TradingLab_Data/experiments/round3_20261203/`.

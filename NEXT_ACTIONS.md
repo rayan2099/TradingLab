@@ -112,3 +112,16 @@
 1. [OWNER] Choose a Saudi data route: (a) check whether your TickerChart subscription can export 15m/5m candles and what its terms allow; (b) one month of SAHMK Business (SAR 1,499 + VAT) for 6 months of 15m; (c) a Saudi Exchange historical-data quote. Nothing is bought until you approve.
 2. [AGENT] Forward blind sessions on live-delayed data (Dec 2026 onward), one bar at a time, to grow the analyst sample past 30 trades. Period B stays closed.
 3. [AGENT] Engine: do not tune on Period A/B again. Selectivity (pre-open zone + room) is the measured difference, to be tested forward, not fitted.
+
+## 2026-12-03 (round 3), see docs/practice/ROUND3_RESULTS.md
+1. [AGENT] **Forward blind sessions** on dates after 2026-12-02 (the only fully fresh data):
+   - top-gainer selection, one bar per step, no batching;
+   - I-d written as a mechanical rule before starting;
+   - target about 30 trades, 5 % halt, no money.
+2. [AGENT] Code the missing teacher pieces before any new engine test, each sourced:
+   - uptrend zone (zone 1);
+   - "room to target" (I-c/`g#4222`);
+   - market quality (`g#3872`, needs a US equivalent).
+   Freeze, then test on forward data only.
+3. [AGENT] Replace the fixed 3 % stop cap (category M, Saudi-calibrated) with a volatility-relative cap. Pre-register it; do not tune on Sep–Nov.
+4. [OWNER] No decision needed. Nothing was bought, and no accounts were created.
