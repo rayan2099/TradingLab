@@ -179,8 +179,18 @@ class Lab:
         if op=="agent_done":
             required=set(self.screening()["required_symbols"]) if self.event_mode else set(self.feeds)
             if a.get("cutoff")!=self.cutoff or self.covered!=required or not required:raise ValueError("stale or incomplete agent observation")
-            if self.event_mode:self.deep_count+=1;self.screen_done=True;self.last_deep=self.cutoff
-            self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True}
+            if self.event_mode:
+                self.deep_count+=1;self.last_deep=self.cutoff
+                # Never release automatic replay while completed timing alerts remain uninvestigated.
+                due=sorted((m for m in self.memories.values() if m.get("timing_completed") and m["state"]=="review_due"),key=lambda m:(m["last_event"],m["symbol"]))
+                if due:
+                    chosen=[dict(symbol=m["symbol"],priority=200,signals=m["events"],reason="timing_backlog") for m in due[:3]]
+                    self.screen=dict(self.screen,candidates=chosen,required_symbols=[x["symbol"] for x in chosen]+(["US:SPY"] if "US:SPY" in self.feeds else []),requires_model=True,review_due_count=len(due))
+                    self.covered.clear();self.screen_done=False
+                    self.log("timing_batch_pending",{"cutoff":self.cutoff,"remaining":len(due),"next_symbols":self.screen["required_symbols"]})
+                    return {"recorded":True,"finalized":False,"remaining_timing_reviews":len(due)}
+                self.screen_done=True
+            self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True,"finalized":True}
         if op=="auto_advance":
             if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
             return self.action({"op":"advance"})
