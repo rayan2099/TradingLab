@@ -160,6 +160,17 @@ class EvidenceArchiveTests(Base):
         self.assertTrue(cited & items)  # zc*/ob* ids now resolve from the saved record
 
 
+class MalformedReplyTests(Base):
+    def test_malformed_replies_never_crash_the_runner(self):
+        bads = [{'action': 'expand', 'section': []}, {'action': 'chart', 'ops': {}}, {'action': 'chart', 'ops': [[]]},
+                {'action': 'chart', 'ops': [{'op': 'set_timeframe', 'frame': []}]}, {'action': 'chart', 'ops': [{'op': 'zoom', 'to': []}]},
+                {'action': 'chart', 'ops': [{'op': 'pan', 'to_t': []}]}, {'action': 'chart', 'ops': [{'op': 'inspect_candle', 'frame': {}, 't': []}]},
+                {'action': []}, [], None, {'action': 'conclude', 'gates': {'zone': []}}]
+        for bad in bads:
+            r, _ = self.run_case(bad)
+            self.assertEqual(r['status'], 'proposal', bad); self.assertTrue(r['diagnostics'], bad)
+
+
 class TerminologyTests(Base):
     def test_glossary_comes_from_registry(self):
         self.assertEqual(len(T.RULE_TERMS), len(ev.REGISTRY))
