@@ -12,6 +12,7 @@ from ptdp import AccountState, Gate, ReportStore, parse_time, render_ar, PTDPErr
 from portfolio import Portfolio, COSTS, iso
 from local_monitor import inspect as inspect_market, shortlist
 from opportunity_memory import plan as memory_plan, update as memory_update, prioritize
+from entry_timing import validate as validate_timing
 MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
@@ -137,12 +138,12 @@ class Lab:
                 pool=[s for s in sorted(self.feeds) if s!="US:SPY" and self.chart(s,5,1)["bars"]]
                 if not self.screen["candidates"]:self.screen["candidates"]=[dict(symbol=s,priority=0,signals=[]) for s in pool[:3]]
             # Periodic exploration reduces starvation from the heuristic ranking.
-            if self.deep_count and self.cutoff%3600000==0:
+            if self.deep_count and self.cutoff%3600000==0 and len(self.screen["candidates"])<3:
                 pool=sorted(s for s in self.feeds if s!="US:SPY" and self.chart(s,5,1)["bars"])
                 if pool:
                     chosen=min(pool,key=lambda s:(self.observations.get(s,{}).get("cutoff",-1),s))
                     if chosen not in [c["symbol"] for c in self.screen["candidates"]]:
-                        self.screen["candidates"]=self.screen["candidates"][:2]+[dict(symbol=chosen,priority=0,signals=[],exploration=True)]
+                        self.screen["candidates"]=self.screen["candidates"]+[dict(symbol=chosen,priority=0,signals=[],exploration=True)]
             self.screen["required_symbols"]=[c["symbol"] for c in self.screen["candidates"]]
             if self.screen["required_symbols"] and "US:SPY" in self.feeds:self.screen["required_symbols"].append("US:SPY")
             self.screen["requires_model"]=bool(self.screen["required_symbols"])
@@ -165,8 +166,9 @@ class Lab:
                 if set(budget)!=keys or any(type(budget[k]) not in (int,float) for k in keys-{'stop_reason'}) or budget['stop_reason'] is not None and not isinstance(budget['stop_reason'],str):raise ValueError("invalid API budget telemetry")
             info=dict(status=status,model=model,code=code,calls_used=used,calls_limit=limit,cutoff=self.cutoff,budget=budget)
             self.agent_seen=time.monotonic()
-            if info!=self.agent_lifecycle:self.log("agent_status",info)
+            changed=info!=self.agent_lifecycle
             self.agent_lifecycle=info
+            if changed:self.log("agent_status",info)
             return {"recorded":True}
         if op=="local_done":
             if not self.event_mode or a.get("cutoff")!=self.cutoff or self.screening()["requires_model"]:raise ValueError("model investigation required or stale")
@@ -190,6 +192,11 @@ class Lab:
                 if self.portfolio.pending:
                     sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
                 return {"advanced":False,"cutoff":self.cutoff}
+            if self.event_mode:
+                for m in self.memories.values():
+                    if m.get("timing_completed") and m["state"]=="review_due" and not m.get("missed_logged"):
+                        m["missed_logged"]=True
+                        self.log("timing_window_missed",{"symbol":m["symbol"],"trigger_cutoff":m["last_event"],"departed_cutoff":self.cutoff,"reason":"not_investigated_before_advance","methodology_verified":False})
             self.cutoff=min(nxt)
             self.covered.clear();self.screen=None;self.screen_done=False
             bars={}
@@ -201,9 +208,15 @@ class Lab:
             for sym in bars:
                 prior=self.observations.get(sym,{})
                 if sym in self.memories:
-                    old=self.memories[sym];new=memory_update(old,self.chart(sym,5,21)["bars"],self.cutoff)
+                    old=self.memories[sym];recent=self.chart(sym,5,21)["bars"]
+                    frames={5:recent}
+                    steps=old.get("timing_steps",[]);idx=old.get("timing_index",0)
+                    if idx<len(steps):
+                        frame=steps[idx]["frame"]
+                        if frame!=5:frames[frame]=self.chart(sym,frame,2)["bars"]
+                    new=memory_update(old,recent,self.cutoff,frames)
                     self.memories[sym]=new
-                    if old["state"]!=new["state"]:self.log("opportunity_memory",new)
+                    if old["state"]!=new["state"] or old.get("timing_index",0)!=new.get("timing_index",0):self.log("opportunity_memory",new)
                 signals=inspect_market(sym,self.chart(sym,5,21)["bars"],prior.get("levels",[]),self.cutoff)
                 if signals:self.log("local_monitor",{"symbol":sym,"signals":signals,"mode":"shadow_only","methodology_verified":False})
             self.portfolio.step(bars,self.cutoff,self.gate,self.log,self.proposals)
@@ -259,6 +272,8 @@ class Lab:
                         valid.append(dict(frame=frame,price=price,bar_end=end,kind=level["kind"],reason_ar=reason[:500]))
                     except (KeyError,TypeError,ValueError):rejected+=1
                 obs["levels"]=valid;obs["rejected_levels"]=rejected
+                obs["timing_steps"]=validate_timing(obs.get("timing_steps"),valid)
+                obs["timing_status"]="registered" if obs["timing_steps"] else "unregistered"
                 if obs.get("decision") not in ("wait","reject","candidate"):obs["decision"]="unclassified"
                 self.observations[a["symbol"]]=obs;a=obs
                 if self.event_mode and a["symbol"]!="US:SPY":
