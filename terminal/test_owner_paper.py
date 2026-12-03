@@ -50,6 +50,18 @@ class OwnerPaperTest(unittest.TestCase):
         self.assertEqual(len(o['levels']),1)
         self.assertEqual(o['rejected_levels'],2)
         self.assertEqual(o['decision'],'wait')
+    def test_agent_lifecycle_and_budget(self):
+        a=dict(op="agent_status",status="investigating",model="test-model",code=None,cutoff=self.lab.cutoff,calls_used=1,calls_limit=3)
+        self.lab.action(a)
+        state=self.lab.readiness()["agent_lifecycle"]
+        self.assertEqual(state["status"],"investigating")
+        self.assertEqual(state["calls_used"],1)
+        with self.assertRaises(ValueError):self.lab.action(dict(a,calls_used=4))
+        with self.assertRaises(ValueError):self.lab.action(dict(a,cutoff=self.lab.cutoff+300000))
+        self.lab.agent_seen-=211
+        self.assertEqual(self.lab.readiness()["agent_lifecycle"]["status"],"disconnected")
+        self.lab.action(dict(a,status="budget_exhausted",code="call_budget",calls_used=3))
+        self.assertEqual(self.lab.readiness()["agent_lifecycle"]["status"],"budget_exhausted")
     def test_missing_assessment_rejected(self):
         a=self.proposal();del a['opportunity_assessment'];self.assertFalse(self.lab.action(a)['accepted'])
     def test_operational_metadata_and_portfolio_metrics(self):
