@@ -1,5 +1,5 @@
 """TradingLab multi-instrument replay shell. No broker or order transmission."""
-import argparse, bisect, hashlib, json, os, sys, threading, time
+import argparse, bisect, hashlib, json, os, sys, threading, time, math
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit, parse_qs
@@ -14,6 +14,20 @@ MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
           "SA": "2222 1120 1180 2010 7010 1211 2082 1150 2280 4190".split()}
 FRAMES=(5,15,60,1440)
+WEIGHTS={"zone":25,"golden_rule":20,"pattern":20,"confluence":15,"volume_liquidity":5,"risk_reward":10,"opposing_evidence":5}
+def assess(a):
+    """Research rubric, not a probability; missing evidence never earns a score."""
+    if not isinstance(a,dict) or a.get("version")!="toa-v1" or set(a["components"])!=set(WEIGHTS):
+        raise ValueError("invalid assessment")
+    components={}
+    for key,weight in WEIGHTS.items():
+        c=a["components"][key]; score=c["score"]
+        if type(score) not in (int,float) or not math.isfinite(score) or not 0<=score<=100:
+            raise ValueError("invalid score")
+        for field in ("reason_ar","evidence_ref","methodology_ref"):
+            if not isinstance(c.get(field),str) or not c[field].strip():raise ValueError("missing evidence")
+        components[key]={k:c[k] for k in ("score","reason_ar","evidence_ref","methodology_ref")}
+    return {"version":"toa-v1","score":sum(WEIGHTS[k]*c["score"]/100 for k,c in components.items()),"components":components,"probability":None,"probability_status":"unvalidated"}
 class Lab:
     def __init__(self, manifest, cutoff, journal):
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
@@ -60,7 +74,7 @@ class Lab:
         if op=="owner_decision":
             p=self.proposals[a["sha256"]]; choice=a["choice"]
             if p["status"]!="pending" or choice not in ("approve","reject","wait"):raise ValueError("invalid decision")
-            if choice=="approve" and (self.halted or p["cutoff"]!=self.cutoff):raise ValueError("stale or halted proposal")
+            if choice=="approve" and (not p["assessment"] or self.halted or p["cutoff"]!=self.cutoff):raise ValueError("stale or halted proposal")
             p["status"]={"approve":"approval_recorded_not_executed","reject":"rejected","wait":"deferred"}[choice]
             self.log(op,{"sha256":a["sha256"],"choice":choice,"executed":False});return {"status":p["status"],"executed":False}
         if op=="halt":
@@ -87,8 +101,13 @@ class Lab:
             except (KeyError,TypeError,ValueError,AttributeError):pass
             rv=self.gate.submit(rep,AccountState(equity=float(cap) or 1.0,peak_equity=float(cap) or 1.0,cash=float(cap) or 1.0),now=now)
             res=dict(ok=rv.ok and not extra,status=rv.status,errors=rv.errors+extra,warnings=rv.warnings,sha256=rv.sha256)
+        assessment=None
+        if res["ok"] and a.get("opportunity_assessment") is not None:
+            try: assessment=assess(a["opportunity_assessment"])
+            except (ValueError,TypeError,KeyError):
+                res["ok"]=False; res["errors"].append("invalid opportunity assessment")
         if res["ok"] and rep.get("mode")=="paper_user" and res["status"]=="complete_awaiting_approval":
-            self.proposals[res["sha256"]]=dict(report=rep,symbol=a["symbol"],status="pending",cutoff=self.cutoff)
+            self.proposals[res["sha256"]]=dict(report=rep,symbol=a["symbol"],status="pending",cutoff=self.cutoff,assessment=assessment)
         details={k:v for k,v in a.items() if k!="ptdp_report"}
         self.log("paper_intent" if res["ok"] else "paper_intent_rejected",dict(details,ptdp=dict(res)))
         return {"recorded":True,"executed":False,"accepted":res["ok"],"ptdp":res,
