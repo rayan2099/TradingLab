@@ -19,7 +19,7 @@ class Lab:
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
-        self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
+        self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
             if entry["market"] not in UNIVERSE or not entry["symbol"].isalnum() or key in self.feeds:
@@ -52,10 +52,17 @@ class Lab:
     def action(self, a):
         op=a["op"]
         if op=="advance":
+            if any(p["status"]=="pending" for p in self.proposals.values()):raise ValueError("review pending proposal before advancing")
             if self.halted: raise ValueError("session halted")
             nxt=[ts[i] for ts in self.times.values() if (i:=bisect.bisect_right(ts,self.cutoff))<len(ts)]
             if not nxt:return {"advanced":False,"cutoff":self.cutoff}
             self.cutoff=min(nxt); self.log(op,{});return {"advanced":True,"cutoff":self.cutoff}
+        if op=="owner_decision":
+            p=self.proposals[a["sha256"]]; choice=a["choice"]
+            if p["status"]!="pending" or choice not in ("approve","reject","wait"):raise ValueError("invalid decision")
+            if choice=="approve" and (self.halted or p["cutoff"]!=self.cutoff):raise ValueError("stale or halted proposal")
+            p["status"]={"approve":"approval_recorded_not_executed","reject":"rejected","wait":"deferred"}[choice]
+            self.log(op,{"sha256":a["sha256"],"choice":choice,"executed":False});return {"status":p["status"],"executed":False}
         if op=="halt":
             self.halted=True;self.log(op,{});return {"halted":True}
         if op in ("analysis","zone","trendline","paper_intent"):
@@ -80,6 +87,8 @@ class Lab:
             except (KeyError,TypeError,ValueError,AttributeError):pass
             rv=self.gate.submit(rep,AccountState(equity=float(cap) or 1.0,peak_equity=float(cap) or 1.0,cash=float(cap) or 1.0),now=now)
             res=dict(ok=rv.ok and not extra,status=rv.status,errors=rv.errors+extra,warnings=rv.warnings,sha256=rv.sha256)
+        if res["ok"] and rep.get("mode")=="paper_user" and res["status"]=="complete_awaiting_approval":
+            self.proposals[res["sha256"]]=dict(report=rep,symbol=a["symbol"],status="pending",cutoff=self.cutoff)
         details={k:v for k,v in a.items() if k!="ptdp_report"}
         self.log("paper_intent" if res["ok"] else "paper_intent_rejected",dict(details,ptdp=dict(res)))
         return {"recorded":True,"executed":False,"accepted":res["ok"],"ptdp":res,
@@ -88,7 +97,7 @@ class Lab:
         return dict(mode="replay",live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
                     broker_connected=False,halted=self.halted,cutoff=self.cutoff,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
-def handler(lab,token):
+def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
         def send(self,obj,status=200,html=False):
             body=obj.encode() if html else json.dumps(obj,allow_nan=False).encode()
@@ -96,7 +105,9 @@ def handler(lab,token):
             self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
         def log_message(self,*args):pass
         def authorized(self):
-            return compare_digest(self.headers.get("Authorization",""),"Bearer "+token)
+            return compare_digest(self.headers.get("Authorization",""),"Bearer "+token) or self.owner_authorized()
+        def owner_authorized(self):
+            return bool(owner_token) and compare_digest(self.headers.get("Authorization",""),"Bearer "+owner_token)
         def do_GET(self):
             p=urlsplit(self.path)
             if p.path=="/":return self.send(Path(__file__).with_name("index.html").read_text(),html=True)
@@ -105,6 +116,7 @@ def handler(lab,token):
             try:
                 with lab.lock:
                     q=parse_qs(p.query)
+                    if p.path=="/api/proposals":return self.send(lab.proposals)
                     if p.path=="/api/activity":return self.send([json.loads(line) for line in lab.journal.read_text().splitlines()][-100:])
                     if p.path=="/api/stocks":return self.send(lab.catalog())
                     if p.path=="/api/readiness":return self.send(lab.readiness())
@@ -119,6 +131,7 @@ def handler(lab,token):
                 if not 0<n<=MAX_ACTION:raise ValueError()
                 a=json.loads(self.rfile.read(n))
                 if not isinstance(a,dict):raise ValueError()
+                if a.get("op")=="owner_decision" and not self.owner_authorized():return self.send({"error":"owner token required"},403)
                 with lab.lock:return self.send(lab.action(a))
             except (KeyError,ValueError,TypeError):return self.send({"error":"invalid or prohibited action"},400)
     return H
@@ -126,6 +139,8 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);a=p.parse_args()
     lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
+    owner_token=token_urlsafe(32)
+    print("Owner token (do not share with agent): "+owner_token,flush=True)
     print("Local workstation: http://127.0.0.1:"+str(a.port)+"/workstation  |  Session token: "+token,flush=True)
-    ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token)).serve_forever()
+    ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token)).serve_forever()
 if __name__=="__main__":main()
