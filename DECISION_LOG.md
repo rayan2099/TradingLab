@@ -885,3 +885,9 @@
   under identical conditions once their keys are authorized (budget: ~18 short calls/model, cents).
 - **Evidence:** `scripts/exam_harness.py`, `runtime/reasoner.py`, `runtime/exam_scorer.py` (5 tests),
   `registries/exam_benchmark.json`.
+
+### D-087 · Practical demonstration + SAR 1,000 simulation on Abu Abdullah's method: edge unproven, not viable at SAR 1,000
+- **Decision:** built `practice/` (closed-bar zones + 15m patterns, bar-by-bar replay with hash-chained journal, PIL chart views 5m/15m/60m/daily/weekly, portfolio simulator). Pre-registered protocol (`docs/practice/PROTOCOL.md`): sessions only from Jul 2026 onward (after the analyst model's training cutoff); v1 frozen before Period A (Jul–Sep), v2 frozen after the review and before Period B (Oct 1–Dec 2); each run once.
+- **Results:** demo (4 seed-picked sessions): analyst +4.1R / 3 trades, engine v1 −4R / 4. Period A v1: 153 trades, +0.20R (CI −0.09…+0.49), SAR 1,127.82 at zero commission. Period B v1: −0.17R, SAR 891.55. v2: +0.10R (CI −0.29…+0.49), SAR 1,087.31. Buy-and-hold B: SAR 980.29. Max drawdown above the 5 % halt in every run. Saudi retail commissions destroy the account in every run.
+- **Verdict:** not financially viable as tested; live trading stays disabled. See `docs/practice/VIABILITY_VERDICT.md`, `docs/practice/MISTAKES_REVIEW.md`.
+- **Evidence:** commits 55df6ab (v1 freeze), 958b2be (v2 freeze); private outputs in `~/TradingLab_Data/experiments/practice_20261203/`.

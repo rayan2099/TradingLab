@@ -29,3 +29,6 @@ Written **before** Period B was run. Results are from `python -m practice.simula
 
 ## Pre-declared v2 (frozen in the same commit as this note)
 `v2 = v1 + {pattern_window_bars: 26, skip_opening_bar: True, min_stop_atr: 1.0}`. v1 and v2 each run **once** on Period B (2026-10-01 → 2026-12-02). If v2 fails to beat v1 there, the fixes are overfit.
+
+## Outcome on Period B (appended after the one-shot run)
+v1: 128 trades, −0.17R, SAR 891.55. v2: 109 trades, +0.10R, SAR 1,087.31. Buy-and-hold: SAR 980.29. v2 beat v1 out of sample, but neither interval excludes zero. See [VIABILITY_VERDICT](VIABILITY_VERDICT.md).

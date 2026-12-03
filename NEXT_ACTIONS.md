@@ -101,3 +101,9 @@
 2. Load authorized US datasets; Saudi access/depth remains unresolved. Integrate runtime investigator and paper simulator with next-bar fills, gap and currency controls.
 3. Implement isolated evaluator and per-agent sessions; add weekly calendar and richer chart controls.
 4. Implement authorized read-only live feed, stale-feed halt, reconnection and reconciliation; shadow operations only until all existing readiness gates and owner authorization. See [[docs/TERMINAL_ARCHITECTURE]].
+
+## 2026-12-03 — after the practice simulation (see docs/practice/VIABILITY_VERDICT.md)
+1. [OWNER] Authorize a Saudi intraday data source; re-run `practice/` unchanged on Tadawul (the method's home market).
+2. [AGENT] Forward paper-trade frozen v2 (no money) for 2–3 months, 100+ trades, vs the matched random baseline: `python -m practice.simulate --version v2 --baseline`.
+3. [AGENT] Zone fidelity: rank/limit zones as the teacher draws them; replace the zone-count "confluence" with a pattern-count measure; validate on adjudicated teacher labels.
+4. [OWNER] No real money at SAR 1,000: minimum commissions exceed the observed edge.
