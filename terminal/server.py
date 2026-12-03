@@ -10,6 +10,7 @@ from chart_v53 import volume_rank
 from datetime import datetime, timezone
 from ptdp import AccountState, Gate, ReportStore, parse_time, render_ar, PTDPError
 from portfolio import Portfolio, COSTS, iso
+from local_monitor import inspect as inspect_market
 MAX_ACTION=65536  # a full PTDP report fits; other actions stay small
 
 UNIVERSE={"US": "AAPL MSFT NVDA TSLA AMZN META GOOGL AMD JPM XOM".split(),
@@ -110,6 +111,10 @@ class Lab:
                 if i<len(ts) and ts[i]==self.cutoff:
                     b=self.chart(sym,5,1)["bars"]
                     if b:bars[sym]=b[-1]
+            for sym in bars:
+                prior=self.observations.get(sym,{})
+                signals=inspect_market(sym,self.chart(sym,5,21)["bars"],prior.get("levels",[]),self.cutoff)
+                if signals:self.log("local_monitor",{"symbol":sym,"signals":signals,"mode":"shadow_only","methodology_verified":False})
             self.portfolio.step(bars,self.cutoff,self.gate,self.log,self.proposals)
             self.log(op,{"portfolio":self.portfolio.snapshot()})
             return {"advanced":True,"cutoff":self.cutoff}
