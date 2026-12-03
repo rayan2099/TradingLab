@@ -34,7 +34,7 @@ class Lab:
         self.lock=threading.RLock(); self.feeds={}; self.times={}; self.cutoff=cutoff
         self.journal=Path(journal); self.seq=0; self.prev=None; self.halted=False
         if self.journal.exists(): raise ValueError("use a fresh journal for every session")
-        self.portfolio=Portfolio(); self.agent_cutoff=None; self.agent_status='disconnected'; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
+        self.portfolio=Portfolio(); self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
         for entry in manifest:
             key=entry["market"]+":"+entry["symbol"]
             if entry["market"] not in UNIVERSE or not entry["symbol"].isalnum() or key in self.feeds:
@@ -46,7 +46,7 @@ class Lab:
             if entry["market"]=="SA" and d.get("market")!="SA": raise ValueError("Saudi dataset market not verified")
             p=ScheduledPlatform(d["rows"],key,d["sessions"],1,d["source"])
             self.feeds[key]=p; self.times[key]=[x["t"]+300000 for x in d["rows"]]
-        if not self.feeds or type(cutoff)!=int or cutoff%300000: raise ValueError("dataset and integer UTC ms cutoff required")
+        if not self.feeds or type(cutoff)!=int: raise ValueError("dataset and integer UTC ms cutoff required")
         self.log("start",{"cutoff":cutoff,"portfolio":self.portfolio.snapshot()})
     def log(self, action, details):
         e=dict(seq=self.seq+1,prev=self.prev,cutoff=self.cutoff,action=action,details=details)
@@ -67,7 +67,7 @@ class Lab:
     def action(self, a):
         op=a["op"]
         if op=="agent_done":
-            if a.get("cutoff")!=self.cutoff:raise ValueError("stale agent observation")
+            if a.get("cutoff")!=self.cutoff or self.covered!=set(self.feeds):raise ValueError("stale or incomplete agent observation")
             self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True}
         if op=="auto_advance":
             if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
@@ -81,6 +81,7 @@ class Lab:
                     sha=self.portfolio.pending[1].report_sha256;self.proposals[sha]["status"]="execution_refused";self.portfolio.pending=None
                 return {"advanced":False,"cutoff":self.cutoff}
             self.cutoff=min(nxt)
+            self.covered.clear()
             bars={}
             for sym,ts in self.times.items():
                 i=bisect.bisect_left(ts,self.cutoff)
@@ -116,6 +117,9 @@ class Lab:
             if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
             if op=="paper_intent":return self.paper_intent(a)
             if a.get("cutoff")!=self.cutoff:raise ValueError("stale observation")
+            if op=="analysis":
+                if not isinstance(a.get("note"),str) or not a["note"].strip():raise ValueError("analysis note required")
+                self.covered.add(a["symbol"])
             self.log(op,a);return {"recorded":True,"executed":False,"methodology_verified":False}
         raise ValueError("unknown or prohibited operation")
     def paper_intent(self, a):
@@ -160,7 +164,7 @@ class Lab:
                 "methodology_verified":False,"approval_required":res["ok"] and res["status"]=="complete_awaiting_approval"}
     def readiness(self):
         return dict(mode="replay",live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
-                    broker_connected=False,halted=self.halted,cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
+                    broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
