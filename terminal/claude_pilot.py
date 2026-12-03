@@ -486,6 +486,9 @@ def main(argv=None, caller=call_claude):
         done = api('/api/action', {'op': 'agent_done', 'cutoff': cut})
         if 'error' in done:
             print('agent_done refused:', done['error'], flush=True)
+        if done.get('finalized') is False:  # event mode: more timing reviews due at this same candle
+            print('more reviews due at this candle:', done.get('remaining_timing_reviews'), flush=True)
+            continue
         last = cut; status('ready')
         print(f'{iso(cut)} | {len(syms)} symbols | {time.time()-t0:.0f}s | calls {ledger.s["completed"]}/{a.max_calls} | '
               f'~${ledger.s["estimated_usd"]:.3f} list', flush=True)
