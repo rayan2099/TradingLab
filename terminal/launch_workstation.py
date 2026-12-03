@@ -1,5 +1,5 @@
 """Launch a private local paper workstation; model execution is explicitly opt-in."""
-import argparse, os, json, subprocess, sys, time, urllib.request, webbrowser, secrets
+import argparse, os, json, subprocess, sys, time, urllib.request, webbrowser, secrets, socket
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 def main():
@@ -10,17 +10,21 @@ def main():
     p.add_argument("--max-calls",type=int,default=3)
     p.add_argument("--model",default="gpt-6.2-astra")
     p.add_argument("--no-browser",action="store_true")
+    p.add_argument("--event-mode",action="store_true",help="experimental shortlist-based replay; not validated methodology")
     a=p.parse_args()
     if not a.manifest.is_file():p.error("manifest missing")
     if not 1<=a.max_calls<=20:p.error("max calls must be 1–20")
     if a.execute_model and not os.environ.get("OPENAI_API_KEY"):p.error("export OPENAI_API_KEY before launching")
+    with socket.socket() as probe:
+        try:probe.bind(("127.0.0.1",8777))
+        except OSError:p.error("port 8777 unavailable. Existing session may be active. Inspect with lsof -nP -iTCP:8777 -sTCP:LISTEN; do not start a duplicate server.")
     base=Path.home()/"TradingLab_Data/terminal"
     base.mkdir(parents=True,exist_ok=True)
     journal=base/("workstation_"+time.strftime("%Y%m%d_%H%M%S")+"_"+secrets.token_hex(4)+".jsonl")
     token=secrets.token_urlsafe(32)
     env=dict(os.environ,TRADINGLAB_TERMINAL_TOKEN=token)
     server_env={k:v for k,v in env.items() if k in ("PATH","HOME","LANG","LC_ALL","TRADINGLAB_TERMINAL_TOKEN","TMPDIR")}
-    server=subprocess.Popen([sys.executable,str(ROOT/"terminal/server.py"),"--manifest",str(a.manifest.resolve()),"--cutoff",str(a.cutoff),"--journal",str(journal),"--port","8777"],env=server_env,cwd=ROOT)
+    server=subprocess.Popen([sys.executable,str(ROOT/"terminal/server.py"),"--manifest",str(a.manifest.resolve()),"--cutoff",str(a.cutoff),"--journal",str(journal),"--port","8777"]+(["--event-mode"] if a.event_mode else []),env=server_env,cwd=ROOT)
     agent=None
     try:
         ready=False
@@ -34,7 +38,7 @@ def main():
             except (OSError,ValueError):pass
             time.sleep(.1)
         if not ready:raise SystemExit("server readiness timeout")
-        print("PAPER ONLY | journal:",journal,flush=True)
+        print("PAPER ONLY | mode:", "experimental event screening" if a.event_mode else "full scan", "| journal:",journal,flush=True)
         if not a.no_browser:webbrowser.open("http://127.0.0.1:8777/workstation")
         if a.execute_model:
             agent_env=dict(server_env,OPENAI_API_KEY=os.environ["OPENAI_API_KEY"])
