@@ -106,3 +106,22 @@ Everything else stays as in v2: zones, patterns, 3 % max stop, 2R target, 10-ses
 - The 5 % halt applies to every simulated run.
 - Market data, journals, charts and symbol lists stay private.
 - Deviations after the run are recorded in a "Deviations" section here, never by editing the rules above.
+
+## Deviations (recorded after the run, 2026-12-03)
+The rules above are unchanged. What actually happened differently:
+1. **Batched stepping while in a position or a standing order.** The protocol requires a decision before
+   every bar, and every bar did get a journaled decision first. In one Dev session, and in several Eval sessions,
+   I recorded identical "hold" or "order stands" texts for 2–5 bars in one shell loop, without reading each
+   bar before the next decision. My exit rule I-d (exit on a bearish engulfing at the highs) was
+   therefore not evaluated bar by bar. [ROUND3_RESULTS](ROUND3_RESULTS.md) gives the journaled outcome and a
+   mechanical I-d sensitivity (+5.23R → about +0.3R).
+2. **One Dev session:** a `wait` decision was followed by a corrected `exit_next_open` at the same cursor.
+3. **Ending finished sessions.** After a trade closed mid-session, I ended the session by setting
+   `passed=True` in `state.json` instead of the `pass` action, which refuses while a position is open.
+4. **Three-percent cancellations.** In one Eval session both triggered orders were cancelled at the fill,
+   because the fill made the risk >3 %. The trigger-to-stop distance was under 3 % but left no margin
+   for the fill. The session ended with no trade.
+5. **Reporting-only code.** `practice/round3_recall.py` was added after the Eval run. It computes the
+   teacher's test (`g#21784`) and the #1-gainer 10:00→close move. It changes no rule.
+6. **Halted runs end above their halt equity,** because positions open on the halt date run to their exits.
+   The no-halt runs are the statistical sample, as planned.

@@ -116,3 +116,25 @@
 ## 2026-12-03 — PTDP v1.0 gate (see runtime/README_PTDP.md)
 - Every experiment builds a PTDP report per trade through `ptdp.Gate`; `paper.Account` cannot open without a permit. Status: IMPLEMENTED, TESTED (synthetic). Not independently validated.
 - Next: make the V5.3 reasoning agent write its own PTDP report (not the mechanical builder) and run it through the gate on fresh, non-Period-B data; rebuild or delete the five retired scripts; owner to confirm the protocols in `runtime/ptdp_protocols.json`.
+
+## 2026-12-03 (round 3), see docs/practice/ROUND3_RESULTS.md
+1. [AGENT] **Forward blind sessions** on dates after 2026-12-02 (the only fully fresh data):
+   - top-gainer selection, one bar per step, no batching;
+   - I-d written as a mechanical rule before starting;
+   - target about 30 trades, 5 % halt, no money.
+2. [AGENT] Code the missing teacher pieces before any new engine test, each sourced:
+   - uptrend zone (zone 1);
+   - "room to target" (I-c/`g#4222`);
+   - market quality (`g#3872`, needs a US equivalent).
+   Freeze, then test on forward data only.
+3. [AGENT] Replace the fixed 3 % stop cap (category M, Saudi-calibrated) with a volatility-relative cap. Pre-register it; do not tune on Sep–Nov.
+4. [OWNER] No decision needed. Nothing was bought, and no accounts were created.
+
+## 2026-12-03 (forward paper trading), see docs/forward/
+1. [AGENT] Each US trading day, after the close: fetch, replay the session bar by bar through
+   `practice/forward.py`, then scan and plan the next session and push its hash before 14:30 UTC.
+2. [AGENT] Stop at 30 evaluation trades, 60 sessions, 2027-03-31 or the 5 % halt, then score with
+   `practice/forward_score.py` and report.
+3. [OWNER] Review and merge the `forward-discretionary-v1` protocol entry (PR #14).
+4. [OWNER, optional] To run without you: a local scheduled task in the Claude app and a sandbox write
+   allowance for two private data folders (`docs/forward/OPERATIONS.md`). Not created by Claude.

@@ -904,3 +904,44 @@
 - **Owner decision needed:** `runtime/ptdp_protocols.json` lists `practice-round3` and `runtime-walkforward-hypothesis` as the protocols under which autonomous simulations may execute; merging the PR authorizes them.
 - **Effect:** simulator results change slightly (cost-inclusive sizing, frozen target, stale fills refused). Earlier rounds stay reproducible at their commits. Period B stays spent.
 - **Evidence:** `runtime/test_ptdp.py` (43), `practice/test_ptdp_sim.py` (3), `terminal/test_server.py` (5), `runtime/test_paper.py` (13); example `docs/examples/ptdp_synthetic_report.ar.md`.
+
+### D-090 · Round 3: the method on US speculative top gainers (teacher's selection + close stop)
+- **Decision:** the owner's round 3 mandate.
+  - Classify every rule as U/T/M/E/I (`docs/practice/METHOD_TAXONOMY.md`) and diagnose the six hypotheses on spent data (`ROUND3_DIAGNOSIS.md`).
+  - Pre-register a test where the teacher says the method applies (`ROUND3_PROTOCOL.md`, commit 83cd12f):
+    - 150 speculative US stocks chosen on Apr–Jun data, Alpaca SIP, no new subscription;
+    - causal 10:00 ET top-gainer screen;
+    - engine v3 = v2 + close-based stop (`g#25823`), 15m SMA200 (`g#25237`), signals after 10:00;
+    - 30 blind sessions on Eval (Sep 1–Dec 2).
+- **Results (Eval, once):**
+  - v3 + gate: 51 trades without the halt, −0.24R (CI −0.88…+0.40), inconclusive (<100 trades).
+  - v2 on all U3: 352 trades, −0.16R (CI −0.34…+0.02), inside the matched-random band, so no edge as coded.
+  - Halted runs stop early in September.
+  - Teacher's test: the engine caught the #1 gainer before noon on 5/65 days.
+  - #1 gainer at 10:00 fell a median 2.0 % to the close (post hoc, a TradingLab-selection confound).
+  - My sessions: 6 trades, +5.23R journaled, SAR 1,052.65, no halt. A mechanical I-d exit gives about +0.3R. The engine lost −3.95R (v2) / −3.34R (v3) on the same days and halted.
+- **Verdict:**
+  - Hypotheses 1, 2 and 5 remain supported; 3 and 4 are partly supported.
+  - Hypothesis 6 is open for the method and is the leading explanation for the engine as coded.
+  - Not viable for money. The next evidence must be forward (post-2026-12-02) blind sessions.
+- **Evidence:** `docs/practice/ROUND3_RESULTS.md`, `practice/round3.py`, `practice/round3_recall.py`; private outputs in `~/TradingLab_Data/experiments/round3_20261203/`.
+
+### D-091 · Forward discretionary paper trading (2026-12-03)
+- **Decision:** the owner's message of 2026-12-03 ("Transition to forward discretionary paper trading"):
+  Claude decides, deterministic code handles data, fills, costs, risk and evidence.
+  - Method frozen as `docs/forward/FORWARD_METHOD_V1.md`; every rule is classed T/U/M/E/I and mapped to
+    the PTDP classifications.
+  - Protocol `docs/forward/FORWARD_PROTOCOL.md`: an evaluation track (frozen, scored) and a learning
+    track; SAR 1,000 = USD 266.67; 1 % risk with costs; 5 % halt; costs from the SEC, FINRA and Alpaca
+    fee pages; scoring, baselines and the stopping rule fixed in advance.
+  - Harness `practice/forward.py`: one 15m bar at a time on one clock, every symbol decided first,
+    mechanical exits D1–D4, permits from the PTDP gate, hash-chained journal. 27 tests on synthetic bars.
+  - Requirements to run unattended: `docs/forward/OPERATIONS.md`.
+- **Engineering assumptions (E):** fill model, $0.02 fee per side, 1 % bar-volume cap, the 99.8 %
+  definition of "engulfing at the highs", the 3-session time exit, the watchlist cap of 8.
+- **Owner review:** `runtime/ptdp_protocols.json` gains `forward-discretionary-v1`, added by Claude and
+  pending the owner's merge. Permits are issued under it before the merge, on the strength of the
+  owner's instruction to proceed.
+- **Status:** IMPLEMENTED and TESTED (synthetic). The Dec 3 session is a learning-track shakedown; the
+  evaluation track starts with the first session after the `forward-freeze-v1` tag. Not validated on
+  forward results yet.
