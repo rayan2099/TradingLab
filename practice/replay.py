@@ -116,7 +116,7 @@ def _views(out, mkt, st, ctx, tfs, nbars=None):
     if st.get('blind'):
         zones = []
         ap = st.get('apos')
-        if ap:
+        if ap and not ap.get('pending'):
             lines = [{'y': ap['fill'], 'label': 'entry', 'color': (30, 30, 200)},
                      {'y': ap['stop'], 'label': 'stop', 'color': (200, 30, 30)},
                      {'y': ap['target'], 'label': 'target', 'color': (20, 140, 60)}]
@@ -283,6 +283,8 @@ def blind_step(a, st):
                 st.setdefault('aclosed', []).append({**ap, 'exit': ex, 'exit_n': n, 'why': why, 'R': r})
                 st['apos'] = None; msgs.append(f'EXIT {why} {ex:.2f} ({r:+.2f}R)')
         trig = False
+        if o and not st.get('apos') and not st.get('aclosed') and b['l'] <= o['stop']:
+            st['order'] = None; o = None; msgs.append('order void: stop traded before trigger (pattern failed)')
         if o and not st.get('apos') and not st.get('aclosed'):
             if b['c'] > o['above']:
                 st['apos'] = {'pending': True, 'stop': o['stop'], 'r_mult': o['r'], 'signal_n': n, 'why': o['why']}
@@ -309,6 +311,14 @@ def cmd_decide(a):
         entry.update(st['order'])
     elif a.action == 'cancel':
         st['order'] = None
+        if st.get('apos') and st['apos'].get('pending'):
+            st['apos'] = None
+    elif a.action == 'buy_next_open':
+        if st.get('apos') or st.get('aclosed'):
+            raise SystemExit('one trade per session')
+        st['apos'] = {'pending': True, 'stop': a.stop, 'r_mult': a.r, 'signal_n': st['cursor'], 'why': a.text}
+        st['order'] = None
+        entry.update({'stop': a.stop, 'r': a.r})
     elif a.action == 'exit_next_open':
         entry['note'] = 'analyst exit at next open'
         st['exit_req'] = cur
@@ -339,7 +349,7 @@ def main():
     i = sp.add_parser('init'); i.add_argument('--symbol'); i.add_argument('--date'); i.add_argument('--out'); i.add_argument('--hold', type=int, default=3); i.add_argument('--blind', action='store_true')
     s = sp.add_parser('step'); s.add_argument('--out'); s.add_argument('--until-event', action='store_true'); s.add_argument('--max', type=int, default=1)
     n = sp.add_parser('note'); n.add_argument('--out'); n.add_argument('--text'); n.add_argument('--analyst-open', choices=['yes', 'no'], default=None)
-    dd = sp.add_parser('decide'); dd.add_argument('--out'); dd.add_argument('--action', choices=['wait', 'order', 'cancel', 'exit_next_open'], required=True)
+    dd = sp.add_parser('decide'); dd.add_argument('--out'); dd.add_argument('--action', choices=['wait', 'order', 'cancel', 'exit_next_open', 'buy_next_open'], required=True)
     dd.add_argument('--text', required=True); dd.add_argument('--above', type=float); dd.add_argument('--stop', type=float)
     dd.add_argument('--r', type=float, default=2.0); dd.add_argument('--until', type=int)
     v = sp.add_parser('view'); v.add_argument('--out'); v.add_argument('--tf'); v.add_argument('--bars', type=int, default=None)
