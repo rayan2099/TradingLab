@@ -20,9 +20,9 @@ def inspect(symbol,bars,levels,cutoff):
         if level["bar_end"]>prev["end"]:
             continue
         p=level["price"]
-        if prev["c"]<p<=cur["c"]:
+        if prev["c"]<=p<cur["c"]:
             relation="close_cross_up"
-        elif prev["c"]>p>=cur["c"]:
+        elif prev["c"]>=p>cur["c"]:
             relation="close_cross_down"
         elif cur["l"]<=p<=cur["h"]:
             relation="range_contact"
