@@ -1,0 +1,15 @@
+{
+  "offline_mock_tests": 20,
+  "failed": 0,
+  "python_3_11_grammar": true,
+  "historical_replay_executed": false,
+  "local_workspace_accessible": false,
+  "live_inference_requests": 0,
+  "spend_usd": 0,
+  "sha256": {
+    "tl_l004b_g1.py": "73ad1daa853ca9fc37366501ff68e0142681d4b842a773b4eb6fbac518e8f474",
+    "g1_recovery.py": "f0e3e824d6a7f4553a3c58e9b652facfc681d9b33f59366c229226e5cf621281",
+    "test_g1_recovery.py": "4d48b16dc4086016fdd7fb2649bb038d16ef772af468d5d4ac984cddf7a1f462",
+    "test_tl_l004b_g1.py": "9144b149b58d5fb7c4bc50c01cd47c046d1160ea2162964d958e2ec2047b6a2a"
+  }
+}
