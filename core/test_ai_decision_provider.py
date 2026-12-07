@@ -15,10 +15,18 @@ for p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice"
 
 from core.ai_decision_provider import (  # noqa: E402
     AIDecisionProvider,
+    BudgetReservationLedger,
     InferenceAuthorizationError,
     OfflineReplayTransport,
+    PROPOSED_INFERENCE_SPEC,
     build_ai_prompt,
     build_blinded_ai_payload,
+    parse_deepseek_response,
+    validate_ai_entailment,
+)
+from core.qualification_scorer import (  # noqa: E402
+    evaluate_offline_semantic_suite,
+    score_qualification_run,
 )
 from core.deterministic_engine import evaluate_v1_setup  # noqa: E402
 from core.test_v1_integration import _build_synthetic_fakey_market, _daily_bar, _full_15m_session  # noqa: E402
@@ -29,32 +37,41 @@ def _envelope(payload_obj: dict) -> str:
     return json.dumps({"choices": [{"message": {"content": json.dumps(payload_obj, ensure_ascii=False)}}]}, ensure_ascii=False)
 
 
-def _valid_ai_payload(decision: str = "ENTER", *, contradiction: bool = False, extra_rules=None, extra_ev=None, explanation_ar=None) -> dict:
+def _valid_ai_payload(
+    decision: str = "ENTER",
+    *,
+    contradiction: bool = False,
+    extra_rules=None,
+    extra_ev=None,
+    explanation_ar=None,
+    proposed_levels=None,
+    pattern_met: bool = True,
+) -> dict:
     return {
         "verified_observations": {
             "htf_structure": "مسار صاعد على اليومي مع قمة مخترقة",
             "buyer_zone_id": "BZ-1",
             "seller_zone_id": None,
-            "pattern_id": "PAT-FAKEY-1",
+            "pattern_id": "PAT-FAKEY-1" if pattern_met else None,
             "volume_assessment": "ترتيب كميات عادي",
         },
         "methodological_interpretation": {
             "htf_context_summary": "السعر داخل قمة مخترقة يومية تم تأكيد اختراقها والابتعاد عنها ثم العودة للاختبار",
             "zone_quality_assessment": "منطقة مشتري صالحة ولم تُكسر بإغلاق",
-            "pattern_context_assessment": "اكتمل نموذج الفيكي باترن على فاصل ربع ساعة بإغلاق أعلى شمعة الأم",
+            "pattern_context_assessment": "اكتمل نموذج الفيكي باترن على فاصل ربع ساعة بإغلاق أعلى شمعة الأم" if pattern_met else "لا يوجد نموذج فيكي مكتمل",
             "golden_rule_basis": "negation_of_negative",
         },
         "mandatory_rule_evaluation": [
             {"rule_id": "zone.broken_high", "status": "MET", "evidence_ids": ["BZ-1"], "basis": "قمة مخترقة مختبرة"},
-            {"rule_id": "pattern.fakey", "status": "MET", "evidence_ids": ["PAT-FAKEY-1"], "basis": "نموذج فيكي مكتمل"},
-            {"rule_id": "method.stop", "status": "MET", "evidence_ids": ["PAT-FAKEY-1"], "basis": "الوقف تحت قاع النموذج أقل من ٣٪"},
+            {"rule_id": "pattern.fakey", "status": "MET" if pattern_met else "NOT_MET", "evidence_ids": ["PAT-FAKEY-1"] if pattern_met else ["MKT-OBS"], "basis": "نموذج فيكي مكتمل" if pattern_met else "غير مكتمل"},
+            {"rule_id": "method.stop", "status": "MET", "evidence_ids": ["PAT-FAKEY-1"] if pattern_met else ["MKT-OBS"], "basis": "الوقف تحت قاع النموذج أقل من ٣٪"},
         ],
         "disqualifying_conditions": [],
         "contradiction_check": {"has_contradiction": contradiction, "notes": "لا يوجد تعارض" if not contradiction else "تعارض"},
         "decision": decision,
-        "supporting_evidence_ids": extra_ev if extra_ev is not None else ["BZ-1", "PAT-FAKEY-1"],
+        "supporting_evidence_ids": extra_ev if extra_ev is not None else (["BZ-1", "PAT-FAKEY-1"] if pattern_met else ["BZ-1", "MKT-OBS"]),
         "supporting_rule_ids": extra_rules if extra_rules is not None else ["zone.broken_high", "pattern.fakey", "method.stop", "method.entry"],
-        "proposed_levels": {"entry": 102.5, "stop": 101.1, "target": 105.3},
+        "proposed_levels": proposed_levels if proposed_levels is not None else {"entry": 102.5, "stop": 101.1, "target": 105.3},
         "explanation_ar": explanation_ar or "اكتمل الفيكي باترن داخل القمة المخترقة مع انتفاء السلبية ووقف أقل من ثلاثة بالمئة.",
     }
 
@@ -158,7 +175,14 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             def complete(self, req):
                 if req["case_key"] == key:
                     return _envelope(_valid_ai_payload("ENTER"))
-                return _envelope(_valid_ai_payload("NO_TRADE", explanation_ar="لا توجد فرصة مكتملة حالياً، ننتظر."))
+                has_pat = '"completed_pattern": null' not in req["messages"][0]["content"]
+                return _envelope(
+                    _valid_ai_payload(
+                        "NO_TRADE",
+                        pattern_met=has_pat,
+                        explanation_ar="لا توجد فرصة مكتملة حالياً، ننتظر.",
+                    )
+                )
 
         provider = AIDecisionProvider(transport=_SelectiveReplayTransport(), max_requests=600)
         with tempfile.TemporaryDirectory() as td:
@@ -174,6 +198,175 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             self.assertEqual(res["closed_trades"][0]["reason"], "target")
             self.assertTrue(res["ptdp_chain_ok"])
             self.assertTrue(res["journal_chain_ok"])
+
+    def test_payload_removes_touched_hint_and_exposes_both_stop_conventions(self):
+        mkt, cutoff = _build_synthetic_fakey_market("SYN_NO_HINT")
+        payload = build_blinded_ai_payload("SYN_NO_HINT", mkt.causal_frames(cutoff), cutoff, ltf_frame=15)
+        self.assertTrue(payload["buyer_zones"])
+        for bz in payload["buyer_zones"]:
+            self.assertNotIn("touched_by_recent_ltf", bz)
+        self.assertIsNotNone(payload["recent_ltf_range"])
+        pat = payload["completed_pattern"]
+        self.assertIsNotNone(pat)
+        self.assertIn("stop_distance_from_confirm_close_pct", pat)
+        self.assertIn("stop_distance_from_mother_high_pct", pat)
+        # confirm_close 102.5 > mother_high 102.4 -> confirm denominator % slightly higher
+        self.assertGreater(pat["stop_distance_from_confirm_close_pct"], pat["stop_distance_from_mother_high_pct"])
+
+    def test_deepseek_parser_rejects_truncation_duplicate_keys_and_inkling_tokens(self):
+        good_env = json.dumps({
+            "id": "cmpl_1",
+            "model": "deepseek-chat",
+            "choices": [{"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": json.dumps(_valid_ai_payload("NO_TRADE"))}}],
+            "usage": {"prompt_tokens": 1000, "completion_tokens": 250, "total_tokens": 1250},
+        })
+        p_ok = parse_deepseek_response(good_env)
+        self.assertEqual(p_ok.decision, "NO_TRADE")
+        self.assertIsNone(p_ok.parse_error)
+
+        trunc_env = json.dumps({
+            "choices": [{"finish_reason": "length", "message": {"role": "assistant", "content": "{\"decision\": \"NO_TRADE\"}"}}],
+        })
+        p_trunc = parse_deepseek_response(trunc_env)
+        self.assertEqual(p_trunc.decision, "PARSE_ERROR")
+        self.assertIn("deepseek_incomplete_finish_reason:length", p_trunc.parse_error)
+
+        inkling_env = json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": "<|message_model|> {\"decision\": \"ENTER\"}"}}],
+        })
+        p_ink = parse_deepseek_response(inkling_env)
+        self.assertEqual(p_ink.decision, "PARSE_ERROR")
+        self.assertEqual(p_ink.parse_error, "unexpected_inkling_g1_tokens_in_deepseek_response")
+
+        dup_env = json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": '{"decision": "NO_TRADE", "decision": "ENTER"}'}}],
+        })
+        p_dup = parse_deepseek_response(dup_env)
+        self.assertEqual(p_dup.decision, "PARSE_ERROR")
+        self.assertIn("content_json_error", p_dup.parse_error)
+
+    def test_entailment_blocks_hallucinated_prices_untouched_zone_and_false_met(self):
+        mkt, cutoff = _build_synthetic_fakey_market("SYN_ENT")
+        frames = mkt.causal_frames(cutoff)
+        obs = evaluate_v1_setup("SYN_ENT", frames, cutoff, ltf_frame=15)
+        blinded = build_blinded_ai_payload("SYN_ENT", frames, cutoff, ltf_frame=15)
+
+        # 1) Hallucinated price (>0.5% away from confirm_close=102.5)
+        bad_px = _valid_ai_payload("ENTER", proposed_levels={"entry": 110.0, "stop": 108.5, "target": 113.0})
+        ent_px = validate_ai_entailment(bad_px, blinded)
+        self.assertEqual(ent_px["overall"], "fail")
+        self.assertIn("levels", ent_px["failed_gates"])
+
+        # 2) Citing an untouched buyer zone -> overclaim on zone
+        untouched_blinded = json.loads(json.dumps(blinded))
+        for z in untouched_blinded["buyer_zones"]:
+            z["lo"] = 50.0
+            z["hi"] = 51.0
+            z["htf_retested"] = False
+        ent_zone = validate_ai_entailment(_valid_ai_payload("ENTER"), untouched_blinded)
+        self.assertEqual(ent_zone["overall"], "fail")
+        self.assertEqual(ent_zone["gates"]["zone"]["verdict"], "overclaim")
+
+        # 3) Claiming pattern.fakey MET when completed_pattern is None
+        no_pat_blinded = json.loads(json.dumps(blinded))
+        no_pat_blinded["completed_pattern"] = None
+        ent_pat = validate_ai_entailment(_valid_ai_payload("NO_TRADE", pattern_met=True), no_pat_blinded)
+        self.assertEqual(ent_pat["overall"], "fail")
+        self.assertEqual(ent_pat["gates"]["pattern"]["verdict"], "contradicts")
+
+        # 4) Provider gates bad-price ENTER down to NO_TRADE while preserving raw_decision
+        key = f"SYN_ENT:{cutoff}"
+        provider = AIDecisionProvider(transport=OfflineReplayTransport({key: _envelope(bad_px)}))
+        res = provider.decide_with_frames(obs, frames, case_key=key)
+        self.assertEqual(res.decision, "NO_TRADE")
+        self.assertEqual(res.parsed_model_response.raw_decision, "ENTER")
+        self.assertTrue(res.parsed_model_response.gate_overrode_ai)
+
+    def test_budget_reservation_ledger_single_use_and_pre_call_reservation(self):
+        mkt, cutoff = _build_synthetic_fakey_market("SYN_LEDGER")
+        frames = mkt.causal_frames(cutoff)
+        obs = evaluate_v1_setup("SYN_LEDGER", frames, cutoff, ltf_frame=15)
+        key = f"SYN_LEDGER:{cutoff}"
+
+        env_with_usage = json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(_valid_ai_payload("NO_TRADE"))}}],
+            "usage": {"prompt_tokens": 2000, "completion_tokens": 300, "total_tokens": 2300},
+        })
+        with tempfile.TemporaryDirectory() as td:
+            ledger_path = Path(td) / "budget_ledger.json"
+            ledger = BudgetReservationLedger(ledger_path)
+            provider = AIDecisionProvider(
+                transport=OfflineReplayTransport({key: env_with_usage}),
+                max_budget_usd=0.05,
+                max_requests=5,
+                ledger=ledger,
+                authorization_id="auth_once_001",
+                phase="preflight",
+            )
+            provider.decide_with_frames(obs, frames, case_key=key)
+            self.assertEqual(ledger.state["phase_counts"]["preflight"], 1)
+            self.assertGreater(ledger.state["committed_usd"], 0.0)
+            self.assertEqual(ledger.state["requests_reserved"], 0)
+            ledger.close_authorization()
+
+            # Replay with same authorization_id MUST raise InferenceAuthorizationError
+            ledger_reloaded = BudgetReservationLedger(ledger_path)
+            provider_replay = AIDecisionProvider(
+                transport=OfflineReplayTransport({key: env_with_usage}),
+                max_budget_usd=0.05,
+                max_requests=5,
+                ledger=ledger_reloaded,
+                authorization_id="auth_once_001",
+                phase="scored_exam",
+            )
+            with self.assertRaises(InferenceAuthorizationError):
+                provider_replay.decide_with_frames(obs, frames, case_key=key)
+
+            # Tiny budget ceiling blocks call BEFORE calling transport
+            tight_ledger = BudgetReservationLedger(Path(td) / "tight.json")
+            tight_provider = AIDecisionProvider(
+                transport=OfflineReplayTransport({key: env_with_usage}),
+                max_budget_usd=0.0001,
+                max_requests=5,
+                ledger=tight_ledger,
+                authorization_id="auth_tight_001",
+            )
+            with self.assertRaises(InferenceAuthorizationError):
+                tight_provider.decide_with_frames(obs, frames, case_key=key)
+
+    def test_qualification_scorer_10_scorecards_3x3_and_degenerate_rejector_fails(self):
+        # 1) Good balanced exam: 15 ENTER, 10 NO_TRADE, 5 ABSTAIN
+        good_records = (
+            [{"teacher_verdict": "ENTER", "raw_decision": "ENTER", "gated_decision": "ENTER", "valid_schema": True, "entailment_overall": "pass"} for _ in range(15)]
+            + [{"teacher_verdict": "NO_TRADE", "raw_decision": "NO_TRADE", "gated_decision": "NO_TRADE", "valid_schema": True, "entailment_overall": "pass"} for _ in range(10)]
+            + [{"teacher_verdict": "ABSTAIN", "raw_decision": "ABSTAIN", "gated_decision": "ABSTAIN", "valid_schema": True, "entailment_overall": "pass"} for _ in range(5)]
+        )
+        res_good = score_qualification_run(good_records)
+        self.assertTrue(res_good["qualified"])
+        self.assertEqual(len(res_good["scorecards"]), 10)
+        self.assertEqual(res_good["raw_confusion_matrix"]["matrix"]["ENTER"]["ENTER"], 15)
+
+        # 2) Degenerate all-NO_TRADE rejector MUST FAIL even with 0 FP!
+        reject_all_records = [
+            {
+                "teacher_verdict": r["teacher_verdict"],
+                "raw_decision": "NO_TRADE" if r["teacher_verdict"] != "ABSTAIN" else "ABSTAIN",
+                "gated_decision": "NO_TRADE" if r["teacher_verdict"] != "ABSTAIN" else "ABSTAIN",
+                "valid_schema": True,
+                "entailment_overall": "pass",
+            }
+            for r in good_records
+        ]
+        res_deg = score_qualification_run(reject_all_records)
+        self.assertFalse(res_deg["qualified"])
+        self.assertIn("5_enter_recall_on_positives", res_deg["failed_scorecards"])
+        self.assertIn("10_anti_degenerate_rejector", res_deg["failed_scorecards"])
+
+        # 3) Existing offline semantic suite & B001 registry integrity check ($0.00 spend)
+        sem_audit = evaluate_offline_semantic_suite()
+        self.assertEqual(sem_audit["semantic_test_cases_total"], 25)
+        self.assertTrue(sem_audit["semantic_registry_integrity_ok"])
+        self.assertEqual(sem_audit["b001_reference_labels_total"], 20)
 
 
 if __name__ == "__main__":

@@ -65,3 +65,10 @@ but still misses precise conventions (B001-001's gap measured open-to-close). Co
 is **methodological recognition** (applying the teacher's convention to the specific detail), not raw
 vision; the fix is structured inspection + targeted rule retrieval + deterministic cross-check where
 OHLCV exists, not merely a different prompt.
+
+## 2026-12-07 — TL-L003-RESET DeepSeek V1 Qualification Prep ($0.00 spend)
+
+- **Proposed specification (`core/ai_decision_provider.py`):** OpenAI Chat Completions JSON mode (`https://api.deepseek.com/chat/completions`), thinking disabled, non-vision structured deterministic observations only, `parse_deepseek_response()` explicitly separated from Inkling `learning/g1_recovery.py`, and `no_automatic_paid_fallback=True`.
+- **Model ID check pending:** Spec targets `deepseek-chat` while prior 2026-12-02 V5.1–V5.3 runs used `deepseek-flash`; exact active model ID is marked `model_id_unverified_until_preflight=True` and must be confirmed in a 1-call preflight before the scored exam.
+- **Measured Arm D token budget (30 pre-Period-B RTH cases):** `min=3,482`, `median=6,761`, `mean=6,299.3`, `max=7,492`, `total=188,980` input tokens. Spec input cap raised to `8,000` tokens (`max_output_tokens_per_request=1,200`). Combined measured worst-case (`1` preflight `$0.001204` + `30` scored exam `$0.068034` + `9` retries `$0.023416`) = **`$0.09265`** (hard 40-call ceiling `$0.1098`; currently `$0.00` authorized).
+- **Acceptance criteria:** 10 frozen scorecards + full `3x3` confusion matrix (`ENTER / NO_TRADE / ABSTAIN`) + anti-degenerate-rejector gate in `core/qualification_scorer.py`. **Status:** STAGED OFFLINE (no paid calls executed).

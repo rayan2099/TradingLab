@@ -58,3 +58,8 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/WORKSTATION_V1]] — setup and limitations
 - [[docs/OPPORTUNITY_ASSESSMENT_STANDARD]] — experimental scoring and probability calibration
 - [[docs/WORKSTATION_PAPER_V2]] — supervised paper replay development and limitations
+
+## V1 integration & AI qualification
+- [[docs/V1_INTEGRATION_AND_AUDIT]] — 8-trade historical audit, AI entailment & DeepSeek authorization gate
+- [[docs/V1_HISTORICAL_PROTOCOL]] — draft PTDP protocol (`v1-bullish-fakey-paper`) pending owner PR review
+- [[docs/sessions/2026-12-07T0945Z_antigravity_v1-readiness-gate]] — latest V1 readiness-gate session note

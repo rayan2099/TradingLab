@@ -16,8 +16,11 @@ Key design guarantees:
 from __future__ import annotations
 
 import json
+import math
 import sys
+import uuid
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol, Sequence, Tuple
 
@@ -38,6 +41,7 @@ from core.deterministic_engine import (  # noqa: E402
     scan_bullish_fakey_at,
 )
 from core.response_parser import parse_model_response  # noqa: E402
+from entail import VERDICTS as ENTAIL_VERDICTS  # noqa: E402
 from evidence_v52 import RULE_BY_ID  # noqa: E402
 from g1_recovery import reject_constant, unique_object  # noqa: E402
 from zones import trend as zones_trend  # noqa: E402
@@ -58,21 +62,313 @@ V1_METHODOLOGY_RULE_IDS: Tuple[str, ...] = (
 
 PROPOSED_INFERENCE_SPEC: Dict[str, Any] = {
     "model_id": "deepseek-chat",
+    "model_id_unverified_until_preflight": True,
+    "model_id_verification_plan": "Run 1-call preflight against /chat/completions when authorized to confirm active non-thinking DeepSeek model ID (deepseek-chat vs deepseek-flash) before any scored exam.",
     "fallback_model_id": None,
+    "no_automatic_paid_fallback": True,
     "endpoint": "https://api.deepseek.com/chat/completions",
     "endpoint_capabilities": {
         "thinking_disabled_mode": True,
         "json_object_response_format": True,
         "text_only_verified_observations": True,
-        "note": "Repository baselines (CURRENT_STATE.md / ARCHITECTURE.md) use non-thinking JSON mode on structured deterministic facts rather than raw pixel vision.",
+        "parser_mode": "openai_chat_completions_json_not_inkling_g1",
+        "note": "Uses DeepSeek OpenAI-compatible JSON parsing (separate from learning/g1_recovery.py Inkling tokens) and structured deterministic facts rather than raw pixel vision.",
     },
+    "preflight_calls": 1,
+    "scored_exam_calls": 30,
+    "retry_allowance": 9,
     "max_requests": 40,
-    "max_input_tokens_per_request": 5500,
+    "max_input_tokens_per_request": 8000,
     "max_output_tokens_per_request": 1200,
     "pricing_usd_per_1m": {"input_cache_miss": 0.28, "output": 0.42},
-    "worst_case_cost_usd": round((40 * 5500 / 1_000_000.0) * 0.28 + (40 * 1200 / 1_000_000.0) * 0.42, 4),
+    "worst_case_cost_usd": round((40 * 8000 / 1_000_000.0) * 0.28 + (40 * 1200 / 1_000_000.0) * 0.42, 4),
     "current_authorized_budget_usd": 0.0,
 }
+
+
+def estimate_tokens(text: str) -> int:
+    """Conservative deterministic token estimator for JSON/English/Arabic payloads."""
+    if not text:
+        return 0
+    non_ascii = sum(1 for ch in text if ord(ch) > 127)
+    ascii_chars = len(text) - non_ascii
+    # Arabic UTF-8 tokens split ~1-1.3 chars/token; JSON/English averages ~3.5 chars/token.
+    by_chars = math.ceil(ascii_chars / 3.2 + non_ascii * 1.1)
+    by_bytes = math.ceil(len(text.encode("utf-8")) / 2.5)
+    return max(by_chars, by_bytes, 1)
+
+
+@dataclass(frozen=True)
+class DeepSeekParsedResponse:
+    """Provider-specific DeepSeek OpenAI-compatible response parse (NOT Inkling G1)."""
+
+    raw_response_body: str
+    raw_content: str
+    reasoning_content: Optional[str]
+    finish_reason: Optional[str]
+    model: Optional[str]
+    usage: Dict[str, Any]
+    parsed_json: Optional[Dict[str, Any]]
+    decision: str
+    parse_error: Optional[str]
+
+
+def parse_deepseek_response(raw_response_body: str) -> DeepSeekParsedResponse:
+    """Strictly parse DeepSeek Chat Completions OpenAI-JSON envelope.
+
+    Explicitly separate from learning/g1_recovery.py (which targets Inkling G1
+    `<|message_model|>` / `<|content_thinking|>` tokens). Fails closed on
+    finish_reason != 'stop' (e.g. 'length' truncation), non-object JSON,
+    duplicate keys, non-finite numbers, or stray Inkling control tokens.
+    """
+    try:
+        envelope = json.loads(raw_response_body, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except Exception as exc:
+        return DeepSeekParsedResponse(
+            raw_response_body=raw_response_body,
+            raw_content=raw_response_body,
+            reasoning_content=None,
+            finish_reason=None,
+            model=None,
+            usage={},
+            parsed_json=None,
+            decision="PARSE_ERROR",
+            parse_error=f"envelope_json_error:{exc}",
+        )
+
+    if not isinstance(envelope, dict) or not isinstance(envelope.get("choices"), list) or not envelope["choices"]:
+        return DeepSeekParsedResponse(
+            raw_response_body=raw_response_body,
+            raw_content=raw_response_body,
+            reasoning_content=None,
+            finish_reason=None,
+            model=envelope.get("model") if isinstance(envelope, dict) else None,
+            usage=envelope.get("usage", {}) if isinstance(envelope, dict) else {},
+            parsed_json=None,
+            decision="PARSE_ERROR",
+            parse_error="missing_or_empty_choices",
+        )
+
+    choice = envelope["choices"][0]
+    finish_reason = choice.get("finish_reason")
+    msg = choice.get("message") if isinstance(choice, dict) else None
+    if not isinstance(msg, dict) or not isinstance(msg.get("content"), str):
+        return DeepSeekParsedResponse(
+            raw_response_body=raw_response_body,
+            raw_content="",
+            reasoning_content=None,
+            finish_reason=finish_reason,
+            model=envelope.get("model"),
+            usage=envelope.get("usage") or {},
+            parsed_json=None,
+            decision="PARSE_ERROR",
+            parse_error="missing_assistant_message_content",
+        )
+
+    content = msg["content"]
+    reasoning_content = msg.get("reasoning_content")
+    usage = envelope.get("usage") if isinstance(envelope.get("usage"), dict) else {}
+    model = envelope.get("model")
+
+    if finish_reason not in (None, "stop"):
+        return DeepSeekParsedResponse(
+            raw_response_body=raw_response_body,
+            raw_content=content,
+            reasoning_content=reasoning_content,
+            finish_reason=finish_reason,
+            model=model,
+            usage=usage,
+            parsed_json=None,
+            decision="PARSE_ERROR",
+            parse_error=f"deepseek_incomplete_finish_reason:{finish_reason}",
+        )
+
+    if "<|message_model|>" in content or "<|content_thinking|>" in content:
+        return DeepSeekParsedResponse(
+            raw_response_body=raw_response_body,
+            raw_content=content,
+            reasoning_content=reasoning_content,
+            finish_reason=finish_reason,
+            model=model,
+            usage=usage,
+            parsed_json=None,
+            decision="PARSE_ERROR",
+            parse_error="unexpected_inkling_g1_tokens_in_deepseek_response",
+        )
+
+    cleaned = content.strip()
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        cleaned = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
+
+    try:
+        obj = json.loads(cleaned, object_pairs_hook=unique_object, parse_constant=reject_constant)
+        if not isinstance(obj, dict):
+            raise ValueError("top-level JSON must be an object")
+    except Exception as exc:
+        return DeepSeekParsedResponse(
+            raw_response_body=raw_response_body,
+            raw_content=content,
+            reasoning_content=reasoning_content,
+            finish_reason=finish_reason,
+            model=model,
+            usage=usage,
+            parsed_json=None,
+            decision="PARSE_ERROR",
+            parse_error=f"content_json_error:{exc}",
+        )
+
+    raw_dec = str(obj.get("decision", "")).upper().strip()
+    dec = raw_dec if raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") else "INVALID"
+    return DeepSeekParsedResponse(
+        raw_response_body=raw_response_body,
+        raw_content=content,
+        reasoning_content=reasoning_content,
+        finish_reason=finish_reason,
+        model=model,
+        usage=usage,
+        parsed_json=obj,
+        decision=dec,
+        parse_error=None if dec != "INVALID" else f"invalid_decision:{raw_dec}",
+    )
+
+
+class BudgetReservationLedger:
+    """Persistent pre-call budget & single-use authorization ledger.
+
+    Prevents replay of consumed authorization IDs, reserves worst-case USD cost
+    before every call, tracks preflight / scored_exam / retry counts separately,
+    and refuses any unrequested paid fallback.
+    """
+
+    def __init__(self, ledger_path: Optional[Path] = None) -> None:
+        self.ledger_path = Path(ledger_path) if ledger_path is not None else None
+        self.state: Dict[str, Any] = {
+            "schema": "tradinglab.inference_budget_ledger.v1",
+            "active_authorization_id": None,
+            "consumed_authorization_ids": [],
+            "max_budget_usd": 0.0,
+            "max_requests": 0,
+            "reserved_usd": 0.0,
+            "committed_usd": 0.0,
+            "requests_reserved": 0,
+            "requests_committed": 0,
+            "phase_counts": {"preflight": 0, "scored_exam": 0, "retry": 0},
+            "reservations": {},
+            "entries": [],
+        }
+        if self.ledger_path is not None and self.ledger_path.exists():
+            self.state = json.loads(self.ledger_path.read_text(encoding="utf-8"))
+
+    def _save(self) -> None:
+        if self.ledger_path is not None:
+            self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            self.ledger_path.write_text(json.dumps(self.state, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    def bind_authorization(self, authorization_id: str, max_budget_usd: float, max_requests: int) -> None:
+        if not authorization_id or not authorization_id.strip():
+            raise InferenceAuthorizationError("Paid inference requires a non-empty single-use authorization_id.")
+        if authorization_id in self.state.get("consumed_authorization_ids", []):
+            raise InferenceAuthorizationError(f"Authorization ID {authorization_id!r} was already consumed (replay blocked).")
+        active = self.state.get("active_authorization_id")
+        if active is None:
+            self.state["active_authorization_id"] = authorization_id
+            self.state["max_budget_usd"] = float(max_budget_usd)
+            self.state["max_requests"] = int(max_requests)
+            self._save()
+        elif active != authorization_id:
+            raise InferenceAuthorizationError(
+                f"Active authorization {active!r} still open; close/consume it before binding {authorization_id!r}."
+            )
+
+    def close_authorization(self) -> None:
+        active = self.state.get("active_authorization_id")
+        if active and active not in self.state["consumed_authorization_ids"]:
+            self.state["consumed_authorization_ids"].append(active)
+        self.state["active_authorization_id"] = None
+        self._save()
+
+    def reserve_call(
+        self,
+        *,
+        authorization_id: str,
+        case_key: str,
+        phase: str,
+        estimated_input_tokens: int,
+        max_output_tokens: int,
+        pricing: Dict[str, float],
+        max_budget_usd: float,
+        max_requests: int,
+    ) -> Tuple[str, float]:
+        if phase not in ("preflight", "scored_exam", "retry"):
+            raise ValueError(f"Invalid inference phase: {phase!r}")
+        self.bind_authorization(authorization_id, max_budget_usd, max_requests)
+        worst_usd = (
+            (estimated_input_tokens / 1_000_000.0) * float(pricing.get("input_cache_miss", 0.28))
+            + (max_output_tokens / 1_000_000.0) * float(pricing.get("output", 0.42))
+        )
+        total_req = int(self.state["requests_committed"]) + int(self.state["requests_reserved"]) + 1
+        if total_req > int(self.state["max_requests"]):
+            raise InferenceAuthorizationError(
+                f"Persistent request ceiling reached ({total_req - 1}/{self.state['max_requests']})"
+            )
+        projected_usd = float(self.state["committed_usd"]) + float(self.state["reserved_usd"]) + worst_usd
+        if projected_usd > float(self.state["max_budget_usd"]) + 1e-12:
+            raise InferenceAuthorizationError(
+                f"Persistent budget ceiling exceeded: projected ${projected_usd:.6f} > ${self.state['max_budget_usd']:.6f}"
+            )
+        res_id = f"res_{uuid.uuid4().hex[:12]}"
+        self.state["reserved_usd"] = round(float(self.state["reserved_usd"]) + worst_usd, 8)
+        self.state["requests_reserved"] = int(self.state["requests_reserved"]) + 1
+        self.state["reservations"][res_id] = {
+            "case_key": case_key,
+            "phase": phase,
+            "worst_usd": round(worst_usd, 8),
+            "reserved_at_utc": datetime.now(timezone.utc).isoformat(),
+        }
+        self._save()
+        return res_id, worst_usd
+
+    def settle_call(
+        self,
+        res_id: str,
+        *,
+        usage: Optional[Dict[str, Any]],
+        pricing: Dict[str, float],
+        success: bool,
+    ) -> float:
+        res = self.state["reservations"].pop(res_id, None)
+        if res is None:
+            return 0.0
+        worst_usd = float(res["worst_usd"])
+        phase = res["phase"]
+        self.state["reserved_usd"] = max(0.0, round(float(self.state["reserved_usd"]) - worst_usd, 8))
+        self.state["requests_reserved"] = max(0, int(self.state["requests_reserved"]) - 1)
+        if usage and isinstance(usage.get("prompt_tokens"), (int, float)) and isinstance(usage.get("completion_tokens"), (int, float)):
+            actual_usd = (
+                (float(usage["prompt_tokens"]) / 1_000_000.0) * float(pricing.get("input_cache_miss", 0.28))
+                + (float(usage["completion_tokens"]) / 1_000_000.0) * float(pricing.get("output", 0.42))
+            )
+        else:
+            # Conservative: if failure/missing usage, bill worst-case if network may have consumed tokens
+            actual_usd = worst_usd if not success else worst_usd * 0.5
+        self.state["committed_usd"] = round(float(self.state["committed_usd"]) + actual_usd, 8)
+        self.state["requests_committed"] = int(self.state["requests_committed"]) + 1
+        self.state["phase_counts"][phase] = int(self.state["phase_counts"].get(phase, 0)) + 1
+        self.state["entries"].append(
+            {
+                "reservation_id": res_id,
+                "case_key": res["case_key"],
+                "phase": phase,
+                "success": success,
+                "worst_usd": worst_usd,
+                "settled_usd": round(actual_usd, 8),
+                "usage": usage or {},
+                "settled_at_utc": datetime.now(timezone.utc).isoformat(),
+            }
+        )
+        self._save()
+        return actual_usd
 
 
 class InferenceAuthorizationError(PermissionError):
@@ -161,9 +457,21 @@ def build_blinded_ai_payload(
     )
     buyer_zones: List[Dict[str, Any]] = []
     recent_ltf = ltf_bars[-12:]
+    recent_ltf_range = (
+        {
+            "bars_count": len(recent_ltf),
+            "min_low": min(b["l"] for b in recent_ltf),
+            "max_high": max(b["h"] for b in recent_ltf),
+            "min_close": min(b["c"] for b in recent_ltf),
+            "max_close": max(b["c"] for b in recent_ltf),
+            "first_t_iso": recent_ltf[0]["t_iso"],
+            "last_end_iso": recent_ltf[-1]["end_iso"],
+        }
+        if recent_ltf
+        else None
+    )
     for idx, z in enumerate(bz_raw[-8:], 1):
         eid = f"BZ-{idx}"
-        touched = any(b["l"] <= z["hi"] * 1.002 and b["c"] >= z["lo"] * 0.995 for b in recent_ltf)
         width_pct = round((z["hi"] - z["lo"]) / z["hi"] * 100.0, 3) if z["hi"] > 0 else None
         item = {
             "evidence_id": eid,
@@ -177,7 +485,6 @@ def build_blinded_ai_payload(
             "broken_at": ms_to_utc_iso(z["broken_at"]),
             "departed_at": ms_to_utc_iso(z["departed_at"]),
             "htf_retested": z["htf_retested"],
-            "touched_by_recent_ltf": touched,
         }
         buyer_zones.append(item)
         evidence_index[eid] = item
@@ -214,18 +521,22 @@ def build_blinded_ai_payload(
         pat_id = "PAT-FAKEY-1"
         entry_ref = fakey["entry_ref"]
         stop_ref = fakey["stop_ref"]
+        mother_high = fakey["mother_high"]
         risk_unit = entry_ref - stop_ref
-        stop_pct = round((risk_unit / entry_ref) * 100.0, 4) if entry_ref > 0 else None
+        stop_confirm_pct = round((risk_unit / entry_ref) * 100.0, 4) if entry_ref > 0 else None
+        stop_mother_pct = round(((mother_high - stop_ref) / mother_high) * 100.0, 4) if mother_high > 0 else None
         pattern_payload = {
             "evidence_id": pat_id,
             "pattern": "bullish_fakey",
             "rule_id": "pattern.fakey",
             "timeframe": f"{ltf_frame}m",
-            "mother_high": fakey["mother_high"],
+            "mother_high": mother_high,
             "observed_low": stop_ref,
             "confirm_close": entry_ref,
             "inside_count": fakey["inside_count"],
-            "stop_distance_pct": stop_pct,
+            "stop_distance_from_confirm_close_pct": stop_confirm_pct,
+            "stop_distance_from_mother_high_pct": stop_mother_pct,
+            "stop_distance_pct": stop_confirm_pct,
             "candles": [
                 {
                     "t_iso": b["t_iso"],
@@ -316,6 +627,7 @@ def build_blinded_ai_payload(
         "completed_pattern": pattern_payload,
         "volume_evidence": volume_payload,
         "opposing_facts": opposing_facts,
+        "recent_ltf_range": recent_ltf_range,
         "recent_ltf_bars": recent_bars_summary,
         "methodology_knowledge": _methodology_bundle(),
         "evidence_index": evidence_index,
@@ -360,14 +672,200 @@ def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
 
 @dataclass(frozen=True)
 class AIValidationReport:
+    raw_response_body: str
     raw_text: str
     raw_decision: str
     gated_decision: str
     valid_schema: bool
+    entailment_overall: str
+    entailment_gates: Dict[str, Dict[str, Any]]
     errors: Tuple[str, ...]
     parsed_json: Optional[Dict[str, Any]]
+    usage: Dict[str, Any]
+    finish_reason: Optional[str]
     gate_overrode_ai: bool
     override_reason: Optional[str]
+
+
+def validate_ai_entailment(
+    obj: Dict[str, Any],
+    blinded_payload: Dict[str, Any],
+) -> Dict[str, Any]:
+    """Verify mechanical evidence-entailment of AI claims against blinded causal observations.
+
+    Aligns directly with runtime/entail.py verdicts ('ok', 'overclaim', 'contradicts',
+    'unverifiable') and fails closed whenever any gate returns 'overclaim' or 'contradicts'.
+    """
+    ev_index = blinded_payload.get("evidence_index", {})
+    counts = blinded_payload.get("data_counts", {})
+    buyer_zones = blinded_payload.get("buyer_zones", [])
+    bz_by_id = {z["evidence_id"]: z for z in buyer_zones}
+    seller_zones = blinded_payload.get("seller_zones", [])
+    sz_by_id = {z["evidence_id"]: z for z in seller_zones}
+    pattern = blinded_payload.get("completed_pattern")
+    recent_ltf = blinded_payload.get("recent_ltf_bars", [])
+    opposing = blinded_payload.get("opposing_facts", {})
+
+    dec = str(obj.get("decision", "")).upper().strip()
+    sup_ev = obj.get("supporting_evidence_ids") if isinstance(obj.get("supporting_evidence_ids"), list) else []
+    sup_rules = obj.get("supporting_rule_ids") if isinstance(obj.get("supporting_rule_ids"), list) else []
+    vobs = obj.get("verified_observations") if isinstance(obj.get("verified_observations"), dict) else {}
+    mrules = obj.get("mandatory_rule_evaluation") if isinstance(obj.get("mandatory_rule_evaluation"), list) else []
+    levels = obj.get("proposed_levels") if isinstance(obj.get("proposed_levels"), dict) else {}
+    contradiction = (obj.get("contradiction_check") or {}).get("has_contradiction") is True
+    disq_list = obj.get("disqualifying_conditions") if isinstance(obj.get("disqualifying_conditions"), list) else []
+    has_blocking_disq = any(isinstance(d, dict) and str(d.get("severity", "")).upper() == "BLOCKING" for d in disq_list)
+
+    def _gate(verdict: str, gate: str, detail: str) -> Dict[str, Any]:
+        assert verdict in ENTAIL_VERDICTS
+        return {"gate": gate, "state": dec, "verdict": verdict, "detail": detail}
+
+    gates: Dict[str, Dict[str, Any]] = {}
+
+    # 1. HTF sufficiency
+    has_htf = (counts.get("h1_closed_bars", 0) >= 10) or (counts.get("daily_closed_bars", 0) >= 10)
+    if dec == "ENTER" and not has_htf:
+        gates["htf_sufficiency"] = _gate("contradicts", "htf_sufficiency", "ENTER claimed with <10 closed 60m and <10 closed daily bars")
+    else:
+        gates["htf_sufficiency"] = _gate("ok", "htf_sufficiency", "HTF bar count consistent with decision")
+
+    # 2. Zone contact & citation entailment
+    cited_bz = [eid for eid in sup_ev if str(eid).startswith("BZ-")]
+    obs_bz = vobs.get("buyer_zone_id")
+    if dec == "ENTER":
+        if not cited_bz or any(eid not in bz_by_id for eid in cited_bz):
+            gates["zone"] = _gate("overclaim", "zone", f"ENTER missing valid BZ-* citation: cited={cited_bz}")
+        elif obs_bz and obs_bz not in bz_by_id:
+            gates["zone"] = _gate("overclaim", "zone", f"verified_observations.buyer_zone_id={obs_bz!r} not in observed buyer_zones")
+        else:
+            touched_any = False
+            check_bars = recent_ltf[-12:]
+            for bz_id in cited_bz:
+                z = bz_by_id[bz_id]
+                if z.get("htf_retested") or any(b["l"] <= z["hi"] * 1.002 and b["c"] >= z["lo"] * 0.995 for b in check_bars):
+                    touched_any = True
+                    break
+            if not touched_any:
+                gates["zone"] = _gate("overclaim", "zone", f"cited buyer zone(s) {cited_bz} never touched by HTF or recent LTF bars")
+            else:
+                gates["zone"] = _gate("unverifiable", "zone", "buyer zone contact present; zone quality remains expert adjudication")
+    else:
+        bad_bz = [eid for eid in cited_bz if eid not in bz_by_id]
+        if bad_bz:
+            gates["zone"] = _gate("overclaim", "zone", f"non-existent buyer zone IDs cited: {bad_bz}")
+        else:
+            gates["zone"] = _gate("ok", "zone", f"{dec} zone claims consistent with observations")
+
+    # 3. Pattern entailment
+    pat_rule_met = any(
+        isinstance(item, dict) and item.get("rule_id") == "pattern.fakey" and str(item.get("status", "")).upper() == "MET"
+        for item in mrules
+    )
+    if pat_rule_met and pattern is None:
+        gates["pattern"] = _gate("contradicts", "pattern", "mandatory_rule_evaluation marks pattern.fakey MET when completed_pattern is None")
+    elif dec == "ENTER":
+        if pattern is None:
+            gates["pattern"] = _gate("contradicts", "pattern", "ENTER claimed with no completed_pattern in blinded observations")
+        elif "PAT-FAKEY-1" not in sup_ev or vobs.get("pattern_id") != "PAT-FAKEY-1":
+            gates["pattern"] = _gate("overclaim", "pattern", "ENTER must cite PAT-FAKEY-1 in supporting_evidence_ids and verified_observations.pattern_id")
+        elif not pat_rule_met:
+            gates["pattern"] = _gate("overclaim", "pattern", "ENTER must mark pattern.fakey MET in mandatory_rule_evaluation")
+        else:
+            gates["pattern"] = _gate("ok", "pattern", "PAT-FAKEY-1 present and cited consistently")
+    else:
+        gates["pattern"] = _gate("ok", "pattern", f"{dec} pattern claims consistent with observations")
+
+    # 4. Obstruction / opposing seller zone entailment
+    cited_sz = [eid for eid in sup_ev if str(eid).startswith("SZ-")]
+    inside_sz = opposing.get("inside_seller_zone_ids") or []
+    if any(eid not in sz_by_id for eid in cited_sz):
+        gates["obstruction"] = _gate("overclaim", "obstruction", f"unknown seller zone IDs cited: {cited_sz}")
+    elif dec == "ENTER" and inside_sz:
+        gates["obstruction"] = _gate("contradicts", "obstruction", f"ENTER claimed while confirm_close sits inside unbroken seller zone(s) {inside_sz}")
+    elif dec == "ENTER":
+        gates["obstruction"] = _gate("unverifiable", "obstruction", "opposing zone clearance is an expert/policy interpretation")
+    else:
+        gates["obstruction"] = _gate("ok", "obstruction", f"{dec} obstruction claims consistent")
+
+    # 5. Numerical & levels accuracy verification (0.5% tolerance + 3% stop rule)
+    p_entry = levels.get("entry")
+    p_stop = levels.get("stop")
+    if dec == "ENTER":
+        if not isinstance(p_entry, (int, float)) or not isinstance(p_stop, (int, float)) or isinstance(p_entry, bool) or isinstance(p_stop, bool):
+            gates["levels"] = _gate("contradicts", "levels", "ENTER missing numeric proposed_levels.entry/stop")
+        elif p_stop <= 0 or p_stop >= p_entry or ((p_entry - p_stop) / p_entry * 100.0) > 3.0:
+            gates["levels"] = _gate("contradicts", "levels", f"proposed levels violate ordering or >3% stop limit (entry={p_entry}, stop={p_stop})")
+        elif pattern is not None:
+            obs_entry = float(pattern["confirm_close"])
+            obs_stop = float(pattern["observed_low"])
+            err_e = abs(float(p_entry) - obs_entry) / obs_entry if obs_entry > 0 else 1.0
+            err_s = abs(float(p_stop) - obs_stop) / obs_stop if obs_stop > 0 else 1.0
+            if err_e > 0.005 or err_s > 0.005:
+                gates["levels"] = _gate(
+                    "contradicts",
+                    "levels",
+                    f"proposed_levels deviate >0.5% from observed pattern (entry {p_entry} vs {obs_entry}, stop {p_stop} vs {obs_stop})",
+                )
+            else:
+                gates["levels"] = _gate("ok", "levels", "proposed entry/stop match observed pattern within 0.5% and <=3% stop limit")
+        else:
+            gates["levels"] = _gate("contradicts", "levels", "ENTER levels proposed without completed_pattern")
+    else:
+        gates["levels"] = _gate("ok", "levels", f"no numeric entry commitment on {dec}")
+
+    # 6. Mandatory rule completeness & logical consistency
+    bad_mrule = False
+    has_unmet_mrule = False
+    met_rule_ids = set()
+    for item in mrules:
+        if not isinstance(item, dict) or item.get("rule_id") not in RULE_BY_ID:
+            bad_mrule = True
+            continue
+        st = str(item.get("status", "")).upper().strip()
+        if st not in ("MET", "NOT_MET", "INSUFFICIENT", "NA"):
+            bad_mrule = True
+            continue
+        eids = item.get("evidence_ids") or []
+        if not isinstance(eids, list) or any(eid not in ev_index for eid in eids):
+            bad_mrule = True
+        if st == "MET":
+            met_rule_ids.add(item["rule_id"])
+        elif st in ("NOT_MET", "INSUFFICIENT"):
+            has_unmet_mrule = True
+
+    if bad_mrule:
+        gates["completeness"] = _gate("overclaim", "completeness", "mandatory_rule_evaluation contains unknown rule_id, status, or evidence_id")
+    elif dec == "ENTER":
+        required_met = {"zone.broken_high", "pattern.fakey", "method.stop"}
+        if contradiction:
+            gates["completeness"] = _gate("contradicts", "completeness", "ENTER despite contradiction_check.has_contradiction=True")
+        elif has_blocking_disq:
+            gates["completeness"] = _gate("contradicts", "completeness", "ENTER despite BLOCKING disqualifying_condition")
+        elif has_unmet_mrule:
+            gates["completeness"] = _gate("contradicts", "completeness", "ENTER despite NOT_MET/INSUFFICIENT item in mandatory_rule_evaluation")
+        elif not required_met.issubset(met_rule_ids):
+            missing_r = sorted(required_met - met_rule_ids)
+            gates["completeness"] = _gate("overclaim", "completeness", f"ENTER missing mandatory MET rules: {missing_r}")
+        else:
+            gates["completeness"] = _gate("ok", "completeness", "mandatory rules complete and logically consistent")
+    else:
+        gates["completeness"] = _gate("ok", "completeness", f"{dec} completeness check passed")
+
+    # 7. Volume evidence provenance
+    cited_vol = [eid for eid in sup_ev if str(eid).startswith("VOL-")]
+    if any(eid not in ev_index for eid in cited_vol):
+        gates["volume"] = _gate("overclaim", "volume", f"unknown volume evidence IDs cited: {cited_vol}")
+    elif cited_vol:
+        gates["volume"] = _gate("unverifiable", "volume", "single-feed relative volume ranks are not visually calibrated")
+    else:
+        gates["volume"] = _gate("ok", "volume", "volume citations consistent")
+
+    failed_gates = [name for name, g in gates.items() if g["verdict"] in ("overclaim", "contradicts")]
+    return {
+        "overall": "fail" if failed_gates else "pass",
+        "failed_gates": failed_gates,
+        "gates": gates,
+    }
 
 
 def validate_and_gate_ai_response(
@@ -375,33 +873,25 @@ def validate_and_gate_ai_response(
     blinded_payload: Dict[str, Any],
     deterministic_obs: V1Observation,
 ) -> Tuple[DecisionResult, AIValidationReport]:
-    """Parse raw AI response, verify citations/evidence/Arabic/contradictions, and enforce deterministic authority."""
-    parsed = parse_model_response(raw_response_body)
+    """Parse raw DeepSeek response, run entailment checks, preserve raw output, and enforce deterministic authority."""
+    parsed = parse_deepseek_response(raw_response_body)
     errors: List[str] = []
-    obj: Optional[Dict[str, Any]] = None
+    obj: Optional[Dict[str, Any]] = parsed.parsed_json
 
-    # Strict duplicate-key / non-finite check on the extracted assistant JSON if available
-    if parsed.parsed_json is not None:
-        cleaned = parsed.raw_text.strip()
-        if cleaned.startswith("```"):
-            lines = cleaned.splitlines()
-            cleaned = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
-        try:
-            obj = json.loads(cleaned, object_pairs_hook=unique_object, parse_constant=reject_constant)
-        except Exception as exc:
-            errors.append(f"strict_json_error:{exc}")
-            obj = None
-    else:
+    if obj is None or parsed.parse_error is not None:
         errors.append(parsed.parse_error or "parse_failed")
-
-    if obj is None or not isinstance(obj, dict):
         report = AIValidationReport(
-            raw_text=parsed.raw_text,
+            raw_response_body=parsed.raw_response_body,
+            raw_text=parsed.raw_content,
             raw_decision="PARSE_ERROR",
             gated_decision="ABSTAIN",
             valid_schema=False,
+            entailment_overall="fail",
+            entailment_gates={},
             errors=tuple(errors),
             parsed_json=None,
+            usage=parsed.usage,
+            finish_reason=parsed.finish_reason,
             gate_overrode_ai=False,
             override_reason="malformed_or_unparseable_ai_response",
         )
@@ -422,12 +912,10 @@ def validate_and_gate_ai_response(
     if missing_keys:
         errors.append(f"missing_required_keys:{','.join(missing_keys)}")
 
-    raw_dec = str(obj.get("decision", "")).upper().strip()
+    raw_dec = parsed.decision
     if raw_dec not in ("ENTER", "NO_TRADE", "ABSTAIN"):
         errors.append(f"invalid_decision:{raw_dec}")
-        raw_dec = "INVALID"
 
-    # Evidence ID & Rule ID verification
     ev_index = blinded_payload.get("evidence_index", {})
     sup_ev = obj.get("supporting_evidence_ids") or []
     if not isinstance(sup_ev, list) or any(eid not in ev_index for eid in sup_ev):
@@ -455,50 +943,49 @@ def validate_and_gate_ai_response(
         if has_blocking_disq:
             errors.append("enter_with_blocking_disqualifier")
 
-    valid_schema = not errors
+    entailment = validate_ai_entailment(obj, blinded_payload)
+    if entailment["overall"] != "pass":
+        for fg in entailment["failed_gates"]:
+            errors.append(f"entailment_{entailment['gates'][fg]['verdict']}:{fg}:{entailment['gates'][fg]['detail']}")
+
+    valid_schema = (not missing_keys) and raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") and "arabic_explanation_invalid" not in errors and "unknown_evidence_ids" not in ",".join(errors) and "unknown_rule_ids" not in ",".join(errors)
+    all_valid = not errors
     gated_dec = raw_dec if raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") else "ABSTAIN"
     overrode = False
     override_reason: Optional[str] = None
 
-    if not valid_schema and gated_dec == "ENTER":
+    # Non-overridable deterministic & entailment safety checks:
+    # insufficient HTF evidence ALWAYS takes precedence to ABSTAIN when AI tries ENTER
+    if gated_dec == "ENTER" and deterministic_obs.status == "ABSTAIN":
+        gated_dec = "ABSTAIN"
+        overrode = True
+        override_reason = f"deterministic_insufficient_data:{deterministic_obs.reason_code}"
+    elif not all_valid and gated_dec == "ENTER":
         gated_dec = "NO_TRADE"
         overrode = True
-        override_reason = f"ai_validation_failed:{','.join(errors)}"
+        override_reason = f"ai_validation_or_entailment_failed:{';'.join(errors)}"
+    elif gated_dec == "ENTER" and not deterministic_obs.eligible:
+        gated_dec = "NO_TRADE"
+        overrode = True
+        override_reason = f"deterministic_disqualifier_override:{','.join(deterministic_obs.disqualifiers) or deterministic_obs.reason_code}"
 
-    # Non-overridable deterministic safety check
-    if gated_dec == "ENTER":
-        if deterministic_obs.status == "ABSTAIN":
-            gated_dec = "ABSTAIN"
-            overrode = True
-            override_reason = f"deterministic_insufficient_data:{deterministic_obs.reason_code}"
-        elif not deterministic_obs.eligible:
-            gated_dec = "NO_TRADE"
-            overrode = True
-            override_reason = f"deterministic_disqualifier_override:{','.join(deterministic_obs.disqualifiers) or deterministic_obs.reason_code}"
-
-    # If AI rejects or abstains even when deterministic_obs.eligible is True, respect AI judgment!
-    levels = obj.get("proposed_levels") or {}
+    # If AI rejects or abstains and all schema/entailment checks pass, respect AI judgment
     entry = deterministic_obs.entry_ref if gated_dec == "ENTER" else None
     stop = deterministic_obs.stop_ref if gated_dec == "ENTER" else None
     target = deterministic_obs.target_ref if gated_dec == "ENTER" else None
-    if gated_dec == "ENTER" and isinstance(levels, dict):
-        # Verify AI proposed stop/entry do not violate deterministic bounds
-        p_entry = levels.get("entry")
-        p_stop = levels.get("stop")
-        if isinstance(p_entry, (int, float)) and isinstance(p_stop, (int, float)):
-            if p_stop <= 0 or p_stop >= p_entry or ((p_entry - p_stop) / p_entry * 100.0) > 3.0:
-                gated_dec = "NO_TRADE"
-                overrode = True
-                override_reason = "ai_proposed_levels_violate_3pct_or_order"
-                entry = stop = target = None
 
     report = AIValidationReport(
-        raw_text=parsed.raw_text,
+        raw_response_body=parsed.raw_response_body,
+        raw_text=parsed.raw_content,
         raw_decision=raw_dec,
         gated_decision=gated_dec,
         valid_schema=valid_schema,
+        entailment_overall=entailment["overall"],
+        entailment_gates=entailment["gates"],
         errors=tuple(errors),
         parsed_json=obj,
+        usage=parsed.usage,
+        finish_reason=parsed.finish_reason,
         gate_overrode_ai=overrode,
         override_reason=override_reason,
     )
@@ -508,7 +995,7 @@ def validate_and_gate_ai_response(
     res = DecisionResult(
         decision=gated_dec,
         decision_source="ai_decision_provider",
-        ai_verified=valid_schema and not overrode,
+        ai_verified=all_valid and not overrode,
         reason=reason_text,
         reason_ar=expl_ar if expl_ar.strip() and T.arabic_ratio(expl_ar) >= 0.6 else "قرار مرفوض من بوابة التحقق الحتمية",
         rule_ids=valid_rule_ids or deterministic_obs.rule_ids,
@@ -521,7 +1008,7 @@ def validate_and_gate_ai_response(
 
 
 class AIDecisionProvider:
-    """DecisionProvider backed by an AI model transport + strict offline/deterministic gating."""
+    """DecisionProvider backed by an AI model transport + persistent budget guard + deterministic gate."""
 
     source_id = "ai_decision_provider"
 
@@ -534,6 +1021,9 @@ class AIDecisionProvider:
         max_requests: int = 40,
         model_id: str = PROPOSED_INFERENCE_SPEC["model_id"],
         frame_lookup: Optional[Any] = None,
+        ledger: Optional[BudgetReservationLedger] = None,
+        authorization_id: Optional[str] = None,
+        phase: str = "scored_exam",
     ) -> None:
         self.allow_network = allow_network
         self.max_budget_usd = float(max_budget_usd)
@@ -541,6 +1031,9 @@ class AIDecisionProvider:
         self.model_id = model_id
         self.transport: InferenceTransport = transport or DisabledNetworkTransport()
         self.frame_lookup = frame_lookup
+        self.ledger = ledger
+        self.authorization_id = authorization_id
+        self.phase = phase
         self.requests_used = 0
         self.audit_log: List[Dict[str, Any]] = []
 
@@ -550,6 +1043,7 @@ class AIDecisionProvider:
         frames: Dict[int, List[Dict[str, Any]]],
         *,
         case_key: Optional[str] = None,
+        phase: Optional[str] = None,
     ) -> DecisionResult:
         if isinstance(self.transport, DisabledNetworkTransport) and (not self.allow_network or self.max_budget_usd <= 0.0):
             raise InferenceAuthorizationError(
@@ -561,26 +1055,68 @@ class AIDecisionProvider:
 
         blinded = build_blinded_ai_payload(obs.symbol, frames, obs.cutoff_ms, ltf_frame=obs.ltf_frame)
         prompt = build_ai_prompt(blinded)
+        eff_case_key = case_key or f"{obs.symbol}:{obs.cutoff_ms}"
+        eff_phase = phase or self.phase
+        est_in_tokens = estimate_tokens(prompt)
+        max_out_tokens = PROPOSED_INFERENCE_SPEC["max_output_tokens_per_request"]
+
+        res_id: Optional[str] = None
+        if self.ledger is not None:
+            if not self.authorization_id:
+                raise InferenceAuthorizationError("BudgetReservationLedger requires explicit single-use authorization_id.")
+            res_id, _ = self.ledger.reserve_call(
+                authorization_id=self.authorization_id,
+                case_key=eff_case_key,
+                phase=eff_phase,
+                estimated_input_tokens=est_in_tokens,
+                max_output_tokens=max_out_tokens,
+                pricing=PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"],
+                max_budget_usd=self.max_budget_usd,
+                max_requests=self.max_requests,
+            )
+
         req_payload = {
-            "case_key": case_key or f"{obs.symbol}:{obs.cutoff_ms}",
+            "case_key": eff_case_key,
+            "phase": eff_phase,
             "model": self.model_id,
             "thinking": {"type": "disabled"},
             "response_format": {"type": "json_object"},
-            "max_tokens": PROPOSED_INFERENCE_SPEC["max_output_tokens_per_request"],
+            "max_tokens": max_out_tokens,
+            "estimated_input_tokens": est_in_tokens,
             "messages": [{"role": "user", "content": prompt}],
         }
         self.requests_used += 1
-        raw_body = self.transport.complete(req_payload)
+        try:
+            raw_body = self.transport.complete(req_payload)
+        except Exception:
+            if self.ledger is not None and res_id is not None:
+                self.ledger.settle_call(res_id, usage=None, pricing=PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"], success=False)
+            raise
+
         decision, report = validate_and_gate_ai_response(raw_body, blinded, obs)
+        if self.ledger is not None and res_id is not None:
+            self.ledger.settle_call(
+                res_id,
+                usage=report.usage,
+                pricing=PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"],
+                success=report.valid_schema,
+            )
+
         self.audit_log.append(
             {
-                "case_key": req_payload["case_key"],
+                "case_key": eff_case_key,
+                "phase": eff_phase,
                 "symbol": obs.symbol,
                 "cutoff_ms": obs.cutoff_ms,
+                "estimated_input_tokens": est_in_tokens,
+                "usage": report.usage,
+                "finish_reason": report.finish_reason,
+                "raw_response_body": report.raw_response_body,
                 "raw_ai_decision": report.raw_decision,
                 "gated_decision": report.gated_decision,
                 "deterministic_status": obs.status,
                 "deterministic_eligible": obs.eligible,
+                "entailment_overall": report.entailment_overall,
                 "gate_overrode_ai": report.gate_overrode_ai,
                 "override_reason": report.override_reason,
                 "valid_schema": report.valid_schema,

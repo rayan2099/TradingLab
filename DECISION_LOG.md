@@ -959,3 +959,18 @@
 ### D-094 · Recovery is checkpoint plus two verified hash chains (2026-12-03)
 - **Decision:** restart only when checkpoint, session journal, PTDP journal, dataset fingerprint and mode agree. Restore only an approved unused permit; consumed/refused/outcome-linked permits cannot be rebuilt. Risk halts persist and agent lifecycle returns disconnected.
 - **Status:** IMPLEMENTED and TESTED on synthetic fixtures.
+
+### D-095 · Canonical V1 integration, 8-trade discrepancy audit & PTDP protocol draft (2026-12-07)
+- **Decision:** Consolidated canonical RTH V1 engine (`core/deterministic_engine.py`) with PTDP (`practice/ptdp_bridge.py`, `scripts/v1_paper_trader.py`) and audited all 8 closed trades + 6 refused fills in `runtime/runs/v1_integration_sar1000/`. Do NOT modify rules or thresholds to fit the 8 historical trades. Prepared `v1-bullish-fakey-paper` (`docs/V1_HISTORICAL_PROTOCOL.md`, `runtime/ptdp_protocols.json`) strictly as pending owner PR review; documented 5% drawdown halt as a new-entry trigger rather than a guaranteed loss cap (`4.30% -> 5.2253%` overshoot on Trade #8 `AMD`).
+- **Evidence:** `docs/V1_INTEGRATION_AND_AUDIT.md`, `core/test_v1_integration.py`, `runtime/runs/v1_integration_sar1000/charts/trade_{1..8}_*.png`.
+- **Status:** IMPLEMENTED and TESTED offline ($0.00 spend).
+
+### D-096 · Blinded DeepSeek qualification hardening, entailment gate & 10 frozen scorecards (2026-12-07)
+- **Decision:** Upgraded `core/ai_decision_provider.py` and added `core/qualification_scorer.py` prior to any live inference:
+  1. Removed `touched_by_recent_ltf` leakage from `build_blinded_ai_payload`; exposed raw `recent_ltf_range` and both `confirm_close` vs `mother_high` stop-distance percentages.
+  2. Separated DeepSeek OpenAI Chat Completions parser (`parse_deepseek_response`) from Inkling G1 (`learning/g1_recovery.py`).
+  3. Enforced mechanical evidence entailment (`validate_ai_entailment` using `runtime/entail.py` verdicts), `0.5%` price accuracy, mandatory rule completeness, and HTF sufficiency while logging raw vs gated outputs separately.
+  4. Added persistent `BudgetReservationLedger` (pre-call reservation, single-use `authorization_id`, phase separation, `no_automatic_paid_fallback=True`) and raised `max_input_tokens_per_request` from `5,500` to `8,000` after measuring actual Arm D prompt bounds (`min=3,482`, `median=6,761`, `max=7,492`, `total=188,980`).
+  5. Froze 10 qualification scorecards and raw/gated `3x3` confusion matrices in `core/qualification_scorer.py` where degenerate all-`NO_TRADE` rejection fails (`5_enter_recall_on_positives`, `10_anti_degenerate_rejector`).
+- **Evidence:** `core/test_ai_decision_provider.py` (11 tests), `~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/{inference_proposal.json,expert_adjudication_queue.csv}`.
+- **Status:** IMPLEMENTED and TESTED offline ($0.00 spend; live preflight & scored exam BLOCKED on owner authorization).

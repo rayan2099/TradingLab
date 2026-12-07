@@ -147,4 +147,10 @@
 ## 2026-12-03 — operational acceptance follow-up
 1. [OWNER] If desired, explicitly authorize a bounded optimized API run with a USD ceiling to measure cache reads, actual token usage and screening recall.
 2. [AGENT] Add a filesystem session lease and partial-fill recovery after the one-position simulator policy is revised.
-3. [ENV] Restore the approved synthetic runtime fixture and Pillow dependency before claiming all repository regressions green.
+3. [RESOLVED] Synthetic runtime fixture (`runtime/tools/make_synthetic_fixture.py`) and `Pillow` in `~/TradingLab-Training/.venv` are verified present and passing.
+
+## 2026-12-07 — V1 AI qualification readiness gate (`tradinglab/v1-integration`)
+1. [OWNER] Review and authorize DeepSeek preflight (1 call, `$0.001204`) + 30-case Arm D exam (`$0.068034`, plus `9` retries = `$0.09265` combined measured worst-case; hard ceiling `40` calls / `$0.1098`) with a single-use `authorization_id` and `DEEPSEEK_API_KEY`. Preflight must verify active non-thinking model ID (`deepseek-chat` vs `deepseek-flash`).
+2. [OWNER] Adjudicate the **51** focused contextual edge questions (with annotated charts & rule line citations) in `~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/expert_adjudication_queue.csv` (wide zones, stale zones, inner seller overlap, sideways/mixed HTF, wick below `zone.lo`, marginal `$0.01`/lt 0.1% confirm close) rather than labelling 30 raw charts from scratch.
+3. [OWNER] Review PR entry `v1-bullish-fakey-paper` (`runtime/ptdp_protocols.json` + `docs/V1_HISTORICAL_PROTOCOL.md`) and clarify policy preference on close-below-stop (`g#25823`) vs conservative intrabar touch stop + tight-stop economic viability under `0.40%` friction.
+4. [AGENT — after owner authorization] Execute 1-call preflight -> 30-case Arm D offline-logged run -> score with `core/qualification_scorer.score_qualification_run()` across all 10 scorecards & 3x3 confusion matrices (`raw` vs `gated`).

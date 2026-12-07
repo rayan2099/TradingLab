@@ -49,3 +49,8 @@
 | Independently labelled | 0 |
 | Validated successes | 0 |
 | Holdout evaluations | 0 |
+
+## 2026-12-07 — Offline Examination & Qualification Staging ($0.00 spend)
+
+- **Staged exam pool (`TL-L003-RESET`):** 30 pre-Period-B unique-symbol RTH cases (`15` `POSITIVE_CANDIDATE`, `10` `NEGATIVE_TRAP_CANDIDATE`, `5` `INSUFFICIENT_EVIDENCE_CANDIDATE`) in `~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/`. Still **0** scored AI examinations until authorized inference + independent adjudication of `expert_adjudication_queue.csv` (51 contextual edge questions).
+- **Offline teacher-grounded fixture audit:** `research/SEMANTIC_TEST_CASES_V08.json` (25 cases, 100% valid rule IDs against `COURSE_RULE_REGISTRY_V08.json`) and `registries/b001_reference_labels.json` (20 labels) verified intact (`core/qualification_scorer.evaluate_offline_semantic_suite`). Zero AI-generated or deterministic self-labels are recorded as teacher-verified.

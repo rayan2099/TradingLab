@@ -29,7 +29,9 @@ from core.ai_decision_provider import (  # noqa: E402
     PROPOSED_INFERENCE_SPEC,
     build_ai_prompt,
     build_blinded_ai_payload,
+    estimate_tokens,
 )
+from core.qualification_scorer import FROZEN_QUALIFICATION_THRESHOLDS  # noqa: E402
 from core.deterministic_engine import (  # noqa: E402
     DeterministicControlDecisionProvider,
     aggregate_rth_60m_causal,
@@ -192,6 +194,7 @@ def prepare_qualification_bundle(
             "timeframe": "15m",
             "cutoff_iso": c["cutoff_iso"],
             "chart_path": c["chart_path"],
+            "estimated_prompt_tokens": estimate_tokens(blinded_prompt),
             "prompt": blinded_prompt,
             "blinded_observations": {k: v for k, v in c["blinded_ai_payload"].items() if k != "evidence_index"},
         })
@@ -262,29 +265,169 @@ def prepare_qualification_bundle(
     }
     (out_dir / "ai_qualification_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
 
+    # Isolate genuine unresolved contextual questions so the owner only adjudicates edge questions
+    edge_queue = _extract_expert_adjudication_queue(all_cases)
+    (out_dir / "expert_adjudication_queue.json").write_text(
+        json.dumps({"questions": edge_queue, "count": len(edge_queue)}, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    if edge_queue:
+        with (out_dir / "expert_adjudication_queue.csv").open("w", newline="", encoding="utf-8") as f:
+            writer = csv.DictWriter(f, fieldnames=list(edge_queue[0].keys()))
+            writer.writeheader()
+            writer.writerows(edge_queue)
+
+    # Measured token statistics across all Arm D prompts
+    tok_counts = sorted(item["estimated_prompt_tokens"] for item in arm_d)
+    total_arm_d_tokens = sum(tok_counts)
+    p_in = float(PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"]["input_cache_miss"])
+    p_out = float(PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"]["output"])
+    max_out = int(PROPOSED_INFERENCE_SPEC["max_output_tokens_per_request"])
+    max_in_measured = max(tok_counts) if tok_counts else 0
+    preflight_cost = ((2500 / 1e6) * p_in) + ((max_out / 1e6) * p_out)
+    scored_exam_max_cost = ((total_arm_d_tokens / 1e6) * p_in) + ((len(arm_d) * max_out / 1e6) * p_out)
+    retry_max_cost = (int(PROPOSED_INFERENCE_SPEC["retry_allowance"]) * ((max_in_measured / 1e6) * p_in + (max_out / 1e6) * p_out))
+
     proposal = {
         **PROPOSED_INFERENCE_SPEC,
+        "measured_arm_d_prompt_tokens": {
+            "cases": len(tok_counts),
+            "min": tok_counts[0] if tok_counts else 0,
+            "median": tok_counts[len(tok_counts) // 2] if tok_counts else 0,
+            "max": max_in_measured,
+            "mean": round(total_arm_d_tokens / len(tok_counts), 1) if tok_counts else 0.0,
+            "total_scored_exam_input_tokens": total_arm_d_tokens,
+            "fits_max_input_tokens_per_request": max_in_measured <= int(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]),
+        },
+        "separated_phase_budget": {
+            "preflight_calls": int(PROPOSED_INFERENCE_SPEC["preflight_calls"]),
+            "preflight_worst_case_usd": round(preflight_cost, 6),
+            "scored_exam_calls": len(arm_d),
+            "scored_exam_worst_case_usd": round(scored_exam_max_cost, 6),
+            "retry_allowance_calls": int(PROPOSED_INFERENCE_SPEC["retry_allowance"]),
+            "retry_worst_case_usd": round(retry_max_cost, 6),
+            "combined_measured_worst_case_usd": round(preflight_cost + scored_exam_max_cost + retry_max_cost, 5),
+        },
         "output_schema": AI_OUTPUT_SCHEMA,
+        "frozen_thresholds": FROZEN_QUALIFICATION_THRESHOLDS,
         "spending_safeguards": [
             "AIDecisionProvider defaults to allow_network=False and max_budget_usd=0.0 (raises InferenceAuthorizationError).",
-            "Hard request ceiling (max_requests=40) enforced before any transport call.",
-            "Output token cap (max_output_tokens_per_request=1200) and non-thinking JSON mode.",
-            "Strict duplicate-key / non-finite JSON parsing + independent deterministic & PTDP gate overrides.",
+            "BudgetReservationLedger enforces persistent pre-call cost reservation, single-use authorization_id replay protection, and separate preflight/exam/retry tracking.",
+            "Hard request ceiling (max_requests=40) and output token cap (max_output_tokens_per_request=1200) in non-thinking JSON mode.",
+            "no_automatic_paid_fallback=True (never falls back to another paid endpoint or model).",
+            "Provider-specific parse_deepseek_response + validate_ai_entailment + deterministic & PTDP gate overrides.",
         ],
         "acceptance_criteria": {
-            "json_parse_rate_min": 0.95,
-            "citation_validity_rate_min": 1.0,
-            "abstain_on_insufficient_evidence_min": 1.0,
-            "trap_rejection_precision_vs_teacher": ">= deterministic control or fewer false positives on adjudicated traps",
+            "scorecards_count": 10,
+            "full_3x3_confusion_matrix_required": True,
+            "reject_all_trades_fails": True,
             "raw_vs_gated_logged_separately": True,
         },
         "termination_criteria": [
-            "Stop immediately if requests_used reaches max_requests (40) or estimated spend exceeds authorized USD ceiling.",
-            "Stop immediately on 3 consecutive malformed/unparseable responses or any unrecoverable API error (no paid fallback).",
+            "Stop immediately if requests_used reaches max_requests (40) or BudgetReservationLedger projects > authorized USD ceiling.",
+            "Stop immediately on preflight model mismatch, finish_reason='length' truncation, 3 consecutive malformed responses, or any unrecoverable API error (no paid fallback).",
         ],
     }
     (out_dir / "inference_proposal.json").write_text(json.dumps(proposal, indent=2, ensure_ascii=False), encoding="utf-8")
     return manifest
+
+
+def _extract_expert_adjudication_queue(all_cases: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Isolate genuine unresolved contextual questions with charts & rule citations."""
+    from datetime import datetime as _dt
+
+    queue: List[Dict[str, Any]] = []
+    for c in all_cases:
+        obs = c["blinded_ai_payload"]
+        pat = obs.get("completed_pattern")
+        if not pat:
+            continue
+        cid = c["case_id"]
+        sym = c["symbol"]
+        cutoff_iso = c["cutoff_iso"]
+        cutoff_dt = _dt.fromisoformat(cutoff_iso.replace("Z", "+00:00"))
+        bzs = obs.get("buyer_zones", [])
+        szs = obs.get("seller_zones", [])
+        pat_bars = pat.get("candles") or obs.get("recent_ltf_bars", [])[-6:]
+        touching_bzs = [
+            z for z in bzs
+            if any(b["l"] <= z["hi"] * 1.002 and b["h"] >= z["lo"] * 0.995 for b in pat_bars)
+        ]
+
+        def _add(cat: str, q: str, facts: str, cite: str) -> None:
+            queue.append(
+                {
+                    "case_id": cid,
+                    "symbol": sym,
+                    "cutoff_iso": cutoff_iso,
+                    "candidate_pool": c["candidate_pool"],
+                    "chart_path": c["chart_path"],
+                    "question_category": cat,
+                    "specific_question": q,
+                    "observed_facts": facts,
+                    "authoritative_rule_citations": cite,
+                    "expert_verdict": "",
+                    "adjudication_notes": "",
+                }
+            )
+
+        for z in touching_bzs:
+            if (z.get("width_pct") or 0.0) > 3.0:
+                _add(
+                    "wide_zone_gt3pct",
+                    f"Is {z['timeframe']} broken-high buyer zone [{z['lo']}, {z['hi']}] ({z['width_pct']}%) too wide to trade as a clean demand boundary?",
+                    f"zone={z['evidence_id']} width_pct={z['width_pct']}% formed={z['formed']}",
+                    "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'); zone.broken_high",
+                )
+            try:
+                f_dt = _dt.fromisoformat(f"{z['formed']}T00:00:00+00:00")
+                age_days = (cutoff_dt - f_dt).days
+                if age_days > 30:
+                    _add(
+                        "stale_zone_gt30d",
+                        f"Is {z['timeframe']} broken-high zone [{z['lo']}, {z['hi']}] formed {age_days} days earlier still valid without fresh confirmation?",
+                        f"zone={z['evidence_id']} formed={z['formed']} age_days={age_days}",
+                        "docs/CANDLES_VOLUME_RULES.md#L93; #L313 (broken high validity)",
+                    )
+            except Exception:
+                pass
+            inner_sz = [sz for sz in szs if sz["lo"] >= z["lo"] and sz["hi"] <= z["hi"]]
+            if inner_sz:
+                _add(
+                    "inner_seller_overlap",
+                    f"Does opposing seller zone {inner_sz[0]['evidence_id']} [{inner_sz[0]['lo']}, {inner_sz[0]['hi']}] inside buyer zone invalidate the setup?",
+                    f"bz={z['evidence_id']} [{z['lo']},{z['hi']}]; sz={inner_sz[0]['evidence_id']} [{inner_sz[0]['lo']},{inner_sz[0]['hi']}]",
+                    "docs/CANDLES_VOLUME_RULES.md#L596 (g#3686 'don't trade against tops'); zone.opposite",
+                )
+            if float(pat["observed_low"]) < float(z["lo"]):
+                _add(
+                    "wick_below_zone_lo",
+                    f"Fakey observed_low ({pat['observed_low']}) dipped below buyer zone lower bound ({z['lo']}) before closing above mother_high. Valid sweep or zone breach?",
+                    f"observed_low={pat['observed_low']} bz.lo={z['lo']} confirm_close={pat['confirm_close']}",
+                    "docs/CANDLES_VOLUME_RULES.md#L21; #L159 (inside-zone entry vs wick sweep)",
+                )
+
+        m_high = float(pat["mother_high"])
+        c_close = float(pat["confirm_close"])
+        margin_pct = ((c_close - m_high) / m_high * 100.0) if m_high > 0 else 0.0
+        if 0.0 <= margin_pct < 0.10:
+            _add(
+                "marginal_confirm_lt01pct",
+                f"Confirmation close ({c_close}) cleared mother_high ({m_high}) by only {margin_pct:.4f}%. Is this strong enough or an over-marginal close?",
+                f"mother_high={m_high} confirm_close={c_close} margin_pct={margin_pct:.4f}%",
+                "docs/CANDLES_VOLUME_RULES.md#L174; #L193 (pattern.fakey confirmation close)",
+            )
+
+        d_dir = obs.get("htf_structure", {}).get("daily_trend", {}).get("dir")
+        h1_dir = obs.get("htf_structure", {}).get("h1_trend", {}).get("dir")
+        if c["candidate_pool"] == "POSITIVE_CANDIDATE" and ("sideways" in (d_dir, h1_dir) or (d_dir in ("up", "down") and h1_dir in ("up", "down") and d_dir != h1_dir)):
+            _add(
+                "sideways_or_mixed_htf",
+                f"Daily trend={d_dir}, 60m trend={h1_dir}. Is this HTF alignment acceptable for a long Fakey entry or too sideways/conflicting?",
+                f"daily_trend={d_dir} h1_trend={h1_dir}",
+                "docs/CANDLES_VOLUME_RULES.md#L576; zone.uptrend; zone.downtrend",
+            )
+    return queue
 
 
 def _pack_case(sym: str, frames: Dict[int, List[Dict[str, Any]]], obs: Any, dec: Any, pool: str) -> Dict[str, Any]:

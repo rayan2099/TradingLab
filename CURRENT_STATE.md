@@ -230,3 +230,13 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
   synthetic headless-browser acceptance. Terminal suite: 32 passed; no paid model calls.
 - Private audit: 124 SIP instruments, 208,320 bars, 22 common sessions, all digests verified, no gap filling.
 - Evidence and honest benchmark gaps: `docs/WORKSTATION_OPERATIONAL_ACCEPTANCE.md`.
+
+## 2026-12-07 — V1 integration, 8-trade audit & AI qualification readiness gate (`tradinglab/v1-integration`)
+- **IMPLEMENTED + TESTED (`056907d`, `397a383`, `284e105` + Readiness Gate):**
+  - Canonical causal V1 engine in `core/deterministic_engine.py` (RTH `60m`/`daily` broken-high buyer zones, completed Bullish Fakey, `<= 3.0%` stop cap) wired to PTDP (`practice/ptdp_bridge.py`, `scripts/v1_paper_trader.py`).
+  - Discrepancy audit of all 8 completed trades and 6 refused fills in `runtime/runs/v1_integration_sar1000/` (`docs/V1_INTEGRATION_AND_AUDIT.md`): 2 wick-only stop exits (`META` #4, `AMD` #8) vs teacher close-below-stop (`g#2137,25823`), 1 conflicting inner seller zone (`AAPL` #7 vs `g#3686`), 2 wide `60m` zones (`META` 4.69%, `AMD` 6.30%), and `5.2253%` drawdown halt clarification (trigger vs loss cap).
+  - Hardened `core/ai_decision_provider.py`: removed `touched_by_recent_ltf` leakage, added DeepSeek-specific `parse_deepseek_response()`, `validate_ai_entailment()` reusing `runtime/entail.py` verdicts, `0.5%` price verification, and persistent single-use `BudgetReservationLedger` (`$0.00` authorized by default).
+  - Added `core/qualification_scorer.py` with 10 frozen scorecards, raw + gated `3x3` matrices, anti-degenerate-rejector gate, and verified offline ground-truth integrity (`SEMANTIC_TEST_CASES_V08.json` 25/25 valid rules, `b001_reference_labels.json` 20 labels).
+  - Staged 30 pre-Period-B cases + measured Arm D token bounds (`3,482..7,492`, mean `6,299.3`, total `188,980` tokens; `$0.09265` combined measured worst-case across 1 preflight + 30 exam + 9 retries) + 51 isolated edge questions (`expert_adjudication_queue.{json,csv}`).
+  - Drafted `docs/V1_HISTORICAL_PROTOCOL.md` (`v1-bullish-fakey-paper`) in `runtime/ptdp_protocols.json` pending owner PR approval.
+- **BLOCKED:** Owner authorization (`$0.09265` / max `$0.11` + `DEEPSEEK_API_KEY`) for live preflight & 30-case exam; OS TCC access to `~/Downloads` (`TradingLab_v03`, raw Telegram/X archives); owner review of 51 edge questions & protocol PR.

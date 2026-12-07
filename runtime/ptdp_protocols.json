@@ -22,6 +22,13 @@
       "scope": "practice/forward.py single-clock replay of US sessions after 2026-12-02 on authorized Alpaca SIP bars fetched after each close; Claude decides, the harness fills; SAR 1,000 virtual capital (USD 266.67); long only; 1% risk incl. costs; 5% drawdown halt",
       "status": "authorised by owner message cmsg_01HQSEBXCPjGGo16mFvVNwDuYESQrDrqALyW14N2SaGVKQ (2026-12-03); pending owner review of this entry in a pull request",
       "real_money": false
+    },
+    {
+      "id": "v1-bullish-fakey-paper",
+      "doc": "docs/V1_HISTORICAL_PROTOCOL.md",
+      "scope": "scripts/v1_paper_trader.py + practice/ptdp_bridge.py causal RTH replay on pre-Period-B Alpaca SIP bars; SAR 1,000 (USD 266.67); long only; <=3.0% pattern stop; 2R engineering target; 5% drawdown halt TRIGGER (not guaranteed max realized loss cap)",
+      "status": "prepared 2026-12-07 for owner PR review; NOT yet approved (do not use for final authority claims until owner PR approval)",
+      "real_money": false
     }
   ]
 }
