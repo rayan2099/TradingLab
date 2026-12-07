@@ -373,8 +373,9 @@ class V1Observation:
 
 
 def _touch_recent_bars(zone: Dict[str, Any], bars: Sequence[Dict[str, Any]], tol: float = 0.002) -> bool:
+    """Check whether recent LTF bars reached into [zone.lo, zone.hi] (preserving wick sweeps)."""
     for b in bars:
-        if b["l"] <= zone["hi"] * (1.0 + tol) and b["c"] >= zone["lo"] * (1.0 - 0.005):
+        if b["l"] <= zone["hi"] * (1.0 + tol) and b["h"] >= zone["lo"] * (1.0 - 0.005):
             return True
     return False
 
@@ -387,9 +388,20 @@ def evaluate_v1_setup(
     min_daily_bars: int = 10,
     min_60m_bars: int = 10,
     max_stop_pct: float = 3.0,
+    max_execution_stop_pct: float = 3.0,
     min_rr_clearance: float = 2.0,
+    extreme_zone_ambiguity_pct: float = 8.0,
 ) -> V1Observation:
-    """Canonical V1 Bullish Fakey qualification at closed bar ``cutoff_ms`` (no look-ahead)."""
+    """Canonical V1 Bullish Fakey qualification at closed bar ``cutoff_ms`` (no look-ahead).
+
+    Applies approved V1 engineering restrictions separately from teacher rules:
+    - Enforces teacher 3% methodological pattern-stop using mother_high denominator (CVR#L198).
+    - Independently enforces actual execution entry-risk stop limit (confirm_close denominator).
+    - Rejects conflicting unbroken seller zone inside the active buyer zone.
+    - Rejects confirm_close below buyer_zone.lo (while preserving wick-sweep behavior when close >= bz.lo).
+    - Does NOT invalidate zones by age and does NOT invent a numerical max HTF zone width;
+      extreme single-candle width escalates to ABSTAIN as unresolved methodological ambiguity.
+    """
     ltf_bars = [b for b in frames.get(ltf_frame, []) if b["end"] <= cutoff_ms]
     h1_bars = [b for b in frames.get(60, []) if b["end"] <= cutoff_ms]
     d_bars = [b for b in frames.get(1440, []) if b["end"] <= cutoff_ms]
@@ -427,10 +439,10 @@ def evaluate_v1_setup(
     entry_ref = pat["entry_ref"]
     stop_ref = pat["stop_ref"]
     mother_high = float(pat["mother_high"])
-    # Entry-risk stop % (confirm_close denominator): strictly >= teacher pattern-line % when confirm_close > mother_high.
-    # Keep <= max_stop_pct enforced on actual entry risk so financial exposure is never weakened.
-    stop_pct = ((entry_ref - stop_ref) / entry_ref * 100.0) if entry_ref > 0 else 999.0
+    # 1) Teacher methodological pattern stop (mother_high denominator, msg 44 / CVR#L198)
     pattern_stop_pct = ((mother_high - stop_ref) / mother_high * 100.0) if mother_high > 0 else 999.0
+    # 2) Independent execution entry-risk stop (confirm_close denominator, paper/PTDP)
+    stop_pct = ((entry_ref - stop_ref) / entry_ref * 100.0) if entry_ref > 0 else 999.0
     risk_unit = entry_ref - stop_ref
     target_ref = entry_ref + min_rr_clearance * risk_unit if risk_unit > 0 else None
 
@@ -447,6 +459,11 @@ def evaluate_v1_setup(
         + detect_unbroken_seller_zones(d_bars[-120:], "daily", cutoff_ms)
     )
     inside_seller = [z for z in sellers_all if z["lo"] <= entry_ref <= z["hi"]]
+    conflicting_sz_in_bz = (
+        [z for z in sellers_all if z["lo"] <= buyer_zone["hi"] and z["hi"] >= buyer_zone["lo"]]
+        if buyer_zone is not None
+        else []
+    )
     above_sellers = sorted((z for z in sellers_all if z["lo"] > entry_ref), key=lambda z: z["lo"])
     nearest_seller = above_sellers[0] if above_sellers else None
     rr_to_seller = ((nearest_seller["lo"] - entry_ref) / risk_unit) if (nearest_seller and risk_unit > 0) else None
@@ -454,15 +471,27 @@ def evaluate_v1_setup(
     disqualifiers: List[str] = []
     opposing: List[Dict[str, Any]] = []
 
-    if risk_unit <= 0 or stop_pct > max_stop_pct:
+    if risk_unit <= 0 or pattern_stop_pct > max_stop_pct:
         disqualifiers.append(f"STOP_GT_{max_stop_pct:.1f}PCT")
+    if stop_pct > max_execution_stop_pct:
+        disqualifiers.append(f"EXECUTION_STOP_RISK_GT_{max_execution_stop_pct:.1f}PCT")
     if buyer_zone is None:
         disqualifiers.append("NO_RETESTED_BROKEN_HIGH_BUYER_ZONE")
+    elif entry_ref < buyer_zone["lo"]:
+        disqualifiers.append("CONFIRM_CLOSE_BELOW_BUYER_ZONE")
     if d_trend == "down" or h1_trend == "down" or inside_seller:
         disqualifiers.append("HTF_NEGATIVITY_PRESENT")
         opposing.append({
-            "factor_ar": "وجود سلبية على الفاصل الأكبر أو تداخل مع منطقة بائعين",
+            "factor_ar": "وجود سلبية على الفاصل الأكبر أو تداخل نقطة الدخول مع منطقة بائعين",
             "kind": "timeframe_conflict",
+            "blocking": True,
+            "why_not_blocking_ar": "",
+        })
+    if conflicting_sz_in_bz:
+        disqualifiers.append("CONFLICTING_SELLER_INSIDE_BUYER_ZONE")
+        opposing.append({
+            "factor_ar": "وجود منطقة بائع غير مخترقة متداخلة داخل منطقة المشتري (سياسة هندسية V1)",
+            "kind": "seller_zone",
             "blocking": True,
             "why_not_blocking_ar": "",
         })
@@ -474,6 +503,29 @@ def evaluate_v1_setup(
             "blocking": True,
             "why_not_blocking_ar": "",
         })
+
+    bz_width_pct = (
+        ((buyer_zone["hi"] - buyer_zone["lo"]) / buyer_zone["hi"] * 100.0)
+        if buyer_zone is not None and buyer_zone["hi"] > 0
+        else 0.0
+    )
+    if not disqualifiers and buyer_zone is not None and bz_width_pct > extreme_zone_ambiguity_pct:
+        return V1Observation(
+            symbol=symbol, cutoff_ms=cutoff_ms, ltf_frame=ltf_frame,
+            status="ABSTAIN", reason_code="UNRESOLVED_EXTREME_ZONE_AMBIGUITY", eligible=False,
+            disqualifiers=(), missing_evidence=("unresolved_extreme_zone_width_ambiguity",),
+            htf_trends=htf_trends, buyer_zone=buyer_zone, seller_zone=nearest_seller,
+            pattern=pat, entry_ref=round(entry_ref, 4), stop_ref=round(stop_ref, 4),
+            stop_pct=round(stop_pct, 4), target_ref=round(target_ref, 4) if target_ref else None,
+            rr_to_seller=round(rr_to_seller, 3) if rr_to_seller is not None else None,
+            opposing_evidence=tuple(opposing),
+            rule_ids=("pattern.fakey", "zone.broken_high", "method.stop"),
+            notes=(
+                "Engineering uncertainty ABSTAIN: no teacher numeric max HTF zone width exists; "
+                "extreme zone width escalates as unresolved ambiguity rather than forced rejection.",
+            ),
+            pattern_stop_pct=round(pattern_stop_pct, 4),
+        )
 
     eligible = not disqualifiers
     status = "QUALIFIED" if eligible else "REJECTED"
@@ -488,7 +540,10 @@ def evaluate_v1_setup(
         stop_pct=round(stop_pct, 4), target_ref=round(target_ref, 4) if target_ref else None,
         rr_to_seller=round(rr_to_seller, 3) if rr_to_seller is not None else None,
         opposing_evidence=tuple(opposing), rule_ids=rules,
-        notes=("2R target & opposing clearance are explicit engineering policies",),
+        notes=(
+            "Approved V1 engineering policies applied (inner-SZ ban, confirm>=bz.lo, independent execution risk limit, "
+            "2R clearance/target, protective touch stop) without asserting engineering limits as teacher rules.",
+        ),
         pattern_stop_pct=round(pattern_stop_pct, 4),
     )
 

@@ -1,0 +1,110 @@
+{
+  "schema": "tradinglab.unresolved_adjudication_registry.v1",
+  "adjudication_status": "unresolved_pending_teacher",
+  "certification_eligibility": "EXCLUDED_FROM_FINAL_CERTIFICATION_UNTIL_TEACHER_ADJUDICATION",
+  "ambiguity_cases_count": 5,
+  "questions_count": 9,
+  "count": 9,
+  "source_resolved_categories": [
+    "sideways_or_mixed_htf (resolved via CVR L79/L91 'بعد مسار هابط أو مسار عرضي' + L93 broken_high; downtrend still blocks)",
+    "marginal_confirm_lt01pct (resolved via CVR L174/L193/L576 close > mother.high and L200 'ولا نحجر واسعاً')"
+  ],
+  "escalated_categories_only": [
+    "extreme_wide_zone_gt8pct",
+    "stale_zone_gt90d_positive",
+    "inner_seller_inside_wide_bz_positive",
+    "confirm_close_below_zone_lo"
+  ],
+  "questions": [
+    {
+      "case_id": "TL-EXAM-008",
+      "symbol": "BRUN",
+      "cutoff_iso": "2026-08-31T17:00:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "extreme_wide_zone_gt8pct",
+      "specific_question": "daily broken-high buyer zone [15.17, 17.3] is 12.312% wide. Does CVR#L253 ('don't draw it wide') disqualify an extreme single-candle zone width even when LTF stop <= 3%?",
+      "observed_facts": "zone=BZ-1 width_pct=12.312% formed=2026-04-24",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'), #L93 (zone.broken_high), #L157 (3% LTF stop)"
+    },
+    {
+      "case_id": "TL-EXAM-008",
+      "symbol": "BRUN",
+      "cutoff_iso": "2026-08-31T17:00:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "stale_zone_gt90d_positive",
+      "specific_question": "daily broken-high zone [15.17, 17.3] formed 129 days earlier without close breach. Valid under CVR#L411 or weakened per g#17014?",
+      "observed_facts": "zone=BZ-1 formed=2026-04-24 age_days=129",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)"
+    },
+    {
+      "case_id": "TL-EXAM-009",
+      "symbol": "AUGO",
+      "cutoff_iso": "2026-06-05T18:00:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "stale_zone_gt90d_positive",
+      "specific_question": "daily broken-high zone [61.0, 65.99] formed 121 days earlier without close breach. Valid under CVR#L411 or weakened per g#17014?",
+      "observed_facts": "zone=BZ-1 formed=2026-02-04 age_days=121",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)"
+    },
+    {
+      "case_id": "TL-EXAM-009",
+      "symbol": "AUGO",
+      "cutoff_iso": "2026-06-05T18:00:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "stale_zone_gt90d_positive",
+      "specific_question": "daily broken-high zone [57.97, 61.39] formed 141 days earlier without close breach. Valid under CVR#L411 or weakened per g#17014?",
+      "observed_facts": "zone=BZ-2 formed=2026-01-15 age_days=141",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)"
+    },
+    {
+      "case_id": "TL-EXAM-019",
+      "symbol": "APLD",
+      "cutoff_iso": "2026-05-20T19:30:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "extreme_wide_zone_gt8pct",
+      "specific_question": "daily broken-high buyer zone [34.82, 38.54] is 9.652% wide. Does CVR#L253 ('don't draw it wide') disqualify an extreme single-candle zone width even when LTF stop <= 3%?",
+      "observed_facts": "zone=BZ-1 width_pct=9.652% formed=2026-04-24",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'), #L93 (zone.broken_high), #L157 (3% LTF stop)"
+    },
+    {
+      "case_id": "TL-EXAM-028",
+      "symbol": "ASPI",
+      "cutoff_iso": "2026-05-19T17:00:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "extreme_wide_zone_gt8pct",
+      "specific_question": "daily broken-high buyer zone [4.75, 5.235] is 9.265% wide. Does CVR#L253 ('don't draw it wide') disqualify an extreme single-candle zone width even when LTF stop <= 3%?",
+      "observed_facts": "zone=BZ-1 width_pct=9.265% formed=2026-03-24",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'), #L93 (zone.broken_high), #L157 (3% LTF stop)"
+    },
+    {
+      "case_id": "TL-EXAM-030",
+      "symbol": "ASST",
+      "cutoff_iso": "2026-06-05T16:30:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "extreme_wide_zone_gt8pct",
+      "specific_question": "daily broken-high buyer zone [13.82, 15.47] is 10.666% wide. Does CVR#L253 ('don't draw it wide') disqualify an extreme single-candle zone width even when LTF stop <= 3%?",
+      "observed_facts": "zone=BZ-1 width_pct=10.666% formed=2026-04-29",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'), #L93 (zone.broken_high), #L157 (3% LTF stop)"
+    },
+    {
+      "case_id": "TL-EXAM-030",
+      "symbol": "ASST",
+      "cutoff_iso": "2026-06-05T16:30:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "inner_seller_inside_wide_bz_positive",
+      "specific_question": "Unbroken seller zone SZ-1 [15.28, 15.38] sits inside [13.82, 15.47] above entry (13.765). Does CVR#L596 (g#3686) reject the entire buyer zone or allow >=2R room underneath?",
+      "observed_facts": "bz=BZ-1 [13.82,15.47]; sz=SZ-1 [15.28,15.38]; confirm_close=13.765",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L89, #L483 (g#22441-22445), #L596 (g#3686)"
+    },
+    {
+      "case_id": "TL-EXAM-030",
+      "symbol": "ASST",
+      "cutoff_iso": "2026-06-05T16:30:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "confirm_close_below_zone_lo",
+      "specific_question": "Fakey confirm_close (13.765) and observed_low (13.49) both sit below bz.lo (13.82), matched only via 0.5% tolerance. Breach of 'inside the zone' (CVR#L23,#L159)?",
+      "observed_facts": "observed_low=13.49 confirm_close=13.765 bz.lo=13.82",
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L21-23, #L159; core/deterministic_engine.py#L376"
+    }
+  ]
+}

@@ -79,8 +79,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 
 - **ERR-011** `layer: software` (deterministic execution vs teacher methodology & tight-stop economics)
   - failure: 8-trade V1 historical session (`runtime/runs/v1_integration_sar1000`) entered Trade #7 (`AAPL`) despite an unbroken `60m` seller zone `[324.44, 324.70]` inside buyer zone `[317.32, 325.68]`, triggered wick-only stops on `META` #4 and `AMD` #8 despite closes above stop (`g#2137,25823`), and traded `< 0.5%` stops where `0.40%` round-trip cost compresses net R:R (`0.28:1..0.61:1`).
-  - root_cause: deterministic prototype checked nearest seller clearance above entry rather than inner seller zones overlapping `[bz.lo, bz.hi]`, used conservative intrabar touch stops, and lacked minimum friction-adjusted R:R filtering. Preserved unmodified for audit fidelity; flagged for V2 / expert review (`docs/V1_INTEGRATION_AND_AUDIT.md`).
-  - status: IMPLEMENTED (documented & isolated in audit report without retroactive tuning).
+  - root_cause: deterministic prototype checked nearest seller clearance above entry rather than inner seller zones overlapping `[bz.lo, bz.hi]`, used conservative intrabar touch stops, and lacked minimum friction-adjusted R:R filtering.
+  - correction: updated `core/deterministic_engine.py` (`D-099`) to reject `CONFLICTING_SELLER_INSIDE_BUYER_ZONE`, `CONFIRM_CLOSE_BELOW_BUYER_ZONE`, independent `EXECUTION_STOP_RISK_GT_3.0PCT` alongside `mother_high` `STOP_GT_3.0PCT`, and `ABSTAIN` on `UNRESOLVED_EXTREME_ZONE_AMBIGUITY`, while preserving historical run artifacts untouched.
+  - status: TESTED (`core/test_v1_integration.py`).
 
 - **ERR-012** `layer: numerical-verification` (AI DecisionProvider indirect leakage & entailment gaps)
   - failure: initial blinded payload leaked boolean `touched_by_recent_ltf`, DeepSeek OpenAI envelopes routed through generic `parse_model_response` (`POSITIVE/NEGATIVE` instead of `ENTER/NO_TRADE`), and price deviations / untouched zone citations were not mechanically checked.

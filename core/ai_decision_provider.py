@@ -107,6 +107,8 @@ PROPOSED_INFERENCE_SPEC: Dict[str, Any] = {
     # Worst-case ledger billing assumes 100% cache-miss Peak rates so no Peak-hour run can underbudget.
     "pricing_usd_per_1m": {"input_cache_miss": 0.30, "output": 1.20},
     "worst_case_cost_usd": round((40 * 8500 / 1_000_000.0) * 0.30 + (40 * 1200 / 1_000_000.0) * 1.20, 4),
+    "owner_proposed_max_authorization_usd": 0.20,
+    "operational_envelope_usd": 0.1596,
     "current_authorized_budget_usd": 0.0,
 }
 
@@ -741,6 +743,7 @@ AI_OUTPUT_SCHEMA: Dict[str, Any] = {
         "verified_observations",
         "methodological_interpretation",
         "mandatory_rule_evaluation",
+        "opposing_evidence",
         "disqualifying_conditions",
         "contradiction_check",
         "decision",
@@ -758,14 +761,18 @@ def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
     prompt_body = {k: v for k, v in blinded_payload.items() if k != "evidence_index"}
     return (
         "You are TradingLab's methodological analyst applying Ahmed Abu Abdullah's V1 trading methodology.\n"
-        "Scope: Long-only, completed 5m/15m Bullish Fakey at a valid higher-timeframe (60m/daily) broken-high buyer zone, "
-        "with HTF negativity checks, opposing-zone review, and <= 3.0% pattern stop distance.\n"
-        "Distinguish teacher-confirmed rules from engineering policies (the 2R opposing-seller clearance check is an engineering policy).\n"
+        "Scope: Long-only, completed 5m/15m Bullish Fakey inside a valid higher-timeframe (60m/daily) broken-high buyer zone, "
+        "with HTF negativity checks, opposing-zone review, and <= 3.0% stop distance.\n"
+        "Conventions:\n"
+        "- Teacher pattern-stop % is measured from mother_high down to observed_low (<= 3.0%); execution entry-risk from confirm_close is also checked independently.\n"
+        "- Reject entry (NO_TRADE) if confirm_close remains below buyer_zone.lo (wick sweeps that close back inside remain valid), if an unbroken seller zone overlaps inside the relevant buyer zone, if HTF is in downtrend, or if opposing clearance violates the 2R engineering policy.\n"
+        "- Do NOT reject solely due to zone calendar age or non-down sideways HTF with an intact broken-high zone; do NOT invent a numeric max HTF zone width — decide ABSTAIN if insufficient HTF bars exist OR extreme zone width creates unresolved methodological ambiguity.\n"
+        "- Distinguish teacher-confirmed rules from engineering policies.\n"
         "Rules:\n"
         "1. Rely ONLY on the supplied causal verified observations. Do NOT invent prices, candles, or rule IDs.\n"
-        "2. If mandatory evidence (such as sufficient HTF bars) is missing, decide ABSTAIN.\n"
+        "2. If mandatory evidence is missing or unresolved ambiguity blocks judgment, decide ABSTAIN.\n"
         "3. If a disqualifying condition or contradiction is present, decide NO_TRADE.\n"
-        "4. Write explanation_ar in Abu Abdullah's Arabic terminology.\n"
+        "4. Explicitly record opposing_evidence even when non-blocking, plus explanation_ar in Abu Abdullah's Arabic terminology.\n"
         "5. Return ONE JSON object matching these required keys exactly: "
         f"{json.dumps(AI_OUTPUT_SCHEMA['required_fields'])}.\n\n"
         f"VERIFIED_OBSERVATIONS_JSON:\n{json.dumps(prompt_body, ensure_ascii=False)}"
@@ -844,7 +851,7 @@ def validate_ai_entailment(
             check_bars = recent_ltf[-12:]
             for bz_id in cited_bz:
                 z = bz_by_id[bz_id]
-                if z.get("htf_retested") or any(b["l"] <= z["hi"] * 1.002 and b["c"] >= z["lo"] * 0.995 for b in check_bars):
+                if z.get("htf_retested") or any(b["l"] <= z["hi"] * 1.002 and b["h"] >= z["lo"] * 0.995 for b in check_bars):
                     touched_any = True
                     break
             if not touched_any:
@@ -1121,6 +1128,7 @@ class AIDecisionProvider:
         allow_network: bool = False,
         max_budget_usd: float = 0.0,
         max_requests: int = 40,
+        max_input_tokens: int = int(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]),
         model_id: str = PROPOSED_INFERENCE_SPEC["model_id"],
         frame_lookup: Optional[Any] = None,
         ledger: Optional[BudgetReservationLedger] = None,
@@ -1130,6 +1138,7 @@ class AIDecisionProvider:
         self.allow_network = allow_network
         self.max_budget_usd = float(max_budget_usd)
         self.max_requests = int(max_requests)
+        self.max_input_tokens = int(max_input_tokens)
         self.model_id = model_id
         self.transport: InferenceTransport = transport or DisabledNetworkTransport()
         self.frame_lookup = frame_lookup
@@ -1160,6 +1169,10 @@ class AIDecisionProvider:
         eff_case_key = case_key or f"{obs.symbol}:{obs.cutoff_ms}"
         eff_phase = phase or self.phase
         est_in_tokens = estimate_tokens(prompt)
+        if est_in_tokens > self.max_input_tokens:
+            raise InferenceAuthorizationError(
+                f"Input-token bound exceeded for {eff_case_key}: heuristic={est_in_tokens} > max_input_tokens={self.max_input_tokens}"
+            )
         max_out_tokens = PROPOSED_INFERENCE_SPEC["max_output_tokens_per_request"]
 
         res_id: Optional[str] = None
@@ -1232,3 +1245,203 @@ class AIDecisionProvider:
             raise RuntimeError("AIDecisionProvider.decide requires frame_lookup(obs) or calling decide_with_frames(obs, frames)")
         frames = self.frame_lookup(obs)
         return self.decide_with_frames(obs, frames)
+
+
+def validate_preflight_contract(raw_response_body: str, expected_model_prefix: str = "deepseek") -> Dict[str, Any]:
+    """Confirm the DeepSeek response contract & server usage fields on a preflight call."""
+    parsed = parse_deepseek_response(raw_response_body)
+    # Note: preflight probe may ask for {"ok": true} OR full AI_OUTPUT_SCHEMA JSON.
+    try:
+        envelope = json.loads(raw_response_body, object_pairs_hook=unique_object, parse_constant=reject_constant)
+        choice = (envelope.get("choices") or [{}])[0]
+        content = (choice.get("message") or {}).get("content", "")
+        cleaned = content.strip()
+        if cleaned.startswith("```"):
+            lines = cleaned.splitlines()
+            cleaned = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
+        obj = json.loads(cleaned, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except Exception as exc:
+        return {"ok": False, "reason": f"preflight_json_error:{exc}", "finish_reason": parsed.finish_reason}
+
+    if choice.get("finish_reason") not in (None, "stop"):
+        return {"ok": False, "reason": f"preflight_truncated:{choice.get('finish_reason')}"}
+    usage = envelope.get("usage")
+    if not isinstance(usage, dict) or not isinstance(usage.get("prompt_tokens"), int) or not isinstance(usage.get("completion_tokens"), int):
+        return {"ok": False, "reason": "preflight_missing_authoritative_usage"}
+    model_seen = str(envelope.get("model") or "")
+    if model_seen and expected_model_prefix and expected_model_prefix not in model_seen.lower():
+        return {"ok": False, "reason": f"preflight_unexpected_model:{model_seen}"}
+    has_contract = (obj.get("ok") is True) or all(k in obj for k in AI_OUTPUT_SCHEMA["required_fields"])
+    if not has_contract:
+        return {"ok": False, "reason": "preflight_contract_keys_missing"}
+    return {"ok": True, "model": model_seen, "usage": usage, "payload": obj}
+
+
+def run_scored_examination(
+    *,
+    cases: Sequence[Dict[str, Any]],
+    provider: AIDecisionProvider,
+    preflight_case_prompt: str = 'Return strictly {"ok": true} in JSON.',
+    allow_retries: bool = True,
+) -> Dict[str, Any]:
+    """Execute preflight + primary scored examination + optional non-overwriting retries.
+
+    Guarantees:
+    - Enforces BudgetReservationLedger & operational ceiling <= $0.1596 (max owner cap $0.20).
+    - Preflight contract must pass BEFORE any exam case runs.
+    - Failed/malformed primary answers are preserved immutably in primary_results;
+      retries execute in phase='retry' and are stored separately in retry_diagnostics.
+    """
+    from core.qualification_scorer import score_qualification_run
+
+    if isinstance(provider.transport, DisabledNetworkTransport) and (not provider.allow_network or provider.max_budget_usd <= 0.0):
+        raise InferenceAuthorizationError("Offline mode active (current authorization = $0.00). Exam refused.")
+    if provider.max_budget_usd > float(PROPOSED_INFERENCE_SPEC["owner_proposed_max_authorization_usd"]) + 1e-12:
+        raise InferenceAuthorizationError(
+            f"Requested budget ${provider.max_budget_usd:.4f} exceeds $0.20 proposed ceiling."
+        )
+
+    pricing = PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"]
+    # 1) Preflight contract confirmation (phase='preflight')
+    pf_est = estimate_tokens(preflight_case_prompt)
+    if pf_est > provider.max_input_tokens:
+        raise InferenceAuthorizationError("Preflight prompt exceeds max_input_tokens")
+    pf_res_id: Optional[str] = None
+    if provider.ledger is not None:
+        if not provider.authorization_id:
+            raise InferenceAuthorizationError("authorization_id required")
+        pf_res_id, _ = provider.ledger.reserve_call(
+            authorization_id=provider.authorization_id,
+            case_key="PREFLIGHT",
+            phase="preflight",
+            estimated_input_tokens=pf_est,
+            max_output_tokens=256,
+            pricing=pricing,
+            max_budget_usd=provider.max_budget_usd,
+            max_requests=provider.max_requests,
+        )
+    pf_req = {
+        "case_key": "PREFLIGHT",
+        "phase": "preflight",
+        "model": provider.model_id,
+        "thinking": {"type": "disabled"},
+        "response_format": {"type": "json_object"},
+        "max_tokens": 256,
+        "messages": [{"role": "user", "content": preflight_case_prompt}],
+    }
+    try:
+        pf_raw = provider.transport.complete(pf_req)
+    except Exception:
+        if provider.ledger is not None and pf_res_id is not None:
+            provider.ledger.settle_call(pf_res_id, usage=None, pricing=pricing, success=False)
+        raise
+    pf_check = validate_preflight_contract(pf_raw)
+    if provider.ledger is not None and pf_res_id is not None:
+        provider.ledger.settle_call(pf_res_id, usage=pf_check.get("usage"), pricing=pricing, success=bool(pf_check.get("ok")))
+    if not pf_check.get("ok"):
+        raise RuntimeError(f"Preflight contract failed before scored exam: {pf_check}")
+
+    # 2) Primary scored examination (phase='scored_exam', NEVER overwritten by retries)
+    primary_results: List[Dict[str, Any]] = []
+    failed_indices: List[int] = []
+    token_totals = {"preflight": dict(pf_check.get("usage") or {}), "scored_exam": {"prompt_tokens": 0, "completion_tokens": 0}, "retry": {"prompt_tokens": 0, "completion_tokens": 0}}
+
+    for idx, c in enumerate(cases):
+        obs: V1Observation = c["obs"]
+        frames = c["frames"]
+        cid = c["case_id"]
+        dec = provider.decide_with_frames(obs, frames, case_key=cid, phase="scored_exam")
+        rep: AIValidationReport = dec.parsed_model_response
+        u = rep.usage or {}
+        token_totals["scored_exam"]["prompt_tokens"] += int(u.get("prompt_tokens") or 0)
+        token_totals["scored_exam"]["completion_tokens"] += int(u.get("completion_tokens") or 0)
+        row = {
+            "case_id": cid,
+            "label_provenance": c.get("label_provenance", "unresolved_development"),
+            "teacher_verdict": c.get("teacher_verdict", ""),
+            "deterministic_decision": c.get("deterministic_decision"),
+            "raw_decision": rep.raw_decision,
+            "gated_decision": rep.gated_decision,
+            "valid_schema": rep.valid_schema,
+            "citations_valid": not any("unknown_evidence_ids" in e or "unknown_rule_ids" in e for e in rep.errors),
+            "entailment_overall": rep.entailment_overall,
+            "entailment_gates": rep.entailment_gates,
+            "arabic_valid": "arabic_explanation_invalid" not in rep.errors,
+            "unsupported_enter_survived_gate": (rep.gated_decision == "ENTER" and (not rep.valid_schema or rep.entailment_overall != "pass")),
+            "malformed": rep.raw_decision in ("PARSE_ERROR", "INVALID"),
+            "errors": list(rep.errors),
+            "usage": u,
+        }
+        primary_results.append(row)
+        if row["malformed"] or not row["valid_schema"]:
+            failed_indices.append(idx)
+
+    # 3) Optional diagnostic retries in separate 'retry' phase (DOES NOT mutate primary_results)
+    retry_diagnostics: List[Dict[str, Any]] = []
+    if allow_retries and failed_indices:
+        max_retries = int(PROPOSED_INFERENCE_SPEC["retry_allowance"])
+        for idx in failed_indices[:max_retries]:
+            c = cases[idx]
+            try:
+                dec_r = provider.decide_with_frames(c["obs"], c["frames"], case_key=c["case_id"], phase="retry")
+                rep_r: AIValidationReport = dec_r.parsed_model_response
+                ur = rep_r.usage or {}
+                token_totals["retry"]["prompt_tokens"] += int(ur.get("prompt_tokens") or 0)
+                token_totals["retry"]["completion_tokens"] += int(ur.get("completion_tokens") or 0)
+                retry_diagnostics.append({
+                    "case_id": c["case_id"],
+                    "primary_raw_decision": primary_results[idx]["raw_decision"],
+                    "retry_raw_decision": rep_r.raw_decision,
+                    "retry_valid_schema": rep_r.valid_schema,
+                    "retry_entailment_overall": rep_r.entailment_overall,
+                    "errors": list(rep_r.errors),
+                })
+            except InferenceAuthorizationError:
+                break
+
+    # 4) Comprehensive Task 5 examination report (separating independent vs development labels)
+    # Build two separate scorecard views if teacher_verdict is supplied vs deterministic_control comparison
+    primary_for_ctrl = [{**r, "teacher_verdict": r.get("deterministic_decision") or ""} for r in primary_results]
+    vs_control_summary = score_qualification_run(primary_for_ctrl)
+    independently_labeled = [r for r in primary_results if str(r.get("teacher_verdict") or "").upper() in ("ENTER", "NO_TRADE", "ABSTAIN") and r.get("label_provenance") == "independent_teacher_verified"]
+    vs_independent_summary = score_qualification_run(independently_labeled) if independently_labeled else {"status": "pending_independent_teacher_labels", "n_independent": 0}
+
+    contradictions_count = sum(
+        1 for r in primary_results
+        if any("contradicts" in e or "enter_with_active_contradiction" in e for e in r["errors"])
+    )
+    unsupported_citations_count = sum(
+        1 for r in primary_results
+        if any("unknown_evidence_ids" in e or "unknown_rule_ids" in e or "overclaim" in e or "enter_missing_supporting_citations" in e for e in r["errors"])
+    )
+    numerical_errors_count = sum(
+        1 for r in primary_results
+        if (r["entailment_gates"].get("levels", {}).get("verdict") in ("overclaim", "contradicts"))
+    )
+    malformed_count = sum(1 for r in primary_results if r["malformed"])
+
+    cm_raw = vs_control_summary.get("raw_confusion_matrix", {})
+    raw_per_cls = cm_raw.get("per_class", {})
+    ledger_state = provider.ledger.state if provider.ledger is not None else {}
+    return {
+        "certification_status": "INITIAL_DEVELOPMENT_EXAM_NOT_FINAL_CERTIFICATION",
+        "preflight": pf_check,
+        "primary_cases_count": len(primary_results),
+        "primary_results": primary_results,
+        "retry_diagnostics": retry_diagnostics,
+        "vs_deterministic_control": vs_control_summary,
+        "vs_independent_teacher_labels": vs_independent_summary,
+        "error_telemetry": {
+            "logical_contradictions_count": contradictions_count,
+            "unsupported_evidence_claims_count": unsupported_citations_count,
+            "numerical_errors_count": numerical_errors_count,
+            "malformed_responses_count": malformed_count,
+            "appropriate_abstentions_vs_control": (raw_per_cls.get("ABSTAIN") or {}).get("tp"),
+            "positive_recognition_vs_control": (raw_per_cls.get("ENTER") or {}),
+            "false_positives_vs_control": (cm_raw.get("matrix", {}).get("NO_TRADE", {}).get("ENTER", 0) + cm_raw.get("matrix", {}).get("ABSTAIN", {}).get("ENTER", 0)),
+            "false_negatives_vs_control": (raw_per_cls.get("ENTER") or {}).get("fn"),
+        },
+        "token_consumption_by_phase": token_totals,
+        "actual_api_expenditure_usd": ledger_state.get("committed_usd"),
+        "ledger_phase_counts": ledger_state.get("phase_counts"),
+    }

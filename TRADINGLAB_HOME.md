@@ -64,4 +64,6 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/METHODOLOGICAL_RECONCILIATION_V1]] — 6-category teacher source resolution, stop/risk 3-layer separation, anti-leakage & Peak pricing verification
 - [[docs/V1_HISTORICAL_PROTOCOL]] — draft PTDP protocol (`v1-bullish-fakey-paper`) pending owner PR review
 - [[docs/sessions/2026-12-07T0945Z_antigravity_v1-readiness-gate]] — V1 readiness-gate session note
-- [[docs/sessions/2026-12-07T1005Z_antigravity_methodological-reconciliation]] — final methodological reconciliation session note
+- [[docs/sessions/2026-12-07T1005Z_antigravity_methodological-reconciliation]] — methodological reconciliation session note
+- [[docs/sessions/2026-12-07T1020Z_antigravity_ai-competency-readiness]] — final AI competency readiness handoff note
+- [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication

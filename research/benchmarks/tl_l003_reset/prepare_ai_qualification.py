@@ -150,102 +150,154 @@ def prepare_qualification_bundle(
     n_neg: int = 10,
     n_abstain: int = 5,
     render_charts: bool = True,
+    preserve_frozen_selection: bool = True,
 ) -> Dict[str, Any]:
     r3_dir = data_root / "alpaca_sip_r3"
     deliv_dir = data_root / "benchmarks" / "TL-L003-RESET" / "v1_audit_deliverables"
     out_dir.mkdir(parents=True, exist_ok=True)
     charts_dir = out_dir / "charts"
-    if charts_dir.exists() and render_charts:
-        shutil.rmtree(charts_dir)
-    charts_dir.mkdir(parents=True, exist_ok=True)
     arms_dir = out_dir / "four_arm_blinded_inputs"
     arms_dir.mkdir(parents=True, exist_ok=True)
 
     exact_exp, day_exp, excluded_audit_syms, exclusion_inventory = collect_true_exposures(data_root, deliv_dir)
-    used_symbols: Set[str] = set(excluded_audit_syms)
-
+    control = DeterministicControlDecisionProvider()
+    existing_manifest_fp = out_dir / "ai_qualification_manifest.json"
+    all_cases: List[Dict[str, Any]] = []
     pos_cases: List[Dict[str, Any]] = []
     neg_cases: List[Dict[str, Any]] = []
     abs_cases: List[Dict[str, Any]] = []
     neg_buckets = {"STOP_GT_3.0PCT": 0, "HTF_NEGATIVITY_PRESENT": 0, "NO_RETESTED_BROKEN_HIGH_BUYER_ZONE": 0}
 
-    sym_dirs = sorted(p.name for p in r3_dir.iterdir() if p.is_dir())
-    control = DeterministicControlDecisionProvider()
+    if preserve_frozen_selection and existing_manifest_fp.exists():
+        prev_man = json.loads(existing_manifest_fp.read_text(encoding="utf-8"))
+        prev_arm_d_fp = arms_dir / "arm_D_inputs.json"
+        prev_obs_by_cid = (
+            {c["case_id"]: c["blinded_observations"] for c in json.loads(prev_arm_d_fp.read_text(encoding="utf-8")).get("cases", [])}
+            if prev_arm_d_fp.exists()
+            else {}
+        )
+        for m in prev_man.get("cases", []):
+            cid = m["case_id"]
+            sym = m["symbol"]
+            c_iso = m["cutoff_iso"]
+            pool = m["candidate_pool"]
+            if sym in excluded_audit_syms or is_period_b(c_iso):
+                raise AssertionError(f"Contaminated case found in frozen manifest: {cid} {sym} {c_iso}")
+            _, m15, h1, daily = _load_r3_symbol(r3_dir, sym)
+            idx = next(i for i, b in enumerate(m15) if b["end_iso"] == c_iso)
+            c_ms = m15[idx]["end"]
+            prev_dc = (prev_obs_by_cid.get(cid) or {}).get("data_counts") or {}
+            if prev_dc and prev_dc.get("daily_closed_bars", 99) < 10 and prev_dc.get("h1_closed_bars", 99) < 10:
+                early_15 = m15[:32]
+                sd, ed = early_15[0]["et_date"], early_15[-1]["et_date"]
+                frames = {
+                    15: early_15,
+                    60: [b for b in h1 if sd <= b["et_date"] <= ed and b["end"] <= c_ms],
+                    1440: [b for b in daily if sd <= b["et_date"] <= ed and b["end"] <= c_ms],
+                }
+            else:
+                h1_ends = [x["end"] for x in h1]
+                d_ends = [x["end"] for x in daily]
+                frames = {
+                    15: m15[max(0, idx - 60) : idx + 1],
+                    60: h1[: bisect.bisect_right(h1_ends, c_ms)],
+                    1440: daily[: bisect.bisect_right(d_ends, c_ms)],
+                }
+            obs = evaluate_v1_setup(sym, frames, c_ms, ltf_frame=15)
+            packed = _pack_case(sym, frames, obs, control.decide(obs), pool)
+            packed["case_id"] = cid
+            chart_rel = f"charts/{cid}.png"
+            if render_charts:
+                charts_dir.mkdir(parents=True, exist_ok=True)
+                render_chart_png(cid, sym, "15m", packed["ltf_context_bars"], out_dir / chart_rel)
+            packed["chart_path"] = chart_rel
+            all_cases.append(packed)
+            if obs.status == "QUALIFIED":
+                pos_cases.append(packed)
+            elif obs.status == "REJECTED":
+                neg_cases.append(packed)
+                neg_buckets[obs.reason_code] = neg_buckets.get(obs.reason_code, 0) + 1
+            else:
+                abs_cases.append(packed)
+    else:
+        if charts_dir.exists() and render_charts:
+            shutil.rmtree(charts_dir)
+        charts_dir.mkdir(parents=True, exist_ok=True)
+        used_symbols: Set[str] = set(excluded_audit_syms)
+        sym_dirs = sorted(p.name for p in r3_dir.iterdir() if p.is_dir())
 
-    for sym in sym_dirs:
-        if len(pos_cases) >= n_pos and len(neg_cases) >= n_neg and len(abs_cases) >= n_abstain:
-            break
-        if sym in used_symbols:
-            continue
-
-        _, m15, h1, daily = _load_r3_symbol(r3_dir, sym)
-        if len(m15) < 40 or len(daily) < 20:
-            continue
-        h1_ends = [x["end"] for x in h1]
-        d_ends = [x["end"] for x in daily]
-
-        # 1) Check insufficient-evidence (ABSTAIN) candidate using a real 2-session RTH window (<10 HTF bars)
-        if len(abs_cases) < n_abstain and len(m15) >= 36:
-            early_15 = m15[:32]
-            cutoff_ms = early_15[-1]["end"]
-            cutoff_iso = early_15[-1]["end_iso"]
-            start_d = early_15[0]["et_date"]
-            end_d = early_15[-1]["et_date"]
-            if not is_period_b(cutoff_iso) and (sym, cutoff_iso) not in exact_exp and (sym, cutoff_iso[:10]) not in day_exp:
-                h1_win = [b for b in h1 if start_d <= b["et_date"] <= end_d and b["end"] <= cutoff_ms]
-                d_win = [b for b in daily if start_d <= b["et_date"] <= end_d and b["end"] <= cutoff_ms]
-                frames = {15: early_15, 60: h1_win, 1440: d_win}
-                if len(h1_win) < 10 and len(d_win) < 10:
-                    obs = evaluate_v1_setup(sym, frames, cutoff_ms, ltf_frame=15)
-                    if obs.status == "ABSTAIN":
-                        used_symbols.add(sym)
-                        abs_cases.append(_pack_case(sym, frames, obs, control.decide(obs), "INSUFFICIENT_EVIDENCE_CANDIDATE"))
-                        continue
-
-        # 2) Scan pre-Period-B closed 15m bars for clean RTH Bullish Fakey setups (positives or clear traps)
-        for idx in range(30, len(m15)):
-            b = m15[idx]
-            cutoff_ms = b["end"]
-            cutoff_iso = b["end_iso"]
-            if is_period_b(cutoff_iso):
-                continue
-            if (sym, cutoff_iso) in exact_exp or (sym, cutoff_iso[:10]) in day_exp:
-                continue
-
-            ltf_tail = m15[max(0, idx - 11) : idx + 1]
-            if scan_bullish_fakey_at({15: ltf_tail}, 15, cutoff_ms) is None:
-                continue
-
-            frames = {
-                15: m15[max(0, idx - 60) : idx + 1],
-                60: h1[: bisect.bisect_right(h1_ends, cutoff_ms)],
-                1440: daily[: bisect.bisect_right(d_ends, cutoff_ms)],
-            }
-            obs = evaluate_v1_setup(sym, frames, cutoff_ms, ltf_frame=15)
-            if obs.status == "QUALIFIED" and len(pos_cases) < n_pos:
-                used_symbols.add(sym)
-                pos_cases.append(_pack_case(sym, frames, obs, control.decide(obs), "POSITIVE_CANDIDATE"))
+        for sym in sym_dirs:
+            if len(pos_cases) >= n_pos and len(neg_cases) >= n_neg and len(abs_cases) >= n_abstain:
                 break
+            if sym in used_symbols:
+                continue
 
-            if obs.status == "REJECTED" and len(neg_cases) < n_neg:
-                primary = obs.reason_code
-                # Prefer mandatory methodological/risk traps (avoid resting solely on the 2R engineering policy)
-                if primary in neg_buckets and neg_buckets[primary] < 4:
-                    neg_buckets[primary] += 1
+            _, m15, h1, daily = _load_r3_symbol(r3_dir, sym)
+            if len(m15) < 40 or len(daily) < 20:
+                continue
+            h1_ends = [x["end"] for x in h1]
+            d_ends = [x["end"] for x in daily]
+
+            # 1) Check insufficient-evidence (ABSTAIN) candidate using a real 2-session RTH window (<10 HTF bars)
+            if len(abs_cases) < n_abstain and len(m15) >= 36:
+                early_15 = m15[:32]
+                cutoff_ms = early_15[-1]["end"]
+                cutoff_iso = early_15[-1]["end_iso"]
+                start_d = early_15[0]["et_date"]
+                end_d = early_15[-1]["et_date"]
+                if not is_period_b(cutoff_iso) and (sym, cutoff_iso) not in exact_exp and (sym, cutoff_iso[:10]) not in day_exp:
+                    h1_win = [b for b in h1 if start_d <= b["et_date"] <= end_d and b["end"] <= cutoff_ms]
+                    d_win = [b for b in daily if start_d <= b["et_date"] <= end_d and b["end"] <= cutoff_ms]
+                    frames = {15: early_15, 60: h1_win, 1440: d_win}
+                    if len(h1_win) < 10 and len(d_win) < 10:
+                        obs = evaluate_v1_setup(sym, frames, cutoff_ms, ltf_frame=15)
+                        if obs.status == "ABSTAIN":
+                            used_symbols.add(sym)
+                            abs_cases.append(_pack_case(sym, frames, obs, control.decide(obs), "INSUFFICIENT_EVIDENCE_CANDIDATE"))
+                            continue
+
+            # 2) Scan pre-Period-B closed 15m bars for clean RTH Bullish Fakey setups (positives or clear traps)
+            for idx in range(30, len(m15)):
+                b = m15[idx]
+                cutoff_ms = b["end"]
+                cutoff_iso = b["end_iso"]
+                if is_period_b(cutoff_iso):
+                    continue
+                if (sym, cutoff_iso) in exact_exp or (sym, cutoff_iso[:10]) in day_exp:
+                    continue
+
+                ltf_tail = m15[max(0, idx - 11) : idx + 1]
+                if scan_bullish_fakey_at({15: ltf_tail}, 15, cutoff_ms) is None:
+                    continue
+
+                frames = {
+                    15: m15[max(0, idx - 60) : idx + 1],
+                    60: h1[: bisect.bisect_right(h1_ends, cutoff_ms)],
+                    1440: daily[: bisect.bisect_right(d_ends, cutoff_ms)],
+                }
+                obs = evaluate_v1_setup(sym, frames, cutoff_ms, ltf_frame=15)
+                if obs.status == "QUALIFIED" and len(pos_cases) < n_pos:
                     used_symbols.add(sym)
-                    neg_cases.append(_pack_case(sym, frames, obs, control.decide(obs), "NEGATIVE_TRAP_CANDIDATE"))
+                    pos_cases.append(_pack_case(sym, frames, obs, control.decide(obs), "POSITIVE_CANDIDATE"))
                     break
 
-    all_cases = pos_cases + neg_cases + abs_cases
-    # Deterministically shuffle BEFORE assigning opaque IDs so ordering & IDs leak zero pool info.
-    random.Random(20261207).shuffle(all_cases)
-    for i, c in enumerate(all_cases, 1):
-        cid = f"TL-EXAM-{i:03d}"
-        c["case_id"] = cid
-        chart_rel = f"charts/{cid}.png"
-        if render_charts:
-            render_chart_png(cid, c["symbol"], "15m", c["ltf_context_bars"], out_dir / chart_rel)
-        c["chart_path"] = chart_rel
+                if obs.status == "REJECTED" and len(neg_cases) < n_neg:
+                    primary = obs.reason_code
+                    if primary in neg_buckets and neg_buckets[primary] < 4:
+                        neg_buckets[primary] += 1
+                        used_symbols.add(sym)
+                        neg_cases.append(_pack_case(sym, frames, obs, control.decide(obs), "NEGATIVE_TRAP_CANDIDATE"))
+                        break
+
+        all_cases = pos_cases + neg_cases + abs_cases
+        random.Random(20261207).shuffle(all_cases)
+        for i, c in enumerate(all_cases, 1):
+            cid = f"TL-EXAM-{i:03d}"
+            c["case_id"] = cid
+            chart_rel = f"charts/{cid}.png"
+            if render_charts:
+                render_chart_png(cid, c["symbol"], "15m", c["ltf_context_bars"], out_dir / chart_rel)
+            c["chart_path"] = chart_rel
 
     # Build 4 blinded arms (NO deterministic verdicts, NO disqualifiers, NO expected labels)
     arm_a, arm_b, arm_c, arm_d = [], [], [], []
@@ -271,11 +323,17 @@ def prepare_qualification_bundle(
             "blinded_observations": {k: v for k, v in c["blinded_ai_payload"].items() if k != "evidence_index"},
         })
 
+        prov = (
+            "authoritative_missing_htf_rule"
+            if c["deterministic_reason"] == "insufficient_htf_history"
+            else ("unresolved_uncertainty_probe" if c["deterministic_reason"] == "UNRESOLVED_EXTREME_ZONE_AMBIGUITY" else "development_control_only")
+        )
         control_rows.append({
             "case_id": cid,
             "symbol": c["symbol"],
             "cutoff_iso": c["cutoff_iso"],
             "candidate_pool": c["candidate_pool"],
+            "label_provenance": prov,
             "deterministic_status": c["deterministic_status"],
             "deterministic_decision": c["deterministic_decision"],
             "deterministic_reason": c["deterministic_reason"],
@@ -356,22 +414,40 @@ def prepare_qualification_bundle(
     }
     (out_dir / "ai_qualification_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    # Isolate ONLY genuinely unresolved contextual edge questions after source resolution
+    # Preserve all 5 ambiguous cases & 9 questions in the unresolved adjudication registry
     edge_queue = _extract_expert_adjudication_queue(all_cases)
+    unresolved_payload = {
+        "schema": "tradinglab.unresolved_adjudication_registry.v1",
+        "adjudication_status": "unresolved_pending_teacher",
+        "certification_eligibility": "EXCLUDED_FROM_FINAL_CERTIFICATION_UNTIL_TEACHER_ADJUDICATION",
+        "ambiguity_cases_count": len({x["case_id"] for x in edge_queue}),
+        "questions_count": len(edge_queue),
+        "questions": edge_queue,
+        "count": len(edge_queue),
+        "source_resolved_categories": [
+            "sideways_or_mixed_htf (resolved via CVR L79/L91 'بعد مسار هابط أو مسار عرضي' + L93 broken_high; downtrend still blocks)",
+            "marginal_confirm_lt01pct (resolved via CVR L174/L193/L576 close > mother.high and L200 'ولا نحجر واسعاً')",
+        ],
+        "escalated_categories_only": [
+            "extreme_wide_zone_gt8pct",
+            "stale_zone_gt90d_positive",
+            "inner_seller_inside_wide_bz_positive",
+            "confirm_close_below_zone_lo",
+        ],
+    }
     (out_dir / "expert_adjudication_queue.json").write_text(
+        json.dumps(unresolved_payload, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    reg_unresolved_fp = REPO_ROOT / "registries" / "unresolved_adjudication_registry.json"
+    reg_unresolved_fp.parent.mkdir(parents=True, exist_ok=True)
+    reg_unresolved_fp.write_text(
         json.dumps(
             {
-                "questions": edge_queue,
-                "count": len(edge_queue),
-                "source_resolved_categories": [
-                    "sideways_or_mixed_htf (resolved via CVR L79/L91 'بعد مسار هابط أو مسار عرضي' + L93 broken_high; downtrend still blocks)",
-                    "marginal_confirm_lt01pct (resolved via CVR L174/L193/L576 close > mother.high and L200 'ولا نحجر واسعاً')",
-                ],
-                "escalated_categories_only": [
-                    "extreme_wide_zone_gt8pct",
-                    "stale_zone_gt90d_positive",
-                    "inner_seller_inside_wide_bz_positive",
-                    "confirm_close_below_zone_lo",
+                **{k: v for k, v in unresolved_payload.items() if k != "questions"},
+                "questions": [
+                    {k: v for k, v in q.items() if k not in ("expert_verdict", "adjudication_notes", "chart_path")}
+                    for q in edge_queue
                 ],
             },
             indent=2,

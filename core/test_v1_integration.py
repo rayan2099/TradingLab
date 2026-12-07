@@ -216,6 +216,44 @@ class TestV1CanonicalAndLifecycle(unittest.TestCase):
         self.assertEqual(obs_wall.status, "REJECTED")
         self.assertIn("OPPOSING_SELLER_LT_2R_POLICY", obs_wall.disqualifiers)
 
+        # Synthetic inner-SZ inside BZ: BZ idx 4 = [99.5, 103.0] (broken by idx 8 c=103.5 > 103.0),
+        # with unbroken daily pivot high idx 14 = [102.7, 102.95] inside [99.5, 103.0] and above entry 102.5
+        days_w, dts_w = _build_uptrend_daily_with_broken_high(18)
+        days_w[4] = _daily_bar(dts_w[4], 100.0, 103.0, 99.5, 101.2)
+        days_w[13] = _daily_bar(dts_w[13], 102.5, 102.8, 101.8, 102.1)
+        days_w[14] = _daily_bar(dts_w[14], 102.1, 102.95, 101.5, 102.7)
+        days_w[15] = _daily_bar(dts_w[15], 102.7, 102.75, 100.8, 101.6)
+        mkt_in_sz = CausalSymbolData("SYN_INSZ", mkt_ok.ltf_bars, mkt_ok.bars_60m, days_w, ltf_frame=15)
+        obs_in_sz = evaluate_v1_setup("SYN_INSZ", mkt_in_sz.causal_frames(cutoff_ok), cutoff_ok, ltf_frame=15)
+        self.assertEqual(obs_in_sz.status, "REJECTED")
+        self.assertIn("CONFLICTING_SELLER_INSIDE_BUYER_ZONE", obs_in_sz.disqualifiers)
+
+        # V1 ruling: extreme zone width without hard disqualifiers escalates to ABSTAIN (uncertainty policy)
+        days_amb, dts_amb = _build_uptrend_daily_with_broken_high(18)
+        days_amb[4] = _daily_bar(dts_amb[4], 93.0, 102.0, 92.5, 101.2)  # [92.5, 102.0] = 9.31% wide (>8%), zero SZ overlap
+        mkt_amb = CausalSymbolData("SYN_AMB", mkt_ok.ltf_bars, mkt_ok.bars_60m, days_amb, ltf_frame=15)
+        obs_amb = evaluate_v1_setup("SYN_AMB", mkt_amb.causal_frames(cutoff_ok), cutoff_ok, ltf_frame=15)
+        self.assertEqual(obs_amb.status, "ABSTAIN")
+        self.assertEqual(obs_amb.reason_code, "UNRESOLVED_EXTREME_ZONE_AMBIGUITY")
+        self.assertEqual(DeterministicControlDecisionProvider().decide(obs_amb).decision, "ABSTAIN")
+
+        # V1 ruling: execution_stop > 3% while pattern_stop (mother_high) <= 3% rejects on EXECUTION_STOP_RISK_GT_3.0PCT
+        mkt_split, cut_split = _build_synthetic_fakey_market("SYN_SPLIT")
+        # Construct confirm close far above mother_high=102.4 (mother_high - obs_low)/mother_high <= 3%, (confirm_close - obs_low)/confirm_close > 3%
+        f_split = mkt_split.causal_frames(cut_split)
+        ltf_sp = [dict(b) for b in f_split[15]]
+        # mother_high=102.4, obs_low=99.6 -> mother_pct = (102.4 - 99.6)/102.4 = 2.734% <= 3%
+        # confirm_close=103.5 -> exec_pct = (103.5 - 99.6)/103.5 = 3.768% > 3%
+        ltf_sp[-2]["l"] = 99.6
+        ltf_sp[-1]["h"] = 103.8
+        ltf_sp[-1]["c"] = 103.5
+        f_split[15] = ltf_sp
+        obs_sp = evaluate_v1_setup("SYN_SPLIT", f_split, cut_split, ltf_frame=15)
+        self.assertLessEqual(obs_sp.pattern_stop_pct, 3.0)
+        self.assertGreater(obs_sp.stop_pct, 3.0)
+        self.assertNotIn("STOP_GT_3.0PCT", obs_sp.disqualifiers)
+        self.assertIn("EXECUTION_STOP_RISK_GT_3.0PCT", obs_sp.disqualifiers)
+
     def test_abstains_on_insufficient_htf_evidence(self):
         d0 = date(2026, 6, 1)
         bars_15m = _full_15m_session(d0)

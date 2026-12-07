@@ -23,7 +23,9 @@ from core.ai_decision_provider import (  # noqa: E402
     build_ai_prompt,
     build_blinded_ai_payload,
     parse_deepseek_response,
+    run_scored_examination,
     validate_ai_entailment,
+    validate_preflight_contract,
 )
 from core.qualification_scorer import (  # noqa: E402
     evaluate_offline_semantic_suite,
@@ -67,6 +69,7 @@ def _valid_ai_payload(
             {"rule_id": "pattern.fakey", "status": "MET" if pattern_met else "NOT_MET", "evidence_ids": ["PAT-FAKEY-1"] if pattern_met else ["MKT-OBS"], "basis": "نموذج فيكي مكتمل" if pattern_met else "غير مكتمل"},
             {"rule_id": "method.stop", "status": "MET", "evidence_ids": ["PAT-FAKEY-1"] if pattern_met else ["MKT-OBS"], "basis": "الوقف تحت قاع النموذج أقل من ٣٪"},
         ],
+        "opposing_evidence": [],
         "disqualifying_conditions": [],
         "contradiction_check": {"has_contradiction": contradiction, "notes": "لا يوجد تعارض" if not contradiction else "تعارض"},
         "decision": decision,
@@ -459,6 +462,85 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             self.assertEqual(outcomes.count("blocked"), 4)
             final_conc = BudgetReservationLedger(conc_path)
             self.assertEqual(final_conc.state["requests_committed"], 2)
+
+    def test_preflight_contract_input_bound_and_exam_preserves_primary_failures(self):
+        mkt, cutoff = _build_synthetic_fakey_market("SYN_EXAM")
+        frames = mkt.causal_frames(cutoff)
+        obs = evaluate_v1_setup("SYN_EXAM", frames, cutoff, ltf_frame=15)
+        self.assertTrue(obs.eligible)
+
+        # 1) Input token bound is genuinely enforced BEFORE calling transport
+        tiny_cap_provider = AIDecisionProvider(
+            transport=OfflineReplayTransport({}),
+            max_budget_usd=0.10,
+            max_requests=5,
+            max_input_tokens=50,
+        )
+        with self.assertRaises(InferenceAuthorizationError):
+            tiny_cap_provider.decide_with_frames(obs, frames, case_key="SYN_TINY")
+
+        # 2) validate_preflight_contract catches malformed / truncated / non-deepseek contract
+        bad_pf = json.dumps({"model": "deepseek-flash", "choices": [{"finish_reason": "length", "message": {"content": "{\"ok\": true}"}}], "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
+        self.assertFalse(validate_preflight_contract(bad_pf)["ok"])
+
+        good_pf = json.dumps({
+            "model": "deepseek-flash",
+            "choices": [{"finish_reason": "stop", "message": {"content": '{"ok": true}'}}],
+            "usage": {"prompt_tokens": 12, "completion_tokens": 6},
+        })
+        self.assertTrue(validate_preflight_contract(good_pf)["ok"])
+
+        # 3) run_scored_examination preserves failed primary answer even when retry succeeds
+        class _ExamReplay:
+            def __init__(self) -> None:
+                self.calls = []
+
+            def complete(self, req):
+                self.calls.append((req["case_key"], req.get("phase")))
+                if req["case_key"] == "PREFLIGHT":
+                    return good_pf
+                if req["case_key"] == "CASE_MALFORMED" and req.get("phase") == "scored_exam":
+                    return json.dumps({
+                        "model": "deepseek-flash",
+                        "choices": [{"finish_reason": "stop", "message": {"content": "NOT_JSON"}}],
+                        "usage": {"prompt_tokens": 1000, "completion_tokens": 10},
+                    })
+                return json.dumps({
+                    "model": "deepseek-flash",
+                    "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(_valid_ai_payload("ENTER"), ensure_ascii=False)}}],
+                    "usage": {"prompt_tokens": 1200, "completion_tokens": 200},
+                })
+
+        with tempfile.TemporaryDirectory() as td:
+            ledger = BudgetReservationLedger(
+                Path(td) / "exam_ledger.json",
+                phase_request_caps={"preflight": 1, "scored_exam": 2, "retry": 2},
+            )
+            provider = AIDecisionProvider(
+                transport=_ExamReplay(),
+                allow_network=True,
+                max_budget_usd=0.1596,
+                max_requests=5,
+                ledger=ledger,
+                authorization_id="auth_exam_001",
+            )
+            exam_report = run_scored_examination(
+                cases=[
+                    {"case_id": "CASE_OK", "obs": obs, "frames": frames, "deterministic_decision": "ENTER"},
+                    {"case_id": "CASE_MALFORMED", "obs": obs, "frames": frames, "deterministic_decision": "ENTER"},
+                ],
+                provider=provider,
+                allow_retries=True,
+            )
+            self.assertEqual(exam_report["certification_status"], "INITIAL_DEVELOPMENT_EXAM_NOT_FINAL_CERTIFICATION")
+            # Primary result for CASE_MALFORMED stays PARSE_ERROR (retry did NOT overwrite!)
+            by_cid = {r["case_id"]: r for r in exam_report["primary_results"]}
+            self.assertEqual(by_cid["CASE_MALFORMED"]["raw_decision"], "PARSE_ERROR")
+            self.assertEqual(exam_report["error_telemetry"]["malformed_responses_count"], 1)
+            self.assertEqual(len(exam_report["retry_diagnostics"]), 1)
+            self.assertEqual(exam_report["retry_diagnostics"][0]["retry_raw_decision"], "ENTER")
+            self.assertEqual(exam_report["ledger_phase_counts"], {"preflight": 1, "scored_exam": 2, "retry": 1})
+            self.assertEqual(exam_report["vs_independent_teacher_labels"]["n_independent"], 0)
 
 
 if __name__ == "__main__":

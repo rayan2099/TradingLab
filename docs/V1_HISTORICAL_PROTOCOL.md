@@ -1,50 +1,39 @@
 # V1 Historical Experiment Protocol (`v1-bullish-fakey-paper`)
 
-> **Governance Status:** **DRAFTED FOR OWNER PR REVIEW — NOT APPROVED.**  
-> Adding or activating a PTDP protocol entry requires an explicit owner-reviewed pull request ([ptdp_protocols.json](../runtime/ptdp_protocols.json)).  
-> Autonomous simulation currently routes through `runtime-walkforward-hypothesis` (`practice/ptdp_bridge.py#L30`) and **NEVER self-activates `v1-bullish-fakey-paper`** or live trading.
+> **Governance Status:** **FINAL DRAFT FOR OWNER APPROVAL — NOT APPROVED / NOT ACTIVATED.**  
+> Adding or activating this PTDP protocol entry requires explicit owner PR review & merge ([ptdp_protocols.json](../runtime/ptdp_protocols.json)). This agent does **not** self-approve or activate autonomous trading authorization.  
+> Autonomous simulation currently runs only under `runtime-walkforward-hypothesis` (`practice/ptdp_bridge.py#L30`).
 
 ---
 
-## 1. Exact Scope & Boundaries
+## 1. Complete Protocol Scope
 
-- **Protocol ID:** `v1-bullish-fakey-paper`
-- **Paper Only / Real Money Disabled:** `real_money = false`, `runtime/ptdp.LIVE_EXECUTION_ENABLED = False`, zero broker credentials, zero live execution adapters.
-- **Market & Universe:** Historical US equities Alpaca SIP 15m / 60m / daily closed bars strictly prior to Period B (`2026-10-01`..`2026-12-02` permanently quarantined). No live market scanning.
-- **Canonical Signal Engine:** `core/deterministic_engine.py` (`evaluate_v1_setup`, strictly causal closed-bar slicing, RTH `09:30-16:00 ET`, contiguous same-session LTF Bullish Fakey at `60m`/`daily` broken-high buyer zones, HTF negativity checks, and AI `DecisionProvider` disabled by default at `$0.00` budget).
+- **Replay Mode:** Historical closed-bar causal replay only (`Alpaca SIP` pre-Period-B US equities; `Period B` `2026-10-01..2026-12-02` permanently quarantined).
+- **Strategy Scope:** Long-only completed `5m`/`15m` Bullish Fakey (`pattern.fakey`) inside valid `60m`/`daily` broken-high buyer zones (`zone.broken_high`).
+- **Real-Money Status:** **Strictly disabled** (`real_money = false`, `runtime/ptdp.LIVE_EXECUTION_ENABLED = False`, zero broker connections/keys).
+- **Inference Authorization:** Default `$0.00` offline (`allow_network=False`, `max_budget_usd=0.0`). Any paid DeepSeek exam requires separate explicit owner authorization (`<= $0.20` proposed / `$0.1596` operational envelope, active single-use `authorization_id`, `BudgetReservationLedger`).
 
 ---
 
-## 2. Hard Risk Limits & Three-Layer Stop Governance
+## 2. Approved V1 Engineering Restrictions & Risk Limits (Provenance Separated)
 
-| Parameter | Limit / Convention | Enforcement Point | Classification |
+| Parameter / Restriction | Rule / Threshold | Provenance / Classification | Enforcement |
 |---|---|---|---|
-| **Reference virtual capital** | SAR `1,000.00` (`$266.67` USD at `3.75` peg) | `scripts/v1_paper_trader.py` | Experimental baseline |
-| **Direction & leverage** | Long only, `1x` spot (`no_short`, `no_margin`) | `runtime/paper.py`, `runtime/ptdp.py` | Portfolio safety |
-| **Max stop distance (V1 cap)** | `<= 3.0%` from entry risk (`confirm_close` denominator) **strictly enforced** alongside `pattern_stop_pct` (`mother_high` denominator) telemetry | `core/deterministic_engine.py`, `runtime/paper.py` | Approved V1 limit (`3%`) |
-| **Per-trade equity risk** | `1.0%` equity at stop (incl. `0.3%` fee buffer in sizing; simulated `0.15%` fee + `0.05%` slippage/leg = `0.40%` round-trip) | `runtime/paper.py#L22-23, L73-84` | Engineering risk cap |
-| **Protective stop mechanism** | Intrabar `touch` + conservative `stop_first` (distinct from teacher close-below-stop invalidation `g#25823`) | `runtime/paper.py#L142-147` | Engineering protective stop |
-| **Portfolio drawdown halt** | `>= 5.0%` drawdown from `peak_equity` latches `halted = True` after bar/trade close and exits open positions | `runtime/paper.py#L24, L156-172` | **Emergency halt trigger** (not a guaranteed max realized loss cap; overshoot possible on open positions) |
-| **Signal order expiry** | `valid_minutes = 30`, plus PTDP `0.5 * risk_unit` fill deviation guard | `practice/ptdp_bridge.py`, `runtime/ptdp.py` | Execution fidelity |
-| **Opposing-seller & target policy** | `2R` fixed target and `>= 2R` clearance to nearest unbroken seller zone above entry | `core/deterministic_engine.py#L464` | Engineering policy (not teacher rule) |
+| **Reference virtual capital** | SAR `1,000.00` (`$266.67` USD at `3.75` peg) | Experimental reference | `scripts/v1_paper_trader.py` |
+| **Position sizing & leverage** | `1x` long spot (`no_short`, `no_margin`); `1.0%` equity risked per trade incl. `0.3%` fee buffer (`0.40%` simulated RT friction) | Repository risk control (`RISK_POLICY.md`) | `runtime/paper.py#L22-23, L73-84` |
+| **Drawdown halt circuit-breaker** | `>= 5.0%` drawdown from peak equity exits open positions and latches `halted = True` pending human reset | Portfolio emergency trigger (not a guaranteed intratrade max loss cap) | `runtime/paper.py#L24, L156-172` |
+| **Mandatory PTDP permits** | Frozen Arabic PTDP report & single-use signed permit required per fill; stale fills `> 0.5R` / `> 30m` refused | PTDP v1.0 (`ptdp.py`) | `practice/ptdp_bridge.py` |
+| **Methodological 3% pattern stop** | `(mother_high - observed_low) / mother_high <= 3.0%` | **Teacher rule** (`msg 43/44`, `CVR#L157, L198`) | `core/deterministic_engine.py` |
+| **Independent execution risk stop** | `(confirm_close - observed_low) / confirm_close <= 3.0%` (checked separately from `mother_high`) | **Approved V1 execution risk limit** | `core/deterministic_engine.py`, `runtime/paper.py` |
+| **Protective vs methodological stop** | Intrabar `touch` + `stop_first` (`paper.py`) retained for V1; distinguished from teacher close-below-stop (`g#2137, 25823`) | **Engineering protective stop** | `runtime/paper.py#L142-147` |
+| **Conflicting inner seller zone** | Reject `ENTER` when an unbroken HTF seller zone intersects `[buyer_zone.lo, buyer_zone.hi]` | **Approved V1 engineering restriction** (inspired by `g#3686`) | `core/deterministic_engine.py` |
+| **Confirmation close vs zone low** | Reject `ENTER` when `confirm_close < buyer_zone.lo`; preserve wick sweeps where `observed_low < buyer_zone.lo` and close returns inside | **Approved V1 engineering restriction** + teacher close rule (`CVR#L23`) | `core/deterministic_engine.py` |
+| **Zone age & HTF width** | No age-based expiration (`CVR#L411`); no invented numeric max HTF width; `ABSTAIN` when extreme zone width (`> 8%`) creates unresolved ambiguity | Source-aligned + **V1 uncertainty policy** | `core/deterministic_engine.py` |
+| **Strict confirmation close & 2R policy** | Strictly `confirm_close > mother_high` (`CVR#L174, L200`); `2R` target and `>= 2R` seller clearance | Teacher close rule + **engineering policy** | `core/deterministic_engine.py` |
 
 ---
 
-## 3. Permitted vs Forbidden Operations
+## 3. Owner Approval Requirements
 
-### Permitted (Strictly Offline / Under Owner PR Approval)
-- Offline causal historical bar replay and PTDP hash-chained journal/report verification (`verify_chain`).
-- Blinded AI `DecisionProvider` replay (`OfflineReplayTransport`) at `$0.00` spend with non-overridable deterministic & PTDP gates.
-
-### Forbidden (Requires Separate Explicit Owner Authorization)
-- Real-money orders, broker connections, or setting `LIVE_EXECUTION_ENABLED = True`.
-- Using Period B (`2026-10-01..2026-12-02`) for tuning under any protocol.
-- Paid API inference without explicit USD ceiling, active `authorization_id`, and `BudgetReservationLedger`.
-- Weakening the `<= 3.0%` entry-risk stop ceiling or switching `touch` stops to unhedged `close` stops without explicit risk sign-off.
-
----
-
-## 4. Owner Approval Requirements Before Activation
-
-1. Owner PR review and merge of the `v1-bullish-fakey-paper` entry in [runtime/ptdp_protocols.json](../runtime/ptdp_protocols.json).
-2. Owner policy decision on any V2 transition regarding: (a) close-below-stop (`g#25823`) vs conservative touch stops, (b) inner-seller-zone exclusion across entire `[bz.lo, bz.hi]`, and (c) `confirm_close >= bz.lo` strictness vs tolerance (`TL-EXAM-030 ASST`).
+1. Review and merge `v1-bullish-fakey-paper` in [runtime/ptdp_protocols.json](../runtime/ptdp_protocols.json).
+2. No autonomous historical or live trading authorizes itself prior to explicit owner merge.

@@ -26,8 +26,8 @@
     {
       "id": "v1-bullish-fakey-paper",
       "doc": "docs/V1_HISTORICAL_PROTOCOL.md",
-      "scope": "scripts/v1_paper_trader.py + practice/ptdp_bridge.py causal RTH replay on pre-Period-B Alpaca SIP bars; SAR 1,000 (USD 266.67); long only; <=3.0% pattern stop; 2R engineering target; 5% drawdown halt TRIGGER (not guaranteed max realized loss cap)",
-      "status": "prepared 2026-12-07 for owner PR review; NOT yet approved (do not use for final authority claims until owner PR approval)",
+      "scope": "scripts/v1_paper_trader.py + practice/ptdp_bridge.py causal RTH historical replay on pre-Period-B Alpaca SIP bars; long-only Bullish Fakey; SAR 1,000 (USD 266.67); <=3.0% mother_high pattern stop & <=3.0% execution risk stop; no conflicting inner SZ; confirm_close >= bz.lo; 2R engineering target; 5% drawdown halt trigger; mandatory PTDP permits; real_money=false; no unauthorized inference",
+      "status": "prepared 2026-12-07 for explicit owner approval via PR review; NOT yet approved or activated",
       "real_money": false
     }
   ]
