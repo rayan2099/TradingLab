@@ -128,6 +128,38 @@ class RoleBFileExchangeTests(unittest.TestCase):
             self.assertTrue(out2["results"][-1]["result"]["finalized"])
             self.assertEqual(out2["results"][-1]["result"]["independent_discoveries"], ["US:EEE"])
 
+            # Verify compact pre-staged snapshot, relevant rules digest, working memory, and chart cap enforcement
+            host_compact = ReplayFileExchangeHost(
+                lab,
+                ctx,
+                session_id="COMPACT_TEST",
+                max_requests_per_turn=10,
+                max_charts_per_request=2,
+                pre_stage_candidates=True,
+                manifest=manifest,
+            )
+            step_p = host_compact.stage_step_state()
+            step_obj = json.loads(step_p.read_text(encoding="utf-8"))
+            self.assertTrue(len(step_obj["relevant_rules_digest"]) >= 8)
+            self.assertTrue(len(step_obj["pre_staged_charts"]) >= 1)
+            self.assertIn("COMPACT_V1_KNOWLEDGE.md", step_obj["methodology_files"])
+
+            # Exceeding max_charts_per_request=2 is rejected before processing
+            unlock_inputs_for_staging(ctx.inputs_dir)
+            req_over_charts = {
+                "request_id": "req_over_charts",
+                "cutoff_ms": cut_16,
+                "actions": [
+                    {"op": "get_chart", "symbol": "US:EEE", "frame": 15, "limit": 10},
+                    {"op": "get_chart", "symbol": "US:AAA", "frame": 15, "limit": 10},
+                    {"op": "get_chart", "symbol": "US:EEE", "frame": 60, "limit": 10},
+                ],
+            }
+            atomic_write_json(host_compact.requests_dir / "req_over_charts.json", req_over_charts)
+            err_cap = host_compact.drain_pending_requests()[0]
+            self.assertFalse(err_cap["all_ok"])
+            self.assertIn("max_charts_per_request", err_cap["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

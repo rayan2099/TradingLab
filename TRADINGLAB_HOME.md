@@ -78,4 +78,7 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/FORENSIC_POST_A01_ROOT_CAUSE_REPORT]] — Post-A01 offline forensic root-cause investigation (`$0.00`, Tasks 1–5, `D-107`, `ERR-020`)
 - [[docs/PART_A_ARABIC_ADJUDICATION_REPORT]] — Arabic teacher/owner adjudication pack with charts & citations (`CASE-01/03/05/06`)
 - [[docs/sessions/2026-12-07T1720Z_antigravity_post-a01-forensic]] — Post-A01 offline forensic session note
+- [[docs/COMPACT_V1_KNOWLEDGE]] — compact V1 methodology decision & precedence pack (`ABSTAIN > NO_TRADE > ENTER`)
+- [[docs/PILOT_A02_REVISED_EXECUTION_REPORT]] — Pilot A02 Revised Directive execution report (`6/6` raw vs `qualified: false`, Part B `3.6M` ceiling proof, `D-108`, `ERR-021`)
+- [[docs/sessions/2026-12-08T0045Z_antigravity_pilot-a02-revised]] — Pilot A02 revised directive execution session note
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication

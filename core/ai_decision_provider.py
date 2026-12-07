@@ -834,7 +834,8 @@ def validate_ai_entailment(
     vobs = obj.get("verified_observations") if isinstance(obj.get("verified_observations"), dict) else {}
     mrules = obj.get("mandatory_rule_evaluation") if isinstance(obj.get("mandatory_rule_evaluation"), list) else []
     levels = obj.get("proposed_levels") if isinstance(obj.get("proposed_levels"), dict) else {}
-    contradiction = (obj.get("contradiction_check") or {}).get("has_contradiction") is True
+    cc_raw = obj.get("contradiction_check")
+    contradiction = cc_raw.get("has_contradiction") is True if isinstance(cc_raw, dict) else False
     disq_list = obj.get("disqualifying_conditions") if isinstance(obj.get("disqualifying_conditions"), list) else []
     has_blocking_disq = any(isinstance(d, dict) and str(d.get("severity", "")).upper() == "BLOCKING" for d in disq_list)
 
@@ -1053,8 +1054,28 @@ def validate_and_gate_ai_response(
     if not expl_ar.strip() or T.arabic_ratio(expl_ar) < 0.6:
         errors.append("arabic_explanation_invalid")
 
-    contradiction = (obj.get("contradiction_check") or {}).get("has_contradiction") is True
-    disq_list = obj.get("disqualifying_conditions") or []
+    cc_raw = obj.get("contradiction_check")
+    if not isinstance(cc_raw, dict):
+        errors.append("invalid_contradiction_check_type")
+        contradiction = True
+    else:
+        contradiction = cc_raw.get("has_contradiction") is True
+    disq_raw = obj.get("disqualifying_conditions")
+    if disq_raw is not None and not isinstance(disq_raw, list):
+        errors.append("invalid_disqualifying_conditions_type")
+        disq_list = []
+    else:
+        disq_list = disq_raw or []
+    if not isinstance(obj.get("verified_observations"), dict):
+        errors.append("invalid_verified_observations_type")
+    if not isinstance(obj.get("methodological_interpretation"), dict):
+        errors.append("invalid_methodological_interpretation_type")
+    if not isinstance(obj.get("mandatory_rule_evaluation"), list):
+        errors.append("invalid_mandatory_rule_evaluation_type")
+    if not isinstance(obj.get("opposing_evidence"), list):
+        errors.append("invalid_opposing_evidence_type")
+    if not isinstance(obj.get("proposed_levels"), dict):
+        errors.append("invalid_proposed_levels_type")
     has_blocking_disq = any(isinstance(d, dict) and str(d.get("severity", "")).upper() == "BLOCKING" for d in disq_list)
 
     if raw_dec == "ENTER":
@@ -1070,7 +1091,8 @@ def validate_and_gate_ai_response(
         for fg in entailment["failed_gates"]:
             errors.append(f"entailment_{entailment['gates'][fg]['verdict']}:{fg}:{entailment['gates'][fg]['detail']}")
 
-    valid_schema = (not missing_keys) and raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") and "arabic_explanation_invalid" not in errors and "unknown_evidence_ids" not in ",".join(errors) and "unknown_rule_ids" not in ",".join(errors)
+    type_errs = [e for e in errors if e.startswith("invalid_") and e.endswith("_type")]
+    valid_schema = (not missing_keys) and (not type_errs) and raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") and "arabic_explanation_invalid" not in errors and "unknown_evidence_ids" not in ",".join(errors) and "unknown_rule_ids" not in ",".join(errors)
     all_valid = not errors
     gated_dec = raw_dec if raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") else "ABSTAIN"
     overrode = False

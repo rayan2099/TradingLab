@@ -365,6 +365,39 @@ class TestV1CanonicalAndLifecycle(unittest.TestCase):
             self.assertTrue(res["ptdp_chain_ok"])
             self.assertTrue(res["journal_chain_ok"])
 
+    def test_rejects_fakey_outside_zone_despite_pre_breakout_bars(self):
+        # Reproduces the A01-CASE-06 (SITM) chronological defect: pre-breakout bars inside the
+        # last 8 LTF bars touched [99.5, 102.0], while the actual breakout closed after those bars
+        # and the entire Fakey sequence formed strictly above 102.0 (lo=103.5 > 102.0).
+        daily_raw, dates = _build_uptrend_daily_with_broken_high(13, start=date(2026, 6, 1))
+        daily_raw = daily_raw[:12]
+        sig_d = dates[11]
+        bars_15m = _full_15m_session(dates[10], o_px=100.5, c_px=101.8)
+        # On sig_d, 09:30..10:15 trade at 101.2 (inside [99.5, 102.0]), 10:30..11:15 break above 102.0 to 103.5,
+        # and Fakey runs 11:30..12:15 strictly above 103.0 (never returning to <= 102.0).
+        day_specs = [
+            (9, 30, 101.2, 101.6, 101.0, 101.4),
+            (9, 45, 101.4, 101.7, 101.1, 101.5),
+            (10, 0, 101.5, 101.8, 101.3, 101.6),
+            (10, 15, 101.6, 101.9, 101.4, 101.8),
+            (10, 30, 101.8, 103.4, 101.7, 103.2),
+            (10, 45, 103.2, 103.8, 102.9, 103.5),
+            (11, 0, 103.5, 103.9, 103.1, 103.6),
+            (11, 15, 103.6, 104.0, 103.3, 103.8),
+            # Fakey sequence (strictly >= 103.1 > 102.0): mother 11:30, inside 11:45, break low 12:00, confirm 12:15
+            (11, 30, 103.8, 104.2, 103.5, 103.9),
+            (11, 45, 103.9, 104.1, 103.6, 103.85),
+            (12, 0, 103.85, 103.95, 103.1, 103.6),
+            (12, 15, 103.6, 104.5, 103.5, 104.4),
+        ]
+        for hh, mm, o, h, l, c in day_specs:
+            bars_15m.append(_rth_bar(sig_d, hh, mm, o, h, l, c))
+        mkt = CausalSymbolData("SYN_OUTSIDE", bars_15m, bars_15m, daily_raw, ltf_frame=15)
+        cutoff_ms = mkt.bars_15m[-1]["end"]
+        obs = evaluate_v1_setup("SYN_OUTSIDE", mkt.causal_frames(cutoff_ms), cutoff_ms, ltf_frame=15)
+        self.assertEqual(obs.status, "REJECTED")
+        self.assertIn("NO_RETESTED_BROKEN_HIGH_BUYER_ZONE", obs.disqualifiers)
+
 
 if __name__ == "__main__":
     unittest.main()

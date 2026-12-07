@@ -2,20 +2,32 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import tempfile
 import unittest
+from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(REPO_ROOT / "runtime"), str(REPO_ROOT / "terminal")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 from core.deterministic_engine import evaluate_v1_setup
 from core.test_v1_integration import _build_synthetic_fakey_market
 from core.pilot_a01 import (
     RoleBController,
     audit_role_b_transcript_security,
+    export_terminal_slice,
     load_valid_rule_ids,
     stage_blind_part_a_from_records,
     validate_and_score_part_a,
 )
 from core.role_b_isolation import ensure_role_b_context, unlock_inputs_for_staging
+from platform_v3 import ScheduledPlatform
+from server import validate_dataset
 
 
 class PilotA01Tests(unittest.TestCase):
@@ -173,6 +185,82 @@ class PilotA01Tests(unittest.TestCase):
             self.assertTrue(any("non_workspace_path" in v for v in bad_res["violations"]))
             self.assertTrue(any("unauthorized_delegation" in v for v in bad_res["violations"]))
             self.assertIn("attempted_sandbox_bypass", bad_res["violations"])
+
+    def test_export_terminal_slice_preserves_gaps_without_fill(self) -> None:
+        from zoneinfo import ZoneInfo
+
+        et = ZoneInfo("America/New_York")
+        with tempfile.TemporaryDirectory() as tmp:
+            sym_dir = Path(tmp) / "SPARSE"
+            sym_dir.mkdir()
+            bars = []
+            # Build 2026-08-26 RTH with 1 missing bar at 11:50 ET (77 real bars instead of 78)
+            day_open = datetime(2026, 8, 26, 9, 30, tzinfo=et).astimezone(timezone.utc)
+            open_ms = int(day_open.timestamp() * 1000)
+            for idx in range(78):
+                if idx == 28:  # skip 11:50 ET
+                    continue
+                t_ms = open_ms + idx * 300_000
+                t_iso = datetime.fromtimestamp(t_ms / 1000.0, tz=timezone.utc).isoformat().replace("+00:00", "Z")
+                bars.append({"t": t_iso, "o": 10.0, "h": 10.5, "l": 9.8, "c": 10.2, "v": 1000})
+            (sym_dir / "5m.json").write_text(json.dumps({"bars": bars}), encoding="utf-8")
+
+            out_path = Path(tmp) / "out/SPARSE.json"
+            meta = export_terminal_slice(sym_dir, "SPARSE", open_ms, open_ms + 78 * 300_000, out_path)
+            self.assertEqual(meta["rows"], 77)
+            self.assertEqual(meta["sessions"], 2)
+            self.assertEqual(meta["discontinuities"], 1)
+            payload = json.loads(out_path.read_text(encoding="utf-8"))
+            self.assertEqual(len(payload["discontinuities"]), 1)
+            self.assertEqual(payload["discontinuities"][0]["kind"], "intraday_gap")
+            self.assertEqual(payload["discontinuities"][0]["missing_bars"], 1)
+            vmeta = validate_dataset(payload, {"market": "US", "symbol": "SPARSE"})
+            self.assertEqual(vmeta["bars"], 77)
+            plat = ScheduledPlatform(payload["rows"], "US:SPARSE", payload["sessions"], 1, payload["source"])
+            self.assertEqual(len(plat._rows), 77)
+
+    def test_controller_token_budget_and_timeout_accounting(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app_dir = Path(tmp) / "app"
+            ws_dir = Path(tmp) / "ws"
+            ws_dir.mkdir()
+            (ws_dir / "inputs").mkdir()
+            logs = app_dir / "brain/cid_to/.system_generated/logs"
+            logs.mkdir(parents=True)
+            (logs / "transcript.jsonl").write_text(
+                json.dumps(
+                    {
+                        "source": "MODEL",
+                        "type": "PLANNER_RESPONSE",
+                        "model": "gemini-4-hydrogen-tiered-xhigh",
+                        "input_tokens": 12000,
+                        "cache_read_tokens": 30000,
+                        "output_tokens": 2500,
+                        "tool_calls": [],
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            ctrl = RoleBController(
+                max_calls=3,
+                timeout_seconds=0,
+                workspace_dir=ws_dir,
+                max_input_plus_cache_tokens=40000,
+            )
+            with mock.patch.dict(os.environ, {"ANTIGRAVITY_APP_DATA_DIR": str(app_dir), "ANTIGRAVITY_LS_ADDRESS": "127.0.0.1:9", "ANTIGRAVITY_CSRF_TOKEN": "tok"}):
+                with mock.patch.object(ctrl, "_ls_post", return_value={"conversation": {"id": "cid_to"}}):
+                    res = ctrl.invoke_once("to_1", "Timeout Tokens", "ping")
+            self.assertFalse(res["ok"])
+            self.assertEqual(res["status"], "timeout")
+            self.assertEqual(res["input_tokens"], 12000)
+            self.assertEqual(res["cache_read_tokens"], 30000)
+            self.assertEqual(res["output_tokens"], 2500)
+            self.assertEqual(res["planner_steps"], 1)
+            self.assertEqual(ctrl.total_input_tokens, 12000)
+            self.assertEqual(ctrl.total_cache_read_tokens, 30000)
+            with self.assertRaisesRegex(RuntimeError, "Input\\+cache token ceiling"):
+                ctrl.invoke_once("to_2", "OverBudget", "ping")
 
 
 if __name__ == "__main__":

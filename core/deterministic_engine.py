@@ -372,9 +372,22 @@ class V1Observation:
     pattern_stop_pct: Optional[float] = None  # Teacher mother_high denominator ((mother_high - stop_ref) / mother_high * 100)
 
 
-def _touch_recent_bars(zone: Dict[str, Any], bars: Sequence[Dict[str, Any]], tol: float = 0.002) -> bool:
-    """Check whether recent LTF bars reached into [zone.lo, zone.hi] (preserving wick sweeps)."""
+def _touch_recent_bars(
+    zone: Dict[str, Any],
+    bars: Sequence[Dict[str, Any]],
+    tol: float = 0.0,
+    min_bar_start_ms: Optional[int] = None,
+) -> bool:
+    """Check whether pattern LTF bars causally reached [zone.lo, zone.hi] strictly post-breakout.
+
+    Preserves wick sweeps slightly below ``zone['lo']`` (line 480 separately rejects
+    ``confirm_close < zone['lo']``), while requiring ``b['l'] <= zone['hi']`` (no upper
+    air-gap inflation) and ``b['t'] >= min_bar_start_ms`` so pre-breakout candles cannot
+    masquerade as post-breakout retests.
+    """
     for b in bars:
+        if min_bar_start_ms is not None and int(b["t"]) < int(min_bar_start_ms):
+            continue
         if b["l"] <= zone["hi"] * (1.0 + tol) and b["h"] >= zone["lo"] * (1.0 - 0.005):
             return True
     return False
@@ -450,8 +463,12 @@ def evaluate_v1_setup(
         detect_broken_high_buyer_zones(h1_bars[-120:], "60m", cutoff_ms)
         + detect_broken_high_buyer_zones(d_bars[-120:], "daily", cutoff_ms)
     )
-    recent_ltf = ltf_bars[-max(len(pat["sequence_bars"]), 8):]
-    touched_bz = [z for z in bz_all if _touch_recent_bars(z, recent_ltf)]
+    pattern_bars = pat["sequence_bars"]
+    touched_bz = [
+        z
+        for z in bz_all
+        if _touch_recent_bars(z, pattern_bars, tol=0.0, min_bar_start_ms=z.get("broken_at"))
+    ]
     buyer_zone = max(touched_bz, key=lambda z: z["hi"]) if touched_bz else None
 
     sellers_all = (

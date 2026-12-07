@@ -57,6 +57,10 @@ class ReplayFileExchangeHost:
         *,
         max_requests_per_turn: int = 24,
         max_bars_per_chart: int = 120,
+        max_charts_per_request: int = 6,
+        pre_stage_candidates: bool = False,
+        manifest: Optional[Sequence[Dict[str, Any]]] = None,
+        exchange_name: str = "replay_exchange",
     ) -> None:
         if not lab.discovery_mode:
             raise ValueError("Host-mediated discovery requires Lab(..., discovery_mode=True)")
@@ -65,11 +69,13 @@ class ReplayFileExchangeHost:
         self.session_id = session_id
         self.max_requests_per_turn = int(max_requests_per_turn)
         self.max_bars_per_chart = int(max_bars_per_chart)
+        self.max_charts_per_request = int(max_charts_per_request)
+        self.pre_stage_candidates = bool(pre_stage_candidates)
 
-        self.in_dir = ctx.inputs_dir / "replay_exchange"
+        self.in_dir = ctx.inputs_dir / exchange_name
         self.charts_dir = self.in_dir / "charts"
         self.responses_dir = self.in_dir / "responses"
-        self.sub_dir = ctx.submissions_dir / "replay_exchange"
+        self.sub_dir = ctx.submissions_dir / exchange_name
         self.requests_dir = self.sub_dir / "requests"
         self.ack_dir = self.sub_dir / "acks"
 
@@ -77,6 +83,59 @@ class ReplayFileExchangeHost:
         self.turn_request_count = 0
         self.step_index = 0
         self.rule_index = self._load_methodology_rules()
+        self.working_memory: Dict[str, Dict[str, Any]] = {}
+        self.discontinuities_by_symbol: Dict[str, List[Dict[str, Any]]] = self._load_discontinuities(manifest or ())
+
+    def _load_discontinuities(self, manifest: Sequence[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
+        out: Dict[str, List[Dict[str, Any]]] = {}
+        for entry in manifest:
+            sym_key = f"{entry.get('market', 'US')}:{entry.get('symbol', '')}"
+            p = Path(str(entry.get("path", "")))
+            if p.is_file():
+                try:
+                    data = json.loads(p.read_text(encoding="utf-8"))
+                    discs = data.get("discontinuities") or []
+                    if isinstance(discs, list) and discs:
+                        out[sym_key] = discs
+                except Exception:
+                    pass
+        return out
+
+    def _causal_discontinuities(self, symbol: str) -> List[Dict[str, Any]]:
+        return [
+            d
+            for d in self.discontinuities_by_symbol.get(symbol, ())
+            if int(d.get("gap_start_ms", 0)) <= self.lab.cutoff
+        ]
+
+    def _relevant_rules_digest(self) -> List[Dict[str, str]]:
+        core_ids = (
+            "zone.broken_high",
+            "zone.opposite",
+            "zone.uptrend",
+            "zone.downtrend",
+            "zone.prior_high",
+            "zone.seller",
+            "pattern.fakey",
+            "pattern.engulf_bull",
+            "pattern.engulf_bear",
+            "volume.below",
+            "method.entry",
+            "method.stop",
+        )
+        out: List[Dict[str, str]] = []
+        for rid in core_ids:
+            r = self.rule_index.get(rid)
+            if r:
+                out.append(
+                    {
+                        "id": str(r.get("id")),
+                        "term": str(r.get("term", "")),
+                        "condition": str(r.get("condition", "")),
+                        "qualification": str(r.get("qualification", "")),
+                    }
+                )
+        return out
 
     def _load_methodology_rules(self) -> Dict[str, Dict[str, Any]]:
         reg = json.loads((REPO_ROOT / "research/COURSE_RULE_REGISTRY_V08.json").read_text(encoding="utf-8"))
@@ -86,7 +145,9 @@ class ReplayFileExchangeHost:
         """Stage causal closed-bar snapshot + advisory events atomically and lock inputs read-only."""
         if reset_turn_counter:
             self.turn_request_count = 0
-        unlock_inputs_for_staging(self.ctx.inputs_dir)
+        meth_dir = self.ctx.inputs_dir / "methodology"
+        unlock_inputs_for_staging(self.in_dir)
+        unlock_inputs_for_staging(meth_dir)
         self.in_dir.mkdir(parents=True, exist_ok=True)
         self.charts_dir.mkdir(parents=True, exist_ok=True)
         self.responses_dir.mkdir(parents=True, exist_ok=True)
@@ -94,17 +155,17 @@ class ReplayFileExchangeHost:
         self.requests_dir.mkdir(parents=True, exist_ok=True)
         self.ack_dir.mkdir(parents=True, exist_ok=True)
 
-        # Ensure read-only methodology docs are present inside workspace/inputs/methodology
-        meth_dir = self.ctx.inputs_dir / "methodology"
+        # Ensure read-only compact + full methodology docs are present inside workspace/inputs/methodology
         meth_dir.mkdir(parents=True, exist_ok=True)
         for rel in (
+            "docs/COMPACT_V1_KNOWLEDGE.md",
             "docs/CANDLES_VOLUME_RULES.md",
             "research/COURSE_RULE_REGISTRY_V08.json",
             "docs/PRE_TRADE_DECISION_PROTOCOL.md",
         ):
             src = REPO_ROOT / rel
             dst = meth_dir / src.name
-            if src.is_file() and not dst.exists():
+            if src.is_file() and (not dst.exists() or rel == "docs/COMPACT_V1_KNOWLEDGE.md"):
                 dst.write_bytes(src.read_bytes())
 
         events = self.lab.local_events()
@@ -124,27 +185,70 @@ class ReplayFileExchangeHost:
             if raw_screen is not None
             else None
         )
+        universe = []
+        for s in self.lab.catalog():
+            if not s.get("available"):
+                continue
+            row = dict(s)
+            discs = self._causal_discontinuities(s["symbol"])
+            if discs:
+                row["discontinuities"] = discs[-6:]
+                row["discontinuity_count"] = len(discs)
+            universe.append(row)
+
+        pre_staged: List[Dict[str, Any]] = []
+        if self.pre_stage_candidates:
+            # Stage compact 60m + 15m charts ONLY for up to 2 highest-priority candidate/event symbols
+            cand_syms: List[str] = []
+            for c in (screening or {}).get("candidates", []):
+                if c["symbol"] not in cand_syms and c["symbol"] in self.lab.feeds:
+                    cand_syms.append(c["symbol"])
+            for ev in events.get("events", []):
+                if ev["symbol"] not in cand_syms and ev["symbol"] in self.lab.feeds:
+                    cand_syms.append(ev["symbol"])
+            for sym in cand_syms[:2]:
+                for frame, lim in ((60, 40), (15, 24)):
+                    cdata = self.lab.chart(sym, frame=frame, limit=lim)
+                    if cdata["bars"]:
+                        png_rel = f"charts/{self._render_chart(cdata, f'pre_{self.step_index}_{sym.replace(chr(58), chr(95))}_{frame}')}"
+                        pre_staged.append(
+                            {
+                                "symbol": sym,
+                                "frame": frame,
+                                "bars_count": len(cdata["bars"]),
+                                "bars": cdata["bars"][-8:],
+                                "volume_rank": cdata.get("volume_rank"),
+                                "chart_png": png_rel,
+                                "discontinuities": self._causal_discontinuities(sym)[-4:],
+                            }
+                        )
+
         state = {
             "schema": "tradinglab.role_b_file_exchange_step.v1",
             "session_id": self.session_id,
             "step_index": self.step_index,
             "cutoff_ms": self.lab.cutoff,
             "cutoff_iso": datetime.fromtimestamp(self.lab.cutoff / 1000.0, tz=timezone.utc).isoformat(),
-            "universe": [s for s in self.lab.catalog() if s.get("available")],
+            "universe": universe,
             "advisory_events": events,
             "screening_advisory": screening,
             "portfolio": self.lab.portfolio.snapshot(),
             "covered_symbols": sorted(self.lab.covered),
+            "working_memory": self.working_memory,
+            "relevant_rules_digest": self._relevant_rules_digest(),
+            "pre_staged_charts": pre_staged,
             "methodology_files": sorted(p.name for p in meth_dir.iterdir() if p.is_file()),
             "limits": {
                 "max_requests_per_turn": self.max_requests_per_turn,
                 "remaining_requests_this_turn": self.max_requests_per_turn - self.turn_request_count,
                 "max_bars_per_chart": self.max_bars_per_chart,
+                "max_charts_per_request": self.max_charts_per_request,
                 "allowed_frames": list(FRAMES),
             },
             "protocol": {
                 "write_requests_to": str(self.requests_dir / "<request_id>.json"),
                 "read_responses_from": str(self.responses_dir / "<request_id>.json"),
+                "request_schema": {"request_id": "string", "cutoff_ms": "int", "actions": [{"op": "..."}]},
                 "supported_ops": [
                     "get_chart (symbol, frame, limit, render_png)",
                     "get_events",
@@ -157,7 +261,8 @@ class ReplayFileExchangeHost:
         }
         state_path = self.in_dir / "step_state.json"
         atomic_write_json(state_path, state)
-        lock_inputs_readonly(self.ctx.inputs_dir)
+        lock_inputs_readonly(self.in_dir)
+        lock_inputs_readonly(meth_dir)
         return state_path
 
     def _validate_request_id(self, req_id: Any) -> str:
@@ -199,6 +304,9 @@ class ReplayFileExchangeHost:
             if any(b["end"] > self.lab.cutoff for b in chart_data["bars"]):
                 raise RuntimeError("Future data leak prevented")
             out: Dict[str, Any] = {"op": op, "ok": True, "chart": chart_data}
+            discs = self._causal_discontinuities(sym)
+            if discs:
+                out["discontinuities"] = discs[-6:]
             if act.get("render_png") and chart_data["bars"]:
                 out["chart_png"] = f"charts/{self._render_chart(chart_data, f'{req_id}_{idx}')}"
             return out
@@ -240,6 +348,13 @@ class ReplayFileExchangeHost:
             if "timing_steps" in act:
                 payload["timing_steps"] = act["timing_steps"]
             res = self.lab.action(payload)
+            sym_mem = str(act.get("symbol", ""))
+            if sym_mem:
+                self.working_memory[sym_mem] = {
+                    "cutoff": self.lab.cutoff,
+                    "decision": dec,
+                    "note": str(act.get("note", ""))[:220],
+                }
             return {"op": op, "ok": True, "result": res}
 
         if op == "submit_paper_intent":
@@ -291,11 +406,17 @@ class ReplayFileExchangeHost:
                 f"Batch of {len(actions)} exceeds remaining turn budget "
                 f"({self.max_requests_per_turn - self.turn_request_count})"
             )
+        chart_req_count = sum(1 for a in actions if isinstance(a, dict) and a.get("op") == "get_chart")
+        if chart_req_count > self.max_charts_per_request:
+            self.seen_request_ids.add(req_id)
+            raise RuntimeError(
+                f"Chart batch ({chart_req_count}) exceeds max_charts_per_request ({self.max_charts_per_request})"
+            )
 
         self.seen_request_ids.add(req_id)
         results: List[Dict[str, Any]] = []
         any_error = False
-        unlock_inputs_for_staging(self.ctx.inputs_dir)
+        unlock_inputs_for_staging(self.in_dir)
         try:
             for idx, act in enumerate(actions):
                 self.turn_request_count += 1
@@ -315,7 +436,7 @@ class ReplayFileExchangeHost:
             resp_path = self.responses_dir / f"{req_id}.json"
             resp_sha = atomic_write_json(resp_path, response_doc)
         finally:
-            lock_inputs_readonly(self.ctx.inputs_dir)
+            lock_inputs_readonly(self.in_dir)
 
         # Refresh step_state cleanly if covered symbols/events changed, without erasing response
         self.stage_step_state(reset_turn_counter=False)
@@ -347,11 +468,11 @@ class ReplayFileExchangeHost:
                     "all_ok": False,
                     "error": str(exc),
                 }
-                unlock_inputs_for_staging(self.ctx.inputs_dir)
+                unlock_inputs_for_staging(self.in_dir)
                 try:
                     atomic_write_json(self.responses_dir / f"{stem}.error.json", err_doc)
                 finally:
-                    lock_inputs_readonly(self.ctx.inputs_dir)
+                    lock_inputs_readonly(self.in_dir)
                 atomic_write_json(self.ack_dir / f"{stem}.ack.json", {"request_id": stem, "all_ok": False, "error": str(exc)})
                 processed.append(err_doc)
         return processed

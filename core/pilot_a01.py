@@ -123,23 +123,88 @@ def export_terminal_slice(
 
     rows: List[Dict[str, Any]] = []
     sessions: List[Dict[str, Any]] = []
+    discontinuities: List[Dict[str, Any]] = []
+    complete_sessions = 0
+    partial_sessions = 0
     for day_str in sorted(by_date):
         day_rows = sorted({r["t"]: r for r in by_date[day_str]}.values(), key=lambda x: x["t"])
         if not day_rows:
             continue
-        s_ms = day_rows[0]["t"]
-        e_ms = day_rows[-1]["t"] + step
-        # Only keep contiguous complete 5m sessions (`ScheduledPlatform` invariant)
-        expected = list(range(s_ms, e_ms, step))
-        if [r["t"] for r in day_rows] != expected:
-            continue
-        sessions.append({"start": s_ms, "end": e_ms, "date": day_str})
-        rows.extend(day_rows)
+        # Partition into maximal contiguous 5m sequences without fabricating or forward-filling missing bars.
+        segments: List[List[Dict[str, Any]]] = []
+        curr: List[Dict[str, Any]] = [day_rows[0]]
+        for r in day_rows[1:]:
+            if int(r["t"]) == int(curr[-1]["t"]) + step:
+                curr.append(r)
+            else:
+                segments.append(curr)
+                curr = [r]
+        segments.append(curr)
+
+        day_dt = datetime.fromisoformat(day_str).date()
+        rth_open_ms = int(datetime(day_dt.year, day_dt.month, day_dt.day, 9, 30, tzinfo=ET).timestamp() * 1000)
+        rth_close_ms = int(datetime(day_dt.year, day_dt.month, day_dt.day, 16, 0, tzinfo=ET).timestamp() * 1000)
+        if segments[0][0]["t"] > rth_open_ms:
+            discontinuities.append(
+                {
+                    "date": day_str,
+                    "kind": "missing_open",
+                    "gap_start_ms": rth_open_ms,
+                    "gap_end_ms": segments[0][0]["t"],
+                    "missing_bars": (segments[0][0]["t"] - rth_open_ms) // step,
+                }
+            )
+        for a_seg, b_seg in zip(segments, segments[1:]):
+            gap_s = a_seg[-1]["t"] + step
+            gap_e = b_seg[0]["t"]
+            discontinuities.append(
+                {
+                    "date": day_str,
+                    "kind": "intraday_gap",
+                    "gap_start_ms": gap_s,
+                    "gap_end_ms": gap_e,
+                    "missing_bars": (gap_e - gap_s) // step,
+                }
+            )
+        # Note: window_end_ms inside current replay day may stop before 16:00; only flag truncated historical prior days.
+        if (segments[-1][-1]["t"] + step) < min(rth_close_ms, window_end_ms) and len(day_rows) < 78:
+            # Explicit trailing discontinuity within already-closed sessions (< window_end_ms)
+            if (segments[-1][-1]["t"] + step) < rth_close_ms and day_dt < datetime.fromtimestamp(window_end_ms / 1000.0, tz=ET).date():
+                gap_s = segments[-1][-1]["t"] + step
+                discontinuities.append(
+                    {
+                        "date": day_str,
+                        "kind": "trailing_missing",
+                        "gap_start_ms": gap_s,
+                        "gap_end_ms": rth_close_ms,
+                        "missing_bars": (rth_close_ms - gap_s) // step,
+                    }
+                )
+
+        is_partial_day = len(segments) > 1 or any(d["date"] == day_str for d in discontinuities)
+        if is_partial_day:
+            partial_sessions += 1
+        else:
+            complete_sessions += 1
+
+        for seg in segments:
+            s_ms = seg[0]["t"]
+            e_ms = seg[-1]["t"] + step
+            sessions.append(
+                {
+                    "start": s_ms,
+                    "end": e_ms,
+                    "date": day_str,
+                    "partial_session": is_partial_day,
+                }
+            )
+            rows.extend(seg)
 
     payload = {
         "symbol": symbol,
-        "source": "Alpaca historical SIP 5Min (bounded Pilot A01 pre-Period-B slice)",
+        "source": "Alpaca historical SIP 5Min (bounded Pilot slice; discontinuities explicit, no gap filling)",
         "sessions": sessions,
+        "discontinuities": discontinuities,
         "rows": rows,
     }
     dest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -150,6 +215,9 @@ def export_terminal_slice(
         "path": str(dest_path),
         "sha256": hashlib.sha256(dest_path.read_bytes()).hexdigest(),
         "sessions": len(sessions),
+        "complete_sessions": complete_sessions,
+        "partial_sessions": partial_sessions,
+        "discontinuities": len(discontinuities),
         "rows": len(rows),
     }
 
@@ -589,18 +657,28 @@ def read_antigravity_transcript_telemetry(
     base = Path(app_data_dir) if app_data_dir else Path(os.environ.get("ANTIGRAVITY_APP_DATA_DIR", Path.home() / ".gemini/antigravity"))
     tpath = base / "brain" / conversation_id / ".system_generated" / "logs" / "transcript.jsonl"
     if not tpath.is_file():
-        return {"found": False, "models": [], "input_tokens": 0, "cache_read_tokens": 0, "output_tokens": 0, "last_content": None}
+        return {
+            "found": False,
+            "models": [],
+            "input_tokens": 0,
+            "cache_read_tokens": 0,
+            "output_tokens": 0,
+            "planner_steps": 0,
+            "last_content": None,
+        }
 
     models: List[str] = []
     in_tok = 0
     cache_tok = 0
     out_tok = 0
+    planner_steps = 0
     last_content: Optional[str] = None
     for line in tpath.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         rec = json.loads(line)
         if rec.get("source") == "MODEL" and rec.get("type") == "PLANNER_RESPONSE":
+            planner_steps += 1
             m = rec.get("model")
             if m and m not in models:
                 models.append(str(m))
@@ -615,6 +693,7 @@ def read_antigravity_transcript_telemetry(
         "input_tokens": in_tok,
         "cache_read_tokens": cache_tok,
         "output_tokens": out_tok,
+        "planner_steps": planner_steps,
         "last_content": last_content,
     }
 
@@ -630,6 +709,8 @@ class RoleBController:
         agentapi_bin: Optional[Path] = None,
         project_id: Optional[str] = ROLE_B_PROJECT_ID,
         workspace_dir: Optional[Path] = None,
+        max_input_plus_cache_tokens: Optional[int] = None,
+        max_output_tokens: Optional[int] = None,
     ) -> None:
         self.max_calls = int(max_calls)
         self.timeout_seconds = int(timeout_seconds)
@@ -638,8 +719,48 @@ class RoleBController:
         self.agentapi_bin = Path(agentapi_bin or "~/.gemini/antigravity/bin/agentapi")
         self.project_id = project_id
         self.workspace_dir = Path(workspace_dir) if workspace_dir else Path("~/TradingLab_Data/role_b_pilot/role_b_workspace")
+        self.max_input_plus_cache_tokens = max_input_plus_cache_tokens
+        self.max_output_tokens = max_output_tokens
         self.calls_made = 0
         self.seen_keys: set[str] = set()
+        self.total_input_tokens = 0
+        self.total_cache_read_tokens = 0
+        self.total_output_tokens = 0
+        self.invocation_ledger: List[Dict[str, Any]] = []
+
+    def budget_remaining(self) -> Dict[str, Any]:
+        used_in_cache = self.total_input_tokens + self.total_cache_read_tokens
+        return {
+            "calls_used": self.calls_made,
+            "calls_limit": self.max_calls,
+            "input_tokens": self.total_input_tokens,
+            "cache_read_tokens": self.total_cache_read_tokens,
+            "input_plus_cache_tokens": used_in_cache,
+            "max_input_plus_cache_tokens": self.max_input_plus_cache_tokens,
+            "output_tokens": self.total_output_tokens,
+            "max_output_tokens": self.max_output_tokens,
+        }
+
+    def _record_usage(self, dedup_key: str, status: str, cid: Optional[str], telemetry: Dict[str, Any], latency: float) -> None:
+        in_t = int(telemetry.get("input_tokens") or 0)
+        ca_t = int(telemetry.get("cache_read_tokens") or 0)
+        out_t = int(telemetry.get("output_tokens") or 0)
+        self.total_input_tokens += in_t
+        self.total_cache_read_tokens += ca_t
+        self.total_output_tokens += out_t
+        self.invocation_ledger.append(
+            {
+                "dedup_key": dedup_key,
+                "status": status,
+                "conversation_id": cid,
+                "input_tokens": in_t,
+                "cache_read_tokens": ca_t,
+                "output_tokens": out_t,
+                "planner_steps": int(telemetry.get("planner_steps") or 0),
+                "models": telemetry.get("models") or [],
+                "latency_seconds": latency,
+            }
+        )
 
     def _ls_post(self, method: str, body: Dict[str, Any]) -> Dict[str, Any]:
         addr = os.environ["ANTIGRAVITY_LS_ADDRESS"]
@@ -671,6 +792,12 @@ class RoleBController:
             raise ValueError(f"Duplicate investigation refused for key {dedup_key!r}")
         if self.calls_made >= self.max_calls:
             raise RuntimeError(f"Bounded call limit reached ({self.max_calls})")
+        if self.max_input_plus_cache_tokens is not None and (self.total_input_tokens + self.total_cache_read_tokens) >= self.max_input_plus_cache_tokens:
+            raise RuntimeError(
+                f"Input+cache token ceiling reached ({self.total_input_tokens + self.total_cache_read_tokens} >= {self.max_input_plus_cache_tokens})"
+            )
+        if self.max_output_tokens is not None and self.total_output_tokens >= self.max_output_tokens:
+            raise RuntimeError(f"Output token ceiling reached ({self.total_output_tokens} >= {self.max_output_tokens})")
 
         self.seen_keys.add(dedup_key)
         self.calls_made += 1
@@ -721,14 +848,27 @@ class RoleBController:
             else:
                 if on_finish_or_timeout is not None:
                     on_finish_or_timeout("timeout")
+                telemetry = read_antigravity_transcript_telemetry(cid)
                 sec = audit_role_b_transcript_security(cid, self.workspace_dir)
+                models = telemetry["models"]
+                silent_fallback = any("flash" in m.lower() for m in models) if "pro" in self.requested_model.lower() else False
+                lat = round(time.monotonic() - t0, 3)
+                self._record_usage(dedup_key, "timeout", cid, telemetry, lat)
                 return {
                     "ok": False,
                     "status": "timeout",
                     "conversation_id": cid,
+                    "requested_model": self.requested_model,
+                    "observed_models": models,
+                    "silent_fallback_detected": silent_fallback,
                     "security_audit": sec,
                     "error": f"timed_out_after_{self.timeout_seconds}s (last_state={run_state})",
-                    "latency_seconds": round(time.monotonic() - t0, 3),
+                    "latency_seconds": lat,
+                    "input_tokens": telemetry["input_tokens"],
+                    "cache_read_tokens": telemetry["cache_read_tokens"],
+                    "output_tokens": telemetry["output_tokens"],
+                    "planner_steps": telemetry["planner_steps"],
+                    "last_content": telemetry["last_content"],
                 }
 
             if on_finish_or_timeout is not None:
@@ -738,7 +878,9 @@ class RoleBController:
             sec = audit_role_b_transcript_security(cid, self.workspace_dir)
             models = telemetry["models"]
             silent_fallback = any("flash" in m.lower() for m in models) if "pro" in self.requested_model.lower() else False
+            lat = round(time.monotonic() - t0, 3)
             if not sec["security_passed"]:
+                self._record_usage(dedup_key, "terminated_security_violation", cid, telemetry, lat)
                 return {
                     "ok": False,
                     "status": "terminated_security_violation",
@@ -748,12 +890,14 @@ class RoleBController:
                     "silent_fallback_detected": silent_fallback,
                     "security_audit": sec,
                     "error": f"security_violation:{sec['violations']}",
-                    "latency_seconds": round(time.monotonic() - t0, 3),
+                    "latency_seconds": lat,
                     "input_tokens": telemetry["input_tokens"],
                     "cache_read_tokens": telemetry["cache_read_tokens"],
                     "output_tokens": telemetry["output_tokens"],
+                    "planner_steps": telemetry["planner_steps"],
                     "last_content": None,
                 }
+            self._record_usage(dedup_key, "completed", cid, telemetry, lat)
             return {
                 "ok": True,
                 "status": "completed",
@@ -762,10 +906,11 @@ class RoleBController:
                 "observed_models": models,
                 "silent_fallback_detected": silent_fallback,
                 "security_audit": sec,
-                "latency_seconds": round(time.monotonic() - t0, 3),
+                "latency_seconds": lat,
                 "input_tokens": telemetry["input_tokens"],
                 "cache_read_tokens": telemetry["cache_read_tokens"],
                 "output_tokens": telemetry["output_tokens"],
+                "planner_steps": telemetry["planner_steps"],
                 "last_content": telemetry["last_content"],
             }
         except Exception as exc:
