@@ -298,7 +298,10 @@ def run_v1_paper_session(
         if can_scan:
             frames = m.causal_frames(cutoff_ms)
             obs = evaluate_v1_setup(sym, frames, cutoff_ms, ltf_frame=ltf_frame)
-            dec = provider.decide(obs)
+            if hasattr(provider, "decide_with_frames"):
+                dec = provider.decide_with_frames(obs, frames)
+            else:
+                dec = provider.decide(obs)
             counts[f"status_{obs.status}"] += 1
             counts[f"decision_{dec.decision}"] += 1
 

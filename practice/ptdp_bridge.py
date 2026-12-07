@@ -129,7 +129,7 @@ def report_for_v1_observation(obs, decision, ltf_bars, equity, cash, costs, *,
         'at': cutoff_iso,
         'level': obs.pattern['mother_high'],
         'pattern_low': obs.pattern['observed_low'],
-        'candles': [b['end_iso'] for b in seq[-6:]],
+        'candles': [b['end_iso'] for b in seq],
         'detail_ar': None,
         'volume_ar': volume_ar(ltf_bars, len(ltf_bars) - 1),
     }
