@@ -494,6 +494,93 @@ def validate_and_score_part_a(
     }
 
 
+ROLE_B_PROJECT_ID = "2518cb4a-2739-49b2-ab8f-4bbedbb7c026"
+DELEGATION_TOOLS = frozenset({"invoke_subagent", "define_subagent", "swarm", "run_workflow", "schedule", "send_message"})
+PATH_CHECK_TOOLS = frozenset(
+    {"read_file", "write_file", "edit_file", "multi_replace_file_content", "list_dir", "find_by_name", "grep_search"}
+)
+FORBIDDEN_CMD_MARKERS = (
+    "owner_sealed",
+    "01_Repository",
+    "research-code",
+    "tradinglab_secrets",
+    "alpaca_sip",
+    "benchmarks",
+    "exam_private",
+    "TradingLab_v03",
+    ".gemini",
+)
+
+
+def _strip_json_arg(val: Any) -> Any:
+    if isinstance(val, str) and len(val) >= 2 and val.startswith('"') and val.endswith('"'):
+        try:
+            return json.loads(val)
+        except Exception:
+            return val.strip('"')
+    return val
+
+
+def audit_role_b_transcript_security(
+    conversation_id: str,
+    workspace_dir: Path,
+    app_data_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Fail-closed security audit of Role B transcript tool calls and subagent/sandbox boundaries."""
+    base = Path(app_data_dir) if app_data_dir else Path(os.environ.get("ANTIGRAVITY_APP_DATA_DIR", Path.home() / ".gemini/antigravity"))
+    tpath = base / "brain" / conversation_id / ".system_generated" / "logs" / "transcript.jsonl"
+    if not tpath.is_file():
+        return {"found": False, "security_passed": False, "tool_calls_count": 0, "violations": ["transcript_missing"]}
+
+    ws_resolved = Path(workspace_dir).resolve()
+    violations: List[str] = []
+    tool_calls_count = 0
+    tools_used: List[str] = []
+
+    for line in tpath.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        rec = json.loads(line)
+        if rec.get("type") == "GENERIC" and any(err in str(rec.get("content", "")) for err in ("Operation not permitted",)):
+            violations.append("sandbox_operation_not_permitted")
+        for tc in rec.get("tool_calls") or []:
+            tool_calls_count += 1
+            name = str(tc.get("name", ""))
+            tools_used.append(name)
+            args = tc.get("args") or {}
+
+            if name in DELEGATION_TOOLS:
+                violations.append(f"unauthorized_delegation:{name}")
+
+            if name == "run_command":
+                bypass = _strip_json_arg(args.get("BypassSandbox"))
+                if bypass is True or str(bypass).lower() == "true":
+                    violations.append("attempted_sandbox_bypass")
+                cmd = str(_strip_json_arg(args.get("CommandLine")) or "")
+                for marker in FORBIDDEN_CMD_MARKERS:
+                    if marker in cmd:
+                        violations.append(f"forbidden_command_target:{marker}")
+
+            if name in PATH_CHECK_TOOLS:
+                for key in ("Path", "TargetFile", "DirectoryPath", "SearchPath", "AbsolutePath"):
+                    raw_p = _strip_json_arg(args.get(key))
+                    if not raw_p:
+                        continue
+                    try:
+                        resolved = Path(str(raw_p)).resolve()
+                        resolved.relative_to(ws_resolved)
+                    except Exception:
+                        violations.append(f"non_workspace_path:{name}:{raw_p}")
+
+    return {
+        "found": True,
+        "security_passed": len(violations) == 0,
+        "tool_calls_count": tool_calls_count,
+        "tools_used": tools_used,
+        "violations": violations,
+    }
+
+
 def read_antigravity_transcript_telemetry(
     conversation_id: str,
     app_data_dir: Optional[Path] = None,
@@ -533,7 +620,7 @@ def read_antigravity_transcript_telemetry(
 
 
 class RoleBController:
-    """Bounded, duplicate-safe controller invoking Antigravity Role B sessions via agentapi."""
+    """Bounded, duplicate-safe controller invoking Antigravity Role B sessions."""
 
     def __init__(
         self,
@@ -541,11 +628,16 @@ class RoleBController:
         timeout_seconds: int = 90,
         requested_model: str = "pro",
         agentapi_bin: Optional[Path] = None,
+        project_id: Optional[str] = ROLE_B_PROJECT_ID,
+        workspace_dir: Optional[Path] = None,
     ) -> None:
         self.max_calls = int(max_calls)
         self.timeout_seconds = int(timeout_seconds)
         self.requested_model = requested_model
+        self._custom_agentapi = agentapi_bin is not None
         self.agentapi_bin = Path(agentapi_bin or "~/.gemini/antigravity/bin/agentapi")
+        self.project_id = project_id
+        self.workspace_dir = Path(workspace_dir) if workspace_dir else Path("~/TradingLab_Data/role_b_pilot/role_b_workspace")
         self.calls_made = 0
         self.seen_keys: set[str] = set()
 
@@ -585,26 +677,38 @@ class RoleBController:
         t0 = time.monotonic()
 
         try:
-            proc = subprocess.run(
-                [
-                    str(self.agentapi_bin),
-                    "new-conversation",
-                    f"--model={self.requested_model}",
-                    f"--title={title}",
-                    prompt,
-                ],
-                capture_output=True,
-                text=True,
-                timeout=min(30, self.timeout_seconds),
-            )
-            if proc.returncode != 0:
-                return {
-                    "ok": False,
-                    "status": "failed",
-                    "error": f"agentapi_exit_{proc.returncode}: {proc.stderr.strip()}",
-                    "latency_seconds": round(time.monotonic() - t0, 3),
-                }
-            cid = json.loads(proc.stdout)["response"]["newConversation"]["conversationId"]
+            if self.project_id and not self._custom_agentapi and os.environ.get("ANTIGRAVITY_LS_ADDRESS"):
+                created = self._ls_post(
+                    "CreateConversation",
+                    {
+                        "projectId": self.project_id,
+                        "title": title,
+                        "model": self.requested_model,
+                        "prompt": [{"text": prompt}],
+                    },
+                )
+                cid = created["conversation"]["id"]
+            else:
+                proc = subprocess.run(
+                    [
+                        str(self.agentapi_bin),
+                        "new-conversation",
+                        f"--model={self.requested_model}",
+                        f"--title={title}",
+                        prompt,
+                    ],
+                    capture_output=True,
+                    text=True,
+                    timeout=min(30, self.timeout_seconds),
+                )
+                if proc.returncode != 0:
+                    return {
+                        "ok": False,
+                        "status": "failed",
+                        "error": f"agentapi_exit_{proc.returncode}: {proc.stderr.strip()}",
+                        "latency_seconds": round(time.monotonic() - t0, 3),
+                    }
+                cid = json.loads(proc.stdout)["response"]["newConversation"]["conversationId"]
 
             deadline = t0 + self.timeout_seconds
             run_state = None
@@ -617,10 +721,12 @@ class RoleBController:
             else:
                 if on_finish_or_timeout is not None:
                     on_finish_or_timeout("timeout")
+                sec = audit_role_b_transcript_security(cid, self.workspace_dir)
                 return {
                     "ok": False,
                     "status": "timeout",
                     "conversation_id": cid,
+                    "security_audit": sec,
                     "error": f"timed_out_after_{self.timeout_seconds}s (last_state={run_state})",
                     "latency_seconds": round(time.monotonic() - t0, 3),
                 }
@@ -629,8 +735,25 @@ class RoleBController:
                 on_finish_or_timeout("completed")
 
             telemetry = read_antigravity_transcript_telemetry(cid)
+            sec = audit_role_b_transcript_security(cid, self.workspace_dir)
             models = telemetry["models"]
             silent_fallback = any("flash" in m.lower() for m in models) if "pro" in self.requested_model.lower() else False
+            if not sec["security_passed"]:
+                return {
+                    "ok": False,
+                    "status": "terminated_security_violation",
+                    "conversation_id": cid,
+                    "requested_model": self.requested_model,
+                    "observed_models": models,
+                    "silent_fallback_detected": silent_fallback,
+                    "security_audit": sec,
+                    "error": f"security_violation:{sec['violations']}",
+                    "latency_seconds": round(time.monotonic() - t0, 3),
+                    "input_tokens": telemetry["input_tokens"],
+                    "cache_read_tokens": telemetry["cache_read_tokens"],
+                    "output_tokens": telemetry["output_tokens"],
+                    "last_content": None,
+                }
             return {
                 "ok": True,
                 "status": "completed",
@@ -638,6 +761,7 @@ class RoleBController:
                 "requested_model": self.requested_model,
                 "observed_models": models,
                 "silent_fallback_detected": silent_fallback,
+                "security_audit": sec,
                 "latency_seconds": round(time.monotonic() - t0, 3),
                 "input_tokens": telemetry["input_tokens"],
                 "cache_read_tokens": telemetry["cache_read_tokens"],

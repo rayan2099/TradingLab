@@ -1,0 +1,133 @@
+"""Verification tests for the minimal host-mediated file-exchange adapter (Task 3)."""
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from pathlib import Path
+
+from core.role_b_file_exchange import ReplayFileExchangeHost, atomic_write_json
+from core.role_b_isolation import ensure_role_b_context, unlock_inputs_for_staging
+
+import sys
+
+TERM_DIR = str(Path(__file__).resolve().parents[1] / "terminal")
+if TERM_DIR not in sys.path:
+    sys.path.insert(0, TERM_DIR)
+from opportunity_memory import STEP  # noqa: E402
+from server import Lab  # noqa: E402
+
+
+class RoleBFileExchangeTests(unittest.TestCase):
+    def _build_session(self, root: Path):
+        start = int(datetime(2026, 9, 1, 13, 30, tzinfo=timezone.utc).timestamp() * 1000)
+        manifest = []
+        # Create 16 closed bars for AAA..CCC (with engulf trigger) and unshortlisted EEE
+        for sym, trigger in (("AAA", True), ("BBB", True), ("CCC", True), ("EEE", False)):
+            rows = []
+            for i in range(16):
+                if trigger and i == 15:
+                    rows.append(dict(t=start + i * STEP, o=9.9, h=11.0, l=9.85, c=10.8, v=300))
+                elif trigger and i == 14:
+                    rows.append(dict(t=start + i * STEP, o=10.5, h=10.6, l=9.9, c=10.0, v=100))
+                else:
+                    rows.append(dict(t=start + i * STEP, o=10.0, h=10.2, l=9.9, c=10.1, v=100))
+            fp = root / f"{sym}.json"
+            fp.write_text(json.dumps(dict(symbol=sym, source="synthetic exchange test", sessions=[dict(start=start, end=start + 16 * STEP)], rows=rows)))
+            manifest.append(dict(market="US", symbol=sym, path=str(fp), sha256=hashlib.sha256(fp.read_bytes()).hexdigest()))
+        # Cutoff at bar 15 end (before bar 16!) to also verify strict causal filtering
+        return manifest, start + 15 * STEP, start + 16 * STEP
+
+    def test_autonomous_multistep_discovery_and_safeguards(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctx = ensure_role_b_context(root / "pilot")
+            self.addCleanup(lambda: unlock_inputs_for_staging(ctx.inputs_dir))
+
+            manifest, cut_15, cut_16 = self._build_session(root)
+            lab = Lab(manifest, cut_15, root / "journal.jsonl", event_mode=True, discovery_mode=True)
+            host = ReplayFileExchangeHost(lab, ctx, session_id="SYNTH_SESSION", max_requests_per_turn=20)
+            state_path = host.stage_step_state()
+
+            state = json.loads(state_path.read_text(encoding="utf-8"))
+            self.assertEqual(state["cutoff_ms"], cut_15)
+            self.assertNotIn("eligible", json.dumps(state))
+            # Verify staged step_state is read-only
+            with self.assertRaises(PermissionError):
+                state_path.write_text("tamper")
+
+            # Advance 1 bar cleanly so bar 16 triggers engulfing on AAA..CCC
+            lab.action({"op": "advance"})
+            host.stage_step_state()
+            self.assertEqual(lab.cutoff, cut_16)
+
+            # Role B requests multi-TF charts + PNG for unshortlisted US:EEE and shortlisted US:AAA, plus methodology rule
+            req1 = {
+                "request_id": "req_001",
+                "cutoff_ms": cut_16,
+                "actions": [
+                    {"op": "get_chart", "symbol": "US:EEE", "frame": 15, "limit": 20, "render_png": True},
+                    {"op": "get_chart", "symbol": "US:AAA", "frame": 60, "limit": 20, "render_png": False},
+                    {"op": "get_methodology", "rule_ids": ["pattern.fakey", "zone.broken_high"]},
+                    {"op": "get_events"},
+                ],
+            }
+            atomic_write_json(host.requests_dir / "req_001.json", req1)
+            out1 = host.drain_pending_requests()[0]
+            self.assertTrue(out1["all_ok"])
+            self.assertTrue((host.in_dir / out1["results"][0]["chart_png"]).is_file())
+            self.assertTrue(all(b["end"] <= cut_16 for b in out1["results"][0]["chart"]["bars"]))
+            self.assertEqual(len(out1["results"][2]["rules"]), 2)
+
+            # Duplicate request_id must be rejected cleanly
+            with self.assertRaisesRegex(ValueError, "Duplicate request_id"):
+                host.process_request_file(host.requests_dir / "req_001.json")
+
+            # Stale cutoff request must fail closed
+            atomic_write_json(host.requests_dir / "req_stale.json", {"request_id": "req_stale", "cutoff_ms": cut_15, "actions": [{"op": "get_events"}]})
+            err_stale = host.drain_pending_requests()[0]
+            self.assertFalse(err_stale["all_ok"])
+            self.assertIn("Stale", err_stale["error"])
+
+            # Unauthorized / out-of-bounds requests (advance, unknown symbol, excessive bars, missing PTDP report)
+            req_bad = {
+                "request_id": "req_bad",
+                "cutoff_ms": cut_16,
+                "actions": [
+                    {"op": "advance"},
+                    {"op": "get_chart", "symbol": "US:ZZZ", "frame": 15, "limit": 10},
+                    {"op": "get_chart", "symbol": "US:EEE", "frame": 15, "limit": 500},
+                    {"op": "submit_paper_intent", "symbol": "US:EEE", "ptdp_report": None},
+                ],
+            }
+            atomic_write_json(host.requests_dir / "req_bad.json", req_bad)
+            out_bad = host.drain_pending_requests()[0]
+            self.assertFalse(out_bad["all_ok"])
+            for item in out_bad["results"]:
+                self.assertFalse(item["ok"])
+
+            # Role B submits independent analysis for shortlisted symbols + unshortlisted US:EEE, then finishes step
+            req_syms = set((lab.screening() or {}).get("required_symbols", [])) | {"US:EEE"}
+            actions = [
+                {
+                    "op": "submit_analysis",
+                    "symbol": s,
+                    "cutoff": cut_16,
+                    "decision": "abstain",
+                    "note": "فحص متعدد الفواصل عبر محول الملفات",
+                    "levels": [{"frame": 5, "price": 10.1 if s == "US:EEE" else 10.8, "bar_end": cut_16, "kind": "support", "reason_ar": "إغلاق"}],
+                }
+                for s in sorted(req_syms)
+            ]
+            actions.append({"op": "finish_step", "cutoff": cut_16})
+            atomic_write_json(host.requests_dir / "req_002.json", {"request_id": "req_002", "cutoff_ms": cut_16, "actions": actions})
+            out2 = host.drain_pending_requests()[0]
+            self.assertTrue(out2["all_ok"])
+            self.assertTrue(out2["results"][-1]["result"]["finalized"])
+            self.assertEqual(out2["results"][-1]["result"]["independent_discoveries"], ["US:EEE"])
+
+
+if __name__ == "__main__":
+    unittest.main()

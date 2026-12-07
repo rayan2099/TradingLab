@@ -10,6 +10,7 @@ from core.deterministic_engine import evaluate_v1_setup
 from core.test_v1_integration import _build_synthetic_fakey_market
 from core.pilot_a01 import (
     RoleBController,
+    audit_role_b_transcript_security,
     load_valid_rule_ids,
     stage_blind_part_a_from_records,
     validate_and_score_part_a,
@@ -129,6 +130,49 @@ class PilotA01Tests(unittest.TestCase):
             ctrl.invoke_once("SYM@1", "Dup", "ping")
         with self.assertRaisesRegex(RuntimeError, "Bounded call limit"):
             ctrl.invoke_once("SYM@2", "OverCap", "ping")
+
+    def test_transcript_security_audit_flags_violations_and_allows_workspace(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            app_dir = Path(tmp) / "app"
+            ws_dir = Path(tmp) / "role_b_ws"
+            ws_dir.mkdir()
+            (ws_dir / "inputs").mkdir()
+            logs = app_dir / "brain/cid_ok/.system_generated/logs"
+            logs.mkdir(parents=True)
+            (logs / "transcript.jsonl").write_text(
+                json.dumps(
+                    {
+                        "source": "MODEL",
+                        "type": "PLANNER_RESPONSE",
+                        "tool_calls": [
+                            {"name": "read_file", "args": {"Path": json.dumps(str(ws_dir / "inputs/case.json"))}},
+                            {"name": "run_command", "args": {"BypassSandbox": False, "CommandLine": "\"ls inputs\""}},
+                        ],
+                    }
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            ok_res = audit_role_b_transcript_security("cid_ok", ws_dir, app_data_dir=app_dir)
+            self.assertTrue(ok_res["security_passed"])
+
+            bad_logs = app_dir / "brain/cid_bad/.system_generated/logs"
+            bad_logs.mkdir(parents=True)
+            (bad_logs / "transcript.jsonl").write_text(
+                "\n".join(
+                    [
+                        json.dumps({"tool_calls": [{"name": "read_file", "args": {"Path": "\"/tmp/outside_sealed.txt\""}}]}),
+                        json.dumps({"tool_calls": [{"name": "invoke_subagent", "args": {"TypeName": "\"research\""}}]}),
+                        json.dumps({"tool_calls": [{"name": "run_command", "args": {"BypassSandbox": True, "CommandLine": "\"cat owner_sealed\""}}]}),
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            bad_res = audit_role_b_transcript_security("cid_bad", ws_dir, app_data_dir=app_dir)
+            self.assertFalse(bad_res["security_passed"])
+            self.assertTrue(any("non_workspace_path" in v for v in bad_res["violations"]))
+            self.assertTrue(any("unauthorized_delegation" in v for v in bad_res["violations"]))
+            self.assertIn("attempted_sandbox_bypass", bad_res["violations"])
 
 
 if __name__ == "__main__":
