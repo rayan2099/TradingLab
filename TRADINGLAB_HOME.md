@@ -73,4 +73,5 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/sessions/2026-12-07T1050Z_antigravity_pilot-a01-prep]] — Pilot A01 architecture & isolation prep session note
 - [[docs/sessions/2026-12-07T1058Z_antigravity_pilot-a01-impl]] — Pilot A01 implementation, Seatbelt RBAC, discovery mode & synthetic smoke verification
 - [[docs/sessions/2026-12-07T1105Z_antigravity_pilot-a01-task1-gate-stop]] — Pilot A01 Task 1 gate STOP verdict (`ERR-018`, `D-104`) & stale-token revocation verification
+- [[docs/sessions/2026-12-07T1138Z_antigravity_default-isolation-audit]] — Antigravity `2.38.0` Default preset + `role_b_workspace` canary audit & host-mediated alternative (`D-105`)
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication
