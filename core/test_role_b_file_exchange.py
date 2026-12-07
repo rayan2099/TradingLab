@@ -160,6 +160,70 @@ class RoleBFileExchangeTests(unittest.TestCase):
             self.assertFalse(err_cap["all_ok"])
             self.assertIn("max_charts_per_request", err_cap["error"])
 
+    def test_compact_evidence_packet_stale_purge_and_leak_prevention(self) -> None:
+        from core.role_b_file_exchange import validate_compact_packet_safety
+
+        with tempfile.TemporaryDirectory() as tmp:
+            troot = Path(tmp)
+            ctx = ensure_role_b_context(pilot_root=troot / "pilot")
+            manifest, cut_15, cut_16 = self._build_session(troot)
+            raw_path = Path(manifest[0]["path"])
+            payload = json.loads(raw_path.read_text(encoding="utf-8"))
+            # Attach causal + future discontinuity indicators cleanly
+            payload["discontinuities"] = [
+                {"kind": "intraday_gap", "gap_start_ms": int(payload["rows"][2]["t"])},
+                {"kind": "intraday_gap", "gap_start_ms": int(payload["rows"][-1]["t"]) + 3600_000},
+            ]
+            atomic_write_json(raw_path, payload)
+            manifest[0]["sha256"] = hashlib.sha256(raw_path.read_bytes()).hexdigest()
+            start_cut = cut_15
+            lab = Lab(manifest, start_cut, troot / "pkt_journal.jsonl", event_mode=True, discovery_mode=True)
+            host = ReplayFileExchangeHost(
+                lab,
+                ctx,
+                session_id="PKT_SESS",
+                manifest=manifest,
+                exchange_name="pkt_exchange",
+            )
+            # Plant stale response & chart artifacts before step 0 staging
+            unlock_inputs_for_staging(ctx.inputs_dir)
+            host.responses_dir.mkdir(parents=True, exist_ok=True)
+            host.charts_dir.mkdir(parents=True, exist_ok=True)
+            (host.responses_dir / "stale_prev.json").write_text("{}", encoding="utf-8")
+            (host.charts_dir / "stale_chart.png").write_bytes(b"png")
+
+            built = host.build_compact_evidence_packet(focus_symbols=["US:AAA"], render_charts=True)
+            self.assertFalse((host.responses_dir / "stale_prev.json").exists())
+            self.assertFalse((host.charts_dir / "stale_chart.png").exists())
+            self.assertTrue(built["safety"]["safe"])
+            self.assertLess(built["safety"]["estimated_tokens"], 5000)
+
+            pkt = built["packet"]
+            self.assertEqual(pkt["schema"], "tradinglab.role_b_compact_evidence_packet.v1")
+            sym_pkt = pkt["symbols"][0]
+            self.assertIn("daily", sym_pkt["htf"])
+            self.assertIn("60m", sym_pkt["htf"])
+            self.assertIn("15m", sym_pkt["ltf"])
+            self.assertIn("5m", sym_pkt["ltf"])
+            # Only the causal discontinuity (<= cutoff) appears, not the future one
+            self.assertEqual(sym_pkt["missing_data_indicators"]["discontinuity_count"], 1)
+            # Banned verdict key fails closed if injected
+            leaked = dict(pkt, eligible=True)
+            with self.assertRaisesRegex(RuntimeError, "Verdict leakage"):
+                validate_compact_packet_safety(leaked, start_cut)
+
+            # Bounded extra request with wrong step_index is refused
+            stale_step_req = {
+                "request_id": "pkt_bad_step",
+                "step_index": 99,
+                "cutoff_ms": start_cut,
+                "actions": [{"op": "finish_step", "cutoff": start_cut}],
+            }
+            atomic_write_json(host.requests_dir / "pkt_bad_step.json", stale_step_req)
+            drained = host.drain_pending_requests()
+            self.assertFalse(drained[0]["all_ok"])
+            self.assertIn("step_index", drained[0]["error"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -262,6 +262,85 @@ class PilotA01Tests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Input\\+cache token ceiling"):
                 ctrl.invoke_once("to_2", "OverBudget", "ping")
 
+    def test_lossless_a02_normalizer_recovers_aliases_and_retains_missing_failures(self) -> None:
+        from core.ai_decision_provider import (
+            build_ai_prompt,
+            build_blinded_ai_payload,
+            format_ai_output_contract,
+            normalize_a02_submission_lossless,
+            validate_and_gate_ai_response,
+        )
+        from core.deterministic_engine import V1Observation
+        from core.test_v1_integration import _build_synthetic_fakey_market
+
+        mkt, cutoff_ms = _build_synthetic_fakey_market("AAPL")
+        # Verify canonical nested contract appears in build_ai_prompt
+        blinded = build_blinded_ai_payload("AAPL", mkt.causal_frames(cutoff_ms), cutoff_ms, ltf_frame=15)
+        prompt = build_ai_prompt(blinded)
+        self.assertIn(format_ai_output_contract(), prompt)
+
+        pat = blinded["completed_pattern"]
+        bz_id = blinded["buyer_zones"][0]["evidence_id"]
+        obs = V1Observation(
+            symbol="AAPL",
+            cutoff_ms=cutoff_ms,
+            ltf_frame=15,
+            status="QUALIFIED",
+            reason_code="v1_bullish_fakey_qualified",
+            eligible=True,
+            disqualifiers=(),
+            missing_evidence=(),
+            htf_trends={},
+            buyer_zone=None,
+            seller_zone=None,
+            pattern=None,
+            entry_ref=float(pat["confirm_close"]),
+            stop_ref=float(pat["observed_low"]),
+            stop_pct=1.0,
+            target_ref=None,
+            rr_to_seller=3.0,
+            opposing_evidence=(),
+            rule_ids=(),
+            pattern_stop_pct=1.0,
+        )
+        # 1) Pure structural alias submission (dict MRE, entry_immediate/stop_loss, non-rule gate) -> passes losslessly
+        aliased = {
+            "verified_observations": {
+                "active_buyer_zone": {"evidence_id": bz_id},
+                "completed_pattern": {"evidence_id": "PAT-FAKEY-1"},
+            },
+            "methodological_interpretation": "Valid setup inside zone.",
+            "mandatory_rule_evaluation": {
+                "data_completeness": {"status": "PASS", "evidence_id": "MKT-OBS", "detail": "All bars present"},
+                "zone_ok": {"status": "PASS", "rule_ids": ["zone.broken_high"], "evidence_ids": [bz_id], "detail": "ok"},
+                "pat_ok": {"status": "PASS", "rule_ids": ["pattern.fakey", "method.stop"], "evidence_ids": ["PAT-FAKEY-1"], "detail": "ok"},
+            },
+            "opposing_evidence": [],
+            "disqualifying_conditions": {"hard": [], "warning": []},
+            "contradiction_check": {"status": "NO_CONTRADICTION", "notes": "clean"},
+            "decision": "ENTER",
+            "supporting_evidence_ids": [bz_id, "PAT-FAKEY-1"],
+            "supporting_rule_ids": ["zone.broken_high", "pattern.fakey", "method.stop"],
+            "proposed_levels": {"entry_immediate": float(pat["confirm_close"]), "stop_loss": float(pat["observed_low"])},
+            "explanation_ar": "قرار الدخول في الصفقة مبني على منطقة مشتري سليمة ونموذج فاكي مكتمل مع وقف خسارة محدد بدقة تحت القاع وفق المنهجية.",
+        }
+        normed, _ = normalize_a02_submission_lossless(aliased)
+        env = json.dumps({"model": "test", "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(normed, ensure_ascii=False)}}]})
+        res, rep = validate_and_gate_ai_response(env, blinded, obs)
+        self.assertTrue(rep.valid_schema)
+        self.assertEqual(rep.entailment_overall, "pass")
+        self.assertEqual(res.decision, "ENTER")
+
+        # 2) Unstructured string MRE + missing stop retains failure honestly
+        broken = dict(aliased)
+        broken["mandatory_rule_evaluation"] = {"zone_gate": "PASS prose only without rule_id"}
+        broken["proposed_levels"] = {"entry_immediate": float(pat["confirm_close"])}
+        norm_broken, _ = normalize_a02_submission_lossless(broken)
+        env_b = json.dumps({"model": "test", "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(norm_broken, ensure_ascii=False)}}]})
+        res_b, rep_b = validate_and_gate_ai_response(env_b, blinded, obs)
+        self.assertEqual(rep_b.entailment_overall, "fail")
+        self.assertEqual(res_b.decision, "NO_TRADE")
+
 
 if __name__ == "__main__":
     unittest.main()

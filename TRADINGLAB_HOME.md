@@ -81,4 +81,7 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/COMPACT_V1_KNOWLEDGE]] — compact V1 methodology decision & precedence pack (`ABSTAIN > NO_TRADE > ENTER`)
 - [[docs/PILOT_A02_REVISED_EXECUTION_REPORT]] — Pilot A02 Revised Directive execution report (`6/6` raw vs `qualified: false`, Part B `3.6M` ceiling proof, `D-108`, `ERR-021`)
 - [[docs/sessions/2026-12-08T0045Z_antigravity_pilot-a02-revised]] — Pilot A02 revised directive execution session note
+- [[docs/A02_FINAL_VERDICT_REMEDIATION_REPORT]] — A02 instruction-compliance audit, offline lossless schema diagnostics, case reasoning audit, compact packet interface & recommendation (`D-109`, `ERR-022`)
+- [[docs/OWNER_ADJUDICATION_ARABIC]] — Consolidated Arabic owner-adjudication document across all 5 unresolved questions
+- [[docs/sessions/2026-12-08T0105Z_antigravity_a02-final-verdict-remediation]] — A02 final verdict & targeted remediation session note
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication

@@ -30,6 +30,59 @@ from server import FRAMES, Lab  # noqa: E402
 ET = ZoneInfo("America/New_York")
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 ALLOWED_ANALYSIS_DECISIONS = frozenset({"wait", "reject", "candidate", "abstain"})
+FORBIDDEN_PACKET_KEYS = frozenset(
+    {
+        "eligible",
+        "expected_decision",
+        "reason_code",
+        "disqualifiers",
+        "reference_evaluation",
+        "v1_bullish_fakey_qualified",
+        "sealed",
+    }
+)
+
+
+def _compact_ohlcv_rows(bars: Sequence[Dict[str, Any]], limit: int) -> List[Dict[str, Any]]:
+    return [
+        {
+            "t": int(b["t"]),
+            "end": int(b["end"]),
+            "o": b["o"],
+            "h": b["h"],
+            "l": b["l"],
+            "c": b["c"],
+            "v": b["v"],
+        }
+        for b in list(bars)[-limit:]
+    ]
+
+
+def validate_compact_packet_safety(packet: Dict[str, Any], cutoff_ms: int) -> Dict[str, Any]:
+    """Fail closed if a compact evidence packet leaks future data or deterministic verdicts."""
+    if int(packet.get("cutoff_ms", -1)) != int(cutoff_ms):
+        raise ValueError(f"Packet cutoff mismatch: {packet.get('cutoff_ms')} != {cutoff_ms}")
+
+    def _walk(node: Any, path: str = "root") -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in FORBIDDEN_PACKET_KEYS:
+                    raise RuntimeError(f"Verdict leakage detected at {path}.{k}")
+                if k in ("t", "end", "gap_start_ms") and isinstance(v, (int, float)) and int(v) > cutoff_ms:
+                    raise RuntimeError(f"Future timestamp leak at {path}.{k}: {v} > {cutoff_ms}")
+                _walk(v, f"{path}.{k}")
+        elif isinstance(node, list):
+            for i, item in enumerate(node):
+                _walk(item, f"{path}[{i}]")
+
+    _walk(packet)
+    raw = json.dumps(packet, ensure_ascii=False).encode("utf-8")
+    return {
+        "safe": True,
+        "bytes": len(raw),
+        "estimated_tokens": max(1, len(raw) // 4),
+        "symbols_included": len(packet.get("symbols") or []),
+    }
 
 
 def atomic_write_json(path: Path, data: Any) -> str:
@@ -395,6 +448,10 @@ class ReplayFileExchangeHost:
         if type(req_cutoff) is not int or req_cutoff != self.lab.cutoff:
             self.seen_request_ids.add(req_id)
             raise ValueError(f"Stale or mismatched cutoff_ms={req_cutoff!r} (expected {self.lab.cutoff})")
+        req_step = raw.get("step_index")
+        if req_step is not None and (type(req_step) is not int or req_step != self.step_index):
+            self.seen_request_ids.add(req_id)
+            raise ValueError(f"Stale or mismatched step_index={req_step!r} (expected {self.step_index})")
 
         actions = raw.get("actions")
         if not isinstance(actions, list) or not actions:
@@ -476,6 +533,166 @@ class ReplayFileExchangeHost:
                 atomic_write_json(self.ack_dir / f"{stem}.ack.json", {"request_id": stem, "all_ok": False, "error": str(exc)})
                 processed.append(err_doc)
         return processed
+
+    def purge_step_artifacts(self, *, purge_requests: bool = False) -> int:
+        """Eliminate stale responses, rendered charts, and prior step packets atomically."""
+        removed = 0
+        unlock_inputs_for_staging(self.in_dir)
+        try:
+            targets = [self.responses_dir, self.charts_dir]
+            if purge_requests:
+                targets.extend([self.requests_dir, self.ack_dir])
+            for d in targets:
+                if d.is_dir():
+                    for f in d.iterdir():
+                        if f.is_file():
+                            f.unlink()
+                            removed += 1
+            for f in self.in_dir.glob("evidence_packet_s*.json"):
+                if f.is_file():
+                    f.unlink()
+                    removed += 1
+            stale_state = self.in_dir / "step_state.json"
+            if stale_state.is_file():
+                stale_state.unlink()
+                removed += 1
+        finally:
+            if self.in_dir.is_dir():
+                lock_inputs_readonly(self.in_dir)
+        return removed
+
+    def build_compact_evidence_packet(
+        self,
+        *,
+        focus_symbols: Optional[Sequence[str]] = None,
+        max_symbols: int = 2,
+        include_frames: Sequence[int] = (1440, 60, 15, 5),
+        render_charts: bool = True,
+    ) -> Dict[str, Any]:
+        """Construct a causal, verdict-free one-round evidence packet for step `self.step_index`.
+
+        Includes objective events, HTF/LTF compact OHLCV & charts, methodology digests, and
+        explicit missing-data discontinuities, while purging stale cross-step files.
+        """
+        self.turn_request_count = 0
+        self.purge_step_artifacts(purge_requests=False)
+        meth_dir = self.ctx.inputs_dir / "methodology"
+        unlock_inputs_for_staging(self.in_dir)
+        unlock_inputs_for_staging(meth_dir)
+        self.in_dir.mkdir(parents=True, exist_ok=True)
+        self.charts_dir.mkdir(parents=True, exist_ok=True)
+        self.responses_dir.mkdir(parents=True, exist_ok=True)
+        self.sub_dir.mkdir(parents=True, exist_ok=True)
+        self.requests_dir.mkdir(parents=True, exist_ok=True)
+        self.ack_dir.mkdir(parents=True, exist_ok=True)
+        meth_dir.mkdir(parents=True, exist_ok=True)
+
+        compact_src = REPO_ROOT / "docs/COMPACT_V1_KNOWLEDGE.md"
+        if compact_src.is_file():
+            (meth_dir / compact_src.name).write_bytes(compact_src.read_bytes())
+
+        events = self.lab.local_events()
+        raw_screen = self.lab.screening() if self.lab.event_mode else None
+        raw_candidates = [str(x) for x in (raw_screen or {}).get("raw_candidates", [])]
+
+        chosen_syms: List[str] = []
+        for sym in list(focus_symbols or ()) + raw_candidates + [str(ev.get("symbol")) for ev in events.get("events", [])]:
+            if sym and sym in self.lab.feeds and sym not in chosen_syms:
+                chosen_syms.append(sym)
+            if len(chosen_syms) >= max_symbols:
+                break
+        if not chosen_syms:
+            for row in self.lab.catalog():
+                if row.get("available") and row["symbol"] in self.lab.feeds:
+                    chosen_syms.append(row["symbol"])
+                    if len(chosen_syms) >= 1:
+                        break
+
+        frame_bar_limits = {1440: 8, 60: 12, 15: 12, 5: 8}
+        chart_render_limits = {1440: 60, 60: 48, 15: 32, 5: 32}
+        symbol_packets: List[Dict[str, Any]] = []
+        for sym in chosen_syms:
+            htf_section: Dict[str, Any] = {}
+            ltf_section: Dict[str, Any] = {}
+            for fr in include_frames:
+                if fr not in FRAMES:
+                    continue
+                lim = chart_render_limits.get(fr, 40)
+                cdata = self.lab.chart(sym, frame=fr, limit=lim)
+                bars = cdata.get("bars") or []
+                entry = {
+                    "frame": fr,
+                    "bars_returned": len(bars),
+                    "recent_ohlcv": _compact_ohlcv_rows(bars, frame_bar_limits.get(fr, 10)),
+                    "volume_rank": cdata.get("volume_rank"),
+                }
+                if render_charts and bars and fr in (60, 15):
+                    png_name = self._render_chart(cdata, f"pkt_s{self.step_index}_{sym.replace(':', '_')}")
+                    entry["chart_png"] = f"charts/{png_name}"
+                if fr in (1440, 60):
+                    htf_section[f"{fr}m" if fr == 60 else "daily"] = entry
+                else:
+                    ltf_section[f"{fr}m"] = entry
+            discs = self._causal_discontinuities(sym)
+            symbol_packets.append(
+                {
+                    "symbol": sym,
+                    "cutoff_ms": self.lab.cutoff,
+                    "htf": htf_section,
+                    "ltf": ltf_section,
+                    "missing_data_indicators": {
+                        "has_discontinuities": bool(discs),
+                        "discontinuity_count": len(discs),
+                        "discontinuities": discs[-4:],
+                    },
+                }
+            )
+
+        packet = {
+            "schema": "tradinglab.role_b_compact_evidence_packet.v1",
+            "session_id": self.session_id,
+            "step_index": self.step_index,
+            "cutoff_ms": self.lab.cutoff,
+            "cutoff_iso": datetime.fromtimestamp(self.lab.cutoff / 1000.0, tz=timezone.utc).isoformat(),
+            "objective_events": {
+                "events": events.get("events", []),
+                "raw_candidates": raw_candidates,
+            },
+            "symbols": symbol_packets,
+            "available_universe": [
+                {
+                    "symbol": row["symbol"],
+                    "discontinuity_count": len(self._causal_discontinuities(row["symbol"])),
+                }
+                for row in self.lab.catalog()
+                if row.get("available")
+            ],
+            "methodology_excerpts": {
+                "compact_doc": str(meth_dir / "COMPACT_V1_KNOWLEDGE.md"),
+                "relevant_rules_digest": self._relevant_rules_digest(),
+            },
+            "portfolio": self.lab.portfolio.snapshot(),
+            "working_memory": self.working_memory,
+            "additional_evidence_protocol": {
+                "one_round_default": True,
+                "max_charts_per_request": min(4, self.max_charts_per_request),
+                "max_requests_per_turn": self.max_requests_per_turn,
+                "write_requests_to": str(self.requests_dir / f"pkt_s{self.step_index}_r1.json"),
+                "read_responses_from": str(self.responses_dir / f"pkt_s{self.step_index}_r1.json"),
+                "request_schema": {
+                    "request_id": f"pkt_s{self.step_index}_r1",
+                    "step_index": self.step_index,
+                    "cutoff_ms": self.lab.cutoff,
+                    "actions": [{"op": "submit_analysis|get_chart|get_methodology|finish_step"}],
+                },
+            },
+        }
+        validate_compact_packet_safety(packet, self.lab.cutoff)
+        pkt_path = self.in_dir / f"evidence_packet_s{self.step_index}.json"
+        atomic_write_json(pkt_path, packet)
+        lock_inputs_readonly(self.in_dir)
+        lock_inputs_readonly(meth_dir)
+        return {"packet_path": pkt_path, "packet": packet, "safety": validate_compact_packet_safety(packet, self.lab.cutoff)}
 
     def owner_advance_step(self) -> Dict[str, Any]:
         """Advance causal clock after step decision is finalized and re-stage next snapshot."""

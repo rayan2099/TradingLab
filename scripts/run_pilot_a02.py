@@ -23,10 +23,11 @@ for _p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from core.ai_decision_provider import AI_OUTPUT_SCHEMA  # noqa: E402
+from core.ai_decision_provider import AI_OUTPUT_SCHEMA, format_ai_output_contract  # noqa: E402
 from core.pilot_a01 import (  # noqa: E402
     ROLE_B_PROJECT_ID,
     RoleBController,
+    evaluate_normalized_a02_diagnostic,
     load_valid_rule_ids,
     validate_and_score_part_a,
 )
@@ -109,7 +110,7 @@ def run_a02_part_a() -> Dict[str, Any]:
 
     ctrl = RoleBController(
         max_calls=len(manifest["cases"]),
-        timeout_seconds=240,
+        timeout_seconds=120,
         requested_model="pro",
         project_id=ROLE_B_PROJECT_ID,
         workspace_dir=ctx.workspace_dir,
@@ -134,7 +135,8 @@ def run_a02_part_a() -> Dict[str, Any]:
             f"1. Read ONLY `{compact_doc}` (<=3 KB corrective V1 rules — DO NOT read `CANDLES_VOLUME_RULES.md` or `COURSE_RULE_REGISTRY_V08.json`), `{case_json}` (includes `relevant_rules_digest`), and the PNGs `{json.dumps(chart_paths)}` via `read_file`.\n"
             "2. Apply the corrective calibration: distinguish `ABSTAIN` (insufficient HTF/LTF history or clean extreme >8% ambiguity with no hard disqualifier) from `NO_TRADE` (hard disqualifier), accept valid broken-high setups cleanly without inventing extra volume/margin rejections, and verify post-`broken_at` pattern-candle zone location.\n"
             "3. Cite ONLY observed `evidence_ids` and valid registry `rule_id`s; write `explanation_ar` strictly in Arabic (>=60% Arabic letters).\n"
-            f"4. Write ONE valid JSON file directly with `write_file` to `{sub_file}` containing required fields `{json.dumps(AI_OUTPUT_SCHEMA['required_fields'])}`.\n"
+            f"4. Write ONE valid JSON file directly with `write_file` to `{sub_file}` matching required keys `{json.dumps(AI_OUTPUT_SCHEMA['required_fields'])}` and this exact nested schema:\n"
+            f"{format_ai_output_contract()}\n"
             f"Reply ONLY with `{{\"case_id\": \"{cid}\", \"submitted\": true}}`."
         )
 
@@ -534,6 +536,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--run-part-a", action="store_true")
     ap.add_argument("--score-part-a", action="store_true")
+    ap.add_argument("--diagnostic-normalized-a02", action="store_true")
     ap.add_argument("--run-part-b", action="store_true")
     ap.add_argument("--session", default=None)
     args = ap.parse_args()
@@ -543,6 +546,13 @@ def main() -> int:
         out["part_a"] = run_a02_part_a()
     elif args.score_part_a:
         out["part_a"] = score_existing_a02_part_a()
+    elif args.diagnostic_normalized_a02:
+        ctx = ensure_role_b_context()
+        owner_a02 = ctx.pilot_root / "owner_sealed_a02"
+        out["normalized_diagnostic_a02"] = evaluate_normalized_a02_diagnostic(
+            owner_a02 / "part_a_sealed_key.json",
+            ctx.submissions_dir / "a02_part_a",
+        )
     if args.run_part_b:
         out["part_b"] = run_a02_part_b(target_session=args.session)
     print(json.dumps(out, ensure_ascii=False, indent=2))

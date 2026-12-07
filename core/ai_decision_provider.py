@@ -16,6 +16,7 @@ Key design guarantees:
 from __future__ import annotations
 
 import contextlib
+import copy
 import fcntl
 import json
 import math
@@ -753,7 +754,27 @@ AI_OUTPUT_SCHEMA: Dict[str, Any] = {
         "explanation_ar",
     ],
     "allowed_decisions": ["ENTER", "NO_TRADE", "ABSTAIN"],
+    "nested_contract_lines": (
+        "{",
+        '  "verified_observations": {"htf_structure": str, "buyer_zone_id": "BZ-1"|null, "seller_zone_id": "SZ-1"|null, "pattern_id": "PAT-FAKEY-1"|null, "volume_assessment": str},',
+        '  "methodological_interpretation": {"htf_context_summary": str, "zone_quality_assessment": str, "pattern_context_assessment": str},',
+        '  "mandatory_rule_evaluation": [{"rule_id": str, "status": "MET"|"NOT_MET"|"INSUFFICIENT"|"NA", "evidence_ids": [str], "basis": str}],',
+        '  "opposing_evidence": [{"kind": str, "evidence_ids": [str], "detail": str}],',
+        '  "disqualifying_conditions": [{"code": str, "severity": "BLOCKING"|"WARNING", "detail": str}],',
+        '  "contradiction_check": {"has_contradiction": false|true, "notes": str},',
+        '  "decision": "ENTER"|"NO_TRADE"|"ABSTAIN",',
+        '  "supporting_evidence_ids": [str],',
+        '  "supporting_rule_ids": [str],',
+        '  "proposed_levels": {"entry": float|null, "stop": float|null, "target": float|null},',
+        '  "explanation_ar": "شرح واضح باللغة العربية فقط وفق مصطلحات منهجية أبو عبدالله"',
+        "}",
+    ),
 }
+
+
+def format_ai_output_contract() -> str:
+    """Return the canonical 11-key JSON output contract skeleton."""
+    return "\n".join(AI_OUTPUT_SCHEMA["nested_contract_lines"])
 
 
 def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
@@ -775,19 +796,7 @@ def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
         "4. Explicitly record opposing_evidence even when non-blocking, plus explanation_ar strictly in Arabic (>=60% Arabic letters) using Abu Abdullah's Arabic terminology.\n"
         "5. Cite ONLY observed evidence_ids (`BZ-*`, `SZ-*`, `PAT-FAKEY-1`, `VOL-*`, or `MKT-OBS`) and rule_ids from methodology_knowledge.\n"
         f"6. Return ONE JSON object matching required keys {json.dumps(AI_OUTPUT_SCHEMA['required_fields'])} and this exact contract:\n"
-        "{\n"
-        '  "verified_observations": {"htf_structure": str, "buyer_zone_id": "BZ-1"|null, "seller_zone_id": "SZ-1"|null, "pattern_id": "PAT-FAKEY-1"|null, "volume_assessment": str},\n'
-        '  "methodological_interpretation": {"htf_context_summary": str, "zone_quality_assessment": str, "pattern_context_assessment": str},\n'
-        '  "mandatory_rule_evaluation": [{"rule_id": str, "status": "MET"|"NOT_MET"|"INSUFFICIENT"|"NA", "evidence_ids": [str], "basis": str}],\n'
-        '  "opposing_evidence": [{"kind": str, "evidence_ids": [str], "detail": str}],\n'
-        '  "disqualifying_conditions": [{"code": str, "severity": "BLOCKING"|"WARNING", "detail": str}],\n'
-        '  "contradiction_check": {"has_contradiction": false|true, "notes": str},\n'
-        '  "decision": "ENTER"|"NO_TRADE"|"ABSTAIN",\n'
-        '  "supporting_evidence_ids": [str],\n'
-        '  "supporting_rule_ids": [str],\n'
-        '  "proposed_levels": {"entry": float|null, "stop": float|null, "target": float|null},\n'
-        '  "explanation_ar": "شرح واضح باللغة العربية فقط وفق مصطلحات منهجية أبو عبدالله"\n'
-        "}\n\n"
+        f"{format_ai_output_contract()}\n\n"
         f"VERIFIED_OBSERVATIONS_JSON:\n{json.dumps(prompt_body, ensure_ascii=False)}"
     )
 
@@ -1496,3 +1505,165 @@ def run_scored_examination(
         "actual_api_expenditure_usd": ledger_state.get("committed_usd"),
         "ledger_phase_counts": ledger_state.get("phase_counts"),
     }
+
+
+_MRE_STATUS_ALIASES: Dict[str, str] = {
+    "MET": "MET",
+    "PASS": "MET",
+    "PASSED": "MET",
+    "PASS_WITH_NOTE": "MET",
+    "NOT_MET": "NOT_MET",
+    "FAIL": "NOT_MET",
+    "INSUFFICIENT": "INSUFFICIENT",
+    "UNVERIFIABLE": "INSUFFICIENT",
+    "TRIGGERED_ABSTAIN": "INSUFFICIENT",
+    "NA": "NA",
+    "NON_BLOCKING": "NA",
+    "CONTEXT_ONLY": "NA",
+    "NOT_PRESENT": "NA",
+}
+
+
+def normalize_a02_submission_lossless(raw_obj: Dict[str, Any]) -> Tuple[Dict[str, Any], List[str]]:
+    """Deterministically normalize structural/key aliases for offline diagnostic analysis only.
+
+    Guarantees:
+    - Adds zero new evidence, alters no prices, and never changes `decision`.
+    - Retains failures when structured fields or rule evaluations are missing or unstructured.
+    """
+    if not isinstance(raw_obj, dict):
+        raise ValueError("Submission root must be a JSON object")
+
+    obj = copy.deepcopy(raw_obj)
+    notes: List[str] = []
+
+    vo = obj.get("verified_observations")
+    if isinstance(vo, list):
+        mapped: Dict[str, Any] = {}
+        for item in vo:
+            if not isinstance(item, dict):
+                continue
+            cat = str(item.get("category") or f"item_{len(mapped)}")
+            mapped[cat] = item
+            eids = item.get("evidence_ids") if isinstance(item.get("evidence_ids"), list) else []
+            if cat == "buyer_zones" and "buyer_zone_id" not in mapped:
+                bz = [str(e) for e in eids if str(e).startswith("BZ-")]
+                if bz:
+                    mapped["buyer_zone_id"] = bz[0]
+            if "pattern" in cat and "pattern_id" not in mapped:
+                pt = [str(e) for e in eids if str(e).startswith("PAT-")]
+                if pt:
+                    mapped["pattern_id"] = pt[0]
+            if "seller" in cat and "seller_zone_id" not in mapped:
+                sz = [str(e) for e in eids if str(e).startswith("SZ-")]
+                if sz:
+                    mapped["seller_zone_id"] = sz[0]
+        obj["verified_observations"] = mapped
+        notes.append("verified_observations:list_to_dict_alias")
+    elif isinstance(vo, dict):
+        if "buyer_zone_id" not in vo:
+            abz = vo.get("active_buyer_zone")
+            if isinstance(abz, dict) and abz.get("evidence_id"):
+                vo["buyer_zone_id"] = abz["evidence_id"]
+                notes.append("verified_observations:aliased_active_buyer_zone_id")
+        if "pattern_id" not in vo:
+            cp = vo.get("completed_pattern") or vo.get("ltf_pattern")
+            if isinstance(cp, dict) and cp.get("evidence_id"):
+                vo["pattern_id"] = cp["evidence_id"]
+                notes.append("verified_observations:aliased_pattern_id")
+        if "seller_zone_id" not in vo:
+            osz = vo.get("overhead_seller_zones") or vo.get("seller_zones_and_rr")
+            if isinstance(osz, dict) and isinstance(osz.get("nearest_seller_above"), dict):
+                if osz["nearest_seller_above"].get("evidence_id"):
+                    vo["seller_zone_id"] = osz["nearest_seller_above"]["evidence_id"]
+                    notes.append("verified_observations:aliased_seller_zone_id")
+
+    if isinstance(obj.get("methodological_interpretation"), str):
+        obj["methodological_interpretation"] = {"summary": obj["methodological_interpretation"]}
+        notes.append("methodological_interpretation:str_to_dict_wrap")
+
+    dc = obj.get("disqualifying_conditions")
+    if isinstance(dc, dict):
+        dc_list: List[Dict[str, str]] = []
+        for k, v in dc.items():
+            if not isinstance(v, list):
+                continue
+            sev = "BLOCKING" if ("hard" in k.lower() and "abstain" not in k.lower()) else "WARNING"
+            for txt in v:
+                dc_list.append({"code": k.upper(), "severity": sev, "detail": str(txt)})
+        obj["disqualifying_conditions"] = dc_list
+        notes.append("disqualifying_conditions:dict_to_list_alias")
+
+    cc = obj.get("contradiction_check")
+    if isinstance(cc, str):
+        obj["contradiction_check"] = {"notes": cc}
+        notes.append("contradiction_check:str_to_dict_without_fabricated_bool")
+    elif isinstance(cc, dict) and "has_contradiction" not in cc:
+        st = str(cc.get("status", "")).upper()
+        if st == "NO_CONTRADICTION" or st.startswith("NO_DATA_CONTRADICTION") or cc.get("payload_vs_charts_consistent") is True:
+            cc["has_contradiction"] = False
+            notes.append("contradiction_check:explicit_status_to_bool")
+
+    pl = obj.get("proposed_levels")
+    if isinstance(pl, dict):
+        if pl.get("entry") is None and isinstance(pl.get("entry_immediate"), (int, float)) and not isinstance(pl.get("entry_immediate"), bool):
+            pl["entry"] = pl["entry_immediate"]
+            notes.append("proposed_levels:entry_immediate_alias")
+        if pl.get("stop") is None and isinstance(pl.get("stop_loss"), (int, float)) and not isinstance(pl.get("stop_loss"), bool):
+            pl["stop"] = pl["stop_loss"]
+            notes.append("proposed_levels:stop_loss_alias")
+        if pl.get("target") is None and isinstance(pl.get("target_1"), (int, float)) and not isinstance(pl.get("target_1"), bool):
+            pl["target"] = pl["target_1"]
+            notes.append("proposed_levels:target_1_alias")
+
+    mre = obj.get("mandatory_rule_evaluation")
+    raw_items: List[Any] = []
+    if isinstance(mre, dict):
+        for gk, gv in mre.items():
+            if isinstance(gv, dict):
+                it = dict(gv)
+                it.setdefault("_gate", gk)
+                raw_items.append(it)
+            else:
+                raw_items.append({"_gate": gk, "_unstructured": gv})
+        notes.append("mandatory_rule_evaluation:dict_to_list_alias")
+    elif isinstance(mre, list):
+        raw_items = list(mre)
+
+    if isinstance(mre, (dict, list)):
+        norm_mre: List[Dict[str, Any]] = []
+        op_checks: List[Dict[str, Any]] = []
+        for it in raw_items:
+            if not isinstance(it, dict) or "_unstructured" in it:
+                # Retain failure on unstructured prose entries rather than guessing rule_ids.
+                norm_mre.append({"gate": it.get("_gate") if isinstance(it, dict) else None, "raw_unstructured": str(it)})
+                notes.append("mandatory_rule_evaluation:retained_unstructured_entry")
+                continue
+            rids: List[str] = []
+            if it.get("rule_id"):
+                rids = [str(it["rule_id"])]
+            elif isinstance(it.get("rule_ids"), list) and it["rule_ids"]:
+                rids = [str(x) for x in it["rule_ids"]]
+            st_raw = str(it.get("status", "")).upper().strip()
+            st_norm = _MRE_STATUS_ALIASES.get(st_raw, st_raw)
+            if isinstance(it.get("evidence_ids"), list):
+                eids = list(it["evidence_ids"])
+            elif it.get("evidence_id"):
+                eids = [str(it["evidence_id"])]
+            else:
+                eids = []
+            basis = str(it.get("basis") or it.get("detail") or "")
+            if not rids:
+                # Operational/history completeness gates have no COURSE_RULE_REGISTRY rule_id; relocate verbatim.
+                op_checks.append(
+                    {"gate": it.get("gate") or it.get("_gate"), "status": st_norm, "evidence_ids": eids, "detail": basis}
+                )
+                notes.append("mandatory_rule_evaluation:moved_non_registry_operational_check")
+                continue
+            for rid in rids:
+                norm_mre.append({"rule_id": rid, "status": st_norm, "evidence_ids": eids, "basis": basis})
+        if op_checks and isinstance(obj.get("verified_observations"), dict):
+            obj["verified_observations"]["operational_checks"] = op_checks
+        obj["mandatory_rule_evaluation"] = norm_mre
+
+    return obj, notes

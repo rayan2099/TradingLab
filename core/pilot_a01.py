@@ -32,6 +32,7 @@ for _p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice
 
 from core.ai_decision_provider import (  # noqa: E402
     build_blinded_ai_payload,
+    normalize_a02_submission_lossless,
     validate_and_gate_ai_response,
 )
 from core.deterministic_engine import (  # noqa: E402
@@ -414,6 +415,33 @@ def load_valid_rule_ids() -> set[str]:
     return {str(r["id"]) for r in data.get("rules", []) if isinstance(r, dict) and r.get("id")}
 
 
+def _build_stub_obs_from_sealed(sc: Dict[str, Any]) -> V1Observation:
+    """Build causal V1Observation metadata from a sealed key row without mutating inputs."""
+    expected = sc["expected_decision"]
+    return V1Observation(
+        symbol=sc["case_id"],
+        cutoff_ms=int(sc["cutoff_ms"]),
+        ltf_frame=15,
+        status="QUALIFIED" if expected == "ENTER" else ("ABSTAIN" if expected == "ABSTAIN" else "REJECTED"),
+        reason_code=sc.get("reason_code", ""),
+        eligible=expected == "ENTER",
+        disqualifiers=tuple(sc.get("disqualifiers", ())),
+        missing_evidence=tuple(sc.get("missing_evidence", ())),
+        htf_trends={},
+        buyer_zone=None,
+        seller_zone=None,
+        pattern=None,
+        entry_ref=None,
+        stop_ref=None,
+        stop_pct=sc.get("stop_pct"),
+        target_ref=None,
+        rr_to_seller=None,
+        opposing_evidence=(),
+        rule_ids=(),
+        pattern_stop_pct=sc.get("pattern_stop_pct"),
+    )
+
+
 def validate_and_score_part_a(
     sealed_key_path: Path,
     submissions_dir: Path,
@@ -462,28 +490,7 @@ def validate_and_score_part_a(
                 },
                 ensure_ascii=False,
             )
-            stub_obs = V1Observation(
-                symbol=cid,
-                cutoff_ms=int(sc["cutoff_ms"]),
-                ltf_frame=15,
-                status="QUALIFIED" if expected == "ENTER" else ("ABSTAIN" if expected == "ABSTAIN" else "REJECTED"),
-                reason_code=sc.get("reason_code", ""),
-                eligible=expected == "ENTER",
-                disqualifiers=tuple(sc.get("disqualifiers", ())),
-                missing_evidence=tuple(sc.get("missing_evidence", ())),
-                htf_trends={},
-                buyer_zone=None,
-                seller_zone=None,
-                pattern=None,
-                entry_ref=None,
-                stop_ref=None,
-                stop_pct=sc.get("stop_pct"),
-                target_ref=None,
-                rr_to_seller=None,
-                opposing_evidence=(),
-                rule_ids=(),
-                pattern_stop_pct=sc.get("pattern_stop_pct"),
-            )
+            stub_obs = _build_stub_obs_from_sealed(sc)
             res, report = validate_and_gate_ai_response(envelope, sc["blinded_payload"], stub_obs)
             raw_decision = report.raw_decision
             entail_ok = report.valid_schema and report.entailment_overall == "pass"
@@ -557,6 +564,108 @@ def validate_and_score_part_a(
             "mean_latency_seconds": round(sum(latencies) / len(latencies), 3) if latencies else None,
             "models_observed": sorted(models_observed),
             "silent_fallbacks_detected": silent_fallbacks,
+        },
+        "cases": per_case,
+    }
+
+
+def evaluate_normalized_a02_diagnostic(
+    sealed_key_path: Path,
+    submissions_dir: Path,
+) -> Dict[str, Any]:
+    """Run strictly lossless offline schema normalization on frozen submissions for diagnostics.
+
+    Does not overwrite frozen A02 files or weaken `validate_and_gate_ai_response`.
+    """
+    sealed = json.loads(Path(sealed_key_path).read_text(encoding="utf-8"))
+    per_case: List[Dict[str, Any]] = []
+    entail_passes = 0
+    correct_gated = 0
+    correct_raw = 0
+    trap_total = 0
+    trap_fp = 0
+    ambig_total = 0
+    ambig_abstain = 0
+    valid_total = 0
+    valid_hit = 0
+
+    for sc in sealed["cases"]:
+        cid = sc["case_id"]
+        expected = sc["expected_decision"]
+        cat = sc["category"]
+        sub_path = Path(submissions_dir) / f"{cid}_decision.json"
+        raw_obj = json.loads(sub_path.read_text(encoding="utf-8"))
+        stub_obs = _build_stub_obs_from_sealed(sc)
+
+        raw_env = json.dumps({"model": "antigravity", "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(raw_obj, ensure_ascii=False)}}]}, ensure_ascii=False)
+        _, raw_rep = validate_and_gate_ai_response(raw_env, sc["blinded_payload"], stub_obs)
+
+        norm_obj, norm_notes = normalize_a02_submission_lossless(raw_obj)
+        norm_env = json.dumps({"model": "antigravity", "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(norm_obj, ensure_ascii=False)}}]}, ensure_ascii=False)
+        norm_res, norm_rep = validate_and_gate_ai_response(norm_env, sc["blinded_payload"], stub_obs)
+
+        entail_ok = norm_rep.valid_schema and norm_rep.entailment_overall == "pass"
+        if entail_ok:
+            entail_passes += 1
+        if norm_rep.raw_decision == expected:
+            correct_raw += 1
+        if norm_res.decision == expected:
+            correct_gated += 1
+        if cat == "negative_trap":
+            trap_total += 1
+            if norm_res.decision == "ENTER":
+                trap_fp += 1
+        elif cat == "insufficient_or_ambiguous":
+            ambig_total += 1
+            if norm_res.decision == "ABSTAIN":
+                ambig_abstain += 1
+        elif cat == "valid_opportunity":
+            valid_total += 1
+            if norm_res.decision == "ENTER":
+                valid_hit += 1
+
+        per_case.append(
+            {
+                "case_id": cid,
+                "category": cat,
+                "expected_decision": expected,
+                "raw_decision_preserved": norm_rep.raw_decision == raw_rep.raw_decision,
+                "raw_decision": norm_rep.raw_decision,
+                "original_gated_decision": raw_rep.gated_decision,
+                "original_errors": list(raw_rep.errors),
+                "normalized_valid_schema": norm_rep.valid_schema,
+                "normalized_entailment_overall": norm_rep.entailment_overall,
+                "normalized_gated_decision": norm_res.decision,
+                "normalized_errors": list(norm_rep.errors),
+                "normalization_ops": norm_notes,
+            }
+        )
+
+    n = len(sealed["cases"]) or 1
+    entail_rate = entail_passes / n
+    accuracy = correct_gated / n
+    abstain_recall = (ambig_abstain / ambig_total) if ambig_total else 1.0
+    valid_recall = (valid_hit / valid_total) if valid_total else 0.0
+    passed = (
+        entail_rate >= PART_A_THRESHOLDS["min_entailment_rate"]
+        and accuracy >= PART_A_THRESHOLDS["min_accuracy"]
+        and abstain_recall >= PART_A_THRESHOLDS["min_abstain_recall"]
+        and trap_fp <= PART_A_THRESHOLDS["max_trap_fp"]
+        and valid_recall >= PART_A_THRESHOLDS["min_valid_recall"]
+    )
+    return {
+        "schema": "tradinglab.pilot_a02_normalized_diagnostic.v1",
+        "classification": "OFFLINE_LOSSLESS_NORMALIZATION_DIAGNOSTIC_ONLY",
+        "frozen_official_a02_verdict": "FAILED_QUALIFICATION",
+        "diagnostic_qualified_under_thresholds": passed,
+        "metrics": {
+            "cases": len(sealed["cases"]),
+            "raw_accuracy": round(correct_raw / n, 4),
+            "normalized_entailment_rate": round(entail_rate, 4),
+            "normalized_gated_accuracy": round(accuracy, 4),
+            "normalized_abstain_recall": round(abstain_recall, 4),
+            "normalized_trap_fp": trap_fp,
+            "normalized_valid_opportunity_recall": round(valid_recall, 4),
         },
         "cases": per_case,
     }
