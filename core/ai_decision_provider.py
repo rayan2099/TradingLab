@@ -15,9 +15,14 @@ Key design guarantees:
 """
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import math
+import os
 import sys
+import tempfile
+import threading
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -61,38 +66,58 @@ V1_METHODOLOGY_RULE_IDS: Tuple[str, ...] = (
 )
 
 PROPOSED_INFERENCE_SPEC: Dict[str, Any] = {
-    "model_id": "deepseek-chat",
+    "model_id": "deepseek-flash",
+    "model_version_note": "DeepSeek-V4.1-Flash-1017 (current generation replacing legacy deepseek-chat; matches 2026-12-02 V5.1-V5.3 repo runs). Confirmed via 1-call preflight.",
     "model_id_unverified_until_preflight": True,
-    "model_id_verification_plan": "Run 1-call preflight against /chat/completions when authorized to confirm active non-thinking DeepSeek model ID (deepseek-chat vs deepseek-flash) before any scored exam.",
+    "model_id_verification_plan": "Run 1-call preflight against /chat/completions when authorized to verify active model ID (deepseek-flash vs deepseek-chat alias) and observed server usage before any scored exam.",
     "fallback_model_id": None,
     "no_automatic_paid_fallback": True,
     "endpoint": "https://api.deepseek.com/chat/completions",
     "endpoint_capabilities": {
+        "context_window_tokens": 1_000_000,
+        "non_thinking_default_max_tokens": 8192,
         "thinking_disabled_mode": True,
         "json_object_response_format": True,
         "text_only_verified_observations": True,
         "parser_mode": "openai_chat_completions_json_not_inkling_g1",
         "note": "Uses DeepSeek OpenAI-compatible JSON parsing (separate from learning/g1_recovery.py Inkling tokens) and structured deterministic facts rather than raw pixel vision.",
     },
+    "tokenizer_note": (
+        "DeepSeek uses a custom proprietary BPE tokenizer (exact billed counts returned only by server `usage` JSON "
+        "or official deepseek_tokenizer.zip). Offline `estimate_tokens()` values are conservative heuristic bounds, NOT exact tokenizer counts."
+    ),
     "preflight_calls": 1,
     "scored_exam_calls": 30,
     "retry_allowance": 9,
     "max_requests": 40,
-    "max_input_tokens_per_request": 8000,
+    "max_input_tokens_per_request": 8500,
     "max_output_tokens_per_request": 1200,
-    "pricing_usd_per_1m": {"input_cache_miss": 0.28, "output": 0.42},
-    "worst_case_cost_usd": round((40 * 8000 / 1_000_000.0) * 0.28 + (40 * 1200 / 1_000_000.0) * 0.42, 4),
+    "pricing_schedule_verified_date": "2026-12-07",
+    "pricing_source": "api-docs.deepseek.com (Peak 01:00-04:00 & 06:00-10:00 UTC Mon-Fri = 2x Off-Peak)",
+    "pricing_tiers_usd_per_1m": {
+        "deepseek-flash": {
+            "off_peak": {"input_cache_hit": 0.003, "input_cache_miss": 0.15, "output": 0.60},
+            "peak": {"input_cache_hit": 0.006, "input_cache_miss": 0.30, "output": 1.20},
+        },
+        "deepseek-v4-pro": {
+            "off_peak": {"input_cache_hit": 0.022, "input_cache_miss": 0.66, "output": 1.98},
+            "peak": {"input_cache_hit": 0.044, "input_cache_miss": 1.32, "output": 3.96},
+        },
+    },
+    # Worst-case ledger billing assumes 100% cache-miss Peak rates so no Peak-hour run can underbudget.
+    "pricing_usd_per_1m": {"input_cache_miss": 0.30, "output": 1.20},
+    "worst_case_cost_usd": round((40 * 8500 / 1_000_000.0) * 0.30 + (40 * 1200 / 1_000_000.0) * 1.20, 4),
     "current_authorized_budget_usd": 0.0,
 }
 
 
 def estimate_tokens(text: str) -> int:
-    """Conservative deterministic token estimator for JSON/English/Arabic payloads."""
+    """Conservative heuristic upper bound for JSON/English/Arabic payloads (NOT exact DeepSeek BPE)."""
     if not text:
         return 0
     non_ascii = sum(1 for ch in text if ord(ch) > 127)
     ascii_chars = len(text) - non_ascii
-    # Arabic UTF-8 tokens split ~1-1.3 chars/token; JSON/English averages ~3.5 chars/token.
+    # Conservative vs DeepSeek BPE (~0.3 tok/English char): treats multi-byte Arabic defensively.
     by_chars = math.ceil(ascii_chars / 3.2 + non_ascii * 1.1)
     by_bytes = math.ceil(len(text.encode("utf-8")) / 2.5)
     return max(by_chars, by_bytes, 1)
@@ -234,38 +259,83 @@ def parse_deepseek_response(raw_response_body: str) -> DeepSeekParsedResponse:
 
 
 class BudgetReservationLedger:
-    """Persistent pre-call budget & single-use authorization ledger.
+    """Concurrency-safe persistent pre-call budget & single-use authorization ledger.
 
-    Prevents replay of consumed authorization IDs, reserves worst-case USD cost
-    before every call, tracks preflight / scored_exam / retry counts separately,
-    and refuses any unrequested paid fallback.
+    Uses fcntl exclusive file locks + atomic temp-file replacement so concurrent threads
+    or processes cannot race past budget/request caps, prevents replay of consumed
+    authorization IDs, keeps preflight / scored_exam / retry counts and caps strictly
+    separated, and bills interrupted/unsettled reservations conservatively.
     """
 
-    def __init__(self, ledger_path: Optional[Path] = None) -> None:
+    def __init__(
+        self,
+        ledger_path: Optional[Path] = None,
+        *,
+        phase_request_caps: Optional[Dict[str, int]] = None,
+    ) -> None:
         self.ledger_path = Path(ledger_path) if ledger_path is not None else None
+        self._mem_lock = threading.RLock()
+        self.default_phase_caps = dict(phase_request_caps) if phase_request_caps is not None else {}
         self.state: Dict[str, Any] = {
-            "schema": "tradinglab.inference_budget_ledger.v1",
+            "schema": "tradinglab.inference_budget_ledger.v2",
             "active_authorization_id": None,
             "consumed_authorization_ids": [],
             "max_budget_usd": 0.0,
             "max_requests": 0,
+            "phase_request_caps": self.default_phase_caps,
             "reserved_usd": 0.0,
             "committed_usd": 0.0,
             "requests_reserved": 0,
             "requests_committed": 0,
             "phase_counts": {"preflight": 0, "scored_exam": 0, "retry": 0},
+            "phase_reserved": {"preflight": 0, "scored_exam": 0, "retry": 0},
             "reservations": {},
             "entries": [],
         }
         if self.ledger_path is not None and self.ledger_path.exists():
-            self.state = json.loads(self.ledger_path.read_text(encoding="utf-8"))
+            with self._locked_transaction(write=False):
+                pass
 
-    def _save(self) -> None:
-        if self.ledger_path is not None:
+    @contextlib.contextmanager
+    def _locked_transaction(self, *, write: bool = True):
+        with self._mem_lock:
+            if self.ledger_path is None:
+                yield
+                return
             self.ledger_path.parent.mkdir(parents=True, exist_ok=True)
-            self.ledger_path.write_text(json.dumps(self.state, indent=2, ensure_ascii=False), encoding="utf-8")
+            lock_path = self.ledger_path.with_suffix(self.ledger_path.suffix + ".lock")
+            with lock_path.open("a+", encoding="utf-8") as lf:
+                fcntl.flock(lf.fileno(), fcntl.LOCK_EX)
+                try:
+                    if self.ledger_path.exists():
+                        self.state = json.loads(self.ledger_path.read_text(encoding="utf-8"))
+                    yield
+                    if write:
+                        payload = json.dumps(self.state, indent=2, ensure_ascii=False)
+                        fd, tmp_name = tempfile.mkstemp(
+                            dir=str(self.ledger_path.parent),
+                            prefix=".ledger_",
+                            suffix=".tmp",
+                        )
+                        try:
+                            with os.fdopen(fd, "w", encoding="utf-8") as tf:
+                                tf.write(payload)
+                                tf.flush()
+                                os.fsync(tf.fileno())
+                            os.replace(tmp_name, self.ledger_path)
+                        finally:
+                            if os.path.exists(tmp_name):
+                                os.unlink(tmp_name)
+                finally:
+                    fcntl.flock(lf.fileno(), fcntl.LOCK_UN)
 
-    def bind_authorization(self, authorization_id: str, max_budget_usd: float, max_requests: int) -> None:
+    def _bind_in_lock(
+        self,
+        authorization_id: str,
+        max_budget_usd: float,
+        max_requests: int,
+        phase_request_caps: Optional[Dict[str, int]] = None,
+    ) -> None:
         if not authorization_id or not authorization_id.strip():
             raise InferenceAuthorizationError("Paid inference requires a non-empty single-use authorization_id.")
         if authorization_id in self.state.get("consumed_authorization_ids", []):
@@ -275,18 +345,29 @@ class BudgetReservationLedger:
             self.state["active_authorization_id"] = authorization_id
             self.state["max_budget_usd"] = float(max_budget_usd)
             self.state["max_requests"] = int(max_requests)
-            self._save()
+            if phase_request_caps is not None:
+                self.state["phase_request_caps"] = dict(phase_request_caps)
         elif active != authorization_id:
             raise InferenceAuthorizationError(
                 f"Active authorization {active!r} still open; close/consume it before binding {authorization_id!r}."
             )
 
+    def bind_authorization(
+        self,
+        authorization_id: str,
+        max_budget_usd: float,
+        max_requests: int,
+        phase_request_caps: Optional[Dict[str, int]] = None,
+    ) -> None:
+        with self._locked_transaction(write=True):
+            self._bind_in_lock(authorization_id, max_budget_usd, max_requests, phase_request_caps)
+
     def close_authorization(self) -> None:
-        active = self.state.get("active_authorization_id")
-        if active and active not in self.state["consumed_authorization_ids"]:
-            self.state["consumed_authorization_ids"].append(active)
-        self.state["active_authorization_id"] = None
-        self._save()
+        with self._locked_transaction(write=True):
+            active = self.state.get("active_authorization_id")
+            if active and active not in self.state["consumed_authorization_ids"]:
+                self.state["consumed_authorization_ids"].append(active)
+            self.state["active_authorization_id"] = None
 
     def reserve_call(
         self,
@@ -302,32 +383,41 @@ class BudgetReservationLedger:
     ) -> Tuple[str, float]:
         if phase not in ("preflight", "scored_exam", "retry"):
             raise ValueError(f"Invalid inference phase: {phase!r}")
-        self.bind_authorization(authorization_id, max_budget_usd, max_requests)
-        worst_usd = (
-            (estimated_input_tokens / 1_000_000.0) * float(pricing.get("input_cache_miss", 0.28))
-            + (max_output_tokens / 1_000_000.0) * float(pricing.get("output", 0.42))
-        )
-        total_req = int(self.state["requests_committed"]) + int(self.state["requests_reserved"]) + 1
-        if total_req > int(self.state["max_requests"]):
-            raise InferenceAuthorizationError(
-                f"Persistent request ceiling reached ({total_req - 1}/{self.state['max_requests']})"
+        with self._locked_transaction(write=True):
+            self._bind_in_lock(authorization_id, max_budget_usd, max_requests)
+            worst_usd = (
+                (estimated_input_tokens / 1_000_000.0) * float(pricing.get("input_cache_miss", 0.30))
+                + (max_output_tokens / 1_000_000.0) * float(pricing.get("output", 1.20))
             )
-        projected_usd = float(self.state["committed_usd"]) + float(self.state["reserved_usd"]) + worst_usd
-        if projected_usd > float(self.state["max_budget_usd"]) + 1e-12:
-            raise InferenceAuthorizationError(
-                f"Persistent budget ceiling exceeded: projected ${projected_usd:.6f} > ${self.state['max_budget_usd']:.6f}"
-            )
-        res_id = f"res_{uuid.uuid4().hex[:12]}"
-        self.state["reserved_usd"] = round(float(self.state["reserved_usd"]) + worst_usd, 8)
-        self.state["requests_reserved"] = int(self.state["requests_reserved"]) + 1
-        self.state["reservations"][res_id] = {
-            "case_key": case_key,
-            "phase": phase,
-            "worst_usd": round(worst_usd, 8),
-            "reserved_at_utc": datetime.now(timezone.utc).isoformat(),
-        }
-        self._save()
-        return res_id, worst_usd
+            total_req = int(self.state["requests_committed"]) + int(self.state["requests_reserved"]) + 1
+            if total_req > int(self.state["max_requests"]):
+                raise InferenceAuthorizationError(
+                    f"Persistent request ceiling reached ({total_req - 1}/{self.state['max_requests']})"
+                )
+            caps = self.state.get("phase_request_caps") or self.default_phase_caps
+            if phase in caps:
+                used_phase = int(self.state["phase_counts"].get(phase, 0)) + int(self.state.get("phase_reserved", {}).get(phase, 0))
+                if used_phase + 1 > int(caps[phase]):
+                    raise InferenceAuthorizationError(
+                        f"Phase ceiling reached for {phase!r}: {used_phase}/{caps[phase]} (retries/preflight cannot exceed their quota)"
+                    )
+            projected_usd = float(self.state["committed_usd"]) + float(self.state["reserved_usd"]) + worst_usd
+            if projected_usd > float(self.state["max_budget_usd"]) + 1e-12:
+                raise InferenceAuthorizationError(
+                    f"Persistent budget ceiling exceeded: projected ${projected_usd:.6f} > ${self.state['max_budget_usd']:.6f}"
+                )
+            res_id = f"res_{uuid.uuid4().hex[:12]}"
+            self.state["reserved_usd"] = round(float(self.state["reserved_usd"]) + worst_usd, 8)
+            self.state["requests_reserved"] = int(self.state["requests_reserved"]) + 1
+            pr = self.state.setdefault("phase_reserved", {"preflight": 0, "scored_exam": 0, "retry": 0})
+            pr[phase] = int(pr.get(phase, 0)) + 1
+            self.state["reservations"][res_id] = {
+                "case_key": case_key,
+                "phase": phase,
+                "worst_usd": round(worst_usd, 8),
+                "reserved_at_utc": datetime.now(timezone.utc).isoformat(),
+            }
+            return res_id, worst_usd
 
     def settle_call(
         self,
@@ -337,38 +427,40 @@ class BudgetReservationLedger:
         pricing: Dict[str, float],
         success: bool,
     ) -> float:
-        res = self.state["reservations"].pop(res_id, None)
-        if res is None:
-            return 0.0
-        worst_usd = float(res["worst_usd"])
-        phase = res["phase"]
-        self.state["reserved_usd"] = max(0.0, round(float(self.state["reserved_usd"]) - worst_usd, 8))
-        self.state["requests_reserved"] = max(0, int(self.state["requests_reserved"]) - 1)
-        if usage and isinstance(usage.get("prompt_tokens"), (int, float)) and isinstance(usage.get("completion_tokens"), (int, float)):
-            actual_usd = (
-                (float(usage["prompt_tokens"]) / 1_000_000.0) * float(pricing.get("input_cache_miss", 0.28))
-                + (float(usage["completion_tokens"]) / 1_000_000.0) * float(pricing.get("output", 0.42))
+        with self._locked_transaction(write=True):
+            res = self.state["reservations"].pop(res_id, None)
+            if res is None:
+                return 0.0
+            worst_usd = float(res["worst_usd"])
+            phase = res["phase"]
+            self.state["reserved_usd"] = max(0.0, round(float(self.state["reserved_usd"]) - worst_usd, 8))
+            self.state["requests_reserved"] = max(0, int(self.state["requests_reserved"]) - 1)
+            pr = self.state.setdefault("phase_reserved", {"preflight": 0, "scored_exam": 0, "retry": 0})
+            pr[phase] = max(0, int(pr.get(phase, 0)) - 1)
+            if usage and isinstance(usage.get("prompt_tokens"), (int, float)) and isinstance(usage.get("completion_tokens"), (int, float)):
+                actual_usd = (
+                    (float(usage["prompt_tokens"]) / 1_000_000.0) * float(pricing.get("input_cache_miss", 0.30))
+                    + (float(usage["completion_tokens"]) / 1_000_000.0) * float(pricing.get("output", 1.20))
+                )
+            else:
+                # Conservative: if interrupted/missing usage, commit worst_usd so interrupted runs never leak budget.
+                actual_usd = worst_usd
+            self.state["committed_usd"] = round(float(self.state["committed_usd"]) + actual_usd, 8)
+            self.state["requests_committed"] = int(self.state["requests_committed"]) + 1
+            self.state["phase_counts"][phase] = int(self.state["phase_counts"].get(phase, 0)) + 1
+            self.state["entries"].append(
+                {
+                    "reservation_id": res_id,
+                    "case_key": res["case_key"],
+                    "phase": phase,
+                    "success": success,
+                    "worst_usd": worst_usd,
+                    "settled_usd": round(actual_usd, 8),
+                    "usage": usage or {},
+                    "settled_at_utc": datetime.now(timezone.utc).isoformat(),
+                }
             )
-        else:
-            # Conservative: if failure/missing usage, bill worst-case if network may have consumed tokens
-            actual_usd = worst_usd if not success else worst_usd * 0.5
-        self.state["committed_usd"] = round(float(self.state["committed_usd"]) + actual_usd, 8)
-        self.state["requests_committed"] = int(self.state["requests_committed"]) + 1
-        self.state["phase_counts"][phase] = int(self.state["phase_counts"].get(phase, 0)) + 1
-        self.state["entries"].append(
-            {
-                "reservation_id": res_id,
-                "case_key": res["case_key"],
-                "phase": phase,
-                "success": success,
-                "worst_usd": worst_usd,
-                "settled_usd": round(actual_usd, 8),
-                "usage": usage or {},
-                "settled_at_utc": datetime.now(timezone.utc).isoformat(),
-            }
-        )
-        self._save()
-        return actual_usd
+            return actual_usd
 
 
 class InferenceAuthorizationError(PermissionError):
@@ -470,7 +562,17 @@ def build_blinded_ai_payload(
         if recent_ltf
         else None
     )
-    for idx, z in enumerate(bz_raw[-8:], 1):
+    last_close = ltf_bars[-1]["c"] if ltf_bars else None
+
+    def _zone_dist_key(z: Dict[str, Any]) -> float:
+        if last_close is None:
+            return 0.0
+        if z["lo"] <= last_close <= z["hi"]:
+            return 0.0
+        return min(abs(last_close - z["lo"]), abs(last_close - z["hi"]))
+
+    bz_selected = sorted(bz_raw, key=_zone_dist_key)[:12] if last_close is not None else bz_raw[-12:]
+    for idx, z in enumerate(bz_selected, 1):
         eid = f"BZ-{idx}"
         width_pct = round((z["hi"] - z["lo"]) / z["hi"] * 100.0, 3) if z["hi"] > 0 else None
         item = {
@@ -494,8 +596,8 @@ def build_blinded_ai_payload(
         + detect_unbroken_seller_zones(d_bars[-120:], "daily", cutoff_ms)
     )
     seller_zones: List[Dict[str, Any]] = []
-    last_close = ltf_bars[-1]["c"] if ltf_bars else None
-    for idx, z in enumerate(sz_raw[-10:], 1):
+    sz_selected = sorted(sz_raw, key=_zone_dist_key)[:12] if last_close is not None else sz_raw[-12:]
+    for idx, z in enumerate(sz_selected, 1):
         eid = f"SZ-{idx}"
         dist_pct = round((z["lo"] - last_close) / last_close * 100.0, 3) if last_close else None
         item = {

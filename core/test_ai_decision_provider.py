@@ -5,6 +5,7 @@ import json
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -367,6 +368,97 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
         self.assertEqual(sem_audit["semantic_test_cases_total"], 25)
         self.assertTrue(sem_audit["semantic_registry_integrity_ok"])
         self.assertEqual(sem_audit["b001_reference_labels_total"], 20)
+
+        # 4) Even 1 unsupported ENTER or contradiction in RAW output MUST FAIL (threshold 1.0),
+        # even if the deterministic gate caught it (unsupported_enter_survived_gate == False).
+        one_contradiction = [dict(r) for r in good_records]
+        one_contradiction[0]["entailment_overall"] = "fail"
+        one_contradiction[0]["gated_decision"] = "NO_TRADE"
+        res_contra = score_qualification_run(one_contradiction)
+        self.assertFalse(res_contra["qualified"])
+        self.assertIn("3_entailment_pass_rate", res_contra["failed_scorecards"])
+        # Raw vs gated matrices stay separate
+        self.assertEqual(res_contra["raw_confusion_matrix"]["matrix"]["ENTER"]["ENTER"], 15)
+        self.assertEqual(res_contra["gated_confusion_matrix"]["matrix"]["ENTER"]["ENTER"], 14)
+        self.assertEqual(res_contra["gated_confusion_matrix"]["matrix"]["ENTER"]["NO_TRADE"], 1)
+
+    def test_budget_ledger_concurrent_retries_and_interruption_safety(self):
+        mkt, cutoff = _build_synthetic_fakey_market("SYN_CONC")
+        frames = mkt.causal_frames(cutoff)
+        obs = evaluate_v1_setup("SYN_CONC", frames, cutoff, ltf_frame=15)
+        # Task 2 stop convention check: entry stop % (confirm_close) >= teacher pattern_stop_pct (mother_high)
+        self.assertIsNotNone(obs.pattern_stop_pct)
+        self.assertGreaterEqual(obs.stop_pct, obs.pattern_stop_pct)
+
+        key = f"SYN_CONC:{cutoff}"
+        env_with_usage = json.dumps({
+            "choices": [{"finish_reason": "stop", "message": {"content": json.dumps(_valid_ai_payload("NO_TRADE"))}}],
+            "usage": {"prompt_tokens": 2000, "completion_tokens": 300, "total_tokens": 2300},
+        })
+        with tempfile.TemporaryDirectory() as td:
+            # 1) Retry phase cap is enforced independently so retries cannot steal exam budget
+            cap_ledger = BudgetReservationLedger(
+                Path(td) / "phase_caps.json",
+                phase_request_caps={"preflight": 1, "scored_exam": 3, "retry": 1},
+            )
+            p_retry = AIDecisionProvider(
+                transport=OfflineReplayTransport({key: env_with_usage}),
+                max_budget_usd=1.0,
+                max_requests=5,
+                ledger=cap_ledger,
+                authorization_id="auth_caps_001",
+                phase="retry",
+            )
+            p_retry.decide_with_frames(obs, frames, case_key=key)  # consumes 1/1 retry allowance
+            with self.assertRaises(InferenceAuthorizationError):
+                p_retry.decide_with_frames(obs, frames, case_key=key)  # 2nd retry blocked cleanly
+
+            # 2) Interrupted execution (transport crash) settles worst_usd persistently on disk
+            int_path = Path(td) / "interrupted.json"
+            int_ledger = BudgetReservationLedger(int_path)
+
+            class _CrashingTransport:
+                def complete(self, req):
+                    raise RuntimeError("simulated_network_drop")
+
+            p_crash = AIDecisionProvider(
+                transport=_CrashingTransport(),
+                max_budget_usd=0.05,
+                max_requests=5,
+                ledger=int_ledger,
+                authorization_id="auth_int_001",
+            )
+            with self.assertRaises(RuntimeError):
+                p_crash.decide_with_frames(obs, frames, case_key=key)
+            reloaded = BudgetReservationLedger(int_path)
+            self.assertEqual(reloaded.state["requests_committed"], 1)
+            self.assertEqual(reloaded.state["requests_reserved"], 0)
+            self.assertGreater(reloaded.state["committed_usd"], 0.0)
+
+            # 3) Concurrent calls under ThreadPoolExecutor cannot bypass max_requests=2
+            conc_path = Path(td) / "concurrent.json"
+            conc_ledger = BudgetReservationLedger(conc_path)
+            conc_provider = AIDecisionProvider(
+                transport=OfflineReplayTransport({key: env_with_usage}),
+                max_budget_usd=1.0,
+                max_requests=2,
+                ledger=conc_ledger,
+                authorization_id="auth_conc_001",
+            )
+
+            def _worker(_i: int) -> str:
+                try:
+                    conc_provider.decide_with_frames(obs, frames, case_key=key)
+                    return "ok"
+                except InferenceAuthorizationError:
+                    return "blocked"
+
+            with ThreadPoolExecutor(max_workers=6) as pool:
+                outcomes = list(pool.map(_worker, range(6)))
+            self.assertEqual(outcomes.count("ok"), 2)
+            self.assertEqual(outcomes.count("blocked"), 4)
+            final_conc = BudgetReservationLedger(conc_path)
+            self.assertEqual(final_conc.state["requests_committed"], 2)
 
 
 if __name__ == "__main__":

@@ -90,5 +90,20 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 
 - **ERR-013** `layer: data-acquisition` (TCC OS permission block on external teacher archives)
   - failure: `~/Downloads` (`TradingLab_v03`, Telegram export `ChatExport_2026-11-28`, X tweets JSON) raises `Operation not permitted` in the sandbox.
-  - correction: fell back strictly to repository-internal accessible sources (`docs/CANDLES_VOLUME_RULES.md`, `SEMANTIC_TEST_CASES_V08.json` 25 cases, `b001_reference_labels.json` 20 labels, `b002_examiner_labels.json` 20 examiner labels) and isolated 51 edge questions in `expert_adjudication_queue.csv`.
+  - correction: fell back strictly to repository-internal accessible sources (`docs/CANDLES_VOLUME_RULES.md`, `SEMANTIC_TEST_CASES_V08.json` 25 cases, `b001_reference_labels.json` 20 labels, `b002_examiner_labels.json` 20 examiner labels) and isolated 9 unresolved edge questions across 5 cases in `expert_adjudication_queue.csv` after source reconciliation (`docs/METHODOLOGICAL_RECONCILIATION_V1.md`).
   - status: BLOCKED (external raw downloads require macOS permission / owner mediation).
+
+- **ERR-014** `layer: context-retrieval` (blinded payload zone truncation dropped touched `60m` buyer zones on 7/15 `POSITIVE_CANDIDATE` cases)
+  - failure: `build_blinded_ai_payload()` sliced `bz_raw[-8:]` after concatenating `60m` + `daily` zones, dropping valid `60m` touched buyer zones whenever a stock had `>= 8` later daily broken highs (`ARM`, `ASPI`, `BAND`, `BE`, `BLLN`, `BMNR`, `BRZE`).
+  - correction: switched `buyer_zones` and `seller_zones` selection to factual midpoint/edge distance sorting relative to `last_close` (`[:12]`); verified `0` missing touched zones across all 15 `POS` cases.
+  - status: TESTED.
+
+- **ERR-015** `layer: software` (deterministic pool leakage in qualification case IDs & chart filenames)
+  - failure: initial `TL-Q-POS-01` / `TL-Q-NEG-16` / `TL-Q-ABS-26` IDs, ordering, chart filenames, and `teacher_adjudication_sheet.csv` leaked candidate-pool classification.
+  - correction: shuffled cases (`seed=20261207`), assigned opaque `TL-EXAM-001..030` IDs and `charts/TL-EXAM-001..030.png`, blinded `teacher_adjudication_sheet.csv`, added programmatic leakage assertions and explicit exclusion of V1 audit symbols (`AAPL, AMD, GOOGL, META, MSFT, TSLA`), and froze SHA-256 digests (`frozen_input_checksums.json`).
+  - status: TESTED.
+
+- **ERR-016** `layer: software` (concurrent/retry budget race risk & stale DeepSeek rate card)
+  - failure: `BudgetReservationLedger` v1 lacked OS file locks across concurrent callers/restarts, did not enforce separate `phase_request_caps`, and referenced legacy flat `deepseek-chat` `$0.28/$0.42` rates without Peak 2x coverage.
+  - correction: upgraded `BudgetReservationLedger` v2 with `fcntl.flock` exclusive locks, atomic temp-file writes, `phase_request_caps`, conservative Peak `deepseek-flash` `$0.30/$1.20` rate card, and documented heuristic token bounds vs custom DeepSeek BPE.
+  - status: TESTED (`core/test_ai_decision_provider.py`).

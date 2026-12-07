@@ -15,6 +15,8 @@ import argparse
 import bisect
 import csv
 import json
+import random
+import shutil
 import sys
 from pathlib import Path
 from typing import Any, Dict, List, Set, Tuple
@@ -47,12 +49,25 @@ from research.remediation.remediate_v1 import (  # noqa: E402
 )
 
 
-def collect_true_exposures(data_root: Path, deliv_dir: Path) -> Tuple[Set[Tuple[str, str]], Set[Tuple[str, str]], int]:
-    """Collect prior exposed (symbol, ts) and (symbol, date) excluding the candidate pool files themselves."""
+def collect_true_exposures(
+    data_root: Path, deliv_dir: Path
+) -> Tuple[Set[Tuple[str, str]], Set[Tuple[str, str]], Set[str], Dict[str, Any]]:
+    """Collect prior exposed (symbol, ts), (symbol, date), and symbol-level exclusions.
+
+    Explicitly covers:
+    - historical benchmark/experiment/manifest JSONs under `data_root`
+    - V1 8-trade audit run (`runtime/runs/v1_integration_sar1000/{summary.json,journal.jsonl}`)
+    - repo examination registries (`registries/{examinations.jsonl,outcomes.jsonl}`)
+    - external private exam metadata under `07_Private_Exams` (symbol/date exclusion only, never reading keys)
+    """
     exact, same_day, nfiles = scan_historical_exposures(data_root, deliv_dir)
+    excluded_symbols: Set[str] = set()
+    sources_scanned: List[str] = [f"data_root/{{benchmarks,experiments,manifests}} ({nfiles} json files)"]
+
     for fname in ("v1_benchmark_manifest.json", "audit_dataset_25.json"):
         fp = deliv_dir / fname
         if fp.exists():
+            sources_scanned.append(str(fp.relative_to(data_root)))
             obj = json.loads(fp.read_text(encoding="utf-8"))
             cases = obj if isinstance(obj, list) else obj.get("cases", [])
             for c in cases:
@@ -61,7 +76,60 @@ def collect_true_exposures(data_root: Path, deliv_dir: Path) -> Tuple[Set[Tuple[
                 if sym and w_end:
                     exact.add((sym, w_end))
                     same_day.add((sym, w_end[:10]))
-    return exact, same_day, nfiles
+
+    # Explicitly exclude the 8 audited trades & 6 refused fills (and all windows on those symbols)
+    audit_run = REPO_ROOT / "runtime" / "runs" / "v1_integration_sar1000"
+    if (audit_run / "summary.json").exists():
+        sources_scanned.append("runtime/runs/v1_integration_sar1000/summary.json")
+        s_obj = json.loads((audit_run / "summary.json").read_text(encoding="utf-8"))
+        for tr in s_obj.get("closed_trades", []):
+            sym = tr.get("symbol")
+            if sym:
+                excluded_symbols.add(sym)
+            for k in ("opened_at", "closed_at"):
+                ts = tr.get(k)
+                if isinstance(ts, str) and len(ts) >= 10:
+                    exact.add((sym, ts))
+                    same_day.add((sym, ts[:10]))
+    if (audit_run / "journal.jsonl").exists():
+        sources_scanned.append("runtime/runs/v1_integration_sar1000/journal.jsonl")
+        for line in (audit_run / "journal.jsonl").read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            ev = json.loads(line)
+            data = ev.get("data", ev) if isinstance(ev, dict) else {}
+            sym = data.get("symbol") if isinstance(data, dict) else None
+            if sym:
+                excluded_symbols.add(sym)
+                for k in ("cutoff_iso", "opened_at", "closed_at", "t"):
+                    ts = data.get(k)
+                    if isinstance(ts, str) and len(ts) >= 10:
+                        exact.add((sym, ts))
+                        same_day.add((sym, ts[:10]))
+
+    # Scan repo examination & outcome logs if present
+    for rfile in ("examinations.jsonl", "outcomes.jsonl"):
+        rf = REPO_ROOT / "registries" / rfile
+        if rf.exists():
+            sources_scanned.append(f"registries/{rfile}")
+            for line in rf.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                rec = json.loads(line)
+                sym = rec.get("instrument") or rec.get("symbol")
+                dt = rec.get("decision_cutoff") or rec.get("timestamp")
+                if sym and isinstance(dt, str) and len(dt) >= 10:
+                    exact.add((sym, dt))
+                    same_day.add((sym, dt[:10]))
+
+    inventory = {
+        "sources_scanned": sources_scanned,
+        "external_json_files_scanned": nfiles,
+        "excluded_audit_symbols": sorted(excluded_symbols),
+        "exact_symbol_timestamp_pairs": len(exact),
+        "same_day_symbol_date_pairs": len(same_day),
+    }
+    return exact, same_day, excluded_symbols, inventory
 
 
 def _load_r3_symbol(r3_dir: Path, sym: str) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -87,11 +155,14 @@ def prepare_qualification_bundle(
     deliv_dir = data_root / "benchmarks" / "TL-L003-RESET" / "v1_audit_deliverables"
     out_dir.mkdir(parents=True, exist_ok=True)
     charts_dir = out_dir / "charts"
+    if charts_dir.exists() and render_charts:
+        shutil.rmtree(charts_dir)
+    charts_dir.mkdir(parents=True, exist_ok=True)
     arms_dir = out_dir / "four_arm_blinded_inputs"
     arms_dir.mkdir(parents=True, exist_ok=True)
 
-    exact_exp, day_exp, files_scanned = collect_true_exposures(data_root, deliv_dir)
-    used_symbols: Set[str] = set()
+    exact_exp, day_exp, excluded_audit_syms, exclusion_inventory = collect_true_exposures(data_root, deliv_dir)
+    used_symbols: Set[str] = set(excluded_audit_syms)
 
     pos_cases: List[Dict[str, Any]] = []
     neg_cases: List[Dict[str, Any]] = []
@@ -166,11 +237,12 @@ def prepare_qualification_bundle(
                     break
 
     all_cases = pos_cases + neg_cases + abs_cases
+    # Deterministically shuffle BEFORE assigning opaque IDs so ordering & IDs leak zero pool info.
+    random.Random(20261207).shuffle(all_cases)
     for i, c in enumerate(all_cases, 1):
-        prefix = {"POSITIVE_CANDIDATE": "POS", "NEGATIVE_TRAP_CANDIDATE": "NEG", "INSUFFICIENT_EVIDENCE_CANDIDATE": "ABS"}[c["candidate_pool"]]
-        cid = f"TL-Q-{prefix}-{i:02d}"
+        cid = f"TL-EXAM-{i:03d}"
         c["case_id"] = cid
-        chart_rel = f"charts/{cid}_{c['symbol']}_15m.png"
+        chart_rel = f"charts/{cid}.png"
         if render_charts:
             render_chart_png(cid, c["symbol"], "15m", c["ltf_context_bars"], out_dir / chart_rel)
         c["chart_path"] = chart_rel
@@ -215,17 +287,34 @@ def prepare_qualification_bundle(
             "symbol": c["symbol"],
             "timeframe": "15m",
             "cutoff_iso": c["cutoff_iso"],
-            "candidate_pool": c["candidate_pool"],
-            "system_preliminary_note": c["deterministic_reason"],
             "chart_path": c["chart_path"],
-            "teacher_verdict": "",  # ENTER | NO_TRADE | ABSTAIN (pending human/teacher adjudication)
+            "teacher_verdict": "",  # ENTER | NO_TRADE | ABSTAIN (blinded human/teacher adjudication)
             "teacher_notes": "",
             "adjudicated_by": "",
             "adjudicated_at": "",
         })
 
+    leak_forbidden = (
+        "-POS-",
+        "-NEG-",
+        "-ABS-",
+        "POSITIVE_CANDIDATE",
+        "NEGATIVE_TRAP_CANDIDATE",
+        "INSUFFICIENT_EVIDENCE_CANDIDATE",
+        "\"eligible\"",
+        "\"disqualifiers\"",
+        "QUALIFIED",
+        "REJECTED",
+        "STOP_GT_3",
+        "HTF_NEGATIVITY_PRESENT",
+        "NO_RETESTED_BROKEN_HIGH",
+    )
     for name, payload in (("arm_A_inputs.json", arm_a), ("arm_B_inputs.json", arm_b), ("arm_C_inputs.json", arm_c), ("arm_D_inputs.json", arm_d)):
-        (arms_dir / name).write_text(json.dumps({"arm": name.split("_")[1], "cases": payload}, indent=2, ensure_ascii=False), encoding="utf-8")
+        serialized = json.dumps({"arm": name.split("_")[1], "cases": payload}, indent=2, ensure_ascii=False)
+        leaked = [tok for tok in leak_forbidden if tok in serialized]
+        if leaked:
+            raise AssertionError(f"Leakage check failed in {name}: found forbidden tokens {leaked}")
+        (arms_dir / name).write_text(serialized, encoding="utf-8")
 
     (out_dir / "deterministic_control_baseline.json").write_text(json.dumps({"cases": control_rows}, indent=2, ensure_ascii=False), encoding="utf-8")
 
@@ -239,10 +328,12 @@ def prepare_qualification_bundle(
         "adjudication_status": "pending_teacher_adjudication",
         "contamination_controls": {
             "period_b_excluded": "2026-10-01..2026-12-02",
-            "external_files_scanned": files_scanned,
+            "opaque_shuffled_case_ids": "TL-EXAM-001..TL-EXAM-030 (seed=20261207)",
+            "blinded_arms_leakage_verified": True,
             "unique_symbols_enforced": True,
             "rth_only_0930_1600_et": True,
             "strict_same_session_contiguous": True,
+            **exclusion_inventory,
         },
         "counts": {
             "total": len(all_cases),
@@ -265,19 +356,40 @@ def prepare_qualification_bundle(
     }
     (out_dir / "ai_qualification_manifest.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
 
-    # Isolate genuine unresolved contextual questions so the owner only adjudicates edge questions
+    # Isolate ONLY genuinely unresolved contextual edge questions after source resolution
     edge_queue = _extract_expert_adjudication_queue(all_cases)
     (out_dir / "expert_adjudication_queue.json").write_text(
-        json.dumps({"questions": edge_queue, "count": len(edge_queue)}, indent=2, ensure_ascii=False),
+        json.dumps(
+            {
+                "questions": edge_queue,
+                "count": len(edge_queue),
+                "source_resolved_categories": [
+                    "sideways_or_mixed_htf (resolved via CVR L79/L91 'بعد مسار هابط أو مسار عرضي' + L93 broken_high; downtrend still blocks)",
+                    "marginal_confirm_lt01pct (resolved via CVR L174/L193/L576 close > mother.high and L200 'ولا نحجر واسعاً')",
+                ],
+                "escalated_categories_only": [
+                    "extreme_wide_zone_gt8pct",
+                    "stale_zone_gt90d_positive",
+                    "inner_seller_inside_wide_bz_positive",
+                    "confirm_close_below_zone_lo",
+                ],
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
         encoding="utf-8",
     )
-    if edge_queue:
-        with (out_dir / "expert_adjudication_queue.csv").open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=list(edge_queue[0].keys()))
-            writer.writeheader()
-            writer.writerows(edge_queue)
+    with (out_dir / "expert_adjudication_queue.csv").open("w", newline="", encoding="utf-8") as f:
+        fields = list(edge_queue[0].keys()) if edge_queue else [
+            "case_id", "symbol", "cutoff_iso", "candidate_pool", "chart_path",
+            "question_category", "specific_question", "observed_facts",
+            "authoritative_rule_citations", "expert_verdict", "adjudication_notes",
+        ]
+        writer = csv.DictWriter(f, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(edge_queue)
 
-    # Measured token statistics across all Arm D prompts
+    # Heuristic conservative token upper-bound summary across all Arm D prompts
     tok_counts = sorted(item["estimated_prompt_tokens"] for item in arm_d)
     total_arm_d_tokens = sum(tok_counts)
     p_in = float(PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"]["input_cache_miss"])
@@ -290,13 +402,14 @@ def prepare_qualification_bundle(
 
     proposal = {
         **PROPOSED_INFERENCE_SPEC,
-        "measured_arm_d_prompt_tokens": {
+        "heuristic_arm_d_prompt_token_bounds": {
+            "method": "conservative_heuristic_estimate_tokens_NOT_exact_deepseek_bpe",
             "cases": len(tok_counts),
             "min": tok_counts[0] if tok_counts else 0,
             "median": tok_counts[len(tok_counts) // 2] if tok_counts else 0,
             "max": max_in_measured,
             "mean": round(total_arm_d_tokens / len(tok_counts), 1) if tok_counts else 0.0,
-            "total_scored_exam_input_tokens": total_arm_d_tokens,
+            "total_scored_exam_input_tokens_bound": total_arm_d_tokens,
             "fits_max_input_tokens_per_request": max_in_measured <= int(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]),
         },
         "separated_phase_budget": {
@@ -329,6 +442,27 @@ def prepare_qualification_bundle(
         ],
     }
     (out_dir / "inference_proposal.json").write_text(json.dumps(proposal, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # Freeze immutable SHA-256 digests of all exam inputs, charts & reference templates prior to inference
+    import hashlib as _hashlib
+
+    frozen_files: Dict[str, str] = {}
+    for p in sorted(out_dir.rglob("*")):
+        if p.is_file() and p.name != "frozen_input_checksums.json":
+            frozen_files[str(p.relative_to(out_dir))] = _hashlib.sha256(p.read_bytes()).hexdigest()
+    (out_dir / "frozen_input_checksums.json").write_text(
+        json.dumps(
+            {
+                "schema": "tradinglab.tl_l003_reset.frozen_checksums.v1",
+                "frozen_before_inference": True,
+                "files_count": len(frozen_files),
+                "sha256": frozen_files,
+            },
+            indent=2,
+            ensure_ascii=False,
+        ),
+        encoding="utf-8",
+    )
     return manifest
 
 
@@ -371,62 +505,46 @@ def _extract_expert_adjudication_queue(all_cases: List[Dict[str, Any]]) -> List[
                 }
             )
 
+        # Only escalate genuine unresolved edge questions on POSITIVE_CANDIDATE cases
+        # where source rules do NOT uniquely resolve the contextual boundary.
+        if c["candidate_pool"] != "POSITIVE_CANDIDATE":
+            continue
+
         for z in touching_bzs:
-            if (z.get("width_pct") or 0.0) > 3.0:
+            if (z.get("width_pct") or 0.0) > 8.0:
                 _add(
-                    "wide_zone_gt3pct",
-                    f"Is {z['timeframe']} broken-high buyer zone [{z['lo']}, {z['hi']}] ({z['width_pct']}%) too wide to trade as a clean demand boundary?",
+                    "extreme_wide_zone_gt8pct",
+                    f"{z['timeframe']} broken-high buyer zone [{z['lo']}, {z['hi']}] is {z['width_pct']}% wide. Does CVR#L253 ('don't draw it wide') disqualify an extreme single-candle zone width even when LTF stop <= 3%?",
                     f"zone={z['evidence_id']} width_pct={z['width_pct']}% formed={z['formed']}",
-                    "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'); zone.broken_high",
+                    "docs/CANDLES_VOLUME_RULES.md#L253 ('don't draw it wide'), #L93 (zone.broken_high), #L157 (3% LTF stop)",
                 )
             try:
                 f_dt = _dt.fromisoformat(f"{z['formed']}T00:00:00+00:00")
                 age_days = (cutoff_dt - f_dt).days
-                if age_days > 30:
+                if age_days > 90:
                     _add(
-                        "stale_zone_gt30d",
-                        f"Is {z['timeframe']} broken-high zone [{z['lo']}, {z['hi']}] formed {age_days} days earlier still valid without fresh confirmation?",
+                        "stale_zone_gt90d_positive",
+                        f"{z['timeframe']} broken-high zone [{z['lo']}, {z['hi']}] formed {age_days} days earlier without close breach. Valid under CVR#L411 or weakened per g#17014?",
                         f"zone={z['evidence_id']} formed={z['formed']} age_days={age_days}",
-                        "docs/CANDLES_VOLUME_RULES.md#L93; #L313 (broken high validity)",
+                        "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)",
                     )
             except Exception:
                 pass
             inner_sz = [sz for sz in szs if sz["lo"] >= z["lo"] and sz["hi"] <= z["hi"]]
             if inner_sz:
                 _add(
-                    "inner_seller_overlap",
-                    f"Does opposing seller zone {inner_sz[0]['evidence_id']} [{inner_sz[0]['lo']}, {inner_sz[0]['hi']}] inside buyer zone invalidate the setup?",
-                    f"bz={z['evidence_id']} [{z['lo']},{z['hi']}]; sz={inner_sz[0]['evidence_id']} [{inner_sz[0]['lo']},{inner_sz[0]['hi']}]",
-                    "docs/CANDLES_VOLUME_RULES.md#L596 (g#3686 'don't trade against tops'); zone.opposite",
+                    "inner_seller_inside_wide_bz_positive",
+                    f"Unbroken seller zone {inner_sz[0]['evidence_id']} [{inner_sz[0]['lo']}, {inner_sz[0]['hi']}] sits inside [{z['lo']}, {z['hi']}] above entry ({pat['confirm_close']}). Does CVR#L596 (g#3686) reject the entire buyer zone or allow >=2R room underneath?",
+                    f"bz={z['evidence_id']} [{z['lo']},{z['hi']}]; sz={inner_sz[0]['evidence_id']} [{inner_sz[0]['lo']},{inner_sz[0]['hi']}]; confirm_close={pat['confirm_close']}",
+                    "docs/CANDLES_VOLUME_RULES.md#L89, #L483 (g#22441-22445), #L596 (g#3686)",
                 )
-            if float(pat["observed_low"]) < float(z["lo"]):
+            if float(pat["confirm_close"]) < float(z["lo"]):
                 _add(
-                    "wick_below_zone_lo",
-                    f"Fakey observed_low ({pat['observed_low']}) dipped below buyer zone lower bound ({z['lo']}) before closing above mother_high. Valid sweep or zone breach?",
-                    f"observed_low={pat['observed_low']} bz.lo={z['lo']} confirm_close={pat['confirm_close']}",
-                    "docs/CANDLES_VOLUME_RULES.md#L21; #L159 (inside-zone entry vs wick sweep)",
+                    "confirm_close_below_zone_lo",
+                    f"Fakey confirm_close ({pat['confirm_close']}) and observed_low ({pat['observed_low']}) both sit below bz.lo ({z['lo']}), matched only via 0.5% tolerance. Breach of 'inside the zone' (CVR#L23,#L159)?",
+                    f"observed_low={pat['observed_low']} confirm_close={pat['confirm_close']} bz.lo={z['lo']}",
+                    "docs/CANDLES_VOLUME_RULES.md#L21-23, #L159; core/deterministic_engine.py#L376",
                 )
-
-        m_high = float(pat["mother_high"])
-        c_close = float(pat["confirm_close"])
-        margin_pct = ((c_close - m_high) / m_high * 100.0) if m_high > 0 else 0.0
-        if 0.0 <= margin_pct < 0.10:
-            _add(
-                "marginal_confirm_lt01pct",
-                f"Confirmation close ({c_close}) cleared mother_high ({m_high}) by only {margin_pct:.4f}%. Is this strong enough or an over-marginal close?",
-                f"mother_high={m_high} confirm_close={c_close} margin_pct={margin_pct:.4f}%",
-                "docs/CANDLES_VOLUME_RULES.md#L174; #L193 (pattern.fakey confirmation close)",
-            )
-
-        d_dir = obs.get("htf_structure", {}).get("daily_trend", {}).get("dir")
-        h1_dir = obs.get("htf_structure", {}).get("h1_trend", {}).get("dir")
-        if c["candidate_pool"] == "POSITIVE_CANDIDATE" and ("sideways" in (d_dir, h1_dir) or (d_dir in ("up", "down") and h1_dir in ("up", "down") and d_dir != h1_dir)):
-            _add(
-                "sideways_or_mixed_htf",
-                f"Daily trend={d_dir}, 60m trend={h1_dir}. Is this HTF alignment acceptable for a long Fakey entry or too sideways/conflicting?",
-                f"daily_trend={d_dir} h1_trend={h1_dir}",
-                "docs/CANDLES_VOLUME_RULES.md#L576; zone.uptrend; zone.downtrend",
-            )
     return queue
 
 

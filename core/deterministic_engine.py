@@ -369,6 +369,7 @@ class V1Observation:
     opposing_evidence: Tuple[Dict[str, Any], ...]
     rule_ids: Tuple[str, ...]
     notes: Tuple[str, ...] = field(default_factory=tuple)
+    pattern_stop_pct: Optional[float] = None  # Teacher mother_high denominator ((mother_high - stop_ref) / mother_high * 100)
 
 
 def _touch_recent_bars(zone: Dict[str, Any], bars: Sequence[Dict[str, Any]], tol: float = 0.002) -> bool:
@@ -425,7 +426,11 @@ def evaluate_v1_setup(
 
     entry_ref = pat["entry_ref"]
     stop_ref = pat["stop_ref"]
+    mother_high = float(pat["mother_high"])
+    # Entry-risk stop % (confirm_close denominator): strictly >= teacher pattern-line % when confirm_close > mother_high.
+    # Keep <= max_stop_pct enforced on actual entry risk so financial exposure is never weakened.
     stop_pct = ((entry_ref - stop_ref) / entry_ref * 100.0) if entry_ref > 0 else 999.0
+    pattern_stop_pct = ((mother_high - stop_ref) / mother_high * 100.0) if mother_high > 0 else 999.0
     risk_unit = entry_ref - stop_ref
     target_ref = entry_ref + min_rr_clearance * risk_unit if risk_unit > 0 else None
 
@@ -484,6 +489,7 @@ def evaluate_v1_setup(
         rr_to_seller=round(rr_to_seller, 3) if rr_to_seller is not None else None,
         opposing_evidence=tuple(opposing), rule_ids=rules,
         notes=("2R target & opposing clearance are explicit engineering policies",),
+        pattern_stop_pct=round(pattern_stop_pct, 4),
     )
 
 
