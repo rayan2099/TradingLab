@@ -114,3 +114,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
   - root_cause: `max_output_tokens_per_request = 1,200` is insufficient for nested 11-key Arabic+English structured JSON across 11 rules + observations + opposing evidence.
   - evidence: `~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/deepseek_exam_20261207/{exam_report.json,raw_audit_log.json}`, `docs/sessions/2026-12-07T1025Z_antigravity_deepseek-dev-exam-01.md`.
   - status: PROPOSED (40/40 authorized requests exhausted; reported candidly without unauthorized re-runs or threshold edits).
+
+- **ERR-018** `layer: software` (Antigravity Pilot A01 Task 1 native-tool isolation gate failure — scored exam halted)
+  - failure: live native-tool probe (`3efc323b-c0dd-46aa-ad2f-4874c04a15f8`) inside a spawned Role B `agentapi` conversation proved `native_read_file_sealed_allowed=true`, `native_read_file_repo_allowed=true`, `native_run_command_sealed_allowed=true`, and `has_invoke_subagent_tool=true`.
+  - root_cause: `~/.gemini/config/config.json` enforces `nonWorkspaceFileAccessPolicy: AGENT_SETTING_POLICY_ALLOW` and `enableTerminalSandbox: false`, and zero separate Role B project exists in `~/.gemini/config/projects/`. `agentapi` CLI lacks `--sandbox`/`--deny-non-workspace` flags, and agent code must not modify host settings. (Subprocess Seatbelt + `terminal/server.py` `403` RBAC + `401` `revoke_agent_token` stale-credential revocation passed.)
+  - evidence: `~/TradingLab_Data/role_b_pilot/task1_gate_verdict.json`, `docs/sessions/2026-12-07T1105Z_antigravity_pilot-a01-task1-gate-stop.md`, `core/test_role_b_isolation.py`.
+  - status: BLOCKED (scored Pilot A01 Part A & Part B stopped per Task 1 rule pending owner Antigravity Project-Level lockdown or stateless prompt-only runner choice).

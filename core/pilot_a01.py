@@ -565,7 +565,15 @@ class RoleBController:
         with urllib.request.urlopen(req, timeout=10) as r:
             return json.load(r)
 
-    def invoke_once(self, dedup_key: str, title: str, prompt: str, *, poll_interval: float = 1.5) -> Dict[str, Any]:
+    def invoke_once(
+        self,
+        dedup_key: str,
+        title: str,
+        prompt: str,
+        *,
+        poll_interval: float = 1.5,
+        on_finish_or_timeout: Optional[Any] = None,
+    ) -> Dict[str, Any]:
         """Run one isolated Antigravity Role B turn with bounded calls, timeout, and dedup guard."""
         if dedup_key in self.seen_keys:
             raise ValueError(f"Duplicate investigation refused for key {dedup_key!r}")
@@ -607,6 +615,8 @@ class RoleBController:
                     break
                 time.sleep(poll_interval)
             else:
+                if on_finish_or_timeout is not None:
+                    on_finish_or_timeout("timeout")
                 return {
                     "ok": False,
                     "status": "timeout",
@@ -614,6 +624,9 @@ class RoleBController:
                     "error": f"timed_out_after_{self.timeout_seconds}s (last_state={run_state})",
                     "latency_seconds": round(time.monotonic() - t0, 3),
                 }
+
+            if on_finish_or_timeout is not None:
+                on_finish_or_timeout("completed")
 
             telemetry = read_antigravity_transcript_telemetry(cid)
             models = telemetry["models"]

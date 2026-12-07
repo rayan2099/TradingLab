@@ -49,6 +49,7 @@ class Lab:
     def __init__(self, manifest, cutoff, journal, event_mode=False, discovery_mode=False):
         self.lock=threading.RLock(); self.feeds={}; self.times={};self.feed_metadata={}; self.cutoff=cutoff
         self.event_mode=event_mode; self.discovery_mode=bool(discovery_mode); self.screen=None; self.screen_done=False; self.deep_count=0; self.memories={}; self.last_deep=None; self.recent_events=[]
+        self._active_agent_token=None
         self.journal=Path(journal);self.state_path=self.journal.with_suffix(self.journal.suffix+".state.json"); self.seq=0; self.prev=None; self.halted=False;self.ready=False
         self.manifest_fingerprint=hashlib.sha256(json.dumps([{k:x[k] for k in ('market','symbol','sha256')} for x in manifest],sort_keys=True,separators=(',',':')).encode()).hexdigest()
         self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.agent_lifecycle=None; self.agent_seen=None; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
@@ -126,6 +127,23 @@ class Lab:
         if any(x["end"]>self.cutoff for x in bars): raise RuntimeError("future data")
         return dict(symbol=symbol,frame=frame,cutoff=self.cutoff,bars=bars,source=p.provider,
                     volume_rank=volume_rank(bars,len(bars)-1) if bars else None)
+    def bind_agent_token(self, initial_token):
+        with self.lock:
+            self._active_agent_token=initial_token
+            return self._active_agent_token
+    def active_agent_token(self):
+        with self.lock:
+            return self._active_agent_token
+    def revoke_agent_token(self, reason="timeout_or_terminated"):
+        with self.lock:
+            self._active_agent_token=None
+            self.agent_status="disconnected"
+            self.log("agent_token_revoked",{"reason":str(reason)})
+    def rotate_agent_token(self):
+        with self.lock:
+            self._active_agent_token=token_urlsafe(24)
+            self.log("agent_token_rotated",{"cutoff":self.cutoff})
+            return self._active_agent_token
     def local_events(self):
         """Objective closed-bar market events across all instruments (no trade recommendations)."""
         events=[]
@@ -365,7 +383,7 @@ class Lab:
                     live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
                     observed_count=len(self.covered),universe_count=len(self.feeds),event_mode=self.event_mode,discovery_mode=self.discovery_mode,screening=self.screen,screen_done=self.screen_done,tracked_count=len(self.memories),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
-def handler(lab,token,owner_token=None):
+def handler(lab,token,owner_token=None,token_getter=None):
     class H(BaseHTTPRequestHandler):
         def send(self,obj,status=200,html=False):
             body=obj.encode() if html else json.dumps(obj,allow_nan=False).encode()
@@ -373,7 +391,9 @@ def handler(lab,token,owner_token=None):
             self.send_header("Cache-Control","no-store");self.send_header("Content-Length",str(len(body)));self.end_headers();self.wfile.write(body)
         def log_message(self,*args):pass
         def authorized(self):
-            return compare_digest(self.headers.get("Authorization",""),"Bearer "+token) or self.owner_authorized()
+            cur=token_getter() if token_getter is not None else token
+            agent_ok=bool(cur) and compare_digest(self.headers.get("Authorization",""),"Bearer "+cur)
+            return agent_ok or self.owner_authorized()
         def owner_authorized(self):
             return bool(owner_token) and compare_digest(self.headers.get("Authorization",""),"Bearer "+owner_token)
         def do_GET(self):
@@ -405,7 +425,13 @@ def handler(lab,token,owner_token=None):
                 if not 0<n<=MAX_ACTION:raise ValueError()
                 a=json.loads(self.rfile.read(n))
                 if not isinstance(a,dict):raise ValueError()
-                if a.get("op") in ("owner_decision","advance","auto_advance","halt") and not self.owner_authorized():return self.send({"error":"owner token required"},403)
+                if a.get("op") in ("owner_decision","advance","auto_advance","halt","revoke_agent_token","rotate_agent_token") and not self.owner_authorized():return self.send({"error":"owner token required"},403)
+                if a.get("op")=="revoke_agent_token" and hasattr(lab,"revoke_agent_token"):
+                    lab.revoke_agent_token(a.get("reason","timeout_or_terminated"))
+                    return self.send({"revoked":True})
+                if a.get("op")=="rotate_agent_token" and hasattr(lab,"rotate_agent_token"):
+                    new_tok=lab.rotate_agent_token()
+                    return self.send({"rotated":True,"agent_token":new_tok})
                 with lab.lock:return self.send(lab.action(a))
             except (KeyError,ValueError,TypeError,PTDPError) as e:return self.send({"error":str(e)},400)
     return H
@@ -413,8 +439,9 @@ def main():
     p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);p.add_argument("--event-mode",action="store_true");p.add_argument("--discovery-mode",action="store_true");a=p.parse_args()
     lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal,event_mode=a.event_mode,discovery_mode=a.discovery_mode)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
+    lab.bind_agent_token(token)
     owner_token=token_urlsafe(32)
-    server=ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token))
+    server=ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token,token_getter=lab.active_agent_token))
     print("Owner token (do not share with agent): "+owner_token,flush=True)
     print("Local workstation: http://127.0.0.1:"+str(a.port)+"/workstation  |  Session token: "+token,flush=True)
     server.serve_forever()

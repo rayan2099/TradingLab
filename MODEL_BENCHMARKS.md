@@ -88,3 +88,6 @@ OHLCV exists, not merely a different prompt.
 - **Synthetic End-to-End Smoke (`scripts/verify_pilot_a01_infra.py`, `2026-12-07`):**
   - Initial `90s` timeout (`90.659s`) occurred when Role B read workspace methodology docs before invoking HTTP; refined contract prompt + `120s` bound completed cleanly in **`66.628s`** (`silent_fallback_detected = false`, `input_tokens = 31,449`, `cache_read_tokens = 14,390`, `output_tokens = 16,027`).
   - Verified multi-TF inspection (`5m/15m/60m`), unshortlisted `US:EEE` discovery, PTDP empty-report rejection, `8/8` OS Seatbelt permission blocks + `403` HTTP RBAC, duplicate-key guard, and failure recovery. Scored Pilot A01 trading-intelligence cases remain unexecuted pending launch authorization.
+- **Task 1 Permission Gate Audit (`2026-12-07`, HALTED — `ERR-018` / `D-104`):**
+  - Added and verified `terminal/server.py` `revoke_agent_token`/`rotate_agent_token` (`401 unauthorized` on stale timed-out credentials).
+  - Live native-tool canary probe (`3efc323b-c0dd-46aa-ad2f-4874c04a15f8`, `22.981s`, Gemini 4 Hydrogen Pro tier, `18,279` in / `12,163` cache / `2,197` out) demonstrated spawned Role B conversations still permit `read_file` on `owner_sealed/` & `core/`, unsandboxed `run_command`, and `invoke_subagent`. Scored Part A & Part B **halted (`0` cases run)** per Task 1 isolation rule.

@@ -92,18 +92,50 @@ class RoleBIsolationTests(unittest.TestCase):
         data.write_text(json.dumps(dict(symbol="ADBE", source="synthetic fixture", sessions=[dict(start=start, end=start + 1200000)], rows=rows)))
         manifest = [dict(market="US", symbol="ADBE", path=str(data), sha256=hashlib.sha256(data.read_bytes()).hexdigest())]
         lab = Lab(manifest, start + 300000, Path(self._tmp.name) / "j.jsonl", event_mode=True)
-        srv = ThreadingHTTPServer(("127.0.0.1", 0), handler(lab, "agent-tok", "owner-tok"))
+        lab.bind_agent_token("agent-tok")
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), handler(lab, "agent-tok", "owner-tok", token_getter=lab.active_agent_token))
         port = srv.server_address[1]
         t = threading.Thread(target=srv.serve_forever, daemon=True)
         t.start()
         try:
-            for op in ("advance", "auto_advance", "halt", "owner_decision"):
+            for op in ("advance", "auto_advance", "halt", "owner_decision", "revoke_agent_token", "rotate_agent_token"):
                 conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
                 conn.request("POST", "/api/action", json.dumps({"op": op}), {"Authorization": "Bearer agent-tok", "Content-Type": "application/json"})
                 resp = conn.getresponse()
                 body = json.loads(resp.read().decode())
                 conn.close()
                 self.assertEqual(resp.status, 403, msg=f"{op} returned {resp.status} {body}")
+
+            # Verify valid agent-tok works before timeout/revocation, then fails with 401 after revocation
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request("GET", "/api/stocks", headers={"Authorization": "Bearer agent-tok"})
+            self.assertEqual(conn.getresponse().status, 200)
+            conn.close()
+
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+            conn.request(
+                "POST",
+                "/api/action",
+                json.dumps({"op": "revoke_agent_token", "reason": "agent_timeout"}),
+                {"Authorization": "Bearer owner-tok", "Content-Type": "application/json"},
+            )
+            self.assertEqual(conn.getresponse().status, 200)
+            conn.close()
+
+            # Stale credential from timed-out/terminated agent cannot read OR submit actions
+            for method, path, body in (
+                ("GET", "/api/stocks", None),
+                ("POST", "/api/action", json.dumps({"op": "analysis", "symbol": "US:ADBE", "cutoff": start + 300000, "note": "late"})),
+            ):
+                conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                hdrs = {"Authorization": "Bearer agent-tok"}
+                if body is not None:
+                    hdrs["Content-Type"] = "application/json"
+                conn.request(method, path, body, hdrs)
+                resp = conn.getresponse()
+                resp.read()
+                conn.close()
+                self.assertEqual(resp.status, 401, msg=f"Stale token {method} {path} returned {resp.status}")
         finally:
             srv.shutdown()
             srv.server_close()

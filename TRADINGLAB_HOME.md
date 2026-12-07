@@ -72,4 +72,5 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/PILOT_A01_ANTIGRAVITY_SPEC]] — Antigravity Autonomous Intelligence Pilot A01 (`$0.00`, Part A 6 blind cases + Part B 3 causal replays)
 - [[docs/sessions/2026-12-07T1050Z_antigravity_pilot-a01-prep]] — Pilot A01 architecture & isolation prep session note
 - [[docs/sessions/2026-12-07T1058Z_antigravity_pilot-a01-impl]] — Pilot A01 implementation, Seatbelt RBAC, discovery mode & synthetic smoke verification
+- [[docs/sessions/2026-12-07T1105Z_antigravity_pilot-a01-task1-gate-stop]] — Pilot A01 Task 1 gate STOP verdict (`ERR-018`, `D-104`) & stale-token revocation verification
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication
