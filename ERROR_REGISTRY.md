@@ -108,3 +108,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
   - failure: `BudgetReservationLedger` v1 lacked OS file locks across concurrent callers/restarts, did not enforce separate `phase_request_caps`, and referenced legacy flat `deepseek-chat` `$0.28/$0.42` rates without Peak 2x coverage.
   - correction: upgraded `BudgetReservationLedger` v2 with `fcntl.flock` exclusive locks, atomic temp-file writes, `phase_request_caps`, conservative Peak `deepseek-flash` `$0.30/$1.20` rate card, and documented heuristic token bounds vs custom DeepSeek BPE.
   - status: TESTED (`core/test_ai_decision_provider.py`).
+
+- **ERR-017** `layer: reasoning` (100% output truncation `finish_reason='length'` on `deepseek-flash` dev exam #1)
+  - failure: ALL `30/30` primary exam calls and `8/8` diagnostic retries hit `max_tokens = 1,200` (`finish_reason = 'length'`) mid-JSON before emitting `"decision"` or `"explanation_ar"`, yielding `0.0%` parse rate (`FAILED` `7/10` scorecards). Additionally, `TL-EXAM-002` echoed `"type":"json_object"` inside its response and actual max server BPE input (`8,627` tok) slightly exceeded offline heuristic (`8,504`).
+  - root_cause: `max_output_tokens_per_request = 1,200` is insufficient for nested 11-key Arabic+English structured JSON across 11 rules + observations + opposing evidence.
+  - evidence: `~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/deepseek_exam_20261207/{exam_report.json,raw_audit_log.json}`, `docs/sessions/2026-12-07T1025Z_antigravity_deepseek-dev-exam-01.md`.
+  - status: PROPOSED (40/40 authorized requests exhausted; reported candidly without unauthorized re-runs or threshold edits).

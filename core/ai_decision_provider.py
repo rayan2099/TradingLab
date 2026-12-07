@@ -90,7 +90,7 @@ PROPOSED_INFERENCE_SPEC: Dict[str, Any] = {
     "scored_exam_calls": 30,
     "retry_allowance": 9,
     "max_requests": 40,
-    "max_input_tokens_per_request": 8500,
+    "max_input_tokens_per_request": 9000,
     "max_output_tokens_per_request": 1200,
     "pricing_schedule_verified_date": "2026-12-07",
     "pricing_source": "api-docs.deepseek.com (Peak 01:00-04:00 & 06:00-10:00 UTC Mon-Fri = 2x Off-Peak)",
@@ -772,9 +772,22 @@ def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
         "1. Rely ONLY on the supplied causal verified observations. Do NOT invent prices, candles, or rule IDs.\n"
         "2. If mandatory evidence is missing or unresolved ambiguity blocks judgment, decide ABSTAIN.\n"
         "3. If a disqualifying condition or contradiction is present, decide NO_TRADE.\n"
-        "4. Explicitly record opposing_evidence even when non-blocking, plus explanation_ar in Abu Abdullah's Arabic terminology.\n"
-        "5. Return ONE JSON object matching these required keys exactly: "
-        f"{json.dumps(AI_OUTPUT_SCHEMA['required_fields'])}.\n\n"
+        "4. Explicitly record opposing_evidence even when non-blocking, plus explanation_ar strictly in Arabic (>=60% Arabic letters) using Abu Abdullah's Arabic terminology.\n"
+        "5. Cite ONLY observed evidence_ids (`BZ-*`, `SZ-*`, `PAT-FAKEY-1`, `VOL-*`, or `MKT-OBS`) and rule_ids from methodology_knowledge.\n"
+        f"6. Return ONE JSON object matching required keys {json.dumps(AI_OUTPUT_SCHEMA['required_fields'])} and this exact contract:\n"
+        "{\n"
+        '  "verified_observations": {"htf_structure": str, "buyer_zone_id": "BZ-1"|null, "seller_zone_id": "SZ-1"|null, "pattern_id": "PAT-FAKEY-1"|null, "volume_assessment": str},\n'
+        '  "methodological_interpretation": {"htf_context_summary": str, "zone_quality_assessment": str, "pattern_context_assessment": str},\n'
+        '  "mandatory_rule_evaluation": [{"rule_id": str, "status": "MET"|"NOT_MET"|"INSUFFICIENT"|"NA", "evidence_ids": [str], "basis": str}],\n'
+        '  "opposing_evidence": [{"kind": str, "evidence_ids": [str], "detail": str}],\n'
+        '  "disqualifying_conditions": [{"code": str, "severity": "BLOCKING"|"WARNING", "detail": str}],\n'
+        '  "contradiction_check": {"has_contradiction": false|true, "notes": str},\n'
+        '  "decision": "ENTER"|"NO_TRADE"|"ABSTAIN",\n'
+        '  "supporting_evidence_ids": [str],\n'
+        '  "supporting_rule_ids": [str],\n'
+        '  "proposed_levels": {"entry": float|null, "stop": float|null, "target": float|null},\n'
+        '  "explanation_ar": "شرح واضح باللغة العربية فقط وفق مصطلحات منهجية أبو عبدالله"\n'
+        "}\n\n"
         f"VERIFIED_OBSERVATIONS_JSON:\n{json.dumps(prompt_body, ensure_ascii=False)}"
     )
 
@@ -1250,38 +1263,54 @@ class AIDecisionProvider:
 def validate_preflight_contract(raw_response_body: str, expected_model_prefix: str = "deepseek") -> Dict[str, Any]:
     """Confirm the DeepSeek response contract & server usage fields on a preflight call."""
     parsed = parse_deepseek_response(raw_response_body)
-    # Note: preflight probe may ask for {"ok": true} OR full AI_OUTPUT_SCHEMA JSON.
+    envelope: Dict[str, Any] = {}
+    content = ""
     try:
         envelope = json.loads(raw_response_body, object_pairs_hook=unique_object, parse_constant=reject_constant)
         choice = (envelope.get("choices") or [{}])[0]
-        content = (choice.get("message") or {}).get("content", "")
+        content = (choice.get("message") or {}).get("content") or ""
         cleaned = content.strip()
         if cleaned.startswith("```"):
             lines = cleaned.splitlines()
-            cleaned = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
+            if len(lines) >= 2:
+                cleaned = "\n".join(lines[1:-1] if lines[-1].strip() == "```" else lines[1:]).strip()
+            else:
+                cleaned = cleaned.strip("`").removeprefix("json").strip()
         obj = json.loads(cleaned, object_pairs_hook=unique_object, parse_constant=reject_constant)
     except Exception as exc:
-        return {"ok": False, "reason": f"preflight_json_error:{exc}", "finish_reason": parsed.finish_reason}
+        return {
+            "ok": False,
+            "reason": f"preflight_json_error:{exc}",
+            "finish_reason": parsed.finish_reason,
+            "usage": envelope.get("usage") if isinstance(envelope, dict) else None,
+            "raw_content": content[:500],
+            "raw_response_body": raw_response_body[:1000],
+        }
 
     if choice.get("finish_reason") not in (None, "stop"):
-        return {"ok": False, "reason": f"preflight_truncated:{choice.get('finish_reason')}"}
+        return {
+            "ok": False,
+            "reason": f"preflight_truncated:{choice.get('finish_reason')}",
+            "usage": envelope.get("usage"),
+            "raw_content": content[:500],
+        }
     usage = envelope.get("usage")
     if not isinstance(usage, dict) or not isinstance(usage.get("prompt_tokens"), int) or not isinstance(usage.get("completion_tokens"), int):
-        return {"ok": False, "reason": "preflight_missing_authoritative_usage"}
+        return {"ok": False, "reason": "preflight_missing_authoritative_usage", "raw_content": content[:500]}
     model_seen = str(envelope.get("model") or "")
     if model_seen and expected_model_prefix and expected_model_prefix not in model_seen.lower():
-        return {"ok": False, "reason": f"preflight_unexpected_model:{model_seen}"}
+        return {"ok": False, "reason": f"preflight_unexpected_model:{model_seen}", "usage": usage}
     has_contract = (obj.get("ok") is True) or all(k in obj for k in AI_OUTPUT_SCHEMA["required_fields"])
     if not has_contract:
-        return {"ok": False, "reason": "preflight_contract_keys_missing"}
-    return {"ok": True, "model": model_seen, "usage": usage, "payload": obj}
+        return {"ok": False, "reason": "preflight_contract_keys_missing", "usage": usage, "raw_content": content[:500]}
+    return {"ok": True, "model": model_seen, "usage": usage, "payload": obj, "raw_content": content[:500]}
 
 
 def run_scored_examination(
     *,
     cases: Sequence[Dict[str, Any]],
     provider: AIDecisionProvider,
-    preflight_case_prompt: str = 'Return strictly {"ok": true} in JSON.',
+    preflight_case_prompt: str = 'Return a JSON object with ok true.',
     allow_retries: bool = True,
 ) -> Dict[str, Any]:
     """Execute preflight + primary scored examination + optional non-overwriting retries.
