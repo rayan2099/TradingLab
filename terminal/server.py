@@ -46,9 +46,9 @@ def assess(a):
         components[key]={k:c[k] for k in ("score","reason_ar","evidence_ref","methodology_ref")}
     return {"version":"toa-v1","score":sum(WEIGHTS[k]*c["score"]/100 for k,c in components.items()),"components":components,"probability":None,"probability_status":"unvalidated"}
 class Lab:
-    def __init__(self, manifest, cutoff, journal, event_mode=False):
+    def __init__(self, manifest, cutoff, journal, event_mode=False, discovery_mode=False):
         self.lock=threading.RLock(); self.feeds={}; self.times={};self.feed_metadata={}; self.cutoff=cutoff
-        self.event_mode=event_mode; self.screen=None; self.screen_done=False; self.deep_count=0; self.memories={}; self.last_deep=None
+        self.event_mode=event_mode; self.discovery_mode=bool(discovery_mode); self.screen=None; self.screen_done=False; self.deep_count=0; self.memories={}; self.last_deep=None; self.recent_events=[]
         self.journal=Path(journal);self.state_path=self.journal.with_suffix(self.journal.suffix+".state.json"); self.seq=0; self.prev=None; self.halted=False;self.ready=False
         self.manifest_fingerprint=hashlib.sha256(json.dumps([{k:x[k] for k in ('market','symbol','sha256')} for x in manifest],sort_keys=True,separators=(',',':')).encode()).hexdigest()
         self.portfolio=Portfolio(); self.observations={}; self.agent_cutoff=None; self.covered=set(); self.agent_status='disconnected'; self.agent_lifecycle=None; self.agent_seen=None; self.proposals={}; self.gate=Gate(ReportStore(self.journal.parent/(self.journal.stem+"_ptdp")))
@@ -85,16 +85,17 @@ class Lab:
         if state.get('seq')!=len(entries) or state.get('prev')!=entries[-1]['sha256']:raise ValueError("checkpoint and journal are not synchronized")
         if not self.gate.store.verify_chain():raise ValueError("PTDP journal integrity check failed")
         if state['event_mode']!=self.event_mode:raise ValueError("checkpoint mode mismatch")
+        if bool(state.get('discovery_mode', False))!=self.discovery_mode:raise ValueError("checkpoint discovery_mode mismatch")
         self.seq=state['seq'];self.prev=state['prev'];self.cutoff=state['cutoff'];self.halted=state['halted']
-        self.screen=state['screen'];self.screen_done=state['screen_done'];self.deep_count=state['deep_count'];self.memories=state['memories'];self.last_deep=state['last_deep']
+        self.screen=state['screen'];self.screen_done=state['screen_done'];self.deep_count=state['deep_count'];self.memories=state['memories'];self.last_deep=state['last_deep'];self.recent_events=state.get('recent_events',[])
         self.observations=state['observations'];self.agent_cutoff=state['agent_cutoff'];self.covered=set(state['covered']);self.proposals=state['proposals']
         self.agent_status=state['agent_status'];self.agent_lifecycle=state['agent_lifecycle'];self.agent_seen=None
         if self.agent_lifecycle:
             self.agent_lifecycle=dict(self.agent_lifecycle,status='disconnected',code='interrupted',cutoff=self.cutoff)
         self.portfolio=Portfolio.restore(state['portfolio'],self.gate)
     def _checkpoint(self):
-        state=dict(version=1,manifest_fingerprint=self.manifest_fingerprint,seq=self.seq,prev=self.prev,event_mode=self.event_mode,
-            cutoff=self.cutoff,halted=self.halted,screen=self.screen,screen_done=self.screen_done,deep_count=self.deep_count,memories=self.memories,last_deep=self.last_deep,
+        state=dict(version=1,manifest_fingerprint=self.manifest_fingerprint,seq=self.seq,prev=self.prev,event_mode=self.event_mode,discovery_mode=self.discovery_mode,
+            cutoff=self.cutoff,halted=self.halted,screen=self.screen,screen_done=self.screen_done,deep_count=self.deep_count,memories=self.memories,last_deep=self.last_deep,recent_events=self.recent_events,
             observations=self.observations,agent_cutoff=self.agent_cutoff,covered=sorted(self.covered),agent_status=self.agent_status,
             agent_lifecycle=self.agent_lifecycle,proposals=self.proposals,portfolio=self.portfolio.export_state())
         tmp=self.state_path.with_suffix(self.state_path.suffix+'.tmp')
@@ -125,6 +126,18 @@ class Lab:
         if any(x["end"]>self.cutoff for x in bars): raise RuntimeError("future data")
         return dict(symbol=symbol,frame=frame,cutoff=self.cutoff,bars=bars,source=p.provider,
                     volume_rank=volume_rank(bars,len(bars)-1) if bars else None)
+    def local_events(self):
+        """Objective closed-bar market events across all instruments (no trade recommendations)."""
+        events=[]
+        for sym in sorted(self.feeds):
+            prior=self.observations.get(sym,{})
+            bars5=self.chart(sym,5,21)["bars"]
+            events.extend(inspect_market(sym,bars5,prior.get("levels",[]),self.cutoff))
+            bars15=self.chart(sym,15,21)["bars"]
+            if len(bars15)>=2 and bars15[-1]["end"]==self.cutoff:
+                for ev in inspect_market(sym,bars15,[],self.cutoff):
+                    events.append(dict(ev,frame=15))
+        return dict(cutoff=self.cutoff,methodology_verified=False,advisory_only=True,events=events)
     def screening(self):
         if not self.event_mode:raise ValueError("event mode is disabled")
         if self.screen is None or self.screen["cutoff"]!=self.cutoff:
@@ -178,7 +191,9 @@ class Lab:
             return {"recorded":True}
         if op=="agent_done":
             required=set(self.screening()["required_symbols"]) if self.event_mode else set(self.feeds)
-            if a.get("cutoff")!=self.cutoff or self.covered!=required or not required:raise ValueError("stale or incomplete agent observation")
+            if self.discovery_mode and self.event_mode:
+                if a.get("cutoff")!=self.cutoff or not self.covered or not required.issubset(self.covered):raise ValueError("stale or incomplete agent observation")
+            elif a.get("cutoff")!=self.cutoff or self.covered!=required or not required:raise ValueError("stale or incomplete agent observation")
             if self.event_mode:
                 self.deep_count+=1;self.last_deep=self.cutoff
                 # Never release automatic replay while completed timing alerts remain uninvestigated.
@@ -190,7 +205,8 @@ class Lab:
                     self.log("timing_batch_pending",{"cutoff":self.cutoff,"remaining":len(due),"next_symbols":self.screen["required_symbols"]})
                     return {"recorded":True,"finalized":False,"remaining_timing_reviews":len(due)}
                 self.screen_done=True
-            self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff});return {"recorded":True,"finalized":True}
+            extra_discoveries=sorted(self.covered-required)
+            self.agent_cutoff=self.cutoff;self.agent_status="ready";self.log(op,{"cutoff":self.cutoff,"independent_discoveries":extra_discoveries});return {"recorded":True,"finalized":True,"independent_discoveries":extra_discoveries}
         if op=="auto_advance":
             if self.agent_cutoff!=self.cutoff:raise ValueError("waiting for agent decision")
             if self.event_mode and any(m.get("timing_completed") and m["state"]=="review_due" for m in self.memories.values()):raise ValueError("pending timing review")
@@ -229,7 +245,7 @@ class Lab:
                     self.memories[sym]=new
                     if old["state"]!=new["state"] or old.get("timing_index",0)!=new.get("timing_index",0):self.log("opportunity_memory",new)
                 signals=inspect_market(sym,self.chart(sym,5,21)["bars"],prior.get("levels",[]),self.cutoff)
-                if signals:self.log("local_monitor",{"symbol":sym,"signals":signals,"mode":"shadow_only","methodology_verified":False})
+                if signals:self.recent_events=(self.recent_events+signals)[-200:];self.log("local_monitor",{"symbol":sym,"signals":signals,"mode":"shadow_only","methodology_verified":False})
             self.portfolio.step(bars,self.cutoff,self.gate,self.log,self.proposals)
             self.log(op,{"portfolio":self.portfolio.snapshot()})
             return {"advanced":True,"cutoff":self.cutoff}
@@ -256,7 +272,7 @@ class Lab:
         if op in ("analysis","zone","trendline","paper_intent"):
             if self.halted:raise ValueError("session halted")
             if a.get("symbol") not in self.feeds:raise ValueError("unknown instrument")
-            if self.event_mode and a["symbol"] not in self.screening()["required_symbols"]:raise ValueError("instrument not selected for deep investigation")
+            if self.event_mode and not self.discovery_mode and a["symbol"] not in self.screening()["required_symbols"]:raise ValueError("instrument not selected for deep investigation")
             if len(json.dumps(a))>(MAX_ACTION if op=="paper_intent" else 8192):raise ValueError("action too large")
             if op=="paper_intent":
                 if a["symbol"]=="US:SPY":raise ValueError("SPY is reference only")
@@ -285,7 +301,8 @@ class Lab:
                 obs["levels"]=valid;obs["rejected_levels"]=rejected
                 obs["timing_steps"]=validate_timing(obs.get("timing_steps"),valid)
                 obs["timing_status"]="registered" if obs["timing_steps"] else "unregistered"
-                if obs.get("decision") not in ("wait","reject","candidate"):obs["decision"]="unclassified"
+                allowed_decisions=("wait","reject","candidate","abstain") if self.discovery_mode else ("wait","reject","candidate")
+                if obs.get("decision") not in allowed_decisions:obs["decision"]="unclassified"
                 self.observations[a["symbol"]]=obs;a=obs
                 if self.event_mode and a["symbol"]!="US:SPY":
                     m=memory_plan(a["symbol"],obs,self.memories.get(a["symbol"]));self.memories[a["symbol"]]=m;self.log("opportunity_memory",m)
@@ -346,7 +363,7 @@ class Lab:
         return dict(mode="replay",data_mode="historical",providers=providers,
                     model=model or None,model_configured=bool(model),agent_lifecycle=lifecycle,replay_complete=not remaining,
                     live_execution=False,live_feed_connected=False,pre_trade_protocol="PTDP v1.0 enforced on paper_intent",
-                    observed_count=len(self.covered),universe_count=len(self.feeds),event_mode=self.event_mode,screening=self.screen,screen_done=self.screen_done,tracked_count=len(self.memories),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
+                    observed_count=len(self.covered),universe_count=len(self.feeds),event_mode=self.event_mode,discovery_mode=self.discovery_mode,screening=self.screen,screen_done=self.screen_done,tracked_count=len(self.memories),broker_connected=False,halted=self.halted or (self.portfolio.halted and not self.portfolio.positions),cutoff=self.cutoff,agent_status=self.agent_status,agent_cutoff=self.agent_cutoff,paper_execution=True,
                     blockers=["authorized live feed","independent validation","execution risk review","owner authorization"])
 def handler(lab,token,owner_token=None):
     class H(BaseHTTPRequestHandler):
@@ -368,6 +385,7 @@ def handler(lab,token,owner_token=None):
                 with lab.lock:
                     q=parse_qs(p.query)
                     if p.path=="/api/screening":return self.send(lab.screening())
+                    if p.path=="/api/events":return self.send(lab.local_events())
                     if p.path=="/api/identity":return self.send({"role":"owner" if self.owner_authorized() else "agent"})
                     if p.path=="/api/opportunity-memory":return self.send(lab.memories)
                     if p.path=="/api/observations":return self.send(lab.observations)
@@ -392,8 +410,8 @@ def handler(lab,token,owner_token=None):
             except (KeyError,ValueError,TypeError,PTDPError) as e:return self.send({"error":str(e)},400)
     return H
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);p.add_argument("--event-mode",action="store_true");a=p.parse_args()
-    lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal,event_mode=a.event_mode)
+    p=argparse.ArgumentParser();p.add_argument("--manifest",required=True);p.add_argument("--cutoff",required=True,type=int);p.add_argument("--journal",required=True);p.add_argument("--port",type=int,default=8777);p.add_argument("--event-mode",action="store_true");p.add_argument("--discovery-mode",action="store_true");a=p.parse_args()
+    lab=Lab(json.loads(Path(a.manifest).read_text()),a.cutoff,a.journal,event_mode=a.event_mode,discovery_mode=a.discovery_mode)
     token=os.environ.get("TRADINGLAB_TERMINAL_TOKEN") or token_urlsafe(24)
     owner_token=token_urlsafe(32)
     server=ThreadingHTTPServer(("127.0.0.1",a.port),handler(lab,token,owner_token))
