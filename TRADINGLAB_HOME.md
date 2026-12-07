@@ -67,4 +67,6 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/sessions/2026-12-07T1005Z_antigravity_methodological-reconciliation]] — methodological reconciliation session note
 - [[docs/sessions/2026-12-07T1020Z_antigravity_ai-competency-readiness]] — final AI competency readiness handoff note
 - [[docs/sessions/2026-12-07T1025Z_antigravity_deepseek-dev-exam-01]] — DeepSeek-Flash developmental exam #1 (40 calls, FAILED qualification)
+- [[docs/STRATEGIC_ASSESSMENT_ANTIGRAVITY_AS_TRADER]] — strategic capability assessment: Antigravity Role A/B separation, feasibility & Hybrid Architecture recommendation
+- [[docs/sessions/2026-12-07T1040Z_antigravity_strategic-assessment]] — strategic capability assessment session note
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication
