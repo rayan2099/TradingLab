@@ -26,7 +26,8 @@ ZONE_RULE = {'prior_low': 'zone.prior_low', 'volume_candle': 'volume.definition'
 PAT_RULE = {'engulf': 'pattern.engulf_bull', 'false_break': 'pattern.false_break', 'above_selling': 'pattern.above_sell',
             'above_volume': 'volume.above', 'inside': 'pattern.inside', 'fakey': 'pattern.fakey',
             'failed_bear_engulf': 'pattern.failed_bear', 'pin': 'pattern.pin', 'broken_buying': 'pattern.broken_buy'}
-TF_AR = {'daily': 'يومي', 'weekly': 'أسبوعي'}
+TF_AR = {'60m': 'ساعة', 'daily': 'يومي', 'weekly': 'أسبوعي'}
+V1_PROTOCOL = 'runtime-walkforward-hypothesis'
 
 # simulate.COSTS in the report's terms (same numbers)
 COSTS = {
@@ -96,3 +97,88 @@ def report_for_signal(mkt, ctx, ev, p, version, cost_name, equity, risk_pct=0.01
 
 def account_state(equity, peak, cash, halted=False):
     return AccountState(equity=equity, peak_equity=peak, cash=cash, halted=bool(halted))
+
+
+def report_for_v1_observation(obs, decision, ltf_bars, equity, cash, costs, *,
+                              protocol=V1_PROTOCOL, risk_pct=0.01,
+                              data_source='Alpaca SIP historical bars (offline)'):
+    """Build a PTDP v1.0 report from a canonical V1Observation and DecisionResult."""
+    seq = obs.pattern['sequence_bars']
+    cutoff_iso = seq[-1]['end_iso']
+    bz = obs.buyer_zone
+    zone = {
+        'lo': bz['lo'],
+        'hi': bz['hi'],
+        'rule_id': bz.get('rule_id', 'zone.broken_high'),
+        'type_ar': bz['type_ar'],
+        'timeframe': TF_AR.get(bz['timeframe'], bz['timeframe']),
+        'timeframe_spoken': bz.get('timeframe_spoken', 'على الفاصل الأكبر'),
+        'formed': bz.get('formed', ''),
+    }
+    sz = obs.seller_zone
+    seller = ({
+        'lo': sz['lo'],
+        'hi': sz['hi'],
+        'type_ar': sz['type_ar'],
+        'rule_id': sz.get('rule_id', 'zone.prior_high'),
+        'timeframe': TF_AR.get(sz['timeframe'], sz['timeframe']),
+    } if sz else None)
+    trig = {
+        'rule_id': 'pattern.fakey',
+        'tf': obs.ltf_frame,
+        'at': cutoff_iso,
+        'level': obs.pattern['mother_high'],
+        'pattern_low': obs.pattern['observed_low'],
+        'candles': [b['end_iso'] for b in seq[-6:]],
+        'detail_ar': None,
+        'volume_ar': volume_ar(ltf_bars, len(ltf_bars) - 1),
+    }
+    d_trend = obs.htf_trends.get('daily')
+    h1_trend = obs.htf_trends.get('60m')
+    if d_trend == 'up' or h1_trend == 'up':
+        trend_ar = 'مسار صاعد على الفاصل الأكبر'
+    else:
+        trend_ar = 'اتجاه متذبذب بدون سلبية على الفاصل الأكبر'
+    return build_long_report(
+        report_id=f'v1-fakey-{obs.symbol}-{cutoff_iso}',
+        mode='historical_experiment',
+        protocol=protocol,
+        symbol=obs.symbol,
+        asset_name=obs.symbol,
+        market='US',
+        currency='USD',
+        price=decision.entry,
+        analysis_time=cutoff_iso,
+        data_cutoff=cutoff_iso,
+        timezone='America/New_York',
+        data_source=data_source,
+        zone=zone,
+        seller_zone=seller,
+        trend_ar=trend_ar,
+        trigger=trig,
+        stop=decision.stop,
+        target=decision.target,
+        equity=equity,
+        costs=costs,
+        max_risk_pct=risk_pct,
+        cash=cash,
+        stop_mechanism='touch',
+        stop_tf=obs.ltf_frame,
+        order_type='next_open',
+        valid_minutes=30,
+        extra_opposing=list(obs.opposing_evidence),
+        target_rationale_ar='الهدف ضعف المخاطرة، إضافة هندسية للنظام الأولي',
+        chart_refs=[
+            {'timeframe': '1d', 'to': cutoff_iso, 'ref': 'closed daily bars'},
+            {'timeframe': '60m', 'to': cutoff_iso, 'ref': 'closed 60m bars'},
+            {'timeframe': f'{obs.ltf_frame}m', 'to': cutoff_iso, 'ref': f'closed {obs.ltf_frame}m RTH bars'},
+        ],
+        engineering_notes=[
+            {'term': f'مزود القرار: {decision.decision_source}',
+             'source': 'core/deterministic_engine.py',
+             'relation_ar': 'تحكم حتمي للاختبار دون ذكاء اصطناعي مدفوع'},
+            {'term': 'هدف ضعف المخاطرة وحد وقف ثلاثة بالمئة',
+             'source': 'core/deterministic_engine.py',
+             'relation_ar': 'سياسة هندسية لنطاق المرحلة الأولى'},
+        ],
+    )
