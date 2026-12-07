@@ -75,4 +75,7 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/sessions/2026-12-07T1105Z_antigravity_pilot-a01-task1-gate-stop]] — Pilot A01 Task 1 gate STOP verdict (`ERR-018`, `D-104`) & stale-token revocation verification
 - [[docs/sessions/2026-12-07T1138Z_antigravity_default-isolation-audit]] — Antigravity `2.38.0` Default preset + `role_b_workspace` canary audit & host-mediated alternative (`D-105`)
 - [[docs/sessions/2026-12-07T1645Z_antigravity_pilot-a01-execution]] — Pilot A01 file-exchange implementation, Task 3 smoke & Part A/Part B developmental execution (`D-106`, `ERR-019`)
+- [[docs/FORENSIC_POST_A01_ROOT_CAUSE_REPORT]] — Post-A01 offline forensic root-cause investigation (`$0.00`, Tasks 1–5, `D-107`, `ERR-020`)
+- [[docs/PART_A_ARABIC_ADJUDICATION_REPORT]] — Arabic teacher/owner adjudication pack with charts & citations (`CASE-01/03/05/06`)
+- [[docs/sessions/2026-12-07T1720Z_antigravity_post-a01-forensic]] — Post-A01 offline forensic session note
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication
