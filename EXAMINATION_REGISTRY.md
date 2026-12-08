@@ -74,3 +74,5 @@
 - **Dev validation v2 executed (`D-114`, 2026-12-08, Claude Code harness, `$0.00`):** **FAILED at DV2-1, stopped.** Probe passed; DV2-1 raw/gated NO_TRADE against expected ENTER, entailment pass, output 12,203 > 4,000. DV2-2..4 not run (still unexposed to the model, but now exposed to engineering through this record). Not a scored examination; `Holdout evaluations = 0`. `docs/DEV_VALIDATION_V2_RESULTS.md`.
 
 - **TL-EXAM-009 (`D-120`, 2026-12-08):** Mod-derived repeat-visit question withdrawn. **Not certified**; reference is engine-only, predates `D-117`, and the case was already exposed in developmental exam #1. Registry entry status OPEN.
+
+- **TL-EXAM-008 and 009 (`D-121`, 2026-12-08):** Mod-derived questions are not mandatory (`registries/adjudication_corrections.json`). Neither case is certified. Original records unchanged.

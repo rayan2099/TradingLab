@@ -222,3 +222,7 @@ Item 2 of the `D-118` list is done. No model call is authorized.
 Supersedes item 2 of the `D-119` list. No model call is authorized.
 1. [OWNER] Independent methodological review of the 16-case packet; save answers unchanged before comparison.
 2. [OWNER, after 1] Next decision.
+
+## 2026-12-08 — Independent review (`D-121`)
+1. [OWNER] Give the reviewer only `~/Desktop/TradingLab_Independent_Review.zip`; save the answers unchanged.
+2. [OWNER] Next decision. No model call is authorized.

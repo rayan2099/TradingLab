@@ -293,3 +293,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-119` (2026-12-08): development run 01 closed at 8 of 9 calls. SMR: NO_TRADE, a completed 15m fakey missed (`ERR-027`); revisiting untested; independent labels still missing. V1 unchanged. No inference authorized.
 
 - `D-120` (2026-12-08): development report accepted; TL-EXAM-009's Mod question withdrawn, case still not certified; no inference authorized. Waiting on independent methodological review.
+
+- `D-121` (2026-12-08): leak-free review copy (11 cases) on the owner's Desktop; TL-EXAM-008/009 uncertified. Waiting on independent methodological review.

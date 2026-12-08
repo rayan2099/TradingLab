@@ -55,3 +55,10 @@ still credit him with another member's part. Statements cited without any `g#` o
   and its part in the A01-CASE-05 question.
 - `prepare_ai_qualification.py` still generates `g#17014` questions and would overwrite the registry if rerun. The code
   was not changed.
+
+## 7. Owner ruling (2026-12-08 14:55Z, `D-121`)
+- A "Mod" statement is never a mandatory teacher-certified rule, in any case. This covers `g#17014` wherever it was
+  asked (TL-EXAM-008, TL-EXAM-009, the A01-CASE-05 question) and `g#16429/16455`.
+- The original registry is restored byte for byte (the `D-120` in-place status fields are removed). All corrections are
+  in `registries/adjudication_corrections.json`. Neither case is certified; the exam script still treats both as
+  unresolved.

@@ -179,3 +179,8 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 ## ERR-028 — model output was invalid JSON, recovered by a retry (2026-12-08, SMR call 2)
 - **Failure:** bracket nesting error; the decision was not recorded. Call 3 resubmitted: an **output-format recovery retry** (owner classification, `D-120`), under a run authorized with no retries. The frozen runner allowed it because the step was still open.
 - **Layer:** software / investigation-orchestration (model output; runner permitted recovery). **Correction:** none authorized. Before any future run, decide whether a parse failure ends the step. **Status:** PROPOSED.
+
+## ERR-029 — review packet showed later prices of earlier cases (2026-12-08)
+- **Failure:** `TradingLab_review_packet_01.zip` held the same stock at more than one cutoff (4 stocks; one at three), so a later case revealed what happened after an earlier one. I had reported it as containing no future data.
+- **Root cause:** each case was causal on its own; cases were not checked against each other.
+- **Layer:** data-acquisition / software. **Correction:** delivered copy keeps only each stock's earliest cutoff (11 cases; CASE-03, 07, 10, 11, 13 held back). Builder code not changed. **Status:** TESTED for this copy. If the original zip was already shown to a reviewer, labels for the 5 earlier affected cases (CASE-02, 08, 09, 12, 13) are not independent.

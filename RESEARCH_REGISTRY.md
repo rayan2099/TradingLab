@@ -63,3 +63,6 @@
 
 ## Optional hypotheses (not rules, not certification requirements)
 - **H-REPEAT-VISITS** (`D-120`): "a support visited many times becomes fragile". Source: group member "Mod" (`g#17014`), a community interpretation. Untested; testing it needs its own authorization.
+
+- `registries/adjudication_corrections.json` — corrections to exam adjudication records (`D-121`).
+- Private: independent review copy, 11 cases, sha256 `a6887b5e1e24adfdc20737c59b146c26cafb72030210502593d6aa4cd6ac7342` (owner Desktop).

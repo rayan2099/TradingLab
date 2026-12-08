@@ -80,3 +80,8 @@ shape that left no room for 15m. The compact rules differ from run 01, so result
 
 ## 7. Trend policy
 Keep V1 unchanged for now; see [TREND_SENSITIVITY_2026-12-08.md](TREND_SENSITIVITY_2026-12-08.md) §7.
+
+## Correction (2026-12-08, `D-121`)
+§5 said the packet contains no later prices. That is true within each case but **false across cases** (`ERR-029`).
+Use `TradingLab_Independent_Review.zip` (11 cases) instead. The original zip is unchanged and should not be reviewed
+as a whole.

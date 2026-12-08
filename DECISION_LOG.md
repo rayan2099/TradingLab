@@ -1148,3 +1148,7 @@
 - The SMR invalid-JSON resubmission is an **output-format recovery retry**; originals preserved.
 - The SMR fakey miss is a distinct perception or application failure, separate from the NO_TRADE decision (`ERR-027`).
 - The unused invocation is revoked; no Sonnet run. No change to V1, trend requirements, evidence gates or the sealed evaluation package. Next decision follows independent methodological review.
+
+### D-121 · Mod statements are never mandatory; TL-EXAM-008 corrected; review ZIP delivered (2026-12-08, `$0.00`)
+- Owner: apply the attribution correction to TL-EXAM-008 and to any case; preserve original examination records; document corrections separately; certify neither 008 nor 009. Recorded in `registries/adjudication_corrections.json`; original registry restored unchanged.
+- Review packet leak found and removed from the delivered copy (`ERR-029`): `~/Desktop/TradingLab_Independent_Review.zip`, 11 of 16 cases, sha256 `a6887b5e1e24adfdc20737c59b146c26cafb72030210502593d6aa4cd6ac7342`. Original packet and sealed evaluation selection unchanged.
