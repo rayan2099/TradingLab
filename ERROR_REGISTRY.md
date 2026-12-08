@@ -142,3 +142,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
   - root_cause: `agentapi new-conversation` and `ConversationService.CreateConversation` expose zero parameters to cap `max_tokens`, `max_input_tokens`, or `max_tool_calls`, inject `~11.5k` harness tokens + internal reasoning output tokens + $O(N^2)$ multi-read replay, and `RoleBController` breaks client polling on timeout without sending a server cancel RPC.
   - evidence: `docs/A02_FINAL_VERDICT_REMEDIATION_REPORT.md`, `owner_sealed_a02/{part_a_results.json,part_b_results.json}`, `D-109`.
   - status: DOCUMENTED & ARCHITECTURALLY BOUNDED (script timeout fixed to `120s`; compact one-round packet interface built in `core/role_b_file_exchange.py`; multi-round intraday continuous trading via current Antigravity config recommended against).
+
+- **ERR-023** `layer: contract` (output-contract status polarity for disqualifier rules, surfaced by alt-model gate ALT-DEV-1)
+  - failure: A correct ENTER (levels, zones, R:R sound) marked `zone.downtrend` as `NOT_MET` meaning "no downtrend"; validator reads `NOT_MET` on ENTER as contradiction and gated ENTER → NO_TRADE.
+  - root_cause: `mandatory_rule_evaluation.status` semantics are ambiguous for disqualifier-type rules (condition absent vs requirement failed).
+  - evidence: `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md`, `owner_sealed_alt_gate/ALT-DEV-1_transcript.jsonl`.
+  - status: OPEN / unfixed by design (validator not weakened, no retry; any contract clarification needs separate owner authorization).

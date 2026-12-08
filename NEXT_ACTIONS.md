@@ -161,3 +161,7 @@
    - Frozen official A02 verdict remains **`FAILED`**; offline lossless normalization recovers `5/6` while retaining failure on `A02-CASE-02` (`normalized_entailment = 0.8333`).
    - Current multi-round Antigravity `agentapi` cannot enforce `<= 4,000` generated tokens, `<= 50,000` new input tokens, or `<= 12` native tool calls; decide next phase (enforceable stateless API loops vs calibrated single-turn supervisory compact-packet evaluation under explicit owner policy).
 2. [OWNER] Configure global IDE `File reads: deny paths` on `owner_sealed/`, `owner_sealed_a02/`, and secrets folders, and review pending PR `v1-bullish-fakey-paper` in `runtime/ptdp_protocols.json`.
+
+## 2026-12-08 — After alt-model gate (`D-110`, `ERR-023`)
+1. [OWNER] Accept or reject the recommendation in `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md` (Antigravity as supervisor/engineer, not primary trader). No further Role B runs are authorized.
+2. [OWNER, optional] Authorize a clarification of disqualifier-status semantics in the output contract (`ERR-023`) before any future independent qualification.

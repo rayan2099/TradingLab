@@ -85,3 +85,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/OWNER_ADJUDICATION_ARABIC]] — Consolidated Arabic owner-adjudication document across all 5 unresolved questions
 - [[docs/sessions/2026-12-08T0105Z_antigravity_a02-final-verdict-remediation]] — A02 final verdict & targeted remediation session note
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication
+- [[docs/ALT_MODEL_FEASIBILITY_GATE_REPORT]] — Claude Sonnet 5.5 Medium dev-only feasibility gate (FAILED 2/3 entailment, `D-110`, `ERR-023`)
