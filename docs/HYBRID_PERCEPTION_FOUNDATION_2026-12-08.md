@@ -103,7 +103,7 @@ stay in `docs/OWNER_ADJUDICATION_ARABIC.md`.
 
 ## 6. Proposed fresh evaluation set (proposal only; nothing materialised)
 Pool: **23** development symbols not used in the first research run, one cutoff each (`ERR-029`), dates 07-15 to 08-31
-minus exposed dates. Pool counts: `scripts/fresh_set_availability.py` (pools overlap).
+minus exposed dates. Pool counts: `scripts/eval_set.py counts` (pools overlap).
 
 | Selection bin | Cases | Symbols with at least one such close | Objective rule |
 |---|---|---|---|
