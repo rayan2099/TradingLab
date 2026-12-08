@@ -1071,3 +1071,9 @@
 - **Recommendation:** Antigravity stays principal engineering agent and specialist supervisor/auditor; not primary trading intelligence.
 - **Evidence:** `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md`, `~/TradingLab_Data/role_b_pilot/owner_sealed_alt_gate/{alt_gate_results.json,*_transcript.jsonl,dev_key.json}`.
 - **Status:** COMPLETED / FAILED GATE (`$0.00`).
+
+### D-111 · ERR-023 investigated; polarity-aware contract completed (`$0.00`, 2026-12-08, Claude Code)
+- **Decision:** Continued Antigravity's uncommitted draft. `mandatory_rule_evaluation` gains an opt-in `v2_polarity` contract (requirement / disqualifier / observation, one question per classified rule, fail-closed on unknown or unsupported claims). Durable late-request fence on the file exchange. Legacy semantics, frozen artifacts and the FAILED gate verdict unchanged. No examination, model comparison or inference on trading cases.
+- **Not decided (owner):** HTF downtrend as a hard block; whether a daily bearish engulfing blocks a lower-timeframe fakey. Rule roles are engineering policy until adjudicated.
+- **Evidence:** `docs/ERR023_INVESTIGATION_REPORT.md`, `core/test_rule_polarity.py`, `ERROR_REGISTRY.md` (`ERR-023`).
+- **Status:** IMPLEMENTED + TESTED; NOT MODEL-VALIDATED.

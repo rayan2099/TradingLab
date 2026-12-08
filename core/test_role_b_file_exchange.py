@@ -40,6 +40,58 @@ class RoleBFileExchangeTests(unittest.TestCase):
         # Cutoff at bar 15 end (before bar 16!) to also verify strict causal filtering
         return manifest, start + 15 * STEP, start + 16 * STEP
 
+    def test_fenced_step_refuses_late_request_and_never_acts(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ctx = ensure_role_b_context(root / "pilot")
+            self.addCleanup(lambda: unlock_inputs_for_staging(ctx.inputs_dir))
+            manifest, fenced_at, later = self._build_session(root)
+            lab = Lab(manifest, fenced_at, root / "journal_f.jsonl", event_mode=True, discovery_mode=True)
+            host = ReplayFileExchangeHost(lab, ctx, session_id="FENCE", max_requests_per_turn=20, exchange_name="fence_ex")
+            host.stage_step_state()
+            host.fence_current_step("deadline_expired")
+            before = len(lab._journal_entries())
+            late = {
+                "request_id": "late_001",
+                "cutoff_ms": fenced_at,
+                "actions": [
+                    {"op": "submit_analysis", "symbol": "US:AAA", "cutoff": fenced_at, "decision": "candidate", "note": "late"},
+                    {"op": "finish_step", "cutoff": fenced_at},
+                ],
+            }
+            unlock_inputs_for_staging(ctx.inputs_dir)
+            atomic_write_json(host.requests_dir / "late_001.json", late)
+            out = host.drain_pending_requests()[0]
+            self.assertFalse(out["all_ok"])
+            self.assertIn("fenced", out["error"])
+            self.assertEqual(len(lab._journal_entries()), before)
+            self.assertNotEqual(lab.agent_cutoff, fenced_at)
+            # Re-submission under a new id for the same fenced step is refused too
+            atomic_write_json(host.requests_dir / "late_002.json", dict(late, request_id="late_002"))
+            self.assertIn("fenced", host.drain_pending_requests()[0]["error"])
+            # After the clock advances, a leftover request for the old cutoff is stale-rejected
+            lab.action({"op": "advance"})
+            self.assertEqual(lab.cutoff, later)
+            host.step_index += 1
+            before_adv = len(lab._journal_entries())
+            atomic_write_json(host.requests_dir / "late_003.json", dict(late, request_id="late_003"))
+            res3 = host.drain_pending_requests()[0]
+            self.assertFalse(res3["all_ok"])
+            self.assertEqual(len(lab._journal_entries()), before_adv)
+            # The fence survives a host restart and is not stored where Role B can write
+            restarted = ReplayFileExchangeHost(lab, ctx, session_id="FENCE", exchange_name="fence_ex")
+            self.assertIn(fenced_at, restarted.fenced_cutoffs)
+            self.assertFalse(restarted.fence_dir.is_relative_to(ctx.submissions_dir))
+            # The next, unfenced cutoff is still served (a fence never freezes the session)
+            self.assertNotEqual(lab.cutoff, fenced_at)
+            fresh = {"request_id": "fresh_001", "cutoff_ms": lab.cutoff, "actions": [{"op": "finish_step", "cutoff": lab.cutoff}]}
+            atomic_write_json(restarted.requests_dir / "fresh_001.json", fresh)
+            served = [r for r in restarted.drain_pending_requests() if r.get("request_id") == "fresh_001"]
+            self.assertEqual(len(served), 1)
+            # It reached the replay lab (which applies its own coverage rules) instead of being fenced
+            self.assertEqual(served[0]["results"][0]["op"], "finish_step")
+            self.assertNotIn("fenced", json.dumps(served[0]))
+
     def test_autonomous_multistep_discovery_and_safeguards(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -165,3 +165,7 @@
 ## 2026-12-08 — After alt-model gate (`D-110`, `ERR-023`)
 1. [OWNER] Accept or reject the recommendation in `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md` (Antigravity as supervisor/engineer, not primary trader). No further Role B runs are authorized.
 2. [OWNER, optional] Authorize a clarification of disqualifier-status semantics in the output contract (`ERR-023`) before any future independent qualification.
+
+## 2026-12-08 — After ERR-023 investigation (`D-111`)
+1. [OWNER] Answer questions 6 and 7 at the end of `docs/OWNER_ADJUDICATION_ARABIC.md` (downtrend block; daily bearish engulfing). Supersedes item 2 of the `D-110` list.
+2. [AGENT, needs separate authorization] Wire `v2_polarity` (`require_contract_v2=True`) and `fence_current_step` into the investigation runner, then check on fresh development cases. Not started.

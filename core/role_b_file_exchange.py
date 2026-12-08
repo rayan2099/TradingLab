@@ -133,6 +133,10 @@ class ReplayFileExchangeHost:
         self.ack_dir = self.sub_dir / "acks"
 
         self.seen_request_ids: set[str] = set()
+        # Fences live outside Role B's writable submissions tree and survive host restarts.
+        safe_session = "".join(c if c.isalnum() or c in "-_" else "_" for c in session_id)
+        self.fence_dir = ctx.pilot_root / "host_state" / "fences" / exchange_name / safe_session
+        self.fenced_cutoffs: set[int] = {int(p.stem) for p in self.fence_dir.glob("*.json")}
         self.turn_request_count = 0
         self.step_index = 0
         self.rule_index = self._load_methodology_rules()
@@ -433,6 +437,18 @@ class ReplayFileExchangeHost:
         # Explicitly reject privileged or unauthorized host operations
         raise ValueError(f"Unauthorized or unknown Role B operation: {op!r}")
 
+    def fence_current_step(self, reason: str) -> Dict[str, Any]:
+        """Permanently invalidate the current cutoff: any request file for it is refused.
+
+        Host-side logical fence on this exchange only. It does NOT cancel model inference or cap
+        tokens. The runner must call it when a turn expires; no existing pilot runner does yet.
+        """
+        cutoff = int(self.lab.cutoff)
+        self.fenced_cutoffs.add(cutoff)
+        marker = {"step_index": self.step_index, "cutoff_ms": cutoff, "reason": reason, "fenced": True}
+        atomic_write_json(self.fence_dir / f"{cutoff}.json", marker)
+        return marker
+
     def process_request_file(self, request_file: Path) -> Dict[str, Any]:
         """Validate, execute safely, write atomic response in `inputs/`, and record ack."""
         request_file = Path(request_file)
@@ -445,6 +461,9 @@ class ReplayFileExchangeHost:
 
         req_id = self._validate_request_id(raw.get("request_id"))
         req_cutoff = raw.get("cutoff_ms")
+        if type(req_cutoff) is int and req_cutoff in self.fenced_cutoffs:
+            self.seen_request_ids.add(req_id)
+            raise RuntimeError(f"cutoff_ms={req_cutoff} is fenced; late request refused without execution")
         if type(req_cutoff) is not int or req_cutoff != self.lab.cutoff:
             self.seen_request_ids.add(req_id)
             raise ValueError(f"Stale or mismatched cutoff_ms={req_cutoff!r} (expected {self.lab.cutoff})")

@@ -270,3 +270,7 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
   - **REMAINING OWNER ITEMS:** Adjudicate the `5` unresolved methodological questions in `docs/OWNER_ADJUDICATION_ARABIC.md` (`Holdout evaluations` still `0`); review `docs/A02_FINAL_VERDICT_REMEDIATION_REPORT.md` recommendation (against continuous multi-round intraday Antigravity loops in favor of enforceable stateless HTTP loops / bounded single-turn supervisory packets); configure global IDE `Deny` paths & review draft `v1-bullish-fakey-paper` PR.
 
 - **ALT-MODEL FEASIBILITY GATE (`2026-12-08`, `$0.00`, `D-110`, `ERR-023`):** Claude Sonnet 5.5 Medium in Antigravity, 3 dev-only invocations: decisions 3/3 correct and efficient, entailment 2/3 → **gate FAILED**; stopped, no further experiments. No cancel API / enforceable caps / observable quota. Recommendation: Antigravity = engineering agent + specialist supervisor, not primary trader. Report: `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md`. Core tests: 33 run, 32 ok, 1 skipped.
+
+## 2026-12-08 — ERR-023 (`D-111`)
+- IMPLEMENTED + TESTED: opt-in `v2_polarity` contract and durable late-request fence. NOT MODEL-VALIDATED; fence not called by any runner; legacy contract remains the default.
+- FAILED (unchanged): alt-model gate 2/3. Not ready for autonomous historical investigation. Details: `docs/ERR023_INVESTIGATION_REPORT.md`.

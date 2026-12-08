@@ -25,7 +25,7 @@ for _p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice
 from core.ai_decision_provider import (  # noqa: E402
     AI_OUTPUT_SCHEMA,
     build_blinded_ai_payload,
-    format_ai_output_contract,
+    format_ai_output_contract_v2,
     validate_and_gate_ai_response,
 )
 from core.deterministic_engine import evaluate_v1_setup  # noqa: E402
@@ -136,7 +136,7 @@ def stage(ctx, cases) -> Dict[str, Any]:
             "methodology": {"compact_rules_markdown": compact, "relevant_rules_digest": digest},
             "output_contract": {
                 "required_fields": AI_OUTPUT_SCHEMA["required_fields"],
-                "nested_schema": format_ai_output_contract(),
+                "nested_schema": format_ai_output_contract_v2(),
                 "allowed_decisions": AI_OUTPUT_SCHEMA["allowed_decisions"],
                 "citable_evidence_ids": sorted(evidence_index.keys()),
             },
@@ -171,6 +171,10 @@ def main() -> int:
     args = ap.parse_args()
     ctx = ensure_role_b_context()
     out_root = ctx.pilot_root / "owner_sealed_alt_gate"
+    # The 2026-12-08 gate is frozen (run with this script at 58f7f79, legacy contract). Staging
+    # again would overwrite its packets and key, and --run would delete its submissions.
+    if (out_root / "alt_gate_results.json").exists():
+        raise SystemExit("Refusing to run: frozen alt-gate results exist; artifacts are never overwritten.")
     out_root.mkdir(parents=True, exist_ok=True)
     cases = build_cases()
     staged = stage(ctx, cases)
@@ -239,7 +243,7 @@ def main() -> int:
         if sub_file.is_file():
             raw_text = sub_file.read_text(encoding="utf-8")
             env = json.dumps({"model": "alt", "choices": [{"finish_reason": "stop", "message": {"content": raw_text}}]}, ensure_ascii=False)
-            res, rep = validate_and_gate_ai_response(env, staged[cid]["blinded"], c["obs"])
+            res, rep = validate_and_gate_ai_response(env, staged[cid]["blinded"], c["obs"], require_contract_v2=True)
             row.update(
                 {
                     "raw_decision": rep.raw_decision,

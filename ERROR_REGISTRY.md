@@ -147,4 +147,4 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
   - failure: A correct ENTER (levels, zones, R:R sound) marked `zone.downtrend` as `NOT_MET` meaning "no downtrend"; validator reads `NOT_MET` on ENTER as contradiction and gated ENTER → NO_TRADE.
   - root_cause: `mandatory_rule_evaluation.status` semantics are ambiguous for disqualifier-type rules (condition absent vs requirement failed).
   - evidence: `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md`, `owner_sealed_alt_gate/ALT-DEV-1_transcript.jsonl`.
-  - status: OPEN / unfixed by design (validator not weakened, no retry; any contract clarification needs separate owner authorization).
+  - status (2026-12-08, `D-111`): FIXED IN OPT-IN CONTRACT `v2_polarity` + TESTED OFFLINE; NOT MODEL-VALIDATED; legacy default unchanged. Verified cause: undefined status polarity in the contract + validator treating every item as a requirement + inconsistent model vocabulary. Frozen gate stays FAILED. See `docs/ERR023_INVESTIGATION_REPORT.md`.

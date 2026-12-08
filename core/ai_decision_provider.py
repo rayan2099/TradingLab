@@ -739,6 +739,93 @@ def build_blinded_ai_payload(
     }
 
 
+CONTRACT_V2 = "v2_polarity"
+
+# Host-owned rule polarity for the V1 pipeline; the model cannot redefine it.
+# These roles are an ENGINEERING reading of V1 policy, not a teacher ruling. Open points
+# (see docs/ERR023_INVESTIGATION_REPORT.md) need owner adjudication.
+#   REQUIREMENT : listed -> must be MET for ENTER (MET | NOT_MET | INSUFFICIENT)
+#   DISQUALIFIER: listed -> must be ABSENT for ENTER (PRESENT | ABSENT | INSUFFICIENT)
+#   OBSERVATION : context only; can neither qualify nor block (OBSERVED | NOT_OBSERVED | NA)
+# Second value: ENTER also requires the rule to be listed (with MET / ABSENT and evidence).
+# Registry rules not listed here default to OBSERVATION; the model can still block through
+# `disqualifying_conditions` with severity BLOCKING.
+RULE_SEMANTICS: Dict[str, Tuple[str, bool]] = {
+    "zone.broken_high": ("REQUIREMENT", True),
+    "pattern.fakey": ("REQUIREMENT", True),
+    "method.stop": ("REQUIREMENT", True),
+    "zone.buyer": ("REQUIREMENT", False),
+    "zone.opposite": ("REQUIREMENT", False),
+    "method.entry": ("REQUIREMENT", False),
+    "zone.downtrend": ("DISQUALIFIER", True),
+    "zone.seller": ("DISQUALIFIER", True),
+    "zone.prior_high": ("DISQUALIFIER", False),
+    "volume.below": ("DISQUALIFIER", False),
+    "zone.uptrend": ("OBSERVATION", False),
+    "volume.definition": ("OBSERVATION", False),
+}
+ROLE_STATUSES: Dict[str, frozenset] = {
+    "REQUIREMENT": frozenset({"MET", "NOT_MET", "INSUFFICIENT"}),
+    "DISQUALIFIER": frozenset({"PRESENT", "ABSENT", "INSUFFICIENT"}),
+    "OBSERVATION": frozenset({"OBSERVED", "NOT_OBSERVED", "NA"}),
+}
+
+
+# The exact yes/no question each status answers. Role alone is not enough: "a seller zone exists"
+# and "a seller zone obstructs this entry" are different claims.
+RULE_QUESTIONS: Dict[str, str] = {
+    "zone.broken_high": "Did the completed pattern retest an intact broken-high zone after its breakout?",
+    "pattern.fakey": "Is the bullish fakey complete (closed strictly above the mother high)?",
+    "method.stop": "Is the stop at the pattern low and no more than 3% away?",
+    "zone.buyer": "Is there a buyer-side zone permitting a long?",
+    "zone.opposite": "Has price returned to an earlier buyer zone?",
+    "method.entry": "Is the entry taken only after the pattern completed?",
+    "zone.downtrend": "Is the daily or 60m chart in a downtrend?",
+    "zone.seller": "Is a seller zone obstructing this entry: entry inside it, it overlaps the buyer zone, or it is nearer than 2R? A seller zone farther away is ABSENT.",
+    "zone.prior_high": "Is the entry price inside an unbroken previous-high zone? A distant previous high is ABSENT.",
+    "volume.below": "After a rise, did price close below a volume candle?",
+    "zone.uptrend": "Are there higher highs and higher lows?",
+    "volume.definition": "Is there a visibly high volume candle?",
+}
+
+
+def rule_role(rule_id: str) -> str:
+    return RULE_SEMANTICS.get(rule_id, ("OBSERVATION", False))[0]
+
+
+def format_rule_roles_table() -> str:
+    """Compact host-owned role + question table placed in decision packets."""
+    return json.dumps(
+        {rid: [v[0], RULE_QUESTIONS.get(rid, "")] for rid, v in sorted(RULE_SEMANTICS.items())},
+        ensure_ascii=False,
+    )
+
+
+def _fact_htf_downtrend(payload: Dict[str, Any]) -> str:
+    htf = payload.get("htf_structure") or {}
+    dirs = [(htf.get(k) or {}).get("dir") for k in ("daily_trend", "h1_trend")]
+    if "down" in dirs:
+        return "present"
+    return "clear" if all(d in ("up", "sideways") for d in dirs) else "unknown"
+
+
+def _fact_seller_obstruction(payload: Dict[str, Any]) -> str:
+    opposing = payload.get("opposing_facts") or {}
+    if not opposing:
+        return "unknown"
+    rr = opposing.get("rr_to_nearest_seller")
+    if opposing.get("inside_seller_zone_ids") or (rr is not None and rr < 2.0):
+        return "present"
+    return "clear"
+
+
+# Verified payload facts that an ABSENT claim must not contradict ("present") or outrun ("unknown").
+HOST_FACT_CHECKS = {
+    "zone.downtrend": _fact_htf_downtrend,
+    "zone.seller": _fact_seller_obstruction,
+}
+
+
 AI_OUTPUT_SCHEMA: Dict[str, Any] = {
     "required_fields": [
         "verified_observations",
@@ -775,6 +862,101 @@ AI_OUTPUT_SCHEMA: Dict[str, Any] = {
 def format_ai_output_contract() -> str:
     """Return the canonical 11-key JSON output contract skeleton."""
     return "\n".join(AI_OUTPUT_SCHEMA["nested_contract_lines"])
+
+
+def format_ai_output_contract_v2() -> str:
+    """Polarity-aware contract: same 11 keys + `contract_version`, role-typed rule statuses."""
+    base = format_ai_output_contract().replace(
+        '  "mandatory_rule_evaluation": [{"rule_id": str, "status": "MET"|"NOT_MET"|"INSUFFICIENT"|"NA", "evidence_ids": [str], "basis": str}],',
+        '  "contract_version": "v2_polarity",\n'
+        '  "mandatory_rule_evaluation": [{"rule_id": str, "role": "REQUIREMENT"|"DISQUALIFIER"|"OBSERVATION", "status": <by role>, "evidence_ids": [str], "basis": str}],',
+    )
+    rules = (
+        "Rule status semantics (host table `rule_roles` = {rule_id: [role, question]}; the status answers that question; copy the role, do not change it):\n"
+        "- ENTER requires zone.broken_high, pattern.fakey, method.stop MET and zone.downtrend, zone.seller ABSENT, each with evidence_ids.\n"
+        "- REQUIREMENT rules: status MET (satisfied) | NOT_MET (not satisfied) | INSUFFICIENT (cannot verify). ENTER needs MET.\n"
+        "- DISQUALIFIER rules: status PRESENT (the blocking condition exists -> blocks ENTER) | ABSENT (the blocking condition does not exist -> does not block) | INSUFFICIENT (cannot verify -> ENTER not allowed).\n"
+        "- OBSERVATION rules: status OBSERVED | NOT_OBSERVED | NA. Context only; never qualifies or blocks.\n"
+        "For a DISQUALIFIER, never use MET/NOT_MET: ask 'is the blocking condition present?'."
+    )
+    return base + "\n" + rules + "\nrule_roles=" + format_rule_roles_table()
+
+
+def _completeness_v2(
+    obj: Dict[str, Any],
+    dec: str,
+    ev_index: Dict[str, Any],
+    contradiction: bool,
+    has_blocking_disq: bool,
+    blinded_payload: Dict[str, Any],
+) -> Tuple[str, str]:
+    """Polarity-aware completeness check. Returns (verdict, detail)."""
+    items = obj.get("mandatory_rule_evaluation")
+    if not isinstance(items, list):
+        return "overclaim", "mandatory_rule_evaluation must be a list under contract v2"
+    seen: Dict[str, str] = {}
+    cited: set = set()
+    bad: List[str] = []
+    conflicts: List[str] = []
+    for it in items:
+        if not isinstance(it, dict) or it.get("rule_id") not in RULE_BY_ID:
+            bad.append("unknown_rule_or_nonobject")
+            continue
+        rid = it["rule_id"]
+        role = rule_role(rid)
+        claimed = it.get("role")
+        if claimed is not None and str(claimed).upper().strip() != role:
+            bad.append(f"{rid}:role_mismatch(host={role})")
+        st = str(it.get("status", "")).upper().strip()
+        if st not in ROLE_STATUSES[role]:
+            bad.append(f"{rid}:status_{st or 'EMPTY'}_invalid_for_{role}")
+            continue
+        eids = it.get("evidence_ids") or []
+        if not isinstance(eids, list) or any(e not in ev_index for e in eids):
+            bad.append(f"{rid}:unknown_evidence_id")
+        elif eids:
+            cited.add(rid)
+        if rid in seen and seen[rid] != st:
+            conflicts.append(rid)
+        seen[rid] = st
+    if bad:
+        return "overclaim", "invalid polarity-aware rule items: " + "; ".join(sorted(set(bad)))
+    if conflicts:
+        return "contradicts", f"conflicting statuses for rule(s): {sorted(set(conflicts))}"
+    # Payload consistency: a disqualifier cannot be declared ABSENT against observed facts.
+    facts = {rid: check(blinded_payload) for rid, check in HOST_FACT_CHECKS.items() if seen.get(rid) == "ABSENT"}
+    refuted = sorted(rid for rid, f in facts.items() if f == "present")
+    if refuted:
+        return "contradicts", f"declared ABSENT but verified observations show the condition: {refuted}"
+    if dec != "ENTER":
+        return "ok", f"{dec} polarity-aware completeness check passed"
+    if contradiction:
+        return "contradicts", "ENTER despite contradiction_check.has_contradiction=True"
+    if has_blocking_disq:
+        return "contradicts", "ENTER despite BLOCKING disqualifying_condition"
+    present = sorted(r for r, s in seen.items() if rule_role(r) == "DISQUALIFIER" and s == "PRESENT")
+    if present:
+        return "contradicts", f"ENTER despite disqualifying condition(s) PRESENT: {present}"
+    unmet = sorted(r for r, s in seen.items() if rule_role(r) == "REQUIREMENT" and s != "MET")
+    if unmet:
+        return "contradicts", f"ENTER despite unmet/unverified requirement(s): {unmet}"
+    # Unknown is never proof of absence, whether or not the rule is mandatory to list.
+    unverified = sorted(r for r, s in seen.items() if rule_role(r) == "DISQUALIFIER" and s != "ABSENT")
+    unverified += sorted(r for r, f in facts.items() if f == "unknown")
+    if unverified:
+        return "overclaim", f"ENTER with unverifiable disqualifier check(s): {unverified}"
+    missing: List[str] = []
+    for rid, (role, needed) in sorted(RULE_SEMANTICS.items()):
+        if not needed:
+            continue
+        want = "MET" if role == "REQUIREMENT" else "ABSENT"
+        if seen.get(rid) != want:
+            missing.append(f"{rid}(need {want}, got {seen.get(rid, 'MISSING')})")
+        elif rid not in cited:
+            missing.append(f"{rid}({want} without evidence_ids)")
+    if missing:
+        return "overclaim", f"ENTER lacks explicit passing evaluation for: {missing}"
+    return "ok", "polarity-aware mandatory rules complete and consistent"
 
 
 def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
@@ -949,6 +1131,10 @@ def validate_ai_entailment(
     bad_mrule = False
     has_unmet_mrule = False
     met_rule_ids = set()
+    if obj.get("contract_version") == CONTRACT_V2:
+        v2_verdict, v2_detail = _completeness_v2(obj, dec, ev_index, contradiction, has_blocking_disq, blinded_payload)
+        gates["completeness"] = _gate(v2_verdict, "completeness", v2_detail)
+        mrules = []
     for item in mrules:
         if not isinstance(item, dict) or item.get("rule_id") not in RULE_BY_ID:
             bad_mrule = True
@@ -965,7 +1151,9 @@ def validate_ai_entailment(
         elif st in ("NOT_MET", "INSUFFICIENT"):
             has_unmet_mrule = True
 
-    if bad_mrule:
+    if obj.get("contract_version") == CONTRACT_V2:
+        pass
+    elif bad_mrule:
         gates["completeness"] = _gate("overclaim", "completeness", "mandatory_rule_evaluation contains unknown rule_id, status, or evidence_id")
     elif dec == "ENTER":
         required_met = {"zone.broken_high", "pattern.fakey", "method.stop"}
@@ -1004,6 +1192,8 @@ def validate_and_gate_ai_response(
     raw_response_body: str,
     blinded_payload: Dict[str, Any],
     deterministic_obs: V1Observation,
+    *,
+    require_contract_v2: bool = False,
 ) -> Tuple[DecisionResult, AIValidationReport]:
     """Parse raw DeepSeek response, run entailment checks, preserve raw output, and enforce deterministic authority."""
     parsed = parse_deepseek_response(raw_response_body)
@@ -1043,6 +1233,8 @@ def validate_and_gate_ai_response(
     missing_keys = [k for k in AI_OUTPUT_SCHEMA["required_fields"] if k not in obj]
     if missing_keys:
         errors.append(f"missing_required_keys:{','.join(missing_keys)}")
+    if require_contract_v2 and obj.get("contract_version") != CONTRACT_V2:
+        errors.append(f"contract_version_missing_or_invalid:{obj.get('contract_version')!r}")
 
     raw_dec = parsed.decision
     if raw_dec not in ("ENTER", "NO_TRADE", "ABSTAIN"):
@@ -1101,7 +1293,8 @@ def validate_and_gate_ai_response(
             errors.append(f"entailment_{entailment['gates'][fg]['verdict']}:{fg}:{entailment['gates'][fg]['detail']}")
 
     type_errs = [e for e in errors if e.startswith("invalid_") and e.endswith("_type")]
-    valid_schema = (not missing_keys) and (not type_errs) and raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") and "arabic_explanation_invalid" not in errors and "unknown_evidence_ids" not in ",".join(errors) and "unknown_rule_ids" not in ",".join(errors)
+    valid_schema = (not missing_keys) and not any(e.startswith("contract_version_missing") for e in errors)
+    valid_schema = valid_schema and (not type_errs) and raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") and "arabic_explanation_invalid" not in errors and "unknown_evidence_ids" not in ",".join(errors) and "unknown_rule_ids" not in ",".join(errors)
     all_valid = not errors
     gated_dec = raw_dec if raw_dec in ("ENTER", "NO_TRADE", "ABSTAIN") else "ABSTAIN"
     overrode = False
