@@ -12,6 +12,7 @@ category, derived in this fixed order:
   3 valid_outside_v1_scope         numbers and reference check out; the type or timeframe is not part of V1
   1 verified_and_supported         numbers check out, in V1 scope, registry rule attributed to the teacher
 "Supported" means a course-registry entry covers that zone type. It is not teacher certification.
+While expert questions on swing highs are open (OPEN_BY_TYPE), no V1 zone type can reach category 1.
 """
 from __future__ import annotations
 
@@ -35,6 +36,11 @@ TYPES = {"prior_high": ("seller", {"zone.prior_high"}), "broken_high": ("buyer",
 UNCHECKABLE = {"fibonacci", "trend_line", "other"}   # need anchors or judgment this schema does not carry
 REQUIRED = ("side", "zone_type", "timeframe", "formation_candles", "lo", "hi", "known_after_candle",
             "invalidation", "references", "uncertainty")
+# Open methodological questions that touch a type whatever its numbers say (docs/EXPERT_QUESTIONS_ARABIC.md).
+# Remove an entry only when a sourced answer or an owner ruling closes it.
+OPEN_BY_TYPE = {"prior_high": ("expert_q1_which_highs_are_seller_zones", "expert_q2_what_makes_a_top"),
+                "broken_high": ("expert_q2_what_makes_a_top",),
+                "prior_low": ("expert_q2_what_makes_a_top",), "broken_low": ("expert_q2_what_makes_a_top",)}
 PRICE_TOL = 0.0005   # relative: a boundary must be a printed price
 ENGINE_LOOKBACK = 120
 _REGISTRY = {r["id"]: r for r in json.loads(
@@ -199,6 +205,7 @@ def verify_zone(claim: Dict[str, Any], frames: Dict[int, List[Dict[str, Any]]], 
             expected = "low_to_high" if ztype == "broken_high" else "body_top_to_high"
             open_points.append("boundaries_differ_from_the_engine_convention" if convention != expected
                                else "engine_also_requires_departure_or_a_later_break")
+    open_points.extend(OPEN_BY_TYPE.get(ztype, ()))
     if open_points or not supported:
         if not supported:
             open_points.append("no_teacher_registry_reference_for_this_type")

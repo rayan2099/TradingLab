@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from datetime import datetime
+from unittest import mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -15,6 +16,7 @@ for p in (REPO, REPO / "scripts", REPO / "runtime", REPO / "practice", REPO / "t
 
 from core.historical_investigation import map_declared_zones  # noqa: E402
 from core.perception import ET  # noqa: E402
+from core import zone_verifier  # noqa: E402
 from core.zone_verifier import claim_from_engine, verify_zone  # noqa: E402
 
 
@@ -49,8 +51,14 @@ def run(c, **kw):
 
 
 class Categories(unittest.TestCase):
-    def test_1_verified_and_supported(self):
+    def test_engine_listed_zone_stays_unresolved_while_the_questions_are_open(self):
         r = run(claim())
+        self.assertEqual((r["category"], r["engine_inventory"]), (2, True), r)
+        self.assertIn("expert_q2_what_makes_a_top", r["open_points"])
+
+    def test_1_is_reachable_only_once_the_questions_are_closed(self):
+        with mock.patch.dict(zone_verifier.OPEN_BY_TYPE, clear=True):
+            r = run(claim())
         self.assertEqual((r["category"], r["engine_inventory"]), (1, True), r)
 
     def test_2_unresolved_cases(self):
@@ -99,7 +107,8 @@ class Categories(unittest.TestCase):
         from core.deterministic_engine import detect_broken_high_buyer_zones
         from core.historical_investigation import decorate
         zone = detect_broken_high_buyer_zones([decorate(b) for b in BARS], "daily", CUT)[0]
-        self.assertEqual(run(claim_from_engine(zone, BARS, 1440, CUT))["category"], 1)
+        r = run(claim_from_engine(zone, BARS, 1440, CUT))
+        self.assertEqual((r["category"], r["engine_inventory"]), (2, True), r)
 
 
 def series_long(rows):

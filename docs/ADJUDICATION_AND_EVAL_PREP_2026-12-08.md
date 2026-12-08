@@ -61,10 +61,12 @@ uncertainty with a note.
 | 4 | potential engine coverage defect | meets the engine's own rule but is missing; the limit is named |
 | 2 | verified, methodologically unresolved | numbers hold; an open question or no teacher reference remains |
 | 3 | valid outside V1 scope | numbers and reference hold; type or timeframe is not in V1 |
-| 1 | verified and supported | numbers hold, in V1 scope, a course-registry rule covers the type |
+| 1 | verified and supported | numbers hold, in V1 scope, a course-registry rule covers the type, no open question on the type |
 
 The categories are checked in that order. Only 5 counts as an analytical error. "Supported" is not certification.
-- Round trip: 157 engine zones on six symbols give 155 in category 1 and 2 in category 2 (zero-width zones).
+- **Nothing can reach category 1 yet.** The only V1 types are prior high and broken high, and expert questions 1 and 2
+  are open on them. An engine listing does not make a zone valid.
+- Round trip: all 157 engine zones on six symbols verify numerically and land in category 2.
 - SMR seller zone the validator failed: as recorded it has no formation candles (category 6). With candles I supplied,
   category 2. The official record is unchanged.
 - MARA low-to-close buying-candle zones: numbers verify; not a V1 type.
@@ -115,12 +117,13 @@ Of all 4,970 zones above entry:
 - **Age:** older than 5 sessions 3,466; 1 to 5 sessions 1,386; same session or inside the pattern 118.
 - **Distance:** under 1R 330; 1 to 2R 355; 2 to 5R 972; 5R or more 3,313.
 - **Prominence:** still a top at width 5: 1,959; width 1 only: 1,423; price fell less than 3% afterwards: only 43.
-- **Chronology:** 4,091 formed after the highest high of the lookback, that is, later lower highs of the fall from it.
+- **Chronology:** 4,091 formed after the highest high of the lookback. This is expected from the definition (an earlier
+  high below a later, higher close is removed), so it is not evidence of anything by itself.
 - **Breakout and invalidation:** none has a close above in its own timeframe (by construction); 1,354 have a wick above;
   2,303 were revisited; 430 already had a 15m close above.
 - **Overlap:** 3,897 overlap another seller zone. 79 have zero width.
 
-**Reading and correction:** raw highs are mostly the staircase of an earlier decline. In `D-123` I called the 16 zones
+**Reading and correction:** that these are the lower highs of an earlier decline is plausible but untested. In `D-123` I called the 16 zones
 the main cause of exclusions; that was misleading. Two thirds are 5R or more away and touch no gate. What blocks is
 that there is nearly always **one nearby area**. Which highs are structurally relevant cannot be derived from candles
 alone; it is expert question 1. No expiry, count limit or clearance threshold is proposed.
