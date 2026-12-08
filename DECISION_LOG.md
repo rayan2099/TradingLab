@@ -1132,7 +1132,7 @@
 ### D-118 · Real-market development run 01, trend sensitivity, independent review packet (2026-12-08, subscription only, `$0.00` extra)
 - **Owner authorization:** up to 9 Sonnet 5.5 calls on development data (unscored); offline k=1/2/3 and frame-alignment sensitivity; anonymized packet for ChatGPT labels. No V1 rule change.
 - **Run:** 5 of 9 calls; one step produced 3 decisions (NO_TRADE). Stopped early by a runner defect (`ERR-025`), not by a stop rule. `docs/DEV_RESEARCH_01_REPORT.md`.
-- **Sensitivity:** the daily+60m conjunction, not k, drives trend eligibility; seller-zone gates remove more than any trend setting; outcomes (0-4 trades per configuration) rank nothing. `docs/TREND_SENSITIVITY_2026-12-08.md`.
-- **Recommendation (not a decision):** keep V1; later test "60m not established down" against independent labels, and review the seller-zone gates.
+- **Sensitivity:** the daily+60m conjunction, not k, drives trend eligibility; strict trend (12 of 334 fakey closes) and the other gates (16) are similarly severe and no close passes both; outcomes (0-4 trades per configuration) rank nothing. `docs/TREND_SENSITIVITY_2026-12-08.md`.
+- **Recommendation (not a decision):** keep V1; later test "60m not established down" against independent labels, and review the 2R clearance policy.
 - **Correction:** `g#25936, 26354, 26369` are by the group member "Mod", not the teacher (`ERR-026`). `D-116`/`D-117` remain owner operational rules; their cited teacher support is only trend-by-tops-and-bottoms.
 - **Open (owner):** use the 4 unused calls on a re-frozen continuation or not; obtain and freeze the ChatGPT labels.

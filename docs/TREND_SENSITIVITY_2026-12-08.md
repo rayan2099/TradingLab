@@ -49,8 +49,10 @@ gates are the unchanged engine (their own pivots stay at k=1).
 A larger k gives steadier swing points and confirms them later, after price has already moved further.
 
 ## 4. Why opportunities are excluded
-**Non-trend gates remove far more than the trend rule.** Of 334 fakey closes only **16** pass every non-trend gate
-(12 symbols, 15 symbol-days; 6 of them are engine-qualified). One close can fail several gates:
+**The trend rule and the other gates are two filters of similar severity.** Of 334 fakey closes, strict trend
+alignment at k=1 passes 12 on its own, the non-trend gates together pass **16** on their own (12 symbols, 15
+symbol-days; 6 engine-qualified), and **no close passes both**. No trend setting can keep more than those 16.
+Within the non-trend gates (one close can fail several):
 
 | Gate | Closes |
 |---|---|
@@ -62,9 +64,19 @@ A larger k gives steadier swing points and confirms them later, after price has 
 | Pattern stop > 3% | 21 |
 | Close below the zone / width abstain | 4 / 1 |
 
-Trend states of the opportunities the current rule rejects (k=1, all 16): both frames undetermined 5; daily
-undetermined with 60m down 4; daily down with 60m undetermined 4; daily down with 60m up 1; daily corrective with
-60m down 1; daily corrective with 60m undetermined 1.
+Trend states (daily/60m) of the 16 opportunities each configuration rejects:
+
+| k | Rule | Rejected | daily/60m state and count |
+|---|---|---|---|
+| 1 | strict | 16 | undet/undet 5, undet/down 4, down/undet 4, down/up 1, corr/down 1, corr/undet 1 |
+| 1 | 60m not down | 15 | undet/undet 5, undet/down 4, down/undet 4, down/up 1, corr/down 1 |
+| 1 | daily only | 14 | undet/undet 5, undet/down 4, down/undet 4, down/up 1 |
+| 2 | strict | 16 | undet/down 4, down/undet 3, up/undet 2, undet/undet 2, down/down 2, up/down 1, corr/down 1, undet/corr 1 |
+| 2 | 60m not down | 14 | undet/down 4, down/undet 3, undet/undet 2, down/down 2, up/down 1, corr/down 1, undet/corr 1 |
+| 2 | daily only | 12 | undet/down 4, down/undet 3, undet/undet 2, down/down 2, undet/corr 1 |
+| 3 | strict | 15 | undet/undet 4, down/down 3, down/undet 3, corr/undet 2, undet/down 2, corr/down 1 |
+| 3 | 60m not down | 13 | undet/undet 4, down/down 3, down/undet 3, undet/down 2, corr/down 1 |
+| 3 | daily only | 12 | undet/undet 4, down/down 3, down/undet 3, undet/down 2 |
 
 ## 5. Hypothetical outcomes (evidence is NOT sufficient to rank anything)
 Fill at the next 15m open, **intrabar** stop at the pattern low (a simplification: not a close-based stop), 2R target,
@@ -101,5 +113,5 @@ group member "Mod". The line was also in the model-visible compact rules during 
 2. **When it is revisited, change the frame rule, not k.** Strict alignment stays between 21 and 31 of 782 for every k,
    while the daily frame alone passes 84 to 128. The candidate to test against independent labels is "daily up or
    corrective, 60m not established down", because it is closer to the source. It is not chosen for its trade count.
-3. **Review the seller-zone gates first.** They remove more opportunities than any trend setting, and the 2R clearance
-   is an engineering policy with no teacher source.
+3. **Review the 2R clearance too.** It is an engineering policy with no teacher source, and it is the most frequent
+   non-trend rejection (242 of 334). How many closes it blocks on its own was not measured.

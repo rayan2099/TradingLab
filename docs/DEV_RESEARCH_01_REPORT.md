@@ -16,26 +16,26 @@ No orders, no PTDP use, sealed evaluation session untouched.
 - No stop condition triggered. Every call: served `claude-sonnet-5-5`, no overage, no out-of-scope access reported.
   Preflight: claude.ai login, first-party, Pro plan, extra usage off.
 - I did not rerun anything: the plan was frozen and retries were not allowed.
-- Fixed offline afterwards: `finish_step` is refused beside a data request, the prompt says so, and a test replays the
-  failing action list. This fix has **not** been exercised with a model.
+- Fixed offline afterwards: `finish_step` is refused beside a data request, the prompt says so, and a test sends a request
+  of the same shape. This fix has **not** been exercised with a model.
 
 ## 2. Case-by-case reasoning and evidence
 Session a, first cutoff. Every price Sonnet quoted is a printed candle price. It declared no zones and no levels.
-The automatic entailment check passed all three; it did **not** catch the two errors below, so "pass" is not evidence
-of sound reasoning.
+The automatic entailment check passed all three, including the points below, so "pass" is not evidence of sound
+reasoning. No 15m was seen partly because my two-round design left no round to ask for it after the higher frames.
 
 | Case | Sonnet's reading | Host k=1 reading (daily / 60m) | Assessment |
 |---|---|---|---|
-| FIG (focal) | daily up; 60m sideways 23.3–26.8; "no completed fakey"; NO_TRADE | up / up; engine saw a fakey (25.27 / 25.02) and rejected it on seller-zone gates | **Unsupported claim:** it marked the fakey NOT_MET without ever requesting 15m. The decision matches the engine, the reason does not. 60m reading disputed |
-| SATL | daily downtrend just turning, too few swings; 60m up; NO_TRADE | up / undetermined; no fakey | Opposite reading on both frames. Needs independent labels. "No fakey" again claimed without 15m |
-| TE | daily downtrend: lower highs 12.49, 10.9, 6.32 and "lower lows (3.495 then 4.76)"; NO_TRADE | down / undetermined; no fakey | **Logic error:** 4.76 (13 Aug) is a higher low than 3.495 (30 Jul). The lower highs are correct |
+| FIG (focal) | daily up; 60m sideways 23.3–26.8; "no completed fakey"; NO_TRADE | up / up; engine saw a fakey (25.27 / 25.02) and rejected it on seller-zone gates | It noted "no 15m data" itself, yet marked the fakey **NOT_MET instead of INSUFFICIENT** and wrote in Arabic that there is no completed fakey. 60m reading disputed |
+| SATL | daily downtrend just turning, too few swings; 60m up; NO_TRADE | up / undetermined; no fakey | Opposite reading on both frames; needs independent labels. Same NOT_MET without 15m |
+| TE | daily downtrend: lower highs 12.49, 10.9, 6.32 and "lower lows (3.495 then 4.76)"; NO_TRADE | down / undetermined; no fakey | **Ambiguous wording:** 4.76 (13 Aug) is above 3.495 (30 Jul), so it is not a lower low; "bounce" suggests it may have meant the recovery after the low. The lower highs and the down reading agree with the host |
 
 Arabic explanations used the right vocabulary. TE's ends «الارتداد هنا فرصة بيع لا شراء», which echoes a group
 member's line that I had wrongly credited to the teacher (corrected, see
 [TREND_SENSITIVITY_2026-12-08.md](TREND_SENSITIVITY_2026-12-08.md) §6).
 
-Observed weaknesses (3 decisions from one step: indications, not rates): states conclusions about data it did not
-request; can contradict its own numbers on swing order. Observed strengths: quotes real prices, stays NO_TRADE when
+Possible weaknesses (3 decisions from one step: indications, not rates): turns "not examined" into "not met"; loose
+wording about swing order. Observed strengths: quotes real prices, stays NO_TRADE when
 evidence is thin, writes valid contract-v2 output.
 
 ## 3. Investigation coverage
@@ -74,8 +74,9 @@ then compared. Disagreements go to the owner or a qualified expert, or the case 
 teacher-certified. Sonnet decided only 3 of the 16 cases so far.
 
 ## 6. Next step (needs the owner)
-Re-freeze and use the 4 unused calls on the two cases never exercised (SMR and CMPS), 2 rounds each, with the fixed
-runner. The compact rules differ from run 01 (one line removed), so the results are not pooled with run 01.
+Re-freeze and use the 4 unused calls on **one case (SMR) with up to 4 rounds**, so the model can go from the higher
+frames down to 15m before deciding. The alternative, SMR and CMPS with 2 rounds each, covers two cases but repeats the
+shape that left no room for 15m. The compact rules differ from run 01, so results are not pooled with run 01.
 
 ## 7. Trend policy
 Keep V1 unchanged for now; see [TREND_SENSITIVITY_2026-12-08.md](TREND_SENSITIVITY_2026-12-08.md) §7.

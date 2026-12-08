@@ -7,7 +7,7 @@
    - `<10` daily bars AND `<10` 60m bars (`insufficient_htf_history`), OR no closed LTF candle at cutoff (`no_closed_ltf_bar_at_cutoff`), OR genuine data-feed discontinuity preventing zone/pattern verification.
    - Extreme single-candle buyer zone width (`> 8.0%`) **when NO clear hard disqualifier is present** (do **not** silently coerce an `ABSTAIN`-grade ambiguity into `NO_TRADE` or invent a hard width cap).
 2. **`NO_TRADE`** — *Sufficient Evidence + Established Hard Disqualifier (`reject` in replay):*
-   - No broken-high buyer zone touched **strictly by the LTF pattern candles AFTER `broken_at`**, OR `confirm_close < buyer_zone.lo` (`CONFIRM_CLOSE_BELOW_BUYER_ZONE`). *(Wick sweep `< bz.lo` IS allowed if `confirm_close >= bz.lo`; `CVR#L451,498`.)*
+   - No broken-high buyer zone touched **strictly by the LTF pattern candles AFTER `broken_at`**, OR `confirm_close < buyer_zone.lo` (`CONFIRM_CLOSE_BELOW_BUYER_ZONE`). *(Wick sweep `< bz.lo` IS allowed if `confirm_close >= bz.lo`; V1 engine rule; related teacher note on close-based failure `CVR#L451`.)*
    - `pattern_stop_pct > 3.0%` (`mother_high` denominator, `CVR#L198`) **OR** `entry_stop_pct > 3.0%` (`confirm_close` denominator, V1 risk control).
    - Established HTF downtrend on daily or 60m (see §3), entry inside an unbroken seller zone, conflicting unbroken seller zone inside `[bz.lo, bz.hi]`, OR nearest unbroken seller overhead `< 2.0R` (`R = entry - observed_low`).
 3. **`ENTER`** — *All Mandatory Gates Satisfied (`candidate` + `PTDP` in replay):*
@@ -20,7 +20,7 @@
 - **Avoid Hyper-Conservative `NO_TRADE` Collapse (`CVR#L174,200`):**
   - Do **NOT** reject a qualified setup merely for a tight marginal close (`confirm_close > mother_high` by `+$0.01` fulfills «ولا نحجر واسعاً» when `>= 2.0R` overhead clearance holds).
   - Do **NOT** require standout LTF volume (`pattern.fakey` does not require peak volume if zone & R:R gates pass).
-  - Do **NOT** invent an HTF zone-age expiry (`CVR#L411`: valid until closed below `bz.lo`), and treat `<= 8%` moderate broken-high zones as valid if LTF pattern stop `<= 3.0%`.
+  - Do **NOT** invent an HTF zone-age expiry (V1 engine rule: valid until closed below `bz.lo`; one failed pattern does not cancel a zone, `CVR#L411`, a lesson summary not yet video-checked), and treat `<= 8%` moderate broken-high zones as valid if LTF pattern stop `<= 3.0%`.
 
 ## 3. Trend = confirmed swings, not candles (owner V1 operational definition `D-116`, not teacher-certified)
 - Teacher: trend is read from tops and bottoms (المسار الصاعد: قمم وقيعان أعلى؛ المسار الهابط: قمم وقيعان أدنى) — `CVR` §2.1/§2.2 zone 1 (`msg 7`, `msg 26 @2:45`).
