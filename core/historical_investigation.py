@@ -102,6 +102,15 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
         self.guard = DecisionTurnGuard(ctx.pilot_root / "host_state", f"research_{session_id}")
         self.current_invocation: Dict[str, Any] = {}
         self._request_asks_for_data = False
+        # (cutoff, symbol) -> timeframes: served but not yet shown, and shown to a later model call
+        self._frames_pending: Dict[Any, set] = {}
+        self._frames_shown: Dict[Any, set] = {}
+
+    def mark_responses_shown(self) -> None:
+        """Called before each model call: what was served earlier is now readable by the model."""
+        for key, frames in self._frames_pending.items():
+            self._frames_shown.setdefault(key, set()).update(frames)
+        self._frames_pending.clear()
 
     def process_request_file(self, request_file: Path) -> Dict[str, Any]:
         try:
@@ -141,7 +150,8 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
                 "frames_minutes": [5, 15, 60, 1440],
             },
             "ops": {
-                "get_chart": {"symbol": "US:XXX", "frame": 60, "limit": 80, "render_png": True},
+                "get_chart": {"symbol": "US:XXX", "frame": 60, "limit": 80, "render_png": True,
+                              "reason": "one short line: why you need this chart"},
                 "get_methodology": {"rule_ids": ["zone.broken_high"]},
                 "submit_decision": {"symbol": "US:XXX", "decision": "<object matching output_contract>"},
                 "finish_step": {"cutoff": self.lab.cutoff},
@@ -170,6 +180,7 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
                 "bars": [",".join([datetime.fromtimestamp(b["t"] / 1000.0, tz=ET).strftime("%Y-%m-%d %H:%M"),
                                    *(repr(round(float(b[k]), 4)) for k in "ohlc"), str(int(b["v"]))]) for b in chart["bars"]],
             }
+            self._frames_pending.setdefault((self.lab.cutoff, chart["symbol"]), set()).add(chart["frame"])
             return out
         if op == "get_methodology":
             return super()._execute_action(act, req_id, idx)
@@ -209,6 +220,10 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
             atomic_write_json(sub, mapped)
             outcome = self.guard.accept(case_id, self.current_invocation, {**blinded, "cutoff_ms": cut}, obs, facts)
             rep = outcome.report
+            shown = sorted(self._frames_shown.get((cut, symbol), ()))
+            rules = decision.get("mandatory_rule_evaluation")
+            pattern_status = next((r.get("status") for r in rules if isinstance(r, dict)
+                                   and r.get("rule_id") == "pattern.fakey"), None) if isinstance(rules, list) else None
             atomic_write_json(self.record_dir / f"{case_id}.json", {
                 "case_id": case_id, "symbol": symbol, "cutoff_ms": cut,
                 "model_submission": decision,
@@ -222,6 +237,9 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
                                     "reasons": outcome.reasons,
                                     "override_reason": getattr(rep, "override_reason", None)},
                 "zone_mapping": zone_rows,
+                # Diagnostic only, not a gate: was the pattern called absent without its timeframe in view?
+                "investigation": {"frames_shown_at_this_cutoff": shown, "pattern_fakey_status": pattern_status,
+                                  "pattern_called_absent_without_15m": pattern_status == "NOT_MET" and 15 not in shown},
                 "host_only": {"structure": {k: v["state"] for k, v in facts["frames"].items()},
                               "engine_status": obs.status, "engine_reason": obs.reason_code},
                 "order_executed": False,
@@ -287,9 +305,15 @@ def build_prompt(host: ResearchExchangeHost, request_id: str, request_file: Path
         "Owner V1 restriction: ENTER only when daily and 60m structure from confirmed swings is upward or a correction "
         "inside an upward structure; mixed, sideways or too-few swings is undetermined and blocks ENTER.\n"
         "explanation_ar must be Arabic in Abu Abdullah's terms.\n"
+        "You decide which timeframes are needed. An established disqualifying condition may end the investigation: "
+        "record it in disqualifying_conditions. Use NOT_MET or ABSENT only for something you checked and found absent. "
+        "For something you did not investigate use INSUFFICIENT and start its basis with NOT_EXAMINED; use plain "
+        "INSUFFICIENT when you looked and the evidence does not settle it. Take a final decision only after examining "
+        "the evidence it depends on.\n"
         f"{round_label}This round is cut off after 120 seconds and nothing is kept if it is: read all files at once, "
         "reason briefly, keep every text field short, and decide only on symbols you actually examined.\n"
-        + ("This is the LAST round of this step: submit any decisions and finish_step now.\n" if last_round
+        + ("This is the LAST round of this step: anything you request now is never shown to you. Submit your decisions "
+           "and finish_step now.\n" if last_round
            else "Never put finish_step in the same request as get_chart or get_methodology: their answers arrive only "
            "in your next round. Send finish_step after you have read them and submitted your decisions.\n")
     )
@@ -310,17 +334,22 @@ def run_investigation(host: ResearchExchangeHost, controller: Any, *, steps: int
         host.stage_step_state()
         rounds: List[Dict[str, Any]] = []
         for r in range(rounds_per_step):
-            last = r == rounds_per_step - 1
+            remaining = getattr(controller, "max_calls", float("inf")) - getattr(controller, "calls_made", 0)
+            step_left = min(rounds_per_step - r, remaining)
+            last = step_left == 1
             request_id = f"{host.session_id}_s{step}_r{r}"
             request_file = host.requests_dir / f"{request_id}.json"
             readable = [host.in_dir / KNOWLEDGE, host.in_dir / "step_state.json",
                         *sorted(host.responses_dir.glob("*.json")), *sorted(host.charts_dir.glob("*.png"))]
 
-            if getattr(controller, "calls_made", 0) >= getattr(controller, "max_calls", float("inf")):
+            if remaining <= 0:
                 summary["stopped_reason"] = "call_budget_reached"
                 break
             audit_causality(host)
-            label = f"Round {r + 1} of {rounds_per_step} for this step. "
+            host.mark_responses_shown()
+            label = f"Calls left for this step, including this one: {step_left}. "
+            if remaining != float("inf"):
+                label += f"Calls left in the whole session: {remaining}. "
 
             def invoke(callback, request_id=request_id, request_file=request_file, readable=readable, last=last, label=label):
                 inv = controller.invoke_once(
@@ -351,7 +380,14 @@ def run_investigation(host: ResearchExchangeHost, controller: Any, *, steps: int
         summary["steps"].append({"step_index": step, "cutoff_ms": cutoff, "rounds": rounds,
                                  "finished": host.lab.agent_cutoff == cutoff})
         atomic_write_json(host.record_dir / "summary.json", summary)
-        if summary["stopped_reason"] or len(summary["steps"]) >= steps or not host.advance(advance_minutes):
+        if summary["stopped_reason"] or len(summary["steps"]) >= steps:
+            break
+        # A new cutoff needs one call to ask for data and one to read it; never open a step that cannot do both.
+        left = getattr(controller, "max_calls", float("inf")) - getattr(controller, "calls_made", 0)
+        if left < 2:
+            summary["stopped_reason"] = "too_few_calls_to_revisit" if left == 1 else "call_budget_reached"
+            break
+        if not host.advance(advance_minutes):
             break
     summary["decisions_recorded"] = len(list(host.record_dir.glob("s*-*.json")))
     atomic_write_json(host.record_dir / "summary.json", summary)

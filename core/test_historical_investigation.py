@@ -138,6 +138,43 @@ class ResearchRunnerTests(unittest.TestCase):
         self.assertEqual(sorted(self._records()), ["s0-US_AAA"])
         self.assertTrue(out["steps"][0]["finished"])
 
+    def test_call_budget_marks_the_final_call_and_absent_without_15m_is_recorded(self):
+        decision = {**_decision(), "mandatory_rule_evaluation": [
+            {"rule_id": "pattern.fakey", "role": "REQUIREMENT", "status": "NOT_MET", "evidence_ids": [], "basis": "x"}]}
+
+        class Budgeted(FakeController):
+            max_calls, calls_made = 2, 0
+
+            def invoke_once(self, *a, **k):
+                self.calls_made += 1
+                return super().invoke_once(*a, **k)
+
+        ctrl = Budgeted([self._chart, lambda c: [{"op": "submit_decision", "symbol": SYM, "decision": decision},
+                                                 {"op": "finish_step", "cutoff": c}]])
+        out = run_investigation(self.host, ctrl, steps=4, rounds_per_step=4, advance_minutes=60)
+        self.assertEqual(len(ctrl.prompts), 2)
+        self.assertIn("whole session: 2", ctrl.prompts[0])
+        self.assertNotIn("LAST round", ctrl.prompts[0])
+        self.assertIn("LAST round", ctrl.prompts[1])
+        self.assertEqual(out["stopped_reason"], "call_budget_reached")
+        self.assertEqual(self._records()["s0-US_AAA"]["investigation"],
+                         {"frames_shown_at_this_cutoff": [60], "pattern_fakey_status": "NOT_MET",
+                          "pattern_called_absent_without_15m": True})
+
+    def test_no_new_cutoff_is_opened_with_a_single_call_left(self):
+        class Budgeted(FakeController):
+            max_calls, calls_made = 4, 0
+
+            def invoke_once(self, *a, **k):
+                self.calls_made += 1
+                return super().invoke_once(*a, **k)
+
+        ctrl = Budgeted([self._chart, self._chart, self._decide()])
+        out = run_investigation(self.host, ctrl, steps=4, rounds_per_step=4, advance_minutes=60)
+        self.assertEqual(len(ctrl.prompts), 3)
+        self.assertEqual(out["stopped_reason"], "too_few_calls_to_revisit")
+        self.assertEqual(self.lab.cutoff, self.start)
+
     def test_paper_intent_and_events_refused(self):
         ctrl = FakeController([lambda c: [{"op": "submit_paper_intent", "symbol": SYM}, {"op": "get_events"},
                                           {"op": "finish_step", "cutoff": c}]])
