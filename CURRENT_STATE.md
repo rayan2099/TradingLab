@@ -298,3 +298,4 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 
 - `D-122` (2026-12-08): independent review reconciled (`docs/INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08.md`). V1 unchanged. Blocker: no certified positive reference.
 - `D-123` (2026-12-08): hybrid perception foundation IMPLEMENTED and TESTED offline (`core` 152 OK, 1 skip). V1 unchanged. Blockers: no certified positive reference; validator rejects non-engine zones; no model has used the observations.
+- `D-124` (2026-12-08): 23-case set frozen and not run; zone verifier and diagnostics IMPLEMENTED and TESTED offline. Blockers: expert answers and labels; keep or drop 3 marked candidates; no candidate passes the V1 trend requirement.

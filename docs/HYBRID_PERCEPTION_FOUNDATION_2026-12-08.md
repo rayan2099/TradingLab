@@ -128,3 +128,11 @@ minus exposed dates. Pool counts: `scripts/eval_set.py counts` (pools overlap).
 4. Observations are about 29 to 37 KB per symbol plus 43 KB of excerpts; token cost is unmeasured.
 5. The seller-zone and pattern questions in §5 are unresolved.
 6. Only 23 fresh development symbols remain.
+
+## Corrections added 2026-12-08 (`D-124`); the text above is as accepted
+- §6: "6 likely positive symbols" was overstated. One is an engine ABSTAIN (zone over 8%), and the count did not exclude
+  the first run's days. The frozen set has 5 candidates, 3 of them on those days, none passing the trend requirement.
+- §4: the 16 zones above entry are mostly far highs (two thirds at 5R or more); they are not themselves the main cause
+  of exclusions. A median close has one price area within 2R.
+- §3 and §5: question 4 now shows all six SMR mothers.
+See `ADJUDICATION_AND_EVAL_PREP_2026-12-08.md`.

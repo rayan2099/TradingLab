@@ -79,3 +79,4 @@
   - History: `D-120` (`9f54e5a`) edited the original registry in place; `D-121` (`6dcef19`) restored it byte for byte. The `D-120` line "Registry entry status OPEN" is superseded.
 
 - **Review cases 01, 02, 04, 05, 06, 08, 09, 12, 14, 15, 16 (`D-122`):** compared with the engine and Sonnet; **exposed, development use only**. The independent labels are an AI opinion, not ground truth; all are V1 negatives.
+- `tradinglab-evalset-v1` (`D-124`): 23 cases frozen 2026-12-08, no labels, NOT RUN. Manifest `28fb7e30…`, packet `fa662b81…`.

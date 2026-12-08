@@ -1162,3 +1162,8 @@
 - Owner: accept the reconciliation; separate computational perception from AI judgment; do not wait for adjudication on measurable capabilities; discretionary readings stay uncertified. No strategy, radar, examination, order or PTDP change.
 - Done: observation layer and evidence interface (additive; V1 engine, trend classifier and exchange host unchanged), seller-zone diagnostic, seven Arabic expert questions, fresh-set proposal. Report: `docs/HYBRID_PERCEPTION_FOUNDATION_2026-12-08.md`.
 - Status: IMPLEMENTED and TESTED offline. Not validated by a model or an expert.
+
+### D-124 · Adjudication and evaluation preparation (2026-12-08, `$0.00`, no model call)
+- Owner approved: expert document to Desktop; preparing the 23-case set including the six likely positives (not labels), later dates only if clean; a separate research-grade check so an AI zone is not wrong merely for being absent from the engine; keep all six SMR mothers; no new priority, expiry, count or clearance rule. Do not execute the evaluation.
+- Done: set frozen (5 positive candidates + 1 re-binned as ambiguous; 3 marked as sharing a first-run day: **owner's call to keep or drop**), zone verifier, multiple-mother and seller-relevance diagnostics, rubric proposal. Dates after 08-31 not used. Report: `docs/ADJUDICATION_AND_EVAL_PREP_2026-12-08.md`.
+- V1, execution validator, PTDP and examination records unchanged.

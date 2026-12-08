@@ -188,3 +188,12 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 ## ERR-030 — engine reason code mixes two causes (2026-12-08)
 - **Failure:** `evaluate_v1_setup` reports `HTF_NEGATIVITY_PRESENT` both for a higher-frame downtrend and for an entry inside a seller zone (FIG: both frames up).
 - **Layer:** software / diagnostics. **Effect:** misleading reason, same decision. **Status:** OBSERVED; not changed (V1 frozen).
+
+## ERR-031 — engine silently prefers one mother candle (2026-12-08)
+- **Failure:** `scan_bullish_fakey_at` returns the shortest same-session sequence (4 to 10 candles) when several mothers complete on one candle. No source supports that priority. Of 65 such picks in development data, another mother gave the opposite 3% result 13 times.
+- **Layer:** rule-engine. **Correction:** none authorized; methodology question (expert question 4). **Status:** OPEN.
+
+## ERR-032 — positive-candidate count overstated in the D-123 proposal (2026-12-08)
+- **Failure:** reported 6 likely-positive symbols; one was an engine ABSTAIN and the first run's days were not excluded.
+- **Root cause:** the count read `disqualifiers` only (empty on ABSTAIN) and used the ledger, which does not record the first run.
+- **Layer:** software / data-partitioning. **Correction:** `scripts/eval_set.py` requires status QUALIFIED and handles first-run days explicitly. **Status:** TESTED (found before the freeze).

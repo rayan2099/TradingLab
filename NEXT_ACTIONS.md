@@ -238,3 +238,8 @@ Supersedes item 2 of the `D-119` list. No model call is authorized.
 2. BLOCKED on owner: approve the fresh evaluation set (23 cases) and whether dates after 08-31 may be used.
 3. BLOCKED on owner: decide how a model's own zone is graded before any run with observations.
 No model call, strategy change or order is authorized. Details: `docs/HYBRID_PERCEPTION_FOUNDATION_2026-12-08.md`.
+
+## 2026-12-08 — After evaluation preparation (`D-124`)
+1. BLOCKED on owner: give the expert the question document and the blind packet `TradingLab_assessment_packet_EV.zip`.
+2. BLOCKED on owner: keep or drop the 3 candidates that share a first-run day.
+3. Do not run the set. No model call, strategy change or order is authorized.

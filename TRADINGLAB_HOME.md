@@ -105,3 +105,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 
 - Independent review reconciliation: [[INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08]] (`D-122`).
 - Hybrid perception foundation: [[HYBRID_PERCEPTION_FOUNDATION_2026-12-08]] (`D-123`); expert questions: [[EXPERT_QUESTIONS_ARABIC]].
+- Evaluation preparation: [[ADJUDICATION_AND_EVAL_PREP_2026-12-08]] (`D-124`); rubric: [[EVALUATION_RUBRIC_PROPOSAL]].
