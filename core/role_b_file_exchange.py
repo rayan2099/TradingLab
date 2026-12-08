@@ -136,12 +136,21 @@ class ReplayFileExchangeHost:
         # Fences live outside Role B's writable submissions tree and survive host restarts.
         safe_session = "".join(c if c.isalnum() or c in "-_" else "_" for c in session_id)
         self.fence_dir = ctx.pilot_root / "host_state" / "fences" / exchange_name / safe_session
-        self.fenced_cutoffs: set[int] = {int(p.stem) for p in self.fence_dir.glob("*.json")}
+        self.fenced_cutoffs: set[int] = {int(p.stem) for p in self.fence_dir.glob("*.json") if p.stem.isdigit()}
+        # Host-side request ledger: duplicates stay refused after a restart even if Role B deletes acks.
+        self.request_ledger_dir = self.fence_dir / "requests"
         self.turn_request_count = 0
         self.step_index = 0
         self.rule_index = self._load_methodology_rules()
         self.working_memory: Dict[str, Dict[str, Any]] = {}
         self.discontinuities_by_symbol: Dict[str, List[Dict[str, Any]]] = self._load_discontinuities(manifest or ())
+        # A guarded turn left open by a killed host is fenced on restart (see core/decision_turn_guard.py).
+        for om in sorted(self.fence_dir.glob("*.open.json")):
+            cut = int(om.name.split(".", 1)[0])
+            if cut not in self.fenced_cutoffs:
+                self.fenced_cutoffs.add(cut)
+                atomic_write_json(self.fence_dir / f"{cut}.json", {"cutoff_ms": cut, "reason": "host_restart_unterminated_turn", "fenced": True})
+            om.unlink()
 
     def _load_discontinuities(self, manifest: Sequence[Dict[str, Any]]) -> Dict[str, List[Dict[str, Any]]]:
         out: Dict[str, List[Dict[str, Any]]] = {}
@@ -460,6 +469,10 @@ class ReplayFileExchangeHost:
             raise ValueError("Request file must contain a JSON object")
 
         req_id = self._validate_request_id(raw.get("request_id"))
+        ledger = self.request_ledger_dir / f"{req_id}.json"
+        if req_id in self.seen_request_ids or ledger.is_file():
+            raise RuntimeError(f"duplicate request_id={req_id!r} refused without execution")
+        atomic_write_json(ledger, {"request_id": req_id, "cutoff_ms": raw.get("cutoff_ms")})
         req_cutoff = raw.get("cutoff_ms")
         if type(req_cutoff) is int and req_cutoff in self.fenced_cutoffs:
             self.seen_request_ids.add(req_id)
