@@ -80,7 +80,7 @@ Closes where **every** blocking zone of that gate is:
 | entirely below the entry price | 0 | **21** | 0 |
 
 - No single attribute explains the exclusions. Many blockers are minor or very recent, and many are wider tops.
-- 21 closes are blocked for a seller zone that lies wholly under the entry price.
+- In 21 closes the inside-buyer-zone gate fires only because of zones wholly under the entry price (other gates may also block those closes).
 - The 3% fall is a descriptive yardstick borrowed from the candle-size threshold, not a rule about tops.
 
 ### Provenance
@@ -91,7 +91,7 @@ Closes where **every** blocking zone of that gate is:
 | Zone drawn from body top to high; 120 candle lookback; dies only on a close above in its own timeframe | engineering assumption |
 | Seller zone inside the buyer zone rejects | **owner** (`D-099`), inspired by `g#3686` |
 | Entry inside a seller zone rejects (reported as `HTF_NEGATIVITY_PRESENT`, `ERR-030`) | engineering mapping; I found no owner decision or teacher text for this exact form |
-| At least 2R of room | engineering policy; I found no teacher source and no explicit owner specification |
+| At least 2R of room | engineering policy, listed in the owner-approved V1 restriction table (`V1_HISTORICAL_PROTOCOL.md` §2); I found no teacher source and no owner text specifying the number |
 | Other teacher seller types (broken low, down line, Fibonacci) | not implemented in V1 |
 
 ## 5. Expert questions
@@ -103,17 +103,18 @@ stay in `docs/OWNER_ADJUDICATION_ARABIC.md`.
 
 ## 6. Proposed fresh evaluation set (proposal only; nothing materialised)
 Pool: **23** development symbols not used in the first research run, one cutoff each (`ERR-029`), dates 07-15 to 08-31
-minus exposed dates.
+minus exposed dates. Pool counts: `scripts/fresh_set_availability.py` (pools overlap).
 
 | Selection bin | Cases | Symbols with at least one such close | Objective rule |
 |---|---|---|---|
-| likely positive | 8 | 12 | same-session 15m fakey, line risk at most 3%, touches a broken-high area, no established downtrend, no prior-high zone within 2R |
-| likely ambiguous | 6 | 17 to 23 | prior-high zone within 2R, or mothers on both sides of 3%, or only cross-session mothers |
+| likely positive | 6 | **6** | V1-scope 15m fakey, both risks at most 3%, touches a broken-high area with the close not below it, no established downtrend, none of the three seller gates |
+| likely ambiguous | 8 | 19 to 23 | same base but a seller gate fires, or mothers on both sides of 3%, or only cross-session mothers |
 | likely negative | 6 | 23 | every completed mother above 3%, or no completed pattern |
 | random control | 3 | 23 | seeded random close |
 
 - Bins are for sampling only. **Labels come from the expert**, blind to bin, engine and model, as ENTER, NO_TRADE or
   ABSTAIN with the deciding evidence. A second labeller on the ambiguous bin if possible.
+- The positive bin has no spare: all 6 symbols that offer such a close would be used, one case each.
 - The positive bin uses engine gates, so it is an enriched sample: it measures recognition, not frequency.
 - Aggregate engineering counts (this report) already include these symbols and dates. No label or outcome was seen.
 - It uses all remaining fresh development symbols. Using dates after 08-31 needs your decision, because I cannot check

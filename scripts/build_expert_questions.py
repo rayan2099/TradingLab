@@ -122,7 +122,7 @@ def build(out: Path) -> Path:
         rows = {r["mother"]: r for r in rows_of(mother_sequences(bars, 15)["sequences"])}
         text = SOURCE.read_text(encoding="utf-8")
         for n, mother in enumerate(Q4_MOTHERS, 1):
-            text = text.replace("{m%d}" % n, f"{rows[mother]['line_risk_pct']:.2f}")
+            text = text.replace("{m%d}" % n, f"{(rows[mother]['mother_high'] - rows[mother]['lowest_low']) / rows[mother]['mother_high'] * 100:.2f}")
         images = {}
         for key in CASES:
             case_dir = scratch / key
