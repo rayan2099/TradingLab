@@ -196,6 +196,24 @@ class RealData(unittest.TestCase):
             self.assertEqual((r["state"], r["shape"], r["confirm_candle"]),
                              (state, shape, confirm and f"{frame}m:2026-{confirm}"), (symbol, mother))
 
+    def test_all_six_smr_mothers_are_preserved_and_none_is_selected(self):
+        import pattern_cluster_diagnostic as pcd
+        with tempfile.TemporaryDirectory() as tmp:
+            smr = pcd.smr_evidence(Path(tmp))
+        got = [(r["mother"][4:], r["first_sweep"][4:], r["lowest_low_candle"][4:], r["confirm_candle"][4:],
+                r["line_risk_pct"]) for r in smr["sequences"]]
+        end = ("2026-08-25T10:00", "2026-08-25T10:15")
+        self.assertEqual(got, [("2026-08-24T10:30", "2026-08-24T11:00", *end, 3.215),
+                               ("2026-08-24T11:45", "2026-08-24T12:30", *end, 3.008),
+                               ("2026-08-24T12:00", "2026-08-24T12:30", *end, 2.955),
+                               ("2026-08-24T13:15", "2026-08-24T13:45", *end, 2.114),
+                               ("2026-08-24T14:30", "2026-08-24T15:00", *end, 2.167),
+                               ("2026-08-25T09:30", "2026-08-25T10:00", *end, 3.112)])
+        rel = smr["relations"]
+        self.assertEqual((rel["one_entry_one_stop"], rel["straddles_3pct"]), (True, True))
+        # current engine behaviour, recorded not endorsed: the shortest same-session sequence (ERR-031)
+        self.assertEqual(smr["engine_picks_mother"], "15m:2026-08-25T09:30")
+
     def test_reference_text_cites_no_mod_message(self):
         export = Path.home() / "TradingLab_Data" / "telegram" / "ChatExport_2026-11-28" / "result.json"
         if not export.is_file():

@@ -27,6 +27,8 @@ from core.role_b_file_exchange import Lab  # noqa: E402
 SOURCE = REPO / "docs" / "EXPERT_QUESTIONS_ARABIC.md"
 BLUE, GREY, BLACK = (40, 90, 200), (120, 120, 120), (20, 20, 20)
 # lines: (label, price, colour). marks: (label, candle id). All prices are original; they are rescaled when drawn.
+Q4_MOTHERS = ("15m:2026-08-24T10:30", "15m:2026-08-24T11:45", "15m:2026-08-24T12:00", "15m:2026-08-24T13:15",
+              "15m:2026-08-24T14:30", "15m:2026-08-25T09:30")
 CASES = {
     "q1": ("FIG", "2026-08-17 15:15", 60, 20, [
         ("Entry", 25.27, BLACK), ("Stop", 25.02, GREY), ("A low", 25.2002, BLUE), ("A high", 25.98, BLUE),
@@ -35,13 +37,12 @@ CASES = {
     "q3": ("SMR", "2026-08-25 10:30", 60, 36, [("Z low", 9.105, BLUE), ("Z high", 9.28, BLUE)],
            [("Z", "60m:2026-08-19T13:30")]),
     "q4": ("SMR", "2026-08-25 10:30", 15, 32, [("Stop", 9.03, GREY)],
-           [("M1", "15m:2026-08-24T10:30"), ("M2", "15m:2026-08-24T13:15"), ("M3", "15m:2026-08-25T09:30")]),
+           [(f"M{n}", mother) for n, mother in enumerate(Q4_MOTHERS, 1)]),
     "q5": ("RMBS", "2026-08-25 09:45", 15, 16, [("M high", 87.98, BLUE), ("M low", 87.43, BLUE)],
            [("M", "15m:2026-08-24T15:00"), ("T", "15m:2026-08-25T09:30")]),
     "q6": ("LITE", "2026-08-17 14:50", 5, 20, [("M high", 982.0, BLUE), ("M low", 978.38, BLUE)],
            [("M", "5m:2026-08-17T14:35"), ("T", "5m:2026-08-17T14:45")]),
 }
-Q4_MOTHERS = ("15m:2026-08-24T10:30", "15m:2026-08-24T13:15", "15m:2026-08-25T09:30")
 
 
 def case_bars(key: str, scratch: Path):
