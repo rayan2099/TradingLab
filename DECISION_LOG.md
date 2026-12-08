@@ -1186,3 +1186,9 @@
 - Found: C5/C6 gains depend on overnight holding (same-day exit: -0.01R and -0.07R per trade); best 3 sessions give 71% of gains; session-grouped ranges reach zero or below, correcting the `D-126` statement.
 - Also found: the teacher earnings restriction on overnight holding was not applied in the experiment, and its intrabar stop differs from the close-based stop of the forward method.
 - Recommended, not decided: check overnight trades against earnings dates (needs the owner's yes or a supplied calendar).
+
+### D-128 · Earnings restriction applied; V2-HYPOTHESIS-01 research closed (2026-12-08, `$0.00`, no model examination, no order)
+- Owner: corrected financial findings accepted; neither C5 nor C6 promoted; public earnings dates for development stocks may be retrieved under stated conditions; apply only what the source supports; consolidate and stop.
+- Done: rule fixed before results (`docs/V2_01_EARNINGS_METHOD_D128.md`), exit rule only, original results preserved; final report `docs/V2_01_FINAL_REPORT_2026-12-08.md`.
+- Found: with the broad reading C5 falls from +0.92R to +0.63R and C6 from +0.87R to +0.48R; ranges include zero. With the flagged-stock reading no US trade is affected. Conclusion unchanged: nothing shown profitable.
+- Disclosure: 3 of 17 development stocks searched by symbol also supply a case in the frozen set; nothing linking them to it was sent. For the owner to judge.

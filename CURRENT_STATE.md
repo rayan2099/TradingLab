@@ -302,3 +302,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-125` (2026-12-08): ChatGPT answers recorded as provisional AI interpretations; `V2-HYPOTHESIS-01` SPECIFIED only. V1 unchanged. BLOCKED on owner approval before any experiment code or run. Expert questions remain open.
 - `D-126` (2026-12-08): V2-HYPOTHESIS-01 IMPLEMENTED and TESTED offline (core 190 tests, 1 skipped; practice 10). Run on 99 development stocks; NOT independently validated; nothing promoted; V1 unchanged. Supersedes the `D-125` BLOCKED line.
 - `D-127` (2026-12-08): V2-01 robustness audit TESTED, NOT independently validated. Stress-cost defect corrected separately (`ERR-033`). No configuration promoted; V1 unchanged. Stopped for the owner.
+
+- `D-128` (2026-12-08): earnings exit rule IMPLEMENTED and TESTED, applied offline; V2-HYPOTHESIS-01 research CLOSED. Most earnings dates rest on one public calendar (UNVERIFIED individually); one stock has no date. Not independently validated. V1 unchanged.

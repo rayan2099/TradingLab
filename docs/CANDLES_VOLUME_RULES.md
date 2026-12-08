@@ -593,6 +593,12 @@ The group opened on 30 Jun 2025 with the course itself (lessons on 5–16 Jul 20
 **Market and stock filters** (teacher)
 - Market quality: traded value in the first hour **above about 1 bn SAR**, compared with the previous days. `g#3872, 4018`
 - He avoids REITs, cement, banks, petrochemicals, large caps and non-sharia stocks; he trades speculative stocks. He holds nothing overnight before an earnings announcement. `g#3551, 4765, 7445`
+
+> **Correction 2026-12-08 (D-128, ERR-034):** stated too broadly. `g#7445` says that in announcement time he keeps no
+> stock overnight that has not announced; `g#4765`, `g#5705` and `g#5953` limit it to flagged stocks. It is his own
+> practice, for the results period only. `g#3551` is about sectors he avoids, not earnings. See
+> `V2_01_FINAL_REPORT_2026-12-08.md` section 6.
+
 - Don't open trades against tops, especially a top visited for the first time; check for negative divergence when tops are close together. `g#3686, 3980, 7690`
 - Daily homework: for top gainers, find on the 15 m (two weeks) the pattern that started the move; for top losers, find the exit signal. `g#2121, 5609`
 

@@ -258,3 +258,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 - STOPPED for the owner. No further analysis of this dataset and no parameter search without a new authorization.
 - Needs the owner: permission to look up earnings dates, or a supplied calendar, to check the overnight trades.
 - Later measurement only with exit rules frozen first (close-based stop, earnings restriction), on new data with real broker costs.
+
+## 2026-12-08 — V2-HYPOTHESIS-01 closed (`D-128`)
+- STOPPED. The earnings lookup is done. No further analysis of this dataset without a new authorization.
+- For the owner to decide if work resumes: which reading of the earnings practice applies to US stocks; stop type; required trend frames; seller-zone significance.
+- Any future performance question needs one definition frozen first, then forward data with real broker costs.

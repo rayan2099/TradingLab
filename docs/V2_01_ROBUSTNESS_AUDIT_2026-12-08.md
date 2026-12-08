@@ -18,6 +18,9 @@ or order, no PTDP activation, no sealed data.**
    overnight before an earnings announcement. It was not applied, and mid-July to August is earnings season. How much of
    the gap profit crosses earnings is unknown.
 
+> **Follow-up (D-128):** the rule was stated too broadly here (`ERR-034`). Exact statements and the applied check are in
+> `V2_01_FINAL_REPORT_2026-12-08.md`. The text of this audit is otherwise unchanged.
+
 R is the net result divided by the money risked from entry to stop. "ENGINE" is V1 before the D-117 trend rule.
 C5 and C6 use a looser trend rule than V1 and are not V1.
 
