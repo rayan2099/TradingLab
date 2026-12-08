@@ -204,3 +204,9 @@ Supersedes the `D-116` list (no further synthetic cases).
 3. [OWNER] Say who labels the evaluation cutoffs independently of the engine.
 4. [AGENT, after 2] Run it, review by hand, report tokens against the 4,000 target. PTDP approval still required before any paper order.
 
+## 2026-12-08 — After development run 01 (`D-118`)
+Supersedes the `D-117` list (items 1-3 answered by the owner; run executed).
+1. [OWNER] Give the review packet to ChatGPT; save its answers unchanged before looking at any engine or model result.
+2. [OWNER] Authorize, or not, a re-frozen continuation: 4 unused calls, SMR and CMPS cases, 2 rounds each.
+3. [AGENT, after 1] Hash the answers, compare with engine and Sonnet decisions, list disagreements for owner or expert adjudication.
+4. [OWNER, later] Trend frame rule and seller-zone gates (`docs/TREND_SENSITIVITY_2026-12-08.md` §7).

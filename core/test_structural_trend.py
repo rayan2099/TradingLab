@@ -274,10 +274,11 @@ class SymmetricTrendGateTests(unittest.TestCase):
 
 
 class PacketTests(unittest.TestCase):
-    def test_compact_knowledge_has_the_pullback_rebuy_source(self):
+    def test_compact_knowledge_does_not_credit_the_teacher_with_a_group_members_words(self):
         text = (REPO / "docs/COMPACT_V1_KNOWLEDGE.md").read_text(encoding="utf-8")
-        self.assertIn("g#25936", text)
-        self.assertIn("إعادة شراء", text)
+        # g#25936/26354/26369 are messages of the group member "Mod", not of Abu Abdullah (raw export, D-118)
+        self.assertNotIn("g#25936", text)
+        self.assertNotIn("إعادة شراء", text)
         self.assertIn("D-116", text)
         self.assertNotIn("daily == down", text)
 

@@ -51,3 +51,8 @@
 - Never commit market data, terminal logs, Telegram/X material, transcripts, or secrets.
 - Reference private inputs by sha256 in `DATA_MANIFEST.json`, not by inline content.
 - Holdout isolation is enforced by `runtime/holdout_guard.py` (B003 reserve + salted id hashes).
+
+## 2026-12-08 (`D-118`)
+- `docs/TREND_SENSITIVITY_2026-12-08.md`, `scripts/trend_sensitivity.py` — trend policy sensitivity on development data.
+- `docs/DEV_RESEARCH_01_REPORT.md` — first real-model development run.
+- Private: independent review packet, 16 cases, sha256 `d9ff220d57657ab2c0a12da2d8b6c66841a6d91ce873a146add7c1eb893861f5` (owner machine).

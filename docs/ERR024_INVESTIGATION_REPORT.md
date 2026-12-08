@@ -1,4 +1,8 @@
 ---
+
+> **Correction (2026-12-08, `D-118`):** section 3 and the implementation notes below credit the teacher with "a pullback
+> in an uptrend is a re-buy" (`g#25936, 26354, 26369`). Those three messages are by the group member "Mod", not by
+> Abu Abdullah (checked in the raw group export). They carry no methodological authority.
 tags: [tradinglab, err-024, trend, entailment, token-accounting, offline]
 date: 2026-12-08
 status: INVESTIGATED_OFFLINE

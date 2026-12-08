@@ -158,3 +158,13 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
   - **2026-12-08 (`D-115`, offline):** classified as a model error under the owner's Decision 1 (no confirmed lower high/low at k = 1..3), with contributing defects: fragile host trend label (k = 1 gap pivot, non-structural fallback), inconsistent trend semantics across registry/packet/contract/engine, and no check of PRESENT claims on non-ENTER decisions. Output tokens: ≈ 8,000 of 12,203 were reasoning discarded by CLI max-token recovery (estimate). Status: INVESTIGATED; fix pending owner confirmation of the operational definition. `docs/ERR024_INVESTIGATION_REPORT.md`.
   - **2026-12-08 (`D-116`):** FIXED OFFLINE for the guarded v2 pathway (structural trend fact, symmetric trend gate on every decision, host-only facts). TESTED; NOT MODEL-VALIDATED. The frozen DV2-1 result stays FAILED; its ENTER reference is unreachable under D-116 (daily structure insufficient).
   - **2026-12-08 (`D-117`): CLOSED as IMPLEMENTED + REGRESSION-TESTED** (core, practice, research/remediation, runtime and terminal suites). This is not fresh model validation: no model has been run since the correction. The DV2-1 FAILED verdict and its token violation are permanent.
+
+## ERR-025 — research runner accepted `finish_step` beside a data request (2026-12-08)
+- **Failure:** dev run 01 closed three steps before the model could read the charts it had just asked for.
+- **Root cause:** the host executed `finish_step` in the same batch as `get_chart`; the prompt invited ending the request with it; offline tests never scripted that combination.
+- **Layer:** software / investigation-orchestration. **Correction:** refused by the host, prompt reworded, regression test with the failing action list. **Status:** TESTED offline; not exercised with a model.
+
+## ERR-026 — a group member's statement credited to the teacher (2026-12-08)
+- **Failure:** the compact rules shown to the model, the Arabic adjudication record and the ERR-024 report presented "a pullback in an uptrend is a re-buy" as Abu Abdullah's words.
+- **Root cause:** the English summary sits under "Mod's practical rules" in `CANDLES_VOLUME_RULES.md` §8.2; the section heading was not checked, and an Arabic paraphrase was placed in quotation marks.
+- **Layer:** knowledge-base. **Correction:** verified in the raw group export (all three by "Mod"); line removed from `COMPACT_V1_KNOWLEDGE.md`; records annotated; test guards it. **Status:** TESTED. Run 01 used the uncorrected text.

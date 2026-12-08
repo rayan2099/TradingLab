@@ -92,3 +92,6 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/ERR024_INVESTIGATION_REPORT]] — ERR-024 investigation and D-116 structural trend correction, per-response vs cumulative tokens (`D-115`, `D-116`)
 - [[docs/HISTORICAL_DEV_DATASET_SPEC]] — real development data, exposure ledger and evidence-sufficiency audit (`D-117`)
 - [[docs/HISTORICAL_INVESTIGATION_PROCEDURE]] — research runner, sealed evaluation session, frozen criteria, resources and blockers (`D-117`)
+
+- [[docs/TREND_SENSITIVITY_2026-12-08]] — pivot width and frame alignment sensitivity, recommendation (`D-118`)
+- [[docs/DEV_RESEARCH_01_REPORT]] — first real-model development run and its early stop (`D-118`; freeze: [[docs/DEV_RESEARCH_01_FREEZE]])

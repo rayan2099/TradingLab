@@ -1128,3 +1128,11 @@
 - **Finding (blocker, nothing tuned):** on 34 unexposed development symbols (2026-07-15..08-31) both daily and 60m were upward or corrective at 24 of 782 midday samples (3.1%) and 12 of 334 fakey closes; none of the 6 engine-qualified setups passed the structural requirement. `docs/HISTORICAL_DEV_DATASET_SPEC.md`.
 - **Legacy kept:** `build_ai_prompt` and `_fact_htf_downtrend` still treat sideways as acceptable for frozen reproducibility; neither is used by the guarded v2 or research pathway to permit ENTER.
 - **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED.
+
+### D-118 · Real-market development run 01, trend sensitivity, independent review packet (2026-12-08, subscription only, `$0.00` extra)
+- **Owner authorization:** up to 9 Sonnet 5.5 calls on development data (unscored); offline k=1/2/3 and frame-alignment sensitivity; anonymized packet for ChatGPT labels. No V1 rule change.
+- **Run:** 5 of 9 calls; one step produced 3 decisions (NO_TRADE). Stopped early by a runner defect (`ERR-025`), not by a stop rule. `docs/DEV_RESEARCH_01_REPORT.md`.
+- **Sensitivity:** the daily+60m conjunction, not k, drives trend eligibility; seller-zone gates remove more than any trend setting; outcomes (0-4 trades per configuration) rank nothing. `docs/TREND_SENSITIVITY_2026-12-08.md`.
+- **Recommendation (not a decision):** keep V1; later test "60m not established down" against independent labels, and review the seller-zone gates.
+- **Correction:** `g#25936, 26354, 26369` are by the group member "Mod", not the teacher (`ERR-026`). `D-116`/`D-117` remain owner operational rules; their cited teacher support is only trend-by-tops-and-bottoms.
+- **Open (owner):** use the 4 unused calls on a re-frozen continuation or not; obtain and freeze the ChatGPT labels.

@@ -24,5 +24,4 @@
 
 ## 3. Trend = confirmed swings, not candles (owner V1 operational definition `D-116`, not teacher-certified)
 - Teacher: trend is read from tops and bottoms (المسار الصاعد: قمم وقيعان أعلى؛ المسار الهابط: قمم وقيعان أدنى) — `CVR` §2.1/§2.2 zone 1 (`msg 7`, `msg 26 @2:45`).
-- Teacher: «التصحيح في المسار الصاعد إعادة شراء، والارتداد في المسار الهابط فرصة بيع؛ اشترِ دائماً في مناطق المشترين» — English summary in `CVR` line 467, group messages `g#25936, 26354, 26369`.
 - Established downtrend = last two confirmed swing highs AND last two confirmed swing lows descending. Declining individual candles are not swing points. A decline after a confirmed higher high, with no confirmed lower high, is a corrective pullback only if upward structure is established. Too few or contradictory swings → INSUFFICIENT/UNDETERMINED → no ENTER.

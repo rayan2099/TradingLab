@@ -111,3 +111,6 @@ OHLCV exists, not merely a different prompt.
 
 ## 2026-12-08 — Claude Code CLI harness, `claude-sonnet-5-5`, effort medium requested (`D-113`/`D-114`, `$0.00`)
 Distinct harness; not comparable one-for-one with the Antigravity rows above. Probe: 6.6 s, 4 tools, 3,102 new input, 503 output. DV2-1 decision: 81.6 s, 5 tools, 18,882 new input (cache read 53,120), 12,203 output, 6 turns; served model verified on every assistant message. Decision wrong against the reference (`ERR-024`).
+
+## 2026-12-08 — Development research run 01, Claude Code CLI, `claude-sonnet-5-5`, effort medium (`D-118`, unscored)
+5 calls, 69.5 s total, 73,369 new input, 90,757 cache read, 9,024 output (largest call 4,380), 22 tool calls, 0 max-token recoveries seen. 3 NO_TRADE decisions from one step; observed one unsupported pattern claim (15m never requested) and one swing-order logic error. Too small for any rate. `docs/DEV_RESEARCH_01_REPORT.md`.
