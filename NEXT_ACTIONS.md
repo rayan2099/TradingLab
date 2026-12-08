@@ -256,4 +256,5 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 
 ## 2026-12-08 — After the robustness audit (`D-127`)
 - STOPPED for the owner. No further analysis of this dataset and no parameter search without a new authorization.
-- Owner question first: does the method hold a position overnight? If yes, the exit rule must be frozen before any measurement on new data with real broker costs.
+- Needs the owner: permission to look up earnings dates, or a supplied calendar, to check the overnight trades.
+- Later measurement only with exit rules frozen first (close-based stop, earnings restriction), on new data with real broker costs.

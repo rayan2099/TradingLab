@@ -14,6 +14,9 @@ or order, no PTDP activation, no sealed data.**
 4. **The stress test is repaired.** The primary results are unchanged. C5 stress is +0.66R (the flawed figure was
    +0.37R) and C6 +0.57R (was +0.48R). The 5m baseline is -0.71R (was +0.84R).
 5. **No configuration is shown to be profitable.** None should be promoted.
+6. **The experiment missed a rule that matters here.** The project's source summaries say the teacher holds nothing
+   overnight before an earnings announcement. It was not applied, and mid-July to August is earnings season. How much of
+   the gap profit crosses earnings is unknown.
 
 R is the net result divided by the money risked from entry to stop. "ENGINE" is V1 before the D-117 trend rule.
 C5 and C6 use a looser trend rule than V1 and are not V1.
@@ -23,7 +26,8 @@ C5 and C6 use a looser trend rule than V1 and are not V1.
 - النتيجة الموجبة في C5 وC6 مصدرها المبيت: عند الخروج في نفس الجلسة تصبح قرابة الصفر أو سالبة.
 - أغلب الأرباح من فجوات الافتتاح ومن عدد قليل من الجلسات والصفقات.
 - أُصلح اختبار التكاليف المشددة، ولم تتغير النتائج الأساسية.
-- لا توجد أي توليفة ثبتت ربحيتها، ولم يُعتمد أي تغيير. المبيت من عدمه سؤال منهجي لم يُحسم.
+- لا توجد أي توليفة ثبتت ربحيتها، ولم يُعتمد أي تغيير.
+- في ملخصات المصدر أن الأستاذ لا يبيت بصفقة قبل إعلان الأرباح، وهذا لم يُطبَّق في التجربة، ولا نعرف كم من أرباح الفجوات عبرت إعلانات.
 
 ## Methods (fixed before any audit figure was computed)
 
@@ -537,7 +541,7 @@ Reading it:
 | Trend swing width k=2, k=3 | changes which trades pass | the sign depends largely on losing the single +8.72R baseline trade |
 | Seller-zone width | adds trades | added trades lost in every case |
 | Seller 2R clearance removed | adds many trades | added trades lost; worse intraday |
-| Pattern duration 80 | many more patterns, no extra V1 entry | none under V1; negative elsewhere |
+| Pattern duration 80 | alone: many more patterns, no extra V1 entry; inside the combination: 12 more eligible under V1 trend | alone: none under V1; added trades negative elsewhere |
 | Multiple mothers | extra mothers, no change in eligibility | none |
 | Cross-session | 636 more pattern closes, 1 more V1 entry | one trade, not meaningful |
 
@@ -570,17 +574,30 @@ run.
 - Trades cluster in time (14 sessions for C5, 19 for C6) and share market moves.
 - Hypothetical fills on 5m candles; order inside a candle unknown; no spread, size, halt or auction modelling.
 - The seller-zone, trend and pattern settings come from AI interpretations and engineering proxies, not teacher rules.
+- **Exit rules differ from the project's forward method** (`forward/FORWARD_METHOD_V1.md`): there the stop works on a
+  15m close below it (marked as teacher-derived), while this experiment used an intrabar touch stop. The earnings
+  restriction below was also not applied.
 - Per-stock and per-trade rows are private and not committed.
 
 ## 9. Recommended next action
 
-**Stop analysing this dataset and settle one question first: does the method you follow hold a position overnight?**
+**Check which overnight gap trades were held through an earnings announcement.** This tests a source rule, not a new
+parameter. It needs earnings dates, which I do not use anywhere in the project code, so it needs your yes: looking them
+up sends stock symbols to an outside service, or you supply a calendar.
 
-- If it does not, there is no positive result here to pursue.
-- If it does, the exit rule has to be defined and frozen before any further measurement, and the result would then need
-  data created after that freeze, with your broker's real costs.
+What I found about holding overnight (searched: PTDP protocol and gate, risk policy, mission, methodology integrity,
+acceptance criteria, `core/methodology_v12.py`, decision log, methodology knowledge, and files mentioning overnight):
 
-I do not recommend any configuration, and no further parameter search.
+| Source | What it says |
+|---|---|
+| `CANDLES_VOLUME_RULES.md`, `research/MARKET_FILTERS.md` | teacher: nothing is held overnight before an earnings announcement |
+| `forward/FORWARD_METHOD_V1.md` D6 | owner rule: a position carried overnight is evaluated the next session |
+| same file, D4 | the 3-session time limit is an engineering choice |
+| `V1_INTEGRATION_AND_AUDIT.md` | carrying a 15m entry overnight was left for expert judgment |
+
+So carrying a position is not banned in what I found, but it is not settled for 15m entries either. After the earnings
+check, any further measurement needs the exit rules frozen first (including the close-based stop) and data created after
+that freeze, with your broker's real costs. I do not recommend any configuration, and no parameter search.
 
 ## Reproduce
 

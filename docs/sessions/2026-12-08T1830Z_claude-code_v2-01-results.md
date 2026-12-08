@@ -2,7 +2,7 @@
 type: agent-session
 status: TESTED
 ---
-# Session — 2026-12-08T1900Z / claude-code / v2-01-results
+# Session — 2026-12-08T1830Z / claude-code / v2-01-results
 
 - Branch / starting commit: `tradinglab/v1-integration` (local only) / `61fc4e9`
 - Ending implementation commit: `ef36553` (results); `a63f092` (research copy and frozen manifest)

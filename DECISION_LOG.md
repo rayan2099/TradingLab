@@ -1184,4 +1184,5 @@
 - Owner: results provisionally accepted as development evidence; V1 frozen; nothing promoted; no parameter optimization; repair the stress test, measure overnight dependency, concentration and restriction effects; stop.
 - Done: `docs/V2_01_ROBUSTNESS_AUDIT_2026-12-08.md`. The frozen run is unchanged and reproduced trade for trade.
 - Found: C5/C6 gains depend on overnight holding (same-day exit: -0.01R and -0.07R per trade); best 3 sessions give 71% of gains; session-grouped ranges reach zero or below, correcting the `D-126` statement.
-- Recommended, not decided: settle whether the method holds overnight before any further measurement.
+- Also found: the teacher earnings restriction on overnight holding was not applied in the experiment, and its intrabar stop differs from the close-based stop of the forward method.
+- Recommended, not decided: check overnight trades against earnings dates (needs the owner's yes or a supplied calendar).
