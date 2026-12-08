@@ -197,3 +197,8 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - **Failure:** reported 6 likely-positive symbols; one was an engine ABSTAIN and the first run's days were not excluded.
 - **Root cause:** the count read `disqualifiers` only (empty on ABSTAIN) and used the ledger, which does not record the first run.
 - **Layer:** software / data-partitioning. **Correction:** `scripts/eval_set.py` requires status QUALIFIED and handles first-run days explicitly. **Status:** TESTED (found before the freeze).
+
+## ERR-033 — V2-HYPOTHESIS-01 "stress" scenario is not a pure cost sensitivity (2026-12-08)
+- **Failure:** the stress mean can exceed the primary mean (5m baseline, V1 trend: 0.84R against -0.20R).
+- **Root cause:** slippage moves the fill, which also changes the R unit and the 2R target, so exits differ between scenarios (one trade: +1.64R target to +28.49R overnight gap).
+- **Layer:** research design. **Found:** after the manifest freeze. **Correction:** none retrospectively; disclosed in `docs/V2_01_RESULTS_2026-12-08.md`. A later experiment should hold levels fixed and vary costs only. **Status:** OPEN.

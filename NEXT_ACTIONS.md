@@ -248,3 +248,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 1. BLOCKED on owner: approve the procedure and decide the three open points in `docs/V2_HYPOTHESIS_01.md` §7.
 2. Then: implement `core/v2_hypothesis.py`, tests and parity gate; freeze; run single variants before combinations.
 3. Do not run the frozen set or open the sealed session. No model call or order is authorized.
+
+## 2026-12-08 — After the V2-HYPOTHESIS-01 results (`D-126`)
+- STOPPED for the owner, as assigned. No further run or tuning without a new authorization.
+- Owner decisions: which timeframes must trend up; what makes a seller zone significant and whether 2R is only a target.
+- If authorized later: a labelled zone and pattern sample; then one frozen definition measured forward with real broker costs and a cost test that keeps levels fixed (`ERR-033`).

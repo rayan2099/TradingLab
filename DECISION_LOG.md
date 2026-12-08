@@ -1173,3 +1173,9 @@
 - Done: `docs/PROVISIONAL_AI_ADJUDICATION_2026-12-08.md` and `docs/V2_HYPOTHESIS_01.md` (SPECIFIED; not implemented, not run).
 - Found: V1 has no separate-sweep requirement (Q6); only `min_len=4` blocks the three-candle form.
 - Open for the owner: `AGENTS.md` requires simulations to route through PTDP while this assignment forbids PTDP activation; pivot width as proxy for "significant" seller areas; whether to add previously exposed symbols.
+
+### D-126 · V2-HYPOTHESIS-01 offline experiment run (2026-12-08, `$0.00`, no model call, no order)
+- Owner authorized (18:03Z): isolated research copy, V1 parity first, offline hypothetical outcomes without PTDP activation, k=1/2/3, previously examined stocks as development data, frozen manifest before outcomes, no promotion.
+- Done: parity 0 differences (347,568 closes); manifest `e233d59a8bbc` committed in `a63f092`; 99 stocks, 70 views. Report `docs/V2_01_RESULTS_2026-12-08.md`, tables `docs/V2_01_RESULTS_TABLES.md`.
+- Result: V1 allowed 2 entries from 1,479 15m patterns. C5/C6 (looser trend rule) are positive but gap-dependent, near zero or negative on the original 34 stocks, not independent. `ERR-033`.
+- Decision: nothing promoted; V1 unchanged; methodology questions stay with the owner.

@@ -370,7 +370,8 @@ class Isolation(unittest.TestCase):
         users = [p.relative_to(REPO).as_posix() for d in ("core", "runtime", "terminal", "practice", "scripts")
                  for p in (REPO / d).rglob("*.py")
                  if any(s in p.read_text(errors="ignore") for s in ("v2_hypothesis", "v2_outcomes"))]
-        self.assertEqual(sorted(users), ["core/test_v2_hypothesis.py", "scripts/v2_experiment.py"])
+        self.assertEqual(sorted(users), ["core/test_v2_hypothesis.py", "scripts/v2_experiment.py",
+                                          "scripts/v2_report.py"])
 
 
 if __name__ == "__main__":
