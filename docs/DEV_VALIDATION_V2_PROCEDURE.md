@@ -36,12 +36,14 @@ Limits of the fixtures: tiny, clean and synthetic. A pass shows contract and pol
 market-reading competence.
 
 ## Packet (independent mode)
-Given: charts (daily, 60m, 15m), causal OHLCV, bar counts, candidate price levels (zone id, kind, timeframe,
-low, high), the compact V1 rules, the rule digest and the v2 contract. `PAT-FAKEY-1` is always offered as a
-citable handle whether or not a pattern exists.
-Withheld from the model, kept by the host for validation: trend labels, pivots, breakout and retest status,
-pattern detection and its levels, R:R and seller distance, deterministic status.
-Known limit: candidate zone ids still reveal that the host found a level there. The `levels` gate checks the
+Given: charts (daily, 60m, 15m), causal OHLCV, bar counts, candidate price levels (zone id, timeframe, low,
+high, split into buyer side and seller side), the compact V1 rules, the rule digest and the v2 contract with the
+meaning of each citable id. Citable ids are the zone ids, `MKT-OBS` (the raw bars, for trend and context the
+model derives) and `PAT-FAKEY-1`, which is always offered whether or not a pattern exists. `VOL-*` ids are not
+offered because they exist only when the host found a pattern.
+Withheld from the model, kept by the host for validation: trend labels, pivots, zone kind, breakout and retest
+status, pattern detection and its levels, R:R and seller distance, deterministic status.
+Known limit: candidate zone ids still reveal that the host found a level there, and its side. The `levels` gate checks the
 model's own entry and stop against the host's pattern within 0.5%.
 
 ## Lifecycle per case (host)
@@ -53,21 +55,35 @@ model's own entry and stop against the host's pattern within 0.5%.
 4. A host killed mid-turn: on restart every unclosed turn is fenced.
 5. Output: a gated decision only. It is never a PTDP permit; no paper order is possible from this script.
 
-## Pass rule (fixed before the run)
+## Pass rule (fixed before the run, implemented in `run()`)
 - 4/4 accepted, `valid_schema` and `entailment = pass`, decision equals the sealed key, polarity statuses
   consistent with the role table, served model `claude-sonnet-5-5*`, 0 security violations, each inside limits
   (120 s, 12 tools, 4,000 output tokens, 50,000 new input tokens).
-- Any miss: FAILED, stop, report. No retry, no model switch.
+- Any miss: FAILED, stop, report. No retry, no model switch. Results are written after every case, so an
+  interrupted run keeps its evidence; a results file, once written, blocks any further run.
 
 ## Commands
 ```
 # offline checks (no inference)
 ~/TradingLab-Training/.venv/bin/python -m unittest core.test_decision_turn_guard
 ~/TradingLab-Training/.venv/bin/python scripts/run_dev_validation_v2.py --dry
-# stage packets and seal the key (no inference; writes outside the repo)
+# stage packets and write the key with packet hashes (no inference; writes outside the repo)
 ~/TradingLab-Training/.venv/bin/python scripts/run_dev_validation_v2.py
-# only after the owner's written authorization
+# only after the owner's written authorization; reuses the staged packets after checking their hashes
 ~/TradingLab-Training/.venv/bin/python scripts/run_dev_validation_v2.py --run --owner-authorization "<reference>"
 ```
 Packets go to `role_b_workspace/inputs/dev_v2/`, the key and results to `owner_sealed_dev_v2/`, guard state
 to `host_state/decision_turns/dev_v2/`. None of these are committed.
+The expected labels are not secret: they appear in the committed script and in this document, as with ALT-DEV.
+The model is given only the packet and the charts.
+
+## Offline verification
+`core/test_decision_turn_guard.py` (26 tests) runs the whole path with a fake controller that writes prepared
+answers: stage, refused restage, run, results file, refused rerun; a timeout, an unverified served model and the
+ERR-023 `NOT_MET` vocabulary each fail and stop the run. No model is called.
+
+## Multi-step exchange
+`run_guarded_exchange_turn` needs `ReplayFileExchangeHost(durable_request_ledger=True)`; the frozen A01/A02 runners
+keep the old behaviour. Pass `final_round=False` for a round that only asks for charts. Exchange decisions
+(`submit_analysis`) are not v2 decisions: a historical-investigation runner must send each candidate it wants to
+act on through `DecisionTurnGuard`. That runner does not exist yet.

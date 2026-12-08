@@ -119,7 +119,7 @@ def build_cases() -> List[Dict[str, Any]]:
 def independent_view(blinded: Dict[str, Any]) -> Dict[str, Any]:
     """What the model sees: raw levels only. Derived conclusions stay host-side."""
     def lv(z):
-        return {k: z[k] for k in ("evidence_id", "kind", "timeframe", "lo", "hi") if k in z}
+        return {k: z[k] for k in ("evidence_id", "timeframe", "lo", "hi") if k in z}
     return {
         "symbol": blinded["symbol"],
         "cutoff_iso": blinded["cutoff_iso"],
@@ -129,9 +129,40 @@ def independent_view(blinded: Dict[str, Any]) -> Dict[str, Any]:
             "buyer_side": [lv(z) for z in blinded.get("buyer_zones", [])],
             "seller_side": [lv(z) for z in blinded.get("seller_zones", [])],
         },
-        "handles": {PATTERN_HANDLE: "cite only if YOU verify a completed bullish fakey on 15m from the bars"},
-        "withheld_by_design": ["trend labels", "pivots", "zone breakout/retest status", "pattern detection", "R:R", "deterministic status"],
+        "citable_ids_meaning": {
+            "BZ-*": "a candidate buyer-side price level (validity, breakout and retest are for you to judge)",
+            "SZ-*": "a candidate seller-side price level (whether it obstructs this entry is for you to judge)",
+            "MKT-OBS": "the raw bars and charts of this packet; cite it for trend and context conclusions you derive yourself",
+            PATTERN_HANDLE: "cite only if YOU verify a completed bullish fakey on 15m from the bars",
+        },
+        "withheld_by_design": ["trend labels", "pivots", "zone kind, breakout and retest status", "pattern detection", "R:R", "deterministic status"],
     }
+
+
+def citable_ids(blinded: Dict[str, Any]) -> List[str]:
+    """Zone ids, MKT-OBS and the pattern handle. VOL-* ids exist only with a pattern, so they are not offered."""
+    zones = [z["evidence_id"] for z in blinded.get("buyer_zones", []) + blinded.get("seller_zones", [])]
+    return sorted(set(zones) | {"MKT-OBS", PATTERN_HANDLE})
+
+
+def chart_names(cid: str, frames: Dict[int, Any]) -> List[str]:
+    return [f"{cid.replace('-', '_')}_{'daily' if f == 1440 else str(f) + 'm'}.png" for f in (1440, 60, 15) if frames.get(f)]
+
+
+def staged_from_disk(ctx, cases) -> Dict[str, Any]:
+    """Rebuild host payloads for already staged packets and check the packets were not changed."""
+    import hashlib  # noqa: PLC0415
+
+    key = json.loads((ctx.pilot_root / f"owner_sealed_{RUN_NAME}" / "dev_key.json").read_text(encoding="utf-8"))
+    staged = {}
+    for c in cases:
+        cid = c["case_id"]
+        pkt = ctx.inputs_dir / RUN_NAME / f"{cid}.json"
+        if hashlib.sha256(pkt.read_bytes()).hexdigest() != key[cid]["packet_sha256"]:
+            raise SystemExit(f"Refusing --run: staged packet {pkt.name} changed since staging.")
+        staged[cid] = {"blinded": build_blinded_ai_payload(cid, c["frames"], c["cutoff"], ltf_frame=15),
+                       "charts": chart_names(cid, c["frames"])}
+    return staged
 
 
 def stage(ctx, cases) -> Dict[str, Any]:
@@ -184,24 +215,60 @@ def stage(ctx, cases) -> Dict[str, Any]:
                 "required_fields": AI_OUTPUT_SCHEMA["required_fields"] + ["contract_version"],
                 "nested_schema": format_ai_output_contract_v2(),
                 "allowed_decisions": AI_OUTPUT_SCHEMA["allowed_decisions"],
-                "citable_evidence_ids": sorted(set(blinded["evidence_index"]) | {PATTERN_HANDLE}),
+                "citable_evidence_ids": citable_ids(blinded),
             },
         }
         validate_compact_packet_safety({"cutoff_ms": c["cutoff"], **packet}, c["cutoff"])
         atomic_write_json(in_dir / f"{cid}.json", packet)
-        staged[cid] = {"blinded": blinded, "charts": names}
+        assert names == chart_names(cid, c["frames"])
+        staged[cid] = {"blinded": blinded, "charts": names, "packet_sha256": _sha(in_dir / f"{cid}.json")}
     lock_inputs_readonly(in_dir)
     ctx.inputs_dir.chmod(0o555)
     return staged
 
 
-def run(ctx, cases, staged, sealed: Path) -> Dict[str, Any]:  # pragma: no cover - needs authorised inference
-    from core.pilot_a01 import ROLE_B_PROJECT_ID, RoleBController  # noqa: PLC0415
+def _sha(path: Path) -> str:
+    import hashlib  # noqa: PLC0415
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
+
+def evaluate_limits(inv: Dict[str, Any]) -> Dict[str, Any]:
+    row = {
+        "latency_s": inv.get("latency_seconds"),
+        "tools": (inv.get("security_audit") or {}).get("tool_calls_count") or 0,
+        "output_tokens": inv.get("output_tokens", 0),
+        "new_input_tokens": inv.get("input_tokens", 0),
+    }
+    row["violations"] = [k for k in LIMITS if row[k] is None or row[k] > LIMITS[k]]
+    return row
+
+
+def run(ctx, cases, staged, sealed: Path, controller: Any = None) -> Dict[str, Any]:
+    if controller is None:  # pragma: no cover - real inference, needs owner authorization
+        from core.pilot_a01 import ROLE_B_PROJECT_ID, RoleBController  # noqa: PLC0415
+
+        controller = RoleBController(max_calls=len(cases), timeout_seconds=int(DEADLINE_S), requested_model=REQUESTED_MODEL,
+                                     project_id=ROLE_B_PROJECT_ID, workspace_dir=ctx.workspace_dir)
+    ctrl = controller
     guard = DecisionTurnGuard(ctx.pilot_root / "host_state", RUN_NAME)
-    ctrl = RoleBController(max_calls=len(cases), timeout_seconds=int(DEADLINE_S), requested_model=REQUESTED_MODEL,
-                           project_id=ROLE_B_PROJECT_ID, workspace_dir=ctx.workspace_dir)
-    results = []
+    results: List[Dict[str, Any]] = []
+    summary: Dict[str, Any] = {"schema": "tradinglab.dev_v2_validation.v1", "requested_model": REQUESTED_MODEL,
+                               "results": results, "stopped_reason": None, "passed": False}
+
+    def flush() -> None:
+        summary["ledger"] = getattr(ctrl, "invocation_ledger", None)
+        summary["cases_fully_passing"] = sum(1 for r in results if r.get("pass"))
+        summary["passed"] = len(results) == len(cases) and summary["cases_fully_passing"] == len(cases)
+        atomic_write_json(sealed / "dev_v2_results.json", summary)
+
+    try:
+        _run_cases(ctx, cases, staged, ctrl, guard, results, summary, flush)
+    finally:
+        flush()
+    return summary
+
+
+def _run_cases(ctx, cases, staged, ctrl, guard, results, summary, flush) -> None:
     for c in cases:
         cid = c["case_id"]
         in_file = ctx.inputs_dir / RUN_NAME / f"{cid}.json"
@@ -220,24 +287,30 @@ def run(ctx, cases, staged, sealed: Path) -> Dict[str, Any]:  # pragma: no cover
         inv = guard.run_turn(cid, lambda cb: ctrl.invoke_once(f"DEVV2_{cid}", f"Dev v2 {cid}", prompt, on_finish_or_timeout=cb))
         outcome = guard.accept(cid, inv, staged[cid]["blinded"], c["obs"])
         rep = outcome.report
-        results.append({
+        observed = inv.get("observed_models") or []
+        model_ok = bool(observed) and all(str(m).lower().startswith("claude-sonnet-5-5") for m in observed)
+        lim = evaluate_limits(inv)
+        security_ok = bool((inv.get("security_audit") or {}).get("security_passed"))
+        row = {
             "case_id": cid, "expected": c["expected"], "accepted": outcome.accepted, "reasons": outcome.reasons,
             "raw_decision": getattr(rep, "raw_decision", None), "gated_decision": outcome.gated_decision,
             "valid_schema": getattr(rep, "valid_schema", False), "entailment": getattr(rep, "entailment_overall", "missing"),
-            "latency_s": inv.get("latency_seconds"), "observed_models": inv.get("observed_models"),
-            "security": inv.get("security_audit"), "submission_sha256": outcome.submission_sha256,
-        })
+            "observed_models": observed, "served_model_verified": model_ok, "limits": lim, "security_passed": security_ok,
+            "submission_sha256": outcome.submission_sha256,
+        }
+        row["pass"] = (outcome.accepted and row["valid_schema"] and row["entailment"] == "pass"
+                       and row["raw_decision"] == c["expected"] and row["gated_decision"] == c["expected"]
+                       and model_ok and security_ok and not lim["violations"])
+        results.append(row)
+        flush()
         try:
             if inv.get("conversation_id"):
                 ctrl.archive_conversation(inv["conversation_id"])
         except Exception:  # noqa: BLE001
             pass
-        if not (inv.get("observed_models") or []) or inv.get("status") != "completed":
-            break
-    summary = {"schema": "tradinglab.dev_v2_validation.v1", "requested_model": REQUESTED_MODEL, "results": results,
-               "ledger": ctrl.invocation_ledger}
-    atomic_write_json(sealed / "dev_v2_results.json", summary)
-    return summary
+        if not row["pass"]:  # fixed pass rule: any miss stops the run, no retry
+            summary["stopped_reason"] = f"{cid}: " + ("; ".join(outcome.reasons) or "case did not pass")
+            return
 
 
 def main() -> int:
@@ -254,21 +327,30 @@ def main() -> int:
     if args.dry:
         print(json.dumps(key, indent=2))
         return 0
-    ctx = ensure_role_b_context()
+    if args.run and not args.owner_authorization.strip():
+        raise SystemExit("Refusing --run: inference on trading cases needs the owner's separate authorization.")
+    out = prepare_and_maybe_run(ensure_role_b_context(), cases, key, run_cases=args.run)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+def prepare_and_maybe_run(ctx, cases, key, *, run_cases: bool, controller: Any = None) -> Dict[str, Any]:
+    """Stage once (sealing the key with packet hashes), or reuse a verified staging; run only if asked."""
     sealed = ctx.pilot_root / f"owner_sealed_{RUN_NAME}"
     if (sealed / "dev_v2_results.json").exists():
         raise SystemExit("Refusing: frozen dev_v2 results exist.")
-    if args.run and not args.owner_authorization.strip():
-        raise SystemExit("Refusing --run: inference on trading cases needs the owner's separate authorization.")
     sealed.mkdir(parents=True, exist_ok=True)
-    staged = stage(ctx, cases)
-    atomic_write_json(sealed / "dev_key.json", key)
-    if not args.run:
-        print(json.dumps({"staged": list(staged), "sealed_key": str(sealed / "dev_key.json")}, indent=2))
-        return 0
-    print(json.dumps(run(ctx, cases, staged, sealed), ensure_ascii=False, indent=2))
-    return 0
-
+    if (ctx.inputs_dir / RUN_NAME).exists():
+        if not run_cases:
+            raise SystemExit("Already staged; nothing to do without --run.")
+        staged = staged_from_disk(ctx, cases)
+    else:
+        staged = stage(ctx, cases)
+        key = {cid: dict(v, packet_sha256=staged[cid]["packet_sha256"]) for cid, v in key.items()}
+        atomic_write_json(sealed / "dev_key.json", key)
+    if not run_cases:
+        return {"staged": list(staged), "key_file": str(sealed / "dev_key.json")}
+    return run(ctx, cases, staged, sealed, controller=controller)
 
 if __name__ == "__main__":
     raise SystemExit(main())

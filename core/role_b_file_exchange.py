@@ -114,6 +114,7 @@ class ReplayFileExchangeHost:
         pre_stage_candidates: bool = False,
         manifest: Optional[Sequence[Dict[str, Any]]] = None,
         exchange_name: str = "replay_exchange",
+        durable_request_ledger: bool = False,
     ) -> None:
         if not lab.discovery_mode:
             raise ValueError("Host-mediated discovery requires Lab(..., discovery_mode=True)")
@@ -138,7 +139,8 @@ class ReplayFileExchangeHost:
         self.fence_dir = ctx.pilot_root / "host_state" / "fences" / exchange_name / safe_session
         self.fenced_cutoffs: set[int] = {int(p.stem) for p in self.fence_dir.glob("*.json") if p.stem.isdigit()}
         # Host-side request ledger: duplicates stay refused after a restart even if Role B deletes acks.
-        self.request_ledger_dir = self.fence_dir / "requests"
+        # Opt-in so frozen dev/pilot scripts that reuse fixed request ids keep their behaviour.
+        self.request_ledger_dir = self.fence_dir / "requests" if durable_request_ledger else None
         self.turn_request_count = 0
         self.step_index = 0
         self.rule_index = self._load_methodology_rules()
@@ -469,10 +471,11 @@ class ReplayFileExchangeHost:
             raise ValueError("Request file must contain a JSON object")
 
         req_id = self._validate_request_id(raw.get("request_id"))
-        ledger = self.request_ledger_dir / f"{req_id}.json"
-        if req_id in self.seen_request_ids or ledger.is_file():
-            raise RuntimeError(f"duplicate request_id={req_id!r} refused without execution")
-        atomic_write_json(ledger, {"request_id": req_id, "cutoff_ms": raw.get("cutoff_ms")})
+        if self.request_ledger_dir is not None:
+            ledger = self.request_ledger_dir / f"{req_id}.json"
+            if req_id in self.seen_request_ids or ledger.is_file():
+                raise RuntimeError(f"duplicate request_id={req_id!r} refused without execution")
+            atomic_write_json(ledger, {"request_id": req_id, "cutoff_ms": raw.get("cutoff_ms")})
         req_cutoff = raw.get("cutoff_ms")
         if type(req_cutoff) is int and req_cutoff in self.fenced_cutoffs:
             self.seen_request_ids.add(req_id)

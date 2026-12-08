@@ -279,4 +279,4 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - Owner accepted ERR-023. FAILED verdicts unchanged.
 - IMPLEMENTED + TESTED: new decisions go through `DecisionTurnGuard` with `require_contract_v2=True` (deadline, fence on timeout/interrupt/failure, restart fencing, duplicate refusal, snapshot hash). The file exchange fences unterminated turns on restart and keeps a host-side request ledger. Fencing does not cancel inference or cap tokens.
 - PREPARED, NOT EXECUTED: 4-case dev validation (`docs/DEV_VALIDATION_V2_PROCEDURE.md`). Needs owner authorization for inference.
-- Tests: `core` 83 (1 skip), `practice` 40, `research/remediation` 5, `runtime` 295 (4 skips), `terminal` 54 (outside the sandbox).
+- Tests: `core` 88 (1 skip), `practice` 40, `research/remediation` 5, `runtime` 295 (4 skips), `terminal` 54 (outside the sandbox).

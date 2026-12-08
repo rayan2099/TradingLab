@@ -194,16 +194,28 @@ class DecisionTurnGuard:
 
 
 # ---- multi-step file exchange ------------------------------------------------
-def run_guarded_exchange_turn(host: Any, step_cutoff: int, invoke: Callable[[Callable[[str], None]], Dict[str, Any]]) -> Dict[str, Any]:
-    """Run one exchange turn with fence-on-failure semantics.
+def run_guarded_exchange_turn(
+    host: Any,
+    step_cutoff: int,
+    invoke: Callable[[Callable[[str], None]], Dict[str, Any]],
+    *,
+    final_round: bool = True,
+) -> Dict[str, Any]:
+    """Run one exchange round with fence-on-failure semantics.
 
+    The host must be built with `durable_request_ledger=True` (duplicates refused across restarts).
     Non-ok outcome: fence first, then drain (late files are refused and acked as errors).
-    Ok outcome: drain first; if the step did not finish, fence it so it cannot be revived later.
+    Ok outcome: drain first; on the final round, a step that did not finish is fenced so it cannot be
+    revived later. A non-final round (e.g. one that only requests charts) leaves the step open.
     An open marker is persisted so a host killed mid-turn fences this cutoff on restart
     (`ReplayFileExchangeHost.__init__`).
     """
+    if getattr(host, "request_ledger_dir", None) is None:
+        raise ValueError("guarded exchange turns require ReplayFileExchangeHost(durable_request_ledger=True)")
     open_marker = host.fence_dir / f"{int(step_cutoff)}.open.json"
     host.fence_dir.mkdir(parents=True, exist_ok=True)
+    if int(step_cutoff) in host.fenced_cutoffs:
+        raise RuntimeError(f"cutoff_ms={step_cutoff} is fenced; no further rounds")
     _write_exclusive(open_marker, {"cutoff_ms": int(step_cutoff), "step_index": host.step_index})
 
     def _cb(event: str) -> None:
@@ -223,7 +235,7 @@ def run_guarded_exchange_turn(host: Any, step_cutoff: int, invoke: Callable[[Cal
         drained = host.drain_pending_requests()
     else:
         drained = host.drain_pending_requests()
-        if host.lab.agent_cutoff != step_cutoff:
+        if final_round and host.lab.agent_cutoff != step_cutoff:
             host.fence_current_step("step_not_finished")
     open_marker.unlink(missing_ok=True)
     return {"invocation": inv, "ok": ok, "drained": drained, "finished": host.lab.agent_cutoff == step_cutoff}

@@ -1086,5 +1086,5 @@
   - Materially unresolved contradictory higher-timeframe evidence prevents ENTER. Enforced today only through what the model declares (`contradiction_check`, BLOCKING condition, `INSUFFICIENT` disqualifier); the host has no bearish-pattern detector.
   - Still unresolved: equal-body-boundary engulfing definition; blocking semantics of the other bearish patterns.
 - **Engineering:** `core/decision_turn_guard.py` (single-turn guard and `run_guarded_exchange_turn`), restart fencing and a host-side request ledger in `core/role_b_file_exchange.py`, prepare-only `scripts/run_dev_validation_v2.py`. Legacy semantics kept only in the frozen pilot runners.
-- **Evidence:** `docs/DEV_VALIDATION_V2_PROCEDURE.md`, `core/test_decision_turn_guard.py` (21 tests), commit `7f9bd1c`.
+- **Evidence:** `docs/DEV_VALIDATION_V2_PROCEDURE.md`, `core/test_decision_turn_guard.py` (26 tests, including the runner end to end with a fake controller), commits `7f9bd1c` and the follow-up.
 - **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED; validation PREPARED, NOT EXECUTED.

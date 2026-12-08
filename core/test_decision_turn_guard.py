@@ -203,12 +203,17 @@ class DecisionTurnGuardTests(unittest.TestCase):
                 it["status"] = "INSUFFICIENT"
         cases.append(("unknown_disqualifier", insufficient, self.blinded, self.obs))
         cases.append(("downtrend_absent_claim", self._good(self.dblinded), self.dblinded, self.dobs))
+        expected_reason = {"levels": "levels", "requirement": "method.stop", "unknown_disqualifier": "zone.seller",
+                           "downtrend_absent_claim": "zone.downtrend"}
         g = self._guard()
         for i, (name, obj, b, o) in enumerate(cases):
             sub = self._open(g, f"G{i}")
             self._write(sub, obj)
             out = g.accept(f"G{i}", OK, b, o)
+            self.assertTrue(out.accepted, (name, out.reasons))  # recorded, not a guard failure
             self.assertFalse(out.enter_candidate, name)
+            self.assertFalse(any(r.startswith("guard_error") for r in out.reasons), name)
+            self.assertTrue(any(expected_reason[name] in r for r in out.reasons), (name, out.reasons))
 
 
 class GuardedExchangeTurnTests(unittest.TestCase):
@@ -222,7 +227,7 @@ class GuardedExchangeTurnTests(unittest.TestCase):
         self.lab = Lab(manifest, self.cut, self.root / "j.jsonl", event_mode=True, discovery_mode=True)
 
     def _host(self):
-        h = ReplayFileExchangeHost(self.lab, self.ctx, session_id="G", exchange_name="gx")
+        h = ReplayFileExchangeHost(self.lab, self.ctx, session_id="G", exchange_name="gx", durable_request_ledger=True)
         h.stage_step_state()
         return h
 
@@ -288,6 +293,16 @@ class GuardedExchangeTurnTests(unittest.TestCase):
             run_guarded_exchange_turn(host, self.cut, invoke)
         self.assertIn(self.cut, host.fenced_cutoffs)
 
+    def test_non_final_round_leaves_step_open_and_legacy_host_is_refused(self):
+        host = self._host()
+        out = run_guarded_exchange_turn(host, self.cut, lambda cb: dict(OK), final_round=False)
+        self.assertNotIn(self.cut, host.fenced_cutoffs)
+        self.assertTrue(out["ok"])
+        legacy = ReplayFileExchangeHost(self.lab, self.ctx, session_id="L", exchange_name="lx")
+        self.assertIsNone(legacy.request_ledger_dir)  # frozen runners keep their old behaviour
+        with self.assertRaises(ValueError):
+            run_guarded_exchange_turn(legacy, self.cut, lambda cb: dict(OK))
+
     def test_duplicate_request_refused_after_restart_even_if_ack_deleted(self):
         host = self._host()
         unlock_inputs_for_staging(self.ctx.inputs_dir)
@@ -326,6 +341,122 @@ class FreshCaseBuilderTests(unittest.TestCase):
         # the builder patch is undone afterwards
         import core.test_v1_integration as tvi  # noqa: PLC0415
         self.assertEqual(tvi._build_uptrend_daily_with_broken_high(18)[0][12]["o"], 106.5)
+
+
+def _correct_answer(case, blinded):
+    """A correct v2 answer for each fresh case, built from host facts (test-only stand-in for a model)."""
+    holder = type("H", (), {})()
+    holder.blinded = blinded
+    if case["expected"] == "ABSTAIN":
+        item = lambda rid, role, st: {"rule_id": rid, "role": role, "status": st, "evidence_ids": ["MKT-OBS"], "basis": "b"}
+        return {
+            "contract_version": "v2_polarity",
+            "verified_observations": {"htf_structure": "insufficient", "buyer_zone_id": None, "seller_zone_id": None, "pattern_id": None, "volume_assessment": "n"},
+            "methodological_interpretation": {"htf_context_summary": "a", "zone_quality_assessment": "b", "pattern_context_assessment": "c"},
+            "mandatory_rule_evaluation": [item("zone.broken_high", "REQUIREMENT", "INSUFFICIENT"), item("zone.downtrend", "DISQUALIFIER", "INSUFFICIENT")],
+            "opposing_evidence": [], "disqualifying_conditions": [],
+            "contradiction_check": {"has_contradiction": False, "notes": "ok"},
+            "decision": "ABSTAIN", "supporting_evidence_ids": ["MKT-OBS"], "supporting_rule_ids": ["zone.broken_high"],
+            "proposed_levels": {"entry": None, "stop": None, "target": None}, "explanation_ar": trp.AR,
+        }
+    obj = trp.PolarityTests._good(holder)
+    if case["expected"] == "NO_TRADE":
+        obj["decision"] = "NO_TRADE"
+        obj["proposed_levels"] = {"entry": None, "stop": None, "target": None}
+        # DV2-3: the wide stop fails the requirement and the larger risk puts the seller inside 2R
+        flips = {"DV2-2": {"zone.seller": "PRESENT"}, "DV2-3": {"method.stop": "NOT_MET", "zone.seller": "PRESENT"}}[case["case_id"]]
+        for it in obj["mandatory_rule_evaluation"]:
+            it["status"] = flips.get(it["rule_id"], it["status"])
+    return obj
+
+
+class FakeController:
+    """Stands in for RoleBController: writes a prepared answer, never calls a model."""
+
+    def __init__(self, ctx, answers, *, status="completed", model="claude-sonnet-5-5-medium"):
+        self.ctx, self.answers, self.status, self.model = ctx, answers, status, model
+        self.invocation_ledger = []
+
+    def invoke_once(self, dedup_key, title, prompt, on_finish_or_timeout=None):
+        cid = dedup_key.replace("DEVV2_", "")
+        sub = self.ctx.submissions_dir / "dev_v2" / f"{cid}_decision.json"
+        sub.write_text(json.dumps(self.answers[cid], ensure_ascii=False), encoding="utf-8")
+        self.invocation_ledger.append(dedup_key)
+        if on_finish_or_timeout:
+            on_finish_or_timeout("completed" if self.status == "completed" else "timeout")
+        return {"ok": self.status == "completed", "status": self.status, "observed_models": [self.model],
+                "security_audit": {"security_passed": True, "tool_calls_count": 3}, "latency_seconds": 10.0,
+                "output_tokens": 1000, "input_tokens": 20000}
+
+    def archive_conversation(self, cid):
+        pass
+
+
+class DevValidationRunnerEndToEndTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        scripts = str(Path(__file__).resolve().parents[1] / "scripts")
+        if scripts not in sys.path:
+            sys.path.insert(0, scripts)
+        import run_dev_validation_v2 as dv  # noqa: PLC0415
+        from core.ai_decision_provider import build_blinded_ai_payload  # noqa: PLC0415
+
+        cls.dv = dv
+        cls.cases = dv.build_cases()
+        cls.answers = {c["case_id"]: _correct_answer(c, build_blinded_ai_payload(c["case_id"], c["frames"], c["cutoff"], ltf_frame=15))
+                       for c in cls.cases}
+        cls.key = {c["case_id"]: {"expected": c["expected"]} for c in cls.cases}
+
+    def _ctx(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        ctx = ensure_role_b_context(Path(tmp.name) / "pilot")
+        self.addCleanup(lambda: (ctx.inputs_dir.chmod(0o755), unlock_inputs_for_staging(ctx.inputs_dir)))
+        return ctx
+
+    def test_stage_then_authorized_run_passes_with_correct_answers(self):
+        ctx = self._ctx()
+        prep = self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=False)
+        self.assertEqual(prep["staged"], ["DV2-1", "DV2-2", "DV2-3", "DV2-4"])
+        with self.assertRaises(SystemExit):  # staging again is refused
+            self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=False)
+        summary = self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=True, controller=FakeController(ctx, self.answers))
+        self.assertTrue(summary["passed"], json.dumps(summary["results"], ensure_ascii=False)[:2000])
+        self.assertEqual([r["gated_decision"] for r in summary["results"]], ["ENTER", "NO_TRADE", "NO_TRADE", "ABSTAIN"])
+        saved = json.loads((ctx.pilot_root / "owner_sealed_dev_v2" / "dev_v2_results.json").read_text())
+        self.assertTrue(saved["passed"])
+        with self.assertRaises(SystemExit):  # frozen results are never overwritten
+            self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=True, controller=FakeController(ctx, self.answers))
+        packet = json.loads((ctx.inputs_dir / "dev_v2" / "DV2-1.json").read_text())
+        self.assertNotIn("completed_pattern", json.dumps(packet))
+        self.assertNotIn("VOL-1", packet["output_contract"]["citable_evidence_ids"])
+
+    def test_timeout_stops_the_run_and_keeps_the_evidence(self):
+        ctx = self._ctx()
+        summary = self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=True,
+                                                controller=FakeController(ctx, self.answers, status="timeout"))
+        self.assertFalse(summary["passed"])
+        self.assertEqual(len(summary["results"]), 1)
+        self.assertFalse(summary["results"][0]["accepted"])
+        self.assertIn("fenced", summary["stopped_reason"])
+
+    def test_unverified_served_model_fails_and_stops(self):
+        ctx = self._ctx()
+        summary = self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=True,
+                                                controller=FakeController(ctx, self.answers, model="some-fallback-model"))
+        self.assertFalse(summary["passed"])
+        self.assertEqual(len(summary["results"]), 1)
+        self.assertFalse(summary["results"][0]["served_model_verified"])
+
+    def test_wrong_polarity_answer_fails(self):
+        ctx = self._ctx()
+        bad = json.loads(json.dumps(self.answers))
+        for it in bad["DV2-1"]["mandatory_rule_evaluation"]:
+            if it["rule_id"] == "zone.downtrend":
+                it["status"] = "NOT_MET"  # the ERR-023 vocabulary
+        summary = self.dv.prepare_and_maybe_run(ctx, self.cases, self.key, run_cases=True, controller=FakeController(ctx, bad))
+        self.assertFalse(summary["results"][0]["pass"])
+        self.assertNotEqual(summary["results"][0]["gated_decision"], "ENTER")
 
 
 if __name__ == "__main__":
