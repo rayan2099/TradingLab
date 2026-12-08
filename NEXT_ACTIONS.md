@@ -274,3 +274,7 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 - BLOCKED on the owner: definitions and hypotheses (spec §4 and §3); development-data download; then counts, then the event study, each authorized separately.
 - First step after approval: event module with synthetic tests in the existing layout; no download or run without its own approval.
 - Free disk space on the Mac was about 2.5 GB.
+
+## 2026-12-08 — Data acquisition blocked on disk space (`D-131`)
+- Owner: free the disk to at least 6 GB (7.5 GB for all three years); review spec §3 and §4; choose the survivorship method; decide on 2020 warm-up.
+- Then: write the quarterly universe screen, download 2021 first (`scripts/acquire_volume_study.py`), run integrity checks, and stop before counts.

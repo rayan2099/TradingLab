@@ -78,3 +78,4 @@
 - `docs/V2_01_FINAL_REPORT_2026-12-08.md` (`D-128`): **V2-HYPOTHESIS-01 CLOSED**, development evidence only, not independently validated, nothing promoted. Earnings exit rule lowers C5/C6; remaining mean rests on a few overnight gaps.
 - `docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md` (`D-129`): inventory of 77 method concepts with attribution, implementation, observability and evidence; prioritisation and roadmap PROPOSED, nothing tested. No concept has component-level profit evidence.
 - `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md` (`D-130`): **H1** close above a volume candle vs matched ordinary candle; **H2** interaction with buyer-zone location; **H3** return to a daily volume-candle zone vs matched candle zone. SPECIFIED, UNTESTED, not approved.
+- `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md` revised (`D-131`): partitions 2021/2022/2023; H3 likely underpowered with one development year. Still UNTESTED.

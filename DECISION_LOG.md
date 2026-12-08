@@ -1202,3 +1202,8 @@
 - Owner: coverage audit at `e84752f` accepted; V1 and V2-01 frozen; move from optimizing one setup to measuring component contributions, starting with volume candles and location; specify, do not run; stop for approval.
 - Done: `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md`; combined exclusion rule added to the frozen-set flags.
 - Proposed, not approved: three primary hypotheses, engineering definitions, US data 2021 to November 2025 in three partitions.
+
+### D-131 · Direction approved; conditional 2021-2023 acquisition; availability verified, bulk stopped on disk space (2026-12-08, `$0.00`, no experiment, no model call)
+- Owner: direction approved, §3 and §4 still under review; acquire 2021-2023 only if free, within the universe and partitions (2021 development, 2022 validation, 2023 reserve), as compressed Parquet with checkpoints, keeping 5 GB free; stop before any predictive experiment.
+- Done: spec revised with teacher/engineering labels and verification results; guarded downloader `scripts/acquire_volume_study.py` (5 offline tests); Desktop copy of the `b9f0e4e` version.
+- Stopped: about 1.8 GB free, below the floor. No bulk data. Open: survivorship method, 2020 warm-up, definitions.

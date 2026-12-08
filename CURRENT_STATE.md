@@ -308,3 +308,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-129` (2026-12-08): V2-HYPOTHESIS-01 formally CLOSED by the owner. Methodology coverage audit written (document and code reading only, NOT validated). Frozen 23-case set unchanged, 3 cases flagged for sensitivity reporting (`ERR-035`). V1 unchanged. Stopped for the owner.
 
 - `D-130` (2026-12-08): volume and zone-location research SPECIFIED only. No experiment, download, query or model call. BLOCKED on owner approval. V1 and V2-01 frozen.
+
+- `D-131` (2026-12-08): Alpaca consolidated history VERIFIED reachable on the free tier (minimal probes only). Downloader IMPLEMENTED and TESTED offline. Bulk acquisition BLOCKED on free disk space; survivorship UNRESOLVED. No experiment run.
