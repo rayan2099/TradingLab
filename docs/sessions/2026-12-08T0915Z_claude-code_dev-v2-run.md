@@ -8,7 +8,7 @@ status: FAILED
 - Ending commit: harness `87cc257`, `d233b5f`; results in the commit that adds this note.
 - Objective and scope: owner Option 1 (2026-12-08): Claude Code adapter, one non-trading probe, then the 4 authorized DV2 cases if it passed; stop at the first failure. 5 invocations at most, subscription only, no retries, no model switch.
 - Sources and configuration: Claude Code CLI 2.1.89, `--model claude-sonnet-5-5 --effort medium`, Read/Write only, no MCP, `dontAsk`, deny roots per `D-113`, 120 s deadline, contract v2 required.
-- Dataset partition / leakage checks: fresh synthetic dev cases only. No B003, holdout, A01/A02 or ALT-DEV material. Trader role denied the repository, `~/.claude`, sealed keys and host state (probe canaries confirmed).
+- Dataset partition / leakage checks: fresh synthetic dev cases only. No B003, holdout, A01/A02 or ALT-DEV material. Trader role denied the repository, `~/.claude`, sealed keys and host state by deny-root configuration; the live probe tested two canaries only (a denied host-state folder and an unlisted inputs folder); DV2-1 made 0 out-of-scope tool calls.
 
 ## Completed work
 - IMPLEMENTED + TESTED: `core/claude_code_controller.py`, `scripts/probe_claude_code_harness.py`, runner `--harness claude_code`.

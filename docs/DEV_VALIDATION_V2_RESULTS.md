@@ -41,7 +41,7 @@ read from the bars were accurate: zone 46.765–47.94 broken on 09-17, fakey mot
 ### Why it disagrees with the reference
 The host labels 60m as `up` from its last two k=1 pivots (high 47.63 → 50.08, low 46.37 → 47.70). The synthetic 60m
 pullback from 50.1 to 47.7 is a smooth six-day decline with no intermediate swing points, so bar by bar it is lower
-highs and lower lows while the swing structure shows none. Both readings are defensible on these bars. The
+highs and lower lows while the swing structure shows none. Engineering interpretation (not adjudicated): both readings are defensible on these bars. The
 reference depends on an undefined point: whether a corrective pullback into a daily buyer zone counts as an
 "established" 60m downtrend under the `D-112` policy. Recorded as `ERR-024`. The label is not changed.
 
@@ -49,7 +49,7 @@ reference depends on an undefined point: whether a corrective pullback into a da
 - **Entailment asymmetry:** v2 checks an `ABSENT` disqualifier against host facts but not a `PRESENT` one. Here the
   model's `PRESENT` contradicted the host's `up` and still passed entailment. It fails closed (blocks ENTER), so it is
   safe, but it is an entailment gap. Not changed after execution began.
-- **Output-token accounting:** Claude Code's `output_tokens` at medium effort is far above the Antigravity-calibrated
+- **Output-token accounting:** the owner's 4,000-token ceiling was exceeded on an authorized call (12,203); the per-response cap could not prevent it beforehand. Claude Code's `output_tokens` at medium effort is far above the Antigravity-calibrated
   4,000 limit (the per-response cap does not bound a multi-turn total; reasoning tokens are likely included). A
   comparability finding; the limit stays frozen.
 
