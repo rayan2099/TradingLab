@@ -284,3 +284,4 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 ## 2026-12-08 — Claude Code harness and dev v2 run (`D-113`, `D-114`)
 - IMPLEMENTED + TESTED: `core/claude_code_controller.py` (subscription-only, Read/Write only, deny roots, served-model check, deadline kill). Probe PASSED.
 - FAILED: dev validation v2 stopped at DV2-1 (NO_TRADE vs expected ENTER; output tokens over limit). `ERR-024` open. Not ready for autonomous historical investigation.
+- `D-115` (offline): ERR-024 investigated: model error under owner Decision 1, plus host-label fragility, cross-layer trend inconsistency and an unchecked PRESENT path in the validator. Fixes not implemented. `docs/ERR024_INVESTIGATION_REPORT.md`.

@@ -1105,3 +1105,10 @@
 - **Comparability:** Claude Code is a distinct harness (`D-113`); this result is not comparable one-for-one with the Antigravity ALT-DEV result.
 - **Evidence:** `docs/DEV_VALIDATION_V2_RESULTS.md`; telemetry outside the repository.
 - **Status:** FAILED (development validation, not a scored examination). Autonomous historical investigation not started; no plan prepared.
+
+### D-115 · ERR-024 investigated offline; owner decisions on trend semantics and computational limits (`$0.00`, 2026-12-08)
+- **Owner (2026-12-08), recorded as a PROPOSED owner-approved engineering interpretation pending the owner's confirmation of the operational wording, not a teacher-certified rule:** an established higher-timeframe downtrend (confirmed structural swing points) still blocks ENTER in V1; declining individual candles do not by themselves establish it; a corrective movement into a daily buyer zone is not automatically a disqualifier; if the two cannot be distinguished, no ENTER.
+- **Owner on limits:** the 4,000-token limit applies to the completed DV2 run and its violation stays recorded. For future work, competence and efficiency are scored separately; 4,000 stays the optimization target; excess tokens are not by themselves evidence of wrong reasoning.
+- **Findings:** model error under Decision 1 (no confirmed lower high or lower low on 60m or daily for k = 1..3); host `up` labels fragile (k = 1 gap pivot, first-vs-last-close fallback); trend semantics inconsistent across registry, packet, contract and engine; validator never checks PRESENT claims on non-ENTER decisions. About 8,000 of 12,203 output tokens were reasoning discarded by two CLI max-token recoveries triggered by our 4,000 per-response cap (estimate).
+- **Unchanged:** DV2-1 reference and FAILED result, commits `eeca8cc`, `9d71d62`, all artifacts, validator, limits.
+- **Evidence:** `docs/ERR024_INVESTIGATION_REPORT.md`. **Status:** INVESTIGATED; fixes NOT IMPLEMENTED.

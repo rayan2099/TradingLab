@@ -183,3 +183,9 @@ Supersedes the `D-112` list.
 2. [OWNER] How the 4,000 output-token limit applies under Claude Code (count includes reasoning across turns), or whether to keep it and treat this as a harness limitation.
 3. [AGENT, after 1–2, needs new authorization] Fix what the answers require (fixture, host trend facts in the packet, PRESENT-claim entailment check) and validate on new fresh cases; DV2-1 is now exposed and cannot be reused blind.
 4. [OWNER, open] Question 7 (equal-body engulfing, other bearish patterns).
+
+## 2026-12-08 — After ERR-024 investigation (`D-115`)
+Supersedes items 1–3 of the `D-114` list.
+1. [OWNER] Confirm the operational wording of Decision 1 (question 8 decision block in `docs/OWNER_ADJUDICATION_ARABIC.md`).
+2. [AGENT, offline, after 1 and a go-ahead] Host structural trend fact (explicit states, no first-vs-last fallback); validator checks PRESENT trend disqualifiers against it (unsupported → entailment failure, decision stays non-ENTER); replay test on the frozen DV2-1 submission. No inference.
+3. [LATER, needs authorization] New fresh cases; competence and efficiency scored separately; avoid per-response truncation retries.

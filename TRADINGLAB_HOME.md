@@ -89,3 +89,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/ERR023_INVESTIGATION_REPORT]] — rule-polarity root cause, opt-in `v2_polarity` contract, offline diagnostics, readiness (`D-111`)
 - [[docs/DEV_VALIDATION_V2_PROCEDURE]] — guarded v2 decision lifecycle and the prepared 4-case dev validation (`D-112`)
 - [[docs/DEV_VALIDATION_V2_RESULTS]] — dev v2 run under Claude Code: FAILED at DV2-1 (`D-114`, `ERR-024`)
+- [[docs/ERR024_INVESTIGATION_REPORT]] — ERR-024 offline investigation: trend semantics, entailment asymmetry, token sources (`D-115`)
