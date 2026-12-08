@@ -3,6 +3,9 @@
 **Status: AUTHORIZED for offline research (owner, 2026-12-08 18:03Z). Section 8 supersedes anything above it that differs. Not approved for any decision.** Source of the hypotheses:
 `PROVISIONAL_AI_ADJUDICATION_2026-12-08.md` (AI interpretations, not teacher rules). V1 stays the only active strategy.
 
+It was run on 2026-12-08: see `V2_01_RESULTS_2026-12-08.md` (`D-126`). The paragraph below describes the earlier,
+preparation-only stage.
+
 Reading of the assignment: this document is the preparation. No experiment code is written and nothing was run on
 development data for it. Only symbol and session counts and a synthetic pattern check were computed.
 
