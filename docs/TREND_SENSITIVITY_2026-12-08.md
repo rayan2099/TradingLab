@@ -115,3 +115,7 @@ group member "Mod". The line was also in the model-visible compact rules during 
    corrective, 60m not established down", because it is closer to the source. It is not chosen for its trade count.
 3. **Review the 2R clearance too.** It is an engineering policy with no teacher source, and it is the most frequent
    non-trend rejection (242 of 334). How many closes it blocks on its own was not measured.
+
+## Correction (2026-12-08, `D-122`)
+The 16 closes in §4 include 4 with a buyer zone wider than 8%, which the engine would abstain on once the trend block
+is removed (it applies that check only when nothing else disqualifies). The non-trend gates pass **12** without them.

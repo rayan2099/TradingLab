@@ -12,11 +12,11 @@ Reproduce: `scripts/reconcile_independent_review.py <dir under ~/TradingLab_Data
 `scripts/restriction_tally.py <scratch>`. Original examination labels and results are untouched.
 
 ## 0. Headline
-- All three agree that **none of the 11 cases is a V1 entry**. That agreement proves little: a model that always
+- The reviewer and the engine agree that **none of the 11 cases is a V1 entry**; Sonnet agrees on the 4 it decided. That agreement proves little: a model that always
   rejects scores 11 of 11. **This set cannot measure valid-entry recall under V1.**
 - **CASE-01 is SMR** (2026-08-25 10:30 ET, price factor 4.766488). Confirmed.
 - **None of Sonnet's 4 submissions is fully correct analysis**, although all 4 end in NO_TRADE.
-- The reviewer's candle tables are exact, but it has a few numeric and chronology errors (§3).
+- The reviewer's candle tables and arithmetic check out; I found incomplete chronology in two cases (§3) and no wrong number.
 
 ## 1. Mapping and transformation
 All 11 cases: the delivered CSVs equal the closed original bars times one constant factor (row counts equal, largest
@@ -50,7 +50,7 @@ source-method verdict, only V1.
 | 04 | no 15m fakey; 5m fakey with a 0.0001 original-price margin | correct, noted margin | none | – |
 | 05 | no fakey; 15m **bullish engulfing** (full range) | correct | outside scope | – |
 | 06, 14 | no fresh pattern | correct | none | – |
-| 08 | no 15m fakey; 3-candle 5m fakey | correct | none (3-candle shape skipped, §4) | – |
+| 08 | no 15m fakey; 3-candle 5m fakey | correct | none (3-candle shape skipped, §5.1) | – |
 | 09 | no 15m fakey; 5m fakeys; last 15m is a bearish engulfing | correct | none | "no fakey", 15m never seen |
 | 12 | 15m fakey completes at the cutoff | correct | correct | **"no completed fakey", 15m never seen** |
 | 15 | cross-session 15m fakey completed at 09:30; current one pending | correct | cross-session excluded | – |
@@ -80,7 +80,7 @@ source-method verdict, only V1.
 ### 2.3 Buyer and seller zones, with chronology
 | Case | Finding | Kind of difference |
 |---|---|---|
-| 01 | Reviewer finds no valid buyer zone. A daily top 40.658–44.543 (S-004) was closed above on S-002, retested on S-001, never closed below; price is inside it. The reviewer did not list it | pivot width: a k=1 high, not a 3-neighbour one |
+| 01 | The engine treats the daily S-004 candle 40.658–44.543 as a broken high (closed above S-002, retested S-001; 8.7% wide). The reviewer lists the same candle as the daily swing **low** and finds no valid buyer zone. Sonnet found none either | detector and pivot width; unresolved |
 | 01 | Seller: engine from 44.352 (0.19R); reviewer from 44.638; Sonnet only 47.427–48.308 (original 9.95–10.135) | detector and discretion |
 | 02 | Reviewer and engine both hold an intact 60m zone 66.543–72.256; Sonnet said "no buyer zone" | Sonnet unsupported |
 | 04, 06, 08 | Reviewer's main zones reproduce (close above, no close below, retest as stated) | agreement; engine lists more candidates |
@@ -109,11 +109,12 @@ source-method verdict, only V1.
 
 ## 3. Checks on the reviewer
 - 264 of 264 tabulated 15m and 5m candles match the CSVs. Computed risks and targets are right.
-- **Case 16, wrong:** cites buying candle S-003 as 20.849–23.319 (high is 23.423) and S-004 as 18.169–20.221
-  (high is 20.702). The verdict does not depend on them.
-- **Case 12, chronology:** says 60m zone 61.614–62.706 was lost today at 13:30; it had already closed below on S-007.
-- **Case 01, imprecise:** the first close below the 60m zone 43.756 was S-001 09:30 (43.709), not 15:30. Same result.
-- **Case 01, omission:** the daily zone in §2.3. It matters for judging whether the trade was at a buyer zone.
+- **Case 12, incomplete:** it cites today's 13:30 close below the 60m zone 61.614 (61.454, correct); the zone had
+  already closed below on S-007.
+- **Case 01, incomplete:** it cites the S-001 15:30 close below the 60m zone 43.756; the first one was S-001 09:30
+  (43.709). Same result.
+- Case 16's buying-candle zones 20.849–23.319 and 18.169–20.221 run low to close, which is the teacher's convention
+  for that zone. They are correct.
 - **Case 04:** the 5m confirmation is above the mother high by 0.0001 (14.0200 against 14.0199). Treat as marginal.
 - **Case 12:** the sweep equals the zone low exactly in original prices too (25.02). Confirmed.
 - **Case 05 (the only source ENTER) is unconfirmed.** The engulfing and the zones are real and the teacher needs no
@@ -129,6 +130,7 @@ source-method verdict, only V1.
 5. One AI pass. No weekly chart, long averages, news or index.
 6. These 11 cases are now exposed: development use only, never a blind test again.
 7. The other 5 packet cases have no review. Sonnet covers 4 cases, 3 of them without 15m.
+8. The 12 group messages cited in the packet's method excerpts include none by "Mod" (checked in the raw export).
 
 ## 5. Why opportunities are excluded
 
@@ -144,7 +146,7 @@ source-method verdict, only V1.
 | k=1 pivots, 80 bars | engineering, owner-approved `D-116` | teacher gives no width |
 | Long only, 15m fakey only | owner V1 scope | teacher lists 12 bullish patterns |
 | Broken-high zone only | owner V1 scope | teacher lists 7 buyer zones |
-| Fakey inside one session | engineering heuristic | **stricter than the source**: teacher ignores gaps in shape patterns (`g#3260, 4232, 5241`) |
+| Fakey inside one session | engineering heuristic | **my interpretation** that it is stricter than the source: the teacher ignores gaps in shape patterns (`g#3260, 4232, 5241`) but I found no explicit cross-session ruling |
 | Fakey 4 to 10 candles | engineering heuristic | teacher: break may take "one or several candles"; whether sweep and close may be one candle is **unresolved** |
 | Must complete on the cutoff candle | engineering (freshness) | consistent with entry on the confirming close |
 | Width over 8% abstains; close not below the zone | engineering heuristics | |
@@ -155,14 +157,17 @@ No threshold here is validated by outcomes.
 ### 5.2 New tally on existing development data (334 active-scanner fakey closes; no outcomes)
 | Remove this gate only | Closes passing all non-trend gates | Passing with trend rules too |
 |---|---|---|
-| nothing | 16 | **0** |
-| 2R clearance | 43 | 3 |
-| seller inside buyer zone | 32 | 0 |
-| entry inside seller | 17 | 0 |
-| all three seller gates | **186** | 9 |
-| broken-high buyer zone | 42 | 0 |
-| both 3% stop limits | 16 | 0 |
+| nothing | 12 | **0** |
+| 2R clearance | 35 | 3 |
+| seller inside buyer zone | 20 | 0 |
+| entry inside seller | 13 | 0 |
+| all three seller gates | **140** | 8 |
+| broken-high buyer zone | 38 | 0 |
+| both 3% stop limits | 12 | 0 |
 
+- The 8% width abstain is counted as a block on every close (53 closes), because the engine itself applies it only
+  when nothing else disqualifies. So this table starts at 12; the earlier trend report's 16 included 4 wide-zone
+  closes.
 - With everything on, `D-117` is the **only** blocker for 6 closes and 2R for 3.
 - The big filter is the **seller-zone detector** feeding three gates together, more than the 2R number. When 2R
   blocks (242 closes), the nearest seller is a 60m high 212 times and was formed the same day 61 times.
@@ -202,7 +207,7 @@ Fix each definition before looking at labels or outcomes.
 
 ## 7. Recommendation for the next phase
 **Build a positive reference before changing the strategy or calling a model** (offline, $0):
-1. Take a small set from the development closes that pass all non-trend gates (16) or fail only on seller gates, plus
+1. Take a small set from the development closes that pass all non-trend gates (12) or fail only on seller gates, plus
    a few rejected controls. It is an enriched sample, so it measures recognition, not frequency.
 2. Have it labelled by the teacher or a qualified expert, answering the seller-zone question per case.
 3. Only then test the alternatives in §5.3, and then the observation packet in §6.2.
@@ -211,4 +216,4 @@ Fix each definition before looking at labels or outcomes.
 - لا توجد في الحالات الإحدى عشرة صفقة ضمن نطاق V1، ولذلك لا تقيس هذه العينة قدرة التعرف على الدخول الصحيح.
 - في SMR اكتمل **الفيكي باترن** على ربع الساعة ووقف النموذج 3.11%، وفات Sonnet.
 - في FIG اكتمل الفيكي داخل **قمة سابقة مخترقة** على الساعة، والمانع هو **منطقة البائعين** كما يعرّفها المحرك، وليس المسار.
-- حالة الابتلاعية الشرائية (QBTS) رأي غير مؤكد: لم يُفحص الدايفرجنس السلبي، وأقرب عائق على بعد ضعف المخاطرة مرة واحدة.
+- حالة الابتلاعية الشرائية (QBTS) رأي غير مؤكد: لم يُفحص الدايفرجنس السلبي، وأقرب عائق على مسافة تساوي المخاطرة نفسها (1R).

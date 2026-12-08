@@ -62,3 +62,8 @@ still credit him with another member's part. Statements cited without any `g#` o
 - The original registry is restored byte for byte (the `D-120` in-place status fields are removed). All corrections are
   in `registries/adjudication_corrections.json`. Neither case is certified; the exam script still treats both as
   unresolved.
+
+## 8. Further lines found to be Mod's (`D-122`)
+`g#15522` (failed inside bar becomes a fakey), `g#25433, 25437, 25533` (a bearish engulfing cancels the setup) and
+`g#25501, 25506` (demand-zone management, about 1:3). None is mandatory (`D-121`). The review packet's method excerpts
+cite none of them.

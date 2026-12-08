@@ -5,3 +5,5 @@
 - **Skipped:** terminal and remediation suites (no code under them changed).
 - **UNVERIFIED:** trend and zone judgments (no certified labels). **BLOCKED:** positive reference.
 - **Next:** owner decision on report §7.
+- **Private evidence beside the preserved assessment:** `claims_check.py` c7aa9388…, `crosswalk.json` ddae580f…, `restriction_tally.json` 22d6e693….
+- **Follow-up commit:** withdrew a wrong finding of mine against the reviewer (case 16 zones are low-to-close), counted the width abstain in the tally (16 became 12, 186 became 140).

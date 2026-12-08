@@ -98,7 +98,10 @@ def main(scratch: Path):
                 dq.discard("HTF_NEGATIVITY_PRESENT")
                 if "down" in obs.htf_trends.values():
                     dq.add("LEGACY_TREND_DOWN")
-            if obs.status == "ABSTAIN":
+            # the engine applies its width abstain only when nothing else disqualifies; flag it on every row so that
+            # removing another gate cannot silently skip it
+            bz = obs.buyer_zone
+            if bz and (bz["hi"] - bz["lo"]) / bz["hi"] * 100.0 > 8.0:
                 dq.add("WIDTH_ABSTAIN")
             up = all(classify_structure(frames[f], cut)["state"] in UP_STRUCTURE for f in (1440, 60))
             if not up:
