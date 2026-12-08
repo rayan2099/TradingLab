@@ -35,7 +35,8 @@ has a **body bearish engulfing at the highs on 04-17** (04-16 `105.2→106.5`, 0
 red days into the zone. `docs/METHODOLOGICAL_RECONCILIATION_V1.md` item 2 lists "HTF bearish engulfing" as blocking
 (`CANDLES_VOLUME_RULES.md#L553`, `g#16429,16455`), but `evaluate_v1_setup` never computes it. The 04-17 open equals the 04-16 close (`106.5`), so it is an engulfing only under an inclusive body definition. That line sits before
 the section's "Teacher" sub-heading, so its attribution needs checking. The ENTER reference label for ALT-DEV-1
-depends on this open point.
+depends on this open point. The packet's compact rules never mentioned engulfing, so the omission is not
+attributable to the model alone. Owner question 1 raises the related 60m case.
 
 ## 3. Rule semantics: before and after
 
@@ -90,7 +91,7 @@ Roles are an engineering reading, not a teacher ruling.
 |---|---|---|
 | Requirement, mandatory | `zone.broken_high`, `pattern.fakey`, `method.stop` | none new |
 | Requirement, if listed | `zone.buyer`, `zone.opposite`, `method.entry` | whether `zone.opposite` is a requirement at all |
-| Disqualifier, mandatory | `zone.downtrend`, `zone.seller` | teacher allows a speculative bounce in a downtrend (`CANDLES_VOLUME_RULES.md#L108`); 2R and overlap tests are engineering policy |
+| Disqualifier, mandatory | `zone.downtrend`, `zone.seller` | V1 already adopted the downtrend block (reconciliation item 2, `f22dccf`), though lesson 2 allows a speculative bounce (`CANDLES_VOLUME_RULES.md#L108`); 2R and overlap tests are engineering policy |
 | Disqualifier, if listed | `zone.prior_high`, `volume.below` | timeframe and distance that make them blocking |
 | Observation | `zone.uptrend`, `volume.definition` | none |
 | Unclassified → observation, **bearish in the source** | `zone.broken_low`, `candle.sell`, `candle.gap_up_sell`, `pattern.engulf_bear`, `pattern.false_breakout`, `pattern.shooting`, `pattern.doji_bear`, `pattern.below_buy`, `pattern.div_bear` | whether and when each blocks a long; today only a model-declared BLOCKING condition does |
@@ -100,22 +101,27 @@ Roles are an engineering reading, not a teacher ruling.
 
 | Kind | Blocker | Research mode (replay, no orders) | Production mode |
 |---|---|---|---|
-| Methodology / owner | downtrend and HTF-engulfing questions, plus the 5 in `OWNER_ADJUDICATION_ARABIC.md`; 0 teacher-certified labels | limits what a result can claim | blocks |
+| Methodology / owner | HTF bearish engulfing is listed as blocking but not implemented (question 7); 5 earlier questions in `OWNER_ADJUDICATION_ARABIC.md`; 0 teacher-certified labels | limits what a result can claim | blocks |
 | Structured output | no model has ever answered under v2 | blocks trusting results | blocks |
 | Validation | legacy semantics remain the default in `build_ai_prompt`, `AIDecisionProvider` and the pilot scorers (kept for frozen reproducibility) | a new runner must use v2 with `require_contract_v2=True` | blocks |
 | Model | discovery and chart reading untested: packets pre-compute zones, pattern and R:R; fixtures are tiny and synthetic | the main unknown | blocks |
 | Infrastructure | `fence_current_step` is called by no runner; single-turn decision files have no fence | wire before unattended runs | blocks |
 | Infrastructure | no cancel call, no token or tool caps (`ERR-022`); sealed-path deny not configured | checked after the fact | blocks |
+| Operations | v2 adds 2,075 bytes to each packet (1,018 → 3,093 contract bytes); ALT-DEV-1 already used 47,495 of 50,000 new-input tokens | measure on the first v2 run | may breach the limit |
+| Validation | v2 blocks ENTER on an unknown HTF trend, while `evaluate_v1_setup` treats unknown as non-blocking | a reference ENTER with few daily bars would be gated | decide which is intended |
 | Operations | quota not observable; Antigravity quota exhausted until 2026-12-15 | schedule | blocks |
 | Approval | PTDP protocol `v1-bullish-fakey-paper` not approved | no paper orders | blocks |
 
 **Late responses:** on the file-exchange path a fenced cutoff is refused permanently, including after a host restart
-(tested). This does not stop inference or limit tokens, and nothing triggers the fence automatically yet.
+(tested). The fence covers the **cutoff, not the turn**: a request carries no turn identity, so an expired turn that is
+still running could read newly staged state and submit under the next cutoff. This does not stop inference or limit
+tokens, and nothing triggers the fence automatically yet.
 
 ## 8. Readiness and next action
 **Not ready** for autonomous historical market investigation. ERR-023 is fixed in the opt-in contract and tested
 offline, which says nothing yet about the model's behaviour under it.
 
-**Smallest next action (owner):** answer the two new questions at the end of `OWNER_ADJUDICATION_ARABIC.md`.
-After that, separately authorised: wire v2 and the fence into the investigation runner and check them on fresh
-development cases.
+**Smallest next action (owner):** answer question 7 at the end of `OWNER_ADJUDICATION_ARABIC.md`; it decides whether
+a setup like ALT-DEV-1 is a valid ENTER reference. Question 6 only asks to confirm an existing V1 policy. Then,
+separately authorised: wire v2 and the fence (with a per-turn identifier) into the investigation runner and check
+them on fresh development cases.

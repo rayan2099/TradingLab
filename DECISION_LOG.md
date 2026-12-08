@@ -1074,6 +1074,6 @@
 
 ### D-111 · ERR-023 investigated; polarity-aware contract completed (`$0.00`, 2026-12-08, Claude Code)
 - **Decision:** Continued Antigravity's uncommitted draft. `mandatory_rule_evaluation` gains an opt-in `v2_polarity` contract (requirement / disqualifier / observation, one question per classified rule, fail-closed on unknown or unsupported claims). Durable late-request fence on the file exchange. Legacy semantics, frozen artifacts and the FAILED gate verdict unchanged. No examination, model comparison or inference on trading cases.
-- **Not decided (owner):** HTF downtrend as a hard block; whether a daily bearish engulfing blocks a lower-timeframe fakey. Rule roles are engineering policy until adjudicated.
+- **Not decided (owner):** how a daily bearish engulfing applies to a lower-timeframe fakey (listed as blocking in the V1 reconciliation, not implemented). The V1 downtrend block stays in force; confirmation is optional. Rule roles are engineering policy until adjudicated.
 - **Evidence:** `docs/ERR023_INVESTIGATION_REPORT.md`, `core/test_rule_polarity.py`, `ERROR_REGISTRY.md` (`ERR-023`).
 - **Status:** IMPLEMENTED + TESTED; NOT MODEL-VALIDATED.
