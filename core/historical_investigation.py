@@ -27,6 +27,8 @@ ZONE_MATCH_TOL = 0.005   # engineering matching tolerance (same 0.5% as the leve
 LEVEL_FACT_TOL = 0.001   # a declared zone edge must sit on a printed price of its timeframe
 COLUMNS = ["time_et", "o", "h", "l", "c", "v"]
 KNOWLEDGE = "COMPACT_V1_KNOWLEDGE.md"
+# Checked after each call (observed thresholds, not enforceable ceilings); a breach stops the batch.
+ENVELOPE = {"input_tokens": 80_000, "output_tokens": 48_000}
 
 
 def _iso(ms: int) -> str:
@@ -235,7 +237,32 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
         return moved
 
 
-def build_prompt(host: ResearchExchangeHost, request_id: str, request_file: Path, readable: List[Path], last_round: bool) -> str:
+def stop_condition(inv: Dict[str, Any]) -> Optional[str]:
+    """Reasons that stop the whole batch. Analytical errors are not among them."""
+    if inv.get("served_model_verified") is False:
+        return "served_model_unverified"
+    if inv.get("harness") == "claude_code_cli":
+        billing = inv.get("billing")
+        if billing is None or billing["using_overage"]:
+            return "billing_unverified_or_overage"
+    for key, limit in ENVELOPE.items():
+        if (inv.get(key) or 0) > limit:
+            return f"resource_envelope_breach_{key}"
+    return None
+
+
+def audit_causality(host: ResearchExchangeHost) -> None:
+    """Fail before a call if any served bar is not strictly older than the cutoff."""
+    limit = datetime.fromtimestamp(host.lab.cutoff / 1000.0, tz=ET).strftime("%Y-%m-%d %H:%M")
+    for path in host.responses_dir.glob("*.json"):
+        for result in json.loads(path.read_text(encoding="utf-8")).get("results", []):
+            if "Future data" in str(result.get("error", "")) or any(
+                    str(bar).split(",")[0] >= limit for bar in (result.get("chart") or {}).get("bars", [])):
+                raise RuntimeError(f"future_data_leak in {path.name}")
+
+
+def build_prompt(host: ResearchExchangeHost, request_id: str, request_file: Path, readable: List[Path], last_round: bool,
+                 round_label: str = "") -> str:
     return (
         "You are TradingLab Role B, investigating a historical market session with Abu Abdullah's V1 methodology.\n"
         "Research only: no orders exist. Read these files and nothing else:\n"
@@ -246,7 +273,9 @@ def build_prompt(host: ResearchExchangeHost, request_id: str, request_file: Path
         "Identify structure, zones and patterns yourself from the bars and charts.\n"
         "Owner V1 restriction: ENTER only when daily and 60m structure from confirmed swings is upward or a correction "
         "inside an upward structure; mixed, sideways or too-few swings is undetermined and blocks ENTER.\n"
-        "explanation_ar must be Arabic in Abu Abdullah's terms. Keep reasoning brief.\n"
+        "explanation_ar must be Arabic in Abu Abdullah's terms.\n"
+        f"{round_label}This round is cut off after 120 seconds and nothing is kept if it is: read all files at once, "
+        "reason briefly, keep every text field short, and decide only on symbols you actually examined.\n"
         + ("This is the LAST round of this step: submit any decisions and finish_step now.\n" if last_round
            else "End with finish_step when you are done with this step.\n")
     )
@@ -273,20 +302,30 @@ def run_investigation(host: ResearchExchangeHost, controller: Any, *, steps: int
             readable = [host.in_dir / KNOWLEDGE, host.in_dir / "step_state.json",
                         *sorted(host.responses_dir.glob("*.json")), *sorted(host.charts_dir.glob("*.png"))]
 
-            def invoke(callback, request_id=request_id, request_file=request_file, readable=readable, last=last):
+            if getattr(controller, "calls_made", 0) >= getattr(controller, "max_calls", float("inf")):
+                summary["stopped_reason"] = "call_budget_reached"
+                break
+            audit_causality(host)
+            label = f"Round {r + 1} of {rounds_per_step} for this step. "
+
+            def invoke(callback, request_id=request_id, request_file=request_file, readable=readable, last=last, label=label):
                 inv = controller.invoke_once(
-                    request_id, request_id, build_prompt(host, request_id, request_file, readable, last),
+                    request_id, request_id, build_prompt(host, request_id, request_file, readable, last, label),
                     on_finish_or_timeout=callback, read_files=readable, write_file=request_file)
-                if inv.get("ok") and inv.get("served_model_verified") is False:
-                    inv = {**inv, "ok": False, "status": "served_model_unverified"}
+                stop = stop_condition(inv)
+                if inv.get("ok") and stop:
+                    inv = {**inv, "ok": False, "status": stop}
                 host.current_invocation = inv
                 return inv
 
             res = run_guarded_exchange_turn(host, cutoff, invoke, final_round=last)
             inv = res["invocation"]
-            rounds.append({k: inv.get(k) for k in ("status", "latency_seconds", "input_tokens", "output_tokens",
-                                                    "cache_read_tokens", "observed_models")}
-                          | {"request_written": request_file.is_file()})
+            rounds.append({k: inv.get(k) for k in (
+                "status", "latency_seconds", "input_tokens", "uncached_input_tokens", "cache_creation_input_tokens",
+                "cache_read_tokens", "output_tokens", "thinking_blocks", "thinking_chars", "max_token_recoveries",
+                "tool_calls_count", "num_turns", "observed_models", "billing")}
+                | {"request_written": request_file.is_file(),
+                   "request_bytes": request_file.stat().st_size if request_file.is_file() else 0})
             if not res["ok"]:
                 summary["stopped_reason"] = f"invocation_{inv.get('status')}"
                 break

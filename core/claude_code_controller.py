@@ -102,6 +102,8 @@ def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List
     n_assistant = 0
     result: Dict[str, Any] = {}
     assistant_models: set = set()
+    rate_limits: List[Dict[str, Any]] = []
+    thinking_blocks = thinking_chars = recoveries = 0
     for line in lines:
         line = line.strip()
         if not line:
@@ -111,6 +113,10 @@ def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List
         except json.JSONDecodeError:
             continue
         t = ev.get("type")
+        if t == "rate_limit_event":
+            rate_limits.append(ev.get("rate_limit_info") or {})
+        if t == "user" and "Output token limit hit" in line:
+            recoveries += 1
         if t == "system" and ev.get("subtype") == "init":
             init_model = ev.get("model")
             init_tools = ev.get("tools")
@@ -121,6 +127,9 @@ def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List
             if msg.get("model"):
                 assistant_models.add(msg["model"])
             for block in msg.get("content") or []:
+                if block.get("type") == "thinking":
+                    thinking_blocks += 1
+                    thinking_chars += len(str(block.get("thinking") or ""))
                 if block.get("type") == "tool_use":
                     tool_calls.append({"id": block.get("id"), "name": block.get("name"), "input": block.get("input") or {}})
         elif t == "user":
@@ -157,6 +166,10 @@ def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List
         "cache_read_input_tokens": int(usage.get("cache_read_input_tokens") or 0),
         "output_tokens": int(usage.get("output_tokens") or 0),
         "num_turns": result.get("num_turns"),
+        "rate_limits": rate_limits,
+        "thinking_blocks": thinking_blocks,
+        "thinking_chars": thinking_chars,
+        "max_token_recoveries": recoveries,
         "is_error": result.get("is_error"),
         "result_subtype": result.get("subtype"),
         "notional_cost_usd": result.get("total_cost_usd"),
@@ -314,6 +327,15 @@ class ClaudeCodeController:
             "cache_read_tokens": tel["cache_read_input_tokens"],
             "output_tokens": tel["output_tokens"],
             "num_turns": tel["num_turns"],
+            # None when the CLI sent no rate-limit event: overage state is then unknown, not "off".
+            "billing": ({"using_overage": any(r.get("isUsingOverage") is not False for r in tel["rate_limits"]),
+                         "overage_status": sorted({str(r.get("overageStatus")) for r in tel["rate_limits"]}),
+                         "limit_status": sorted({str(r.get("status")) for r in tel["rate_limits"]})}
+                        if tel["rate_limits"] else None),
+            "thinking_blocks": tel["thinking_blocks"],
+            "thinking_chars": tel["thinking_chars"],
+            "max_token_recoveries": tel["max_token_recoveries"],
+            "tool_calls_count": tel["tool_calls_count"],
             "notional_cost_usd": tel["notional_cost_usd"],
             "returncode": proc.returncode,
             "telemetry_dir": str(run_dir),

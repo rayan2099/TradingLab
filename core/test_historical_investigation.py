@@ -7,7 +7,8 @@ import unittest
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
-from core.historical_investigation import ResearchExchangeHost, map_declared_zones, run_investigation
+from core.historical_investigation import (ResearchExchangeHost, map_declared_zones, run_investigation,
+                                           stop_condition)
 from core.role_b_file_exchange import ET, Lab
 from core.role_b_isolation import ensure_role_b_context
 
@@ -174,6 +175,17 @@ class ResearchRunnerTests(unittest.TestCase):
     def test_no_default_controller(self):
         with self.assertRaises(ValueError):
             run_investigation(self.host, None, steps=1, rounds_per_step=1, advance_minutes=60)
+
+
+class StopConditionTests(unittest.TestCase):
+    def test_only_integrity_and_envelope_problems_stop_the_batch(self):
+        ok = {"harness": "claude_code_cli", "served_model_verified": True, "billing": {"using_overage": False},
+              "input_tokens": 20_000, "output_tokens": 9_000}
+        self.assertIsNone(stop_condition(ok))
+        self.assertEqual(stop_condition({**ok, "billing": None}), "billing_unverified_or_overage")
+        self.assertEqual(stop_condition({**ok, "billing": {"using_overage": True}}), "billing_unverified_or_overage")
+        self.assertEqual(stop_condition({**ok, "served_model_verified": False}), "served_model_unverified")
+        self.assertEqual(stop_condition({**ok, "input_tokens": 90_000}), "resource_envelope_breach_input_tokens")
 
 
 class ZoneMappingTests(unittest.TestCase):
