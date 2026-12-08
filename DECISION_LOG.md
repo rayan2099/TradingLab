@@ -1197,3 +1197,8 @@
 - Owner: no configuration promoted; V1 and results preserved; earnings practice is not a universal rule, both readings kept; record the three-case disclosure and flag the cases; no further Fakey-only optimization, perception code kept; audit the whole method and propose a roadmap, then stop.
 - Done: `docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md` (77 concepts, 9 in V1); `ERR-035` with `registries/evalset_v1_exposure_flags.json`; closure addendum in the V2-01 final report; dated correction in the rules document.
 - Proposed, not decided: volume candle and zone location first, then stop and exit handling on fixed entries; new unexposed data before any profit figure.
+
+### D-130 · Component research, phase one: volume candles and zone location specified (2026-12-08, `$0.00`, nothing run or queried)
+- Owner: coverage audit at `e84752f` accepted; V1 and V2-01 frozen; move from optimizing one setup to measuring component contributions, starting with volume candles and location; specify, do not run; stop for approval.
+- Done: `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md`; combined exclusion rule added to the frozen-set flags.
+- Proposed, not approved: three primary hypotheses, engineering definitions, US data 2021 to November 2025 in three partitions.

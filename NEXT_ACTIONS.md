@@ -269,3 +269,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 - Owner decides: whether volume candle and zone location are the next study; the starting volume definition; whether to set aside unexposed data now.
 - If approved, the first step is Stage 0 (written definitions, no outcomes) in `docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md`.
 - Any later scoring of the frozen set reports results with and without `EV-18`, `EV-19`, `EV-22`.
+
+## 2026-12-08 — Volume and location specification awaiting approval (`D-130`)
+- BLOCKED on the owner: definitions and hypotheses (spec §4 and §3); development-data download; then counts, then the event study, each authorized separately.
+- First step after approval: event module with synthetic tests in the existing layout; no download or run without its own approval.
+- Free disk space on the Mac was about 2.5 GB.

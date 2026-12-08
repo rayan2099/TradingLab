@@ -3,8 +3,21 @@
   "manifest_sha256_prefix": "28fb7e3048e1",
   "rule": "Any future scoring of this set reports every result twice: with all cases, and without the flagged cases. Flagged cases are not deleted, replaced or regenerated.",
   "flags": [
-    {"case_id": "EV-18", "incident": "ERR-035", "external_queries": 2},
-    {"case_id": "EV-22", "incident": "ERR-035", "external_queries": 1},
-    {"case_id": "EV-19", "incident": "ERR-035", "external_queries": 1}
-  ]
+    {
+      "case_id": "EV-18",
+      "incident": "ERR-035",
+      "external_queries": 2
+    },
+    {
+      "case_id": "EV-22",
+      "incident": "ERR-035",
+      "external_queries": 1
+    },
+    {
+      "case_id": "EV-19",
+      "incident": "ERR-035",
+      "external_queries": 1
+    }
+  ],
+  "combined_rule": "Exclusion set for sensitivity reporting = union of the cases flagged here and the cases marked shares_day_with_first_run in the private manifest. Each case is excluded once; a case with both reasons is listed under both. Report all cases and the set without the union."
 }

@@ -331,6 +331,8 @@ Scores are my engineering judgement, 1 (low) to 3 (high). Fidelity = how central
 ## Proposed roadmap (not authorized, no strategy)
 Each stage needs your approval and ends with a stop or continue decision.
 
+> **Correction 2026-12-08 (`D-130`):** Stage 1 cannot be done numerically. The teacher's examples are mostly Saudi shares and no Saudi price data is held. See `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md`.
+
 | Stage | Question | What would be done | Stop if |
 |---|---|---|---|
 | 0. Definitions | What exactly will be measured? | Fix one volume-candle definition, zone boundaries and the stock universe in writing, with every number marked as engineering. No outcomes | You do not accept the definitions |
