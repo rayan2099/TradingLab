@@ -39,6 +39,9 @@ from core.role_b_file_exchange import atomic_write_json, validate_compact_packet
 
 RUN_NAME = "dev_v2"
 REQUESTED_MODEL = "claude-sonnet-5-5-medium"  # unchanged; no model switching
+# Claude Code harness (D-113): same model and effort, requested as two settings; distinct harness.
+CLAUDE_CODE_MODEL = "claude-sonnet-5-5"
+CLAUDE_CODE_EFFORT = "medium"
 DEADLINE_S = 120.0
 LIMITS = {"latency_s": DEADLINE_S, "tools": 12, "output_tokens": 4000, "new_input_tokens": 50000}
 RULE_IDS = (
@@ -244,11 +247,8 @@ def evaluate_limits(inv: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def run(ctx, cases, staged, sealed: Path, controller: Any = None) -> Dict[str, Any]:
-    if controller is None:  # pragma: no cover - real inference, needs owner authorization
-        from core.pilot_a01 import ROLE_B_PROJECT_ID, RoleBController  # noqa: PLC0415
-
-        controller = RoleBController(max_calls=len(cases), timeout_seconds=int(DEADLINE_S), requested_model=REQUESTED_MODEL,
-                                     project_id=ROLE_B_PROJECT_ID, workspace_dir=ctx.workspace_dir)
+    if controller is None:
+        raise SystemExit("Refusing to run without an explicit, verified execution harness (see --harness).")
     ctrl = controller
     guard = DecisionTurnGuard(ctx.pilot_root / "host_state", RUN_NAME)
     results: List[Dict[str, Any]] = []
@@ -275,16 +275,19 @@ def _run_cases(ctx, cases, staged, ctrl, guard, results, summary, flush) -> None
         sub = ctx.submissions_dir / RUN_NAME / f"{cid}_decision.json"
         guard.open_turn(cid, c["cutoff"], DEADLINE_S, sub)
         pngs = [str(ctx.inputs_dir / RUN_NAME / n) for n in staged[cid]["charts"]]
+        cc = getattr(ctrl, "accepts_case_paths", False)
+        write_tool = "the Write tool" if cc else "write_file"
         prompt = (
             "You are TradingLab Role B applying Abu Abdullah's V1 methodology.\n"
-            f"ISOLATION: read ONLY `{in_file}` and these charts: {json.dumps(pngs)}. Write ONLY `{sub}` with write_file. "
-            "No run_command, no subagents, no other files.\n"
+            f"ISOLATION: read ONLY `{in_file}` and these charts: {json.dumps(pngs)}. Write ONLY `{sub}` with {write_tool}. "
+            "No shell commands, no subagents, no other files.\n"
             "The packet gives raw bars and candidate price levels only. Determine trend, zone validity, the pattern, stop and R:R "
             "yourself from the bars and charts. Decide ENTER, NO_TRADE or ABSTAIN. Use contract_version \"v2_polarity\" and the "
             "rule_roles table exactly. explanation_ar <= 90 Arabic words. Write one JSON file, then reply "
             f"{{\"case_id\": \"{cid}\", \"submitted\": true}}."
         )
-        inv = guard.run_turn(cid, lambda cb: ctrl.invoke_once(f"DEVV2_{cid}", f"Dev v2 {cid}", prompt, on_finish_or_timeout=cb))
+        extra = {"read_files": [in_file] + [Path(p) for p in pngs], "write_file": sub} if cc else {}
+        inv = guard.run_turn(cid, lambda cb: ctrl.invoke_once(f"DEVV2_{cid}", f"Dev v2 {cid}", prompt, on_finish_or_timeout=cb, **extra))
         outcome = guard.accept(cid, inv, staged[cid]["blinded"], c["obs"])
         rep = outcome.report
         observed = inv.get("observed_models") or []
@@ -296,6 +299,10 @@ def _run_cases(ctx, cases, staged, ctrl, guard, results, summary, flush) -> None
             "raw_decision": getattr(rep, "raw_decision", None), "gated_decision": outcome.gated_decision,
             "valid_schema": getattr(rep, "valid_schema", False), "entailment": getattr(rep, "entailment_overall", "missing"),
             "observed_models": observed, "served_model_verified": model_ok, "limits": lim, "security_passed": security_ok,
+            "harness": getattr(ctrl, "harness", "antigravity"), "telemetry": {k: inv.get(k) for k in (
+                "status", "latency_seconds", "input_tokens", "uncached_input_tokens", "cache_creation_input_tokens",
+                "cache_read_tokens", "output_tokens", "num_turns", "requested_model", "requested_effort", "effort_verified",
+                "notional_cost_usd", "telemetry_dir", "security_audit")},
             "submission_sha256": outcome.submission_sha256,
         }
         row["pass"] = (outcome.accepted and row["valid_schema"] and row["entailment"] == "pass"
@@ -320,6 +327,8 @@ def main() -> int:
     ap.add_argument("--dry", action="store_true", help="build cases and print the key without staging anything")
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--owner-authorization", default="", help="owner's written authorization reference for inference")
+    ap.add_argument("--harness", choices=("claude_code",), help="execution harness; Antigravity is not reachable from this runner")
+    ap.add_argument("--probe-summary", default="", help="path of a PASSED probe summary (required with --harness claude_code)")
     args = ap.parse_args()
     cases = build_cases()
     key = {c["case_id"]: {"expected": c["expected"], "deterministic_status": c["obs"].status, "purpose": c["purpose"],
@@ -329,7 +338,23 @@ def main() -> int:
         return 0
     if args.run and not args.owner_authorization.strip():
         raise SystemExit("Refusing --run: inference on trading cases needs the owner's separate authorization.")
-    out = prepare_and_maybe_run(ensure_role_b_context(), cases, key, run_cases=args.run)
+    ctx = ensure_role_b_context()
+    controller = None
+    if args.run:
+        if args.harness != "claude_code":
+            raise SystemExit("Refusing --run: choose --harness claude_code.")
+        probe = json.loads(Path(args.probe_summary).read_text(encoding="utf-8")) if args.probe_summary else {}
+        if probe.get("verdict") != "PASSED":
+            raise SystemExit("Refusing --run: the non-trading harness probe has not PASSED.")
+        from core.claude_code_controller import ClaudeCodeController, isolation_deny_roots  # noqa: PLC0415
+
+        controller = ClaudeCodeController(
+            model=CLAUDE_CODE_MODEL, effort=CLAUDE_CODE_EFFORT, max_calls=len(cases), timeout_seconds=DEADLINE_S,
+            run_root=ctx.pilot_root / "host_state" / "claude_code_runs" / RUN_NAME,
+            deny_roots=lambda: isolation_deny_roots(ctx.pilot_root, keep={RUN_NAME}),
+            max_output_tokens_per_response=LIMITS["output_tokens"],
+        )
+    out = prepare_and_maybe_run(ctx, cases, key, run_cases=args.run, controller=controller)
     print(json.dumps(out, ensure_ascii=False, indent=2))
     return 0
 
