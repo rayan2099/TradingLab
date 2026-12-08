@@ -1157,3 +1157,8 @@
 - Owner: preserve the assessment as an independent AI opinion, reconcile, assess overconstraint and hybrid feasibility, change nothing in V1.
 - Report: `docs/INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08.md`. All 11 cases are non-entries under V1 for reviewer, engine and (4 cases) Sonnet, so the set cannot measure V1 entry recall.
 - **Recommendation (not a decision):** build a teacher-labelled positive reference before changing the strategy or calling a model.
+
+### D-123 · Hybrid perception foundation (2026-12-08, `$0.00`, no model call)
+- Owner: accept the reconciliation; separate computational perception from AI judgment; do not wait for adjudication on measurable capabilities; discretionary readings stay uncertified. No strategy, radar, examination, order or PTDP change.
+- Done: observation layer and evidence interface (additive; V1 engine, trend classifier and exchange host unchanged), seller-zone diagnostic, seven Arabic expert questions, fresh-set proposal. Report: `docs/HYBRID_PERCEPTION_FOUNDATION_2026-12-08.md`.
+- Status: IMPLEMENTED and TESTED offline. Not validated by a model or an expert.

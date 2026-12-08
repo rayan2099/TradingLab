@@ -104,3 +104,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - Independent review copy and attribution corrections: `D-121` in [[DECISION_LOG]].
 
 - Independent review reconciliation: [[INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08]] (`D-122`).
+- Hybrid perception foundation: [[HYBRID_PERCEPTION_FOUNDATION_2026-12-08]] (`D-123`); expert questions: [[EXPERT_QUESTIONS_ARABIC]].

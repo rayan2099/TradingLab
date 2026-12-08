@@ -232,3 +232,9 @@ Supersedes item 2 of the `D-119` list. No model call is authorized.
 1. [OWNER] Approve or reject building a teacher/expert-labelled positive reference (report §7).
 2. [OWNER] Questions: which highs are seller zones; may a fakey cross sessions; may sweep and close be one candle.
 3. No model call, V1 change or architecture work is authorized.
+
+## 2026-12-08 — After the perception foundation (`D-123`)
+1. BLOCKED on owner: give `TradingLab_Expert_Questions_AR.html` to a qualified expert (or answer it).
+2. BLOCKED on owner: approve the fresh evaluation set (23 cases) and whether dates after 08-31 may be used.
+3. BLOCKED on owner: decide how a model's own zone is graded before any run with observations.
+No model call, strategy change or order is authorized. Details: `docs/HYBRID_PERCEPTION_FOUNDATION_2026-12-08.md`.

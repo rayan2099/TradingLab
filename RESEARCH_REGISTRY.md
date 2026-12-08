@@ -70,3 +70,4 @@
 - `docs/INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08.md` — three-way crosswalk, restriction provenance and tally, observation-packet proposal (`D-122`). Scripts: `scripts/reconcile_independent_review.py`, `scripts/restriction_tally.py`.
 - **H-SELLER-DEF** (`D-122`): the seller-zone detector, more than the 2R number, drives exclusions (140 of 334 closes pass non-trend gates without the three seller gates, 12 with them). Untested against labels.
 - **H-XSESSION-FAKEY** (`D-122`): same-session limit is stricter than the source; 234 skipped shape closes in development data.
+- `docs/HYBRID_PERCEPTION_FOUNDATION_2026-12-08.md` (`D-123`): observation layer, seller-zone diagnostic, fresh-set proposal. **H-SELLER-DEF** refined: exclusions come mainly from zone density (median 16 prior-high zones above entry), not one attribute. **H-MOTHER-CHOICE** (open): several mothers can complete on one candle on both sides of the 3% limit.
