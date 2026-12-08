@@ -1152,3 +1152,8 @@
 ### D-121 · Mod statements are never mandatory; TL-EXAM-008 corrected; review ZIP delivered (2026-12-08, `$0.00`)
 - Owner: apply the attribution correction to TL-EXAM-008 and to any case; preserve original examination records; document corrections separately; certify neither 008 nor 009. Recorded in `registries/adjudication_corrections.json`; original registry restored unchanged.
 - Review packet leak found and removed from the delivered copy (`ERR-029`): `~/Desktop/TradingLab_Independent_Review.zip`, 11 of 16 cases, sha256 `a6887b5e1e24adfdc20737c59b146c26cafb72030210502593d6aa4cd6ac7342`. Original packet and sealed evaluation selection unchanged.
+
+### D-122 · Independent review reconciled; strategy and perception assessment (2026-12-08, `$0.00`, no model call)
+- Owner: preserve the assessment as an independent AI opinion, reconcile, assess overconstraint and hybrid feasibility, change nothing in V1.
+- Report: `docs/INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08.md`. All 11 cases are non-entries under V1 for reviewer, engine and (4 cases) Sonnet, so the set cannot measure V1 entry recall.
+- **Recommendation (not a decision):** build a teacher-labelled positive reference before changing the strategy or calling a model.

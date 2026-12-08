@@ -102,3 +102,5 @@ Never infer readiness from software test counts. Never expose held-out reference
 - Owner rulings `D-120` (TL-EXAM-009 not certified; format retry; fakey miss) are in [[DECISION_LOG]]; waiting on independent review.
 
 - Independent review copy and attribution corrections: `D-121` in [[DECISION_LOG]].
+
+- Independent review reconciliation: [[INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08]] (`D-122`).

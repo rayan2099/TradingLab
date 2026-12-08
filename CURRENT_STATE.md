@@ -295,3 +295,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-120` (2026-12-08): development report accepted; TL-EXAM-009's Mod question withdrawn, case still not certified; no inference authorized. Waiting on independent methodological review.
 
 - `D-121` (2026-12-08): leak-free review copy (11 cases) on the owner's Desktop; TL-EXAM-008/009 uncertified. Waiting on independent methodological review.
+
+- `D-122` (2026-12-08): independent review reconciled (`docs/INDEPENDENT_REVIEW_RECONCILIATION_2026-12-08.md`). V1 unchanged. Blocker: no certified positive reference.

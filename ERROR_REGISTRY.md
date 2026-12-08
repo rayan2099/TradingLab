@@ -184,3 +184,7 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - **Failure:** `TradingLab_review_packet_01.zip` held the same stock at more than one cutoff (4 stocks; one at three), so a later case revealed what happened after an earlier one. I had reported it as containing no future data.
 - **Root cause:** each case was causal on its own; cases were not checked against each other.
 - **Layer:** data-acquisition / software. **Correction:** delivered copy keeps only each stock's earliest cutoff (11 cases; CASE-03, 07, 10, 11, 13 held back). Builder code not changed. **Status:** TESTED for this copy. If the original zip was already shown to a reviewer, labels for the 5 earlier affected cases (CASE-02, 08, 09, 12, 13) are not independent.
+
+## ERR-030 — engine reason code mixes two causes (2026-12-08)
+- **Failure:** `evaluate_v1_setup` reports `HTF_NEGATIVITY_PRESENT` both for a higher-frame downtrend and for an entry inside a seller zone (FIG: both frames up).
+- **Layer:** software / diagnostics. **Effect:** misleading reason, same decision. **Status:** OBSERVED; not changed (V1 frozen).
