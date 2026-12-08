@@ -33,7 +33,7 @@ inside the entry or the buyer zone.
 One consideration neither the model, the deterministic engine nor the packet addressed: the synthetic daily chart
 has a **body bearish engulfing at the highs on 04-17** (04-16 `105.2→106.5`, 04-17 `106.5→104.8`), followed by three
 red days into the zone. `docs/METHODOLOGICAL_RECONCILIATION_V1.md` item 2 lists "HTF bearish engulfing" as blocking
-(`CANDLES_VOLUME_RULES.md#L553`, `g#16429,16455`), but `evaluate_v1_setup` never computes it. That line sits before
+(`CANDLES_VOLUME_RULES.md#L553`, `g#16429,16455`), but `evaluate_v1_setup` never computes it. The 04-17 open equals the 04-16 close (`106.5`), so it is an engulfing only under an inclusive body definition. That line sits before
 the section's "Teacher" sub-heading, so its attribution needs checking. The ENTER reference label for ALT-DEV-1
 depends on this open point.
 
