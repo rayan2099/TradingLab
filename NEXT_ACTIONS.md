@@ -263,3 +263,9 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 - STOPPED. The earnings lookup is done. No further analysis of this dataset without a new authorization.
 - For the owner to decide if work resumes: which reading of the earnings practice applies to US stocks; stop type; required trend frames; seller-zone significance.
 - Any future performance question needs one definition frozen first, then forward data with real broker costs.
+
+## 2026-12-08 — Coverage audit done, roadmap proposed (`D-129`)
+- STOPPED. No experiment, lookup or model call is authorized.
+- Owner decides: whether volume candle and zone location are the next study; the starting volume definition; whether to set aside unexposed data now.
+- If approved, the first step is Stage 0 (written definitions, no outcomes) in `docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md`.
+- Any later scoring of the frozen set reports results with and without `EV-18`, `EV-19`, `EV-22`.

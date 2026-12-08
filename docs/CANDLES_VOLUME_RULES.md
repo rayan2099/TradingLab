@@ -428,6 +428,8 @@ Still open in the course, with what we have so far:
 
 ## 7. Gaps — what's still missing
 
+> **Correction 2026-12-08 (`D-129`):** the owner's transcript now covers lessons 4 and 5, so two lines below are out of date. Lesson 5 (screen design) does describe their market surveillance method. See `docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md`.
+
 - **Spoken content**: lessons 1 and 2 (`msg 7, 26`) are done `[audio]`, checked against the videos; lesson 3 is done for slides 6–12 (`msg 43` from ~18:30). Still missing: lesson 3 slides 1–5, lessons 4–5 (`msg 67, 73`), the discussion videos (`msg 8, 68, 74`, and `msg 44` after 20:00; `msg 27` and `msg 44` 0–20:00 done `[audio]`; lesson 1 says the discussion «لا تقل أهمية» than the lesson), the live session (`msg 76`), and course B's long lessons. The user is supplying transcripts.
 - Exact volume-candle threshold, exit/target rule, and position sizing: not on any slide.
 - PDFs: download-protected.

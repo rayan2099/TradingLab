@@ -1,0 +1,10 @@
+{
+  "set": "tradinglab-evalset-v1",
+  "manifest_sha256_prefix": "28fb7e3048e1",
+  "rule": "Any future scoring of this set reports every result twice: with all cases, and without the flagged cases. Flagged cases are not deleted, replaced or regenerated.",
+  "flags": [
+    {"case_id": "EV-18", "incident": "ERR-035", "external_queries": 2},
+    {"case_id": "EV-22", "incident": "ERR-035", "external_queries": 1},
+    {"case_id": "EV-19", "incident": "ERR-035", "external_queries": 1}
+  ]
+}

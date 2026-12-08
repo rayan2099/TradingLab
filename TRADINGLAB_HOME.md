@@ -110,3 +110,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - Offline results (development only, nothing promoted): [[V2_01_RESULTS_2026-12-08]] (`D-126`).
 - Robustness audit of those results: [[V2_01_ROBUSTNESS_AUDIT_2026-12-08]] (`D-127`).
 - **Final report, research closed:** [[V2_01_FINAL_REPORT_2026-12-08]] (`D-128`); earnings rule: [[V2_01_EARNINGS_METHOD_D128]].
+- **Method coverage and proposed roadmap:** [[METHODOLOGY_COVERAGE_AUDIT_2026-12-08]] (`D-129`).

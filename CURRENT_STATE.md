@@ -304,3 +304,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-127` (2026-12-08): V2-01 robustness audit TESTED, NOT independently validated. Stress-cost defect corrected separately (`ERR-033`). No configuration promoted; V1 unchanged. Stopped for the owner.
 
 - `D-128` (2026-12-08): earnings exit rule IMPLEMENTED and TESTED, applied offline; V2-HYPOTHESIS-01 research CLOSED. Most earnings dates rest on one public calendar (UNVERIFIED individually); one stock has no date. Not independently validated. V1 unchanged.
+
+- `D-129` (2026-12-08): V2-HYPOTHESIS-01 formally CLOSED by the owner. Methodology coverage audit written (document and code reading only, NOT validated). Frozen 23-case set unchanged, 3 cases flagged for sensitivity reporting (`ERR-035`). V1 unchanged. Stopped for the owner.

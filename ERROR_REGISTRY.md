@@ -208,3 +208,12 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - `docs/CANDLES_VOLUME_RULES.md` and `research/MARKET_FILTERS.md` stated a general ban on overnight holding before an announcement, and one citation (`g#3551`) is about avoided sectors. The `D-127` audit repeated the summary without reading the messages.
 - Correct scope: his own practice, in the results period, about overnight holding of a stock that has not announced (`g#7445`); narrower statements name flagged stocks only. Opening and same-day trading are not covered.
 - Fix: dated notes added; exact messages quoted in `docs/V2_01_FINAL_REPORT_2026-12-08.md` section 6. Lesson: read the cited messages before relying on a summary of them.
+
+## ERR-035 — Stocks behind three frozen cases named in external searches (2026-12-08)
+- During `D-128` I sent 21 web search queries (2026-12-08 19:04:37 to 19:06:07 UTC) to find earnings dates. They named 17 development stocks. Three of those stocks supply the frozen cases `EV-18`, `EV-19` and `EV-22`. The authorization excluded protected examination symbols, so these lookups were not authorized.
+- **Disclosed for these three, in 4 queries (2, 1 and 1 for `EV-18`, `EV-22`, `EV-19`):** the company name (with the ticker in at least one query for each), the reporting quarter "second quarter 2026", a release month or release date, and words such as "financial results", "press release", "announcement". One query also asked about the announcement time and conference call.
+- **Not disclosed:** that the stocks belong to any examination set, case days (no query date equals a case day), prices, trades, decisions, parameters or other project information.
+- **Second effect:** the search results put public news about these companies into my working context.
+- Other requests in the same task named no stock of a frozen case: one refused request to `sec.gov/files/company_tickers.json`, and Nasdaq calendar requests by date only.
+- Handling: cases kept unchanged (manifest `28fb7e3048e1` re-verified), flagged in `registries/evalset_v1_exposure_flags.json`. The exact query text is held privately because it carries part of the case key. No further external lookups.
+- Lesson: before any external request, compare every identifier in it with the frozen and sealed lists.

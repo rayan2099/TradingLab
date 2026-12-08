@@ -1192,3 +1192,8 @@
 - Done: rule fixed before results (`docs/V2_01_EARNINGS_METHOD_D128.md`), exit rule only, original results preserved; final report `docs/V2_01_FINAL_REPORT_2026-12-08.md`.
 - Found: with the broad reading C5 falls from +0.92R to +0.63R and C6 from +0.87R to +0.48R; ranges include zero. With the flagged-stock reading no US trade is affected. Conclusion unchanged: nothing shown profitable.
 - Disclosure: 3 of 17 development stocks searched by symbol also supply a case in the frozen set; nothing linking them to it was sent. For the owner to judge.
+
+### D-129 · V2-HYPOTHESIS-01 formally closed; broader methodology coverage audit (2026-12-08, `$0.00`, no experiment, no model call, no external lookup)
+- Owner: no configuration promoted; V1 and results preserved; earnings practice is not a universal rule, both readings kept; record the three-case disclosure and flag the cases; no further Fakey-only optimization, perception code kept; audit the whole method and propose a roadmap, then stop.
+- Done: `docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md` (77 concepts, 9 in V1); `ERR-035` with `registries/evalset_v1_exposure_flags.json`; closure addendum in the V2-01 final report; dated correction in the rules document.
+- Proposed, not decided: volume candle and zone location first, then stop and exit handling on fixed entries; new unexposed data before any profit figure.

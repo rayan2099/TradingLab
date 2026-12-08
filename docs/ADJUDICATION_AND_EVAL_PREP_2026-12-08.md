@@ -24,6 +24,10 @@ Code: `scripts/eval_set.py` (`counts`, `freeze`, `check`). Private files, never 
 | likely negative | no completed pattern | 3 |
 | random control | any close | 3 |
 
+**Exposure flag (added 2026-12-08, `ERR-035`):** the stocks behind `EV-18`, `EV-19` and `EV-22` were named in external
+web searches. The set is unchanged. Any later scoring reports results with and without these three cases
+(`registries/evalset_v1_exposure_flags.json`).
+
 Bins record why a case was sampled. The assessor labels `AMBIGUOUS` as its own category.
 
 ### The six approved positive candidates became five plus one ambiguous

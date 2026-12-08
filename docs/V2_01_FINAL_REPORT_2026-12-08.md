@@ -263,3 +263,20 @@ zero by stock now include it. The conclusion stays: not shown to be profitable, 
 
 Reproduce: `PYTHONPATH=scripts:. python scripts/v2_earnings_report.py --fill docs/V2_01_FINAL_REPORT_2026-12-08.md`
 (needs the private data folder).
+
+## Addendum: owner closure (`D-129`, 2026-12-08)
+
+V2-HYPOTHESIS-01 is formally closed by the owner. No configuration is promoted. V1 and all results are preserved. No
+further Fakey-only parameter optimization. The perception code (`core/perception.py`, `core/zone_verifier.py`) is kept
+for the wider system.
+
+**Accepted distinction:** what the teacher described is their own overnight-holding practice, not a universal trading rule.
+Both readings stay on record: broad (`g#7445`, no stock that has not announced is held overnight in results time) and
+narrow (`g#4765`, `g#5705`, `g#5953`, flagged stocks, ذوات الأعلام).
+
+**Earnings-date limitations**
+- Source: mostly one public calendar, not checked company by company; 16 stocks were checked through search-result
+  summaries rather than the filings.
+- Point in time: the dates were collected afterwards. The rule asks only whether a company had already announced, but
+  no record exists of what a calendar showed in advance on each day.
+- Missing: no announcement hour from the calendar; one stock has no date.
