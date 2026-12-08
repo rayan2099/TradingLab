@@ -200,10 +200,12 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
                 "model_decision": str(decision.get("decision")),
                 "gated_decision": outcome.gated_decision,
                 "accepted": outcome.accepted,
-                "valid_schema": getattr(rep, "valid_schema", False),
-                "entailment": getattr(rep, "entailment_overall", None),
-                "reasons": outcome.reasons,
-                "override_reason": getattr(rep, "override_reason", None),
+                # Judged against engine zones, engine pattern and the k=1 swing reading: a failure here can be
+                # a disagreement with the engine, not a chart-reading error.
+                "engine_relative": {"valid_schema": getattr(rep, "valid_schema", False),
+                                    "entailment": getattr(rep, "entailment_overall", None),
+                                    "reasons": outcome.reasons,
+                                    "override_reason": getattr(rep, "override_reason", None)},
                 "zone_mapping": zone_rows,
                 "host_only": {"structure": {k: v["state"] for k, v in facts["frames"].items()},
                               "engine_status": obs.status, "engine_reason": obs.reason_code},

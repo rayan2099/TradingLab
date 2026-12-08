@@ -11,6 +11,7 @@ from __future__ import annotations
 import bisect
 import hashlib
 import json
+import re
 import sys
 from collections import Counter
 from datetime import date, datetime
@@ -80,13 +81,23 @@ def exposure_ledger():
                 sym, day = d.name.rsplit("_", 1)
                 add(sym, "round3-blind")
                 dates.setdefault(date.fromisoformat(day), set()).add("round3-blind")
+    for folder in ("forward", "forward_rehearsal"):  # forward-test material
+        for f in (DATA / folder).rglob("*"):
+            if f.suffix in (".json", ".jsonl") and f.is_file():
+                for sym in set(re.findall(r'"symbol"\s*:\s*"(?:US:)?([A-Z]{1,5})"', f.read_text(errors="ignore"))):
+                    add(sym, folder)
     return symbols, dates
 
 
-def candidate_symbols():
+def partitions():
+    """(evaluation reserve, development). Hash order and the reserve boundary were fixed at the first seal;
+    forward-test symbols found afterwards are removed from both sides, so nothing moves between them."""
     exposed, _ = exposure_ledger()
-    pool = [p.name for p in SIP.iterdir() if (p / "5m.json").is_file() and p.name != "SPY" and p.name not in exposed]
-    return sorted(pool, key=lambda s: _h("symbol", s))
+    late = {s for s, src in exposed.items() if src <= {"forward", "forward_rehearsal"}}
+    ordered = sorted((p.name for p in SIP.iterdir() if (p / "5m.json").is_file() and p.name != "SPY"
+                      and (p.name not in exposed or p.name in late)), key=lambda s: _h("symbol", s))
+    return ([s for s in ordered[:EVAL_RESERVE] if s not in late],
+            [s for s in ordered[EVAL_RESERVE:] if s not in late])
 
 
 def build_slice(symbol: str, end_day: date, folder: Path):
@@ -106,7 +117,7 @@ def seal() -> None:
     days = [date.fromisoformat(str(b["t"])[:10]) for b in spy]
     days = [d for d in days if EVAL_FIRST <= d <= EVAL_LAST and d not in exposed_dates]
     day = min(days, key=lambda d: _h("date", d))
-    reserve = candidate_symbols()[:EVAL_RESERVE]
+    reserve, _ = partitions()
     chosen = []
     for s in reserve:  # completeness only (bar timestamps); prices are not examined
         _, gaps, _ = build_slice(s, day, SEALED.parent / "slices")
@@ -126,7 +137,7 @@ def _upto(bars, ends, cut, keep=500):
 
 def audit() -> None:
     exposed, exposed_dates = exposure_ledger()
-    dev = candidate_symbols()[EVAL_RESERVE:]
+    _, dev = partitions()
     count, legacy, states, strata = Counter(), Counter(), Counter(), {}
     gapped = 0
     for sym in dev:
@@ -194,6 +205,12 @@ def audit() -> None:
                         "fakey_in_buyer_zone_structure_not_clear")
                 count[name] += 1
                 strata.setdefault(name, []).append(case)
+                for dq in obs.disqualifiers:
+                    count[f"fakey_disqualifier_{dq}"] += 1
+                if any("seller" in str(dq).lower() for dq in obs.disqualifiers):
+                    strata.setdefault("fakey_obstructed_by_seller", []).append(case)
+            if grid:
+                strata.setdefault("unconditioned_midday", []).append(case)
     chosen = {}
     for name, cases in sorted(strata.items()):
         seen, picks = set(), []

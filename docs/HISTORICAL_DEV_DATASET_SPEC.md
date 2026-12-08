@@ -7,18 +7,20 @@ status: IMPLEMENTED (offline audit); no model has seen this data
 
 Reproduce: `python scripts/historical_dataset.py audit` (venv, offline). Case lists and slices live in
 `~/TradingLab_Data/research_historical/dev/` and are not committed. Case-list sha256
-`c82ee5d39a3e48c1d23d3f5db805cc91cd94cd11d946c49a514980f69cacaa20`.
+`99322c79ead12ede087052e52510513222efc7789733c6356c7a1f7228a04e4d`.
 
 ## 1. Source and partition
 - Alpaca SIP, `alpaca_sip_r3` (5m bars from 2026-05-15). The replay builds 15m, 60m and daily from the same 5m bars,
   so the host and the model see identical candles.
 - **Exposure ledger** (identities only, no labels): V1 audit and TL-L003 symbols, A01/A02 Part A and B, round 3 blind
-  sessions. 105 symbols and 52 dates are excluded. B003 answers were not opened.
-- Of the unexposed symbols, 12 are held back for evaluation; 34 are audited for development; 12 more were dropped for
+  sessions, forward-test and rehearsal material. 110 symbols and 52 dates are excluded. B003 answers were not opened.
+- Of the unexposed symbols, 10 are held back for evaluation. 43 are for development: 34 audited, 9 dropped for
   intraday gaps (a gap would split a daily candle).
 - **Development dates:** 2026-07-15 to 2026-08-31 minus exposed dates, so every case has at least 40 daily candles.
   Limit: daily history starts 2026-05-15, so older daily zones are not visible.
-- Holdouts are untouched. The Telegram chart benchmarks (B001 to B003) are not used.
+- Holdouts: the 22-symbol `DATA_PARTITIONS.md` set shares no symbol with this universe. Telegram chart benchmarks
+  (B001 to B003) are not used. Round 3's mechanical simulations did run over the whole universe, so these symbols are
+  unseen by a trader model, not by the engine.
 
 ## 2. Case strata (selected by what is on the chart, not by agreement with the engine)
 Fixed seed, at most one case per symbol, no reference labels attached.
@@ -30,6 +32,8 @@ Fixed seed, at most one case per symbol, no reference labels attached.
 | Fakey with no buyer zone (convincing invalid) | 134 | 6 |
 | Correction inside a buyer zone, no pattern yet (wait) | 6 | 6 |
 | Mixed or insufficient structure | 303 | 6 |
+| Fakey obstructed by a seller zone | 273 | 6 |
+| Midday sample, no condition at all | 782 | 6 |
 
 "Buyer zone", "fakey" and "structure" here are engine detections used to find material. They are not the reference
 answer. Reference labels from the source methodology do not exist yet (see blockers).
@@ -39,7 +43,12 @@ answer. Reference labels from the source methodology do not exist yet (see block
 - Daily state: down 303, undetermined 351, up 70, corrective 58.
 - 60m state: down 211, undetermined 398, up 87, corrective 86.
 - **Both frames upward or corrective: 24 of 782 (3.1%).** At fakey closes: 12 of 334 (3.6%).
-- Engine on 334 fakey closes: 6 qualified, 327 rejected, 1 abstain.
+- Engine on 334 fakey closes: 6 qualified, 327 rejected, 1 abstain. Reasons (a setup can have several): higher
+  timeframe negativity 250, seller nearer than 2R 242, seller inside the buyer zone 142, no retested buyer zone 127,
+  execution stop over 3% 32, pattern stop over 3% 21, close below the zone 4.
+- Higher high with higher low appears in 399 of 1,564 frame samples (25.5%), about what two independent coin flips
+  would give. Together with 16% (daily) × 22% (60m) ≈ 3.6% against 3.1% observed, this suggests (not proven) that the
+  3-candle pivot rule on real bars reads short-term noise rather than structural swings.
 - **All 6 engine-qualified setups have undetermined structure, so V1 as now defined permits no ENTER the engine also
   qualifies in this sample.** Nothing was tuned to change this.
 

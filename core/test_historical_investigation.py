@@ -158,6 +158,19 @@ class ResearchRunnerTests(unittest.TestCase):
         res = json.loads((self.host.responses_dir / "t1_s0_r0.json").read_text())["results"]
         self.assertFalse(res[1]["ok"])
 
+    def test_a_zone_the_engine_lacks_is_recorded_as_engine_relative(self):
+        dec = _decision()
+        dec["declared_zones"] = [{"id": "BZ-1", "side": "buyer", "timeframe": "60m", "lo": 1.0, "hi": 2.0}]
+        dec["supporting_evidence_ids"] = ["BZ-1", "MKT-OBS"]
+        ctrl = FakeController([lambda c: [{"op": "submit_decision", "symbol": SYM, "decision": dec},
+                                          {"op": "finish_step", "cutoff": c}]])
+        run_investigation(self.host, ctrl, steps=1, rounds_per_step=1, advance_minutes=60)
+        rec = self._records()["s0-US_AAA"]
+        self.assertEqual(rec["gated_decision"], "NO_TRADE")
+        self.assertEqual(rec["engine_relative"]["entailment"], "fail")
+        self.assertEqual(rec["zone_mapping"][0]["edges_are_printed_prices"], False)
+        self.assertEqual(rec["model_submission"]["supporting_evidence_ids"], ["BZ-1", "MKT-OBS"])
+
     def test_no_default_controller(self):
         with self.assertRaises(ValueError):
             run_investigation(self.host, None, steps=1, rounds_per_step=1, advance_minutes=60)
