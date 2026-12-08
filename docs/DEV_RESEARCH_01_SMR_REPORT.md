@@ -18,8 +18,10 @@ Cutoff 2026-08-25 10:30 ET. No orders, no PTDP use, V1 unchanged.
 | 10:00 | 9.22 | 9.03 | 9.14 | breaks the mother's low |
 | 10:15 | 9.3656 | 9.11 | 9.3399 | closes above the mother's high |
 
-The decision (NO_TRADE) agrees with the engine, but for a different reason: the engine rejects this fakey because the
-pattern stop is 3.11% (9.32 to 9.03), over the 3% limit, among other gates. Right answer, wrong reason.
+That the pattern completed is checkable from the candles. Whether the trade should be refused is **not settled**:
+this cutoff is one of the 16 cases awaiting independent labels. Engine reading only: NO_TRADE, among other gates
+because the pattern stop is 3.11% (9.32 to 9.03) against the 3% limit. That margin is small, and the teacher also says
+not to be too strict on thresholds (`CVR` line 200, said about a candle's size, not the stop).
 
 ## 1. Runner defect in live execution
 It did not recur: the first call asked for charts **without** `finish_step`, the step stayed open, and Sonnet read the
@@ -28,7 +30,7 @@ charts. The host's refusal therefore **never fired live**; it is tested offline 
 ## 2. Investigation sequence
 1. Call 1: read rules and step state; requested daily, 60m and 15m together; no decision.
 2. Call 2: read the response and three chart images; wrote NO_TRADE plus `finish_step`. **The file was invalid JSON**,
-   so nothing was recorded and the step stayed open.
+   so nothing was recorded and the step stayed open. The fault was in the model's own bracket nesting.
 3. Call 3: read the same data and the parse error; submitted NO_TRADE and `finish_step`; accepted.
 4. The runner then stopped: one call left cannot both request and read new data. That call is **unused**.
 
@@ -61,8 +63,16 @@ Raw NO_TRADE, gated NO_TRADE. No entry, stop or target.
 - **Checker gap:** nothing flagged the NOT_MET on a pattern the host itself had found. The validator checks claims
   that a pattern exists, not claims that it does not.
 
-**الصواب بمصطلحات الأستاذ:** اكتمل الفيكي باترن على ربع الساعة (الأم 09:30، ثم الجنين داخلها، ثم كسر قاعها عند 9.03،
-ثم إغلاق 9.3399 أعلى قمة الأم 9.32)، لكن وقف النموذج 3.11% يتجاوز 3%، فلا دخول لهذا السبب.
+**بمصطلحات الأستاذ:** اكتمل الفيكي باترن على ربع الساعة: الأم 09:30، ثم شمعة داخلها، ثم كسر قاعها عند 9.03، ثم إغلاق
+9.3399 أعلى قمة الأم 9.32. أما الحكم على الدخول (ووقف النموذج 3.11%) فينتظر التقييم المستقل.
+
+### The four distinctions asked for (accepted submission)
+| Kind | What Sonnet did |
+|---|---|
+| Confirmed absent | `pattern.fakey` and `zone.broken_high` NOT_MET after reading the bars. The first is wrong; the second is disputed |
+| Not investigated | None in the accepted version. The lost call 2 version marked volume `NOT_EXAMINED` |
+| Insufficient evidence | downtrend, seller zone and stop marked INSUFFICIENT |
+| Terminating disqualifier | None claimed from the higher frames. It listed the missing fakey as BLOCKING and undetermined structure only as WARNING, although it wrote that this structure blocks ENTER |
 
 ## 7. Resources
 | Call | Seconds | New input | Cache read | Output | Tool calls |
@@ -76,7 +86,8 @@ Raw NO_TRADE, gated NO_TRADE. No entry, stop or target.
 
 - New input is almost all cache creation (64 uncached tokens across 8 calls).
 - Against the 4,000 output target: the SMR decision step used 10,922; calls of 4,380, 5,324 and 4,704 each exceeded it.
-- Reasoning tokens are not separable. Repeated generation: none detected, other than the rewrite in call 3.
+- Reasoning tokens are not separable. **Repeated generation:** call 3 wrote call 2's decision again. Call 2's 5,324
+  output tokens and 27,107 new input produced nothing recorded. No max-token recovery was detected.
 - Every call served `claude-sonnet-5-5` with no overage; subscription login, extra usage off; extra spend $0.00 as far
   as the account flag and stream show. No stop condition triggered.
 
@@ -86,7 +97,7 @@ have left two calls for a revisit.
 
 ## 9. Remaining blockers
 1. Independent labels for the 16 packet cases are not in.
-2. A textbook 15m fakey was missed (`ERR-027`). One case, so no rate, but it blocks any reliance on model pattern reading.
+2. A completed 15m fakey was missed (`ERR-027`). One case, so no rate, but it blocks any reliance on model pattern reading.
 3. The checker does not catch missed patterns.
 4. One of three SMR outputs was invalid JSON.
 5. Output is far above the 4,000 target.
