@@ -39,3 +39,19 @@ still credit him with another member's part. Statements cited without any `g#` o
 - `research/TRADING_RULES_MASTER.json` carries its own `source_author` field; its Mod rule is labelled Mod.
 - Review packet: its `g#` citations all resolve to lines containing teacher messages.
 - Teacher citations checked in reconciliation item 3 (`g#3686, 3980, 22441-22445, 4222`) are the teacher's.
+
+## 6. Owner ruling (2026-12-08 14:52Z, `D-120`)
+- The two `g#17014` questions for **TL-EXAM-009** are withdrawn from the certification requirements. The statement
+  stays as Mod's community interpretation and an optional research hypothesis.
+- **TL-EXAM-009 is not certified.** Still open:
+  1. Its only reference is the engine control (`development_control_only`); no teacher or independent label.
+  2. Daily and 60m structure are both UNDETERMINED at its cutoff, so current V1 (`D-117`) blocks ENTER, while the older
+     engine control logic still reports a qualified setup. The reference predates that ruling.
+  3. The reconciliation allows its wick below the zone low (60.58 under 61.00) citing lines 94, 451 and 498. Line 94 is
+     about a broken selling candle, 451 about a stop, 498 is Mod's. No direct teacher statement was found there.
+  4. It was part of developmental exam #1, so it cannot serve as unseen evaluation material.
+  - Note: its zone is 7.56% wide measured from the top (8.18% from the bottom), just under the 8% engineering threshold.
+- Not covered by this ruling and unchanged: the `g#17014` question on TL-EXAM-008 (which also has a width question)
+  and its part in the A01-CASE-05 question.
+- `prepare_ai_qualification.py` still generates `g#17014` questions and would overwrite the registry if rerun. The code
+  was not changed.

@@ -173,3 +173,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - **Failure:** `claude-sonnet-5-5` requested and read 15m, then marked `pattern.fakey` NOT_MET twice although 09:30-10:15 ET meets all teacher conditions. A separate SMR output was invalid JSON.
 - **Root cause:** not established (chart reading or pattern application). The validator does not check claims that a pattern is absent.
 - **Layer:** visual-perception / reasoning; numerical-verification for the checker gap. **Correction:** none (no change authorized). **Status:** PROPOSED.
+
+  - **2026-12-08 (`D-120`, owner):** classified as a chart-perception or methodological application failure (which one is undetermined), recorded separately from the final NO_TRADE. Original submission and served bars preserved.
+
+## ERR-028 — model output was invalid JSON, recovered by a retry (2026-12-08, SMR call 2)
+- **Failure:** bracket nesting error; the decision was not recorded. Call 3 resubmitted: an **output-format recovery retry** (owner classification, `D-120`), under a run authorized with no retries. The frozen runner allowed it because the step was still open.
+- **Layer:** software / investigation-orchestration (model output; runner permitted recovery). **Correction:** none authorized. Before any future run, decide whether a parse failure ends the step. **Status:** PROPOSED.

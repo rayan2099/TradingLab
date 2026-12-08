@@ -60,3 +60,6 @@
 ## 2026-12-08 (`D-119`)
 - `docs/DEV_RESEARCH_01_SMR_REPORT.md`, `scripts/run_dev_research_01_smr.py` — SMR continuation.
 - `docs/ATTRIBUTION_AUDIT_2026-12-08.md` — who actually wrote the cited group statements.
+
+## Optional hypotheses (not rules, not certification requirements)
+- **H-REPEAT-VISITS** (`D-120`): "a support visited many times becomes fragile". Source: group member "Mod" (`g#17014`), a community interpretation. Untested; testing it needs its own authorization.

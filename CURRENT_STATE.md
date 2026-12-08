@@ -291,3 +291,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-118` (2026-12-08): development run 01 used 5 of 9 authorized calls and stopped early on a runner defect (`ERR-025`, fixed and TESTED offline). Trend sensitivity done; V1 unchanged. Teacher misattribution corrected (`ERR-026`). Independent labels for 16 anonymized cases NOT YET obtained. No model competence is established.
 
 - `D-119` (2026-12-08): development run 01 closed at 8 of 9 calls. SMR: NO_TRADE, a completed 15m fakey missed (`ERR-027`); revisiting untested; independent labels still missing. V1 unchanged. No inference authorized.
+
+- `D-120` (2026-12-08): development report accepted; TL-EXAM-009's Mod question withdrawn, case still not certified; no inference authorized. Waiting on independent methodological review.

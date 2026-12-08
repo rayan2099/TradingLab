@@ -217,3 +217,8 @@ Item 2 of the `D-118` list is done. No model call is authorized.
 2. [OWNER] Withdraw or keep the questions that rest on `g#17014` (TL-EXAM-009 is excluded only for that).
 3. [AGENT, after 1] Compare and list disagreements for adjudication.
 4. [OWNER, later] Whether to add a deterministic missed-pattern check (`ERR-027`) before any further model run.
+
+## 2026-12-08 — After owner rulings (`D-120`)
+Supersedes item 2 of the `D-119` list. No model call is authorized.
+1. [OWNER] Independent methodological review of the 16-case packet; save answers unchanged before comparison.
+2. [OWNER, after 1] Next decision.

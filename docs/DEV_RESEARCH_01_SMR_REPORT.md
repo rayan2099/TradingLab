@@ -106,3 +106,14 @@ have left two calls for a revisit.
 
 Preserved: the first 5 calls' telemetry and records, their exchange files (copied before the folder was cleared), the
 review packet (`d9ff220d…`) and the sealed evaluation selection (`513e7936…`, hash only).
+
+## Addendum: owner classification (2026-12-08 14:52Z, `D-120`)
+The report is accepted. The text above is unchanged.
+- **Call 3 is an output-format recovery retry** of call 2's invalid JSON. Call counts: 3 SMR calls, of which 1 retry.
+- **The fakey miss is a failure of its own** (chart perception or methodology application, not yet determined which),
+  recorded apart from the final NO_TRADE. The decision does not offset it.
+- Preserved read-only at `~/TradingLab_Data/role_b_pilot/host_state/preserved_dr01s_smr/` (invalid response,
+  telemetry, records, served bars; 29 files). `SHA256SUMS` sha256
+  `0715a33d3e5bb7447423853a16a68fa67bb8f52455781b54e7de863a82fe4ba3`; invalid response `6ea85a1b…`; accepted record
+  `4bc86919…`; served bars `8ad4e01d…`.
+- The unused ninth invocation is no longer authorized.

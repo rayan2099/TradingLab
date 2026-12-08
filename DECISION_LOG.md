@@ -1142,3 +1142,9 @@
 - **Result:** 3 calls used (8 of 9 in total); NO_TRADE raw and gated. Sonnet read 15m and missed a completed fakey (`ERR-027`). Revisiting not tested. `docs/DEV_RESEARCH_01_SMR_REPORT.md`.
 - **Attribution:** the re-buy line is kept as Mod's community interpretation; two further Mod statements (`g#17014`, `g#16429/16455`) were relied on as support. Nothing rescored. `docs/ATTRIBUTION_AUDIT_2026-12-08.md`.
 - **V1 and acceptance criteria:** unchanged. **No further inference is authorized.**
+
+### D-120 · Owner rulings after the SMR report (2026-12-08, documentation only, `$0.00`)
+- Report accepted. The `g#17014` ("support visited many times becomes fragile", Mod) question is withdrawn from TL-EXAM-009's certification requirements; kept as an attributed community interpretation and optional hypothesis. TL-EXAM-009 is **not certified**; other open requirements are recorded (`docs/ATTRIBUTION_AUDIT_2026-12-08.md` §6).
+- The SMR invalid-JSON resubmission is an **output-format recovery retry**; originals preserved.
+- The SMR fakey miss is a distinct perception or application failure, separate from the NO_TRADE decision (`ERR-027`).
+- The unused invocation is revoked; no Sonnet run. No change to V1, trend requirements, evidence gates or the sealed evaluation package. Next decision follows independent methodological review.

@@ -98,3 +98,5 @@ Never infer readiness from software test counts. Never expose held-out reference
 
 - [[docs/DEV_RESEARCH_01_SMR_REPORT]] — SMR continuation: missed fakey, revisit untested (`D-119`; freeze: [[docs/DEV_RESEARCH_01_SMR_FREEZE]])
 - [[docs/ATTRIBUTION_AUDIT_2026-12-08]] — "Mod" statements treated as the teacher's (`D-119`)
+
+- Owner rulings `D-120` (TL-EXAM-009 not certified; format retry; fakey miss) are in [[DECISION_LOG]]; waiting on independent review.

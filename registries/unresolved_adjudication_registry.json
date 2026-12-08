@@ -3,8 +3,8 @@
   "adjudication_status": "unresolved_pending_teacher",
   "certification_eligibility": "EXCLUDED_FROM_FINAL_CERTIFICATION_UNTIL_TEACHER_ADJUDICATION",
   "ambiguity_cases_count": 5,
-  "questions_count": 9,
-  "count": 9,
+  "questions_count": 10,
+  "count": 10,
   "source_resolved_categories": [
     "sideways_or_mixed_htf (resolved via CVR L79/L91 'بعد مسار هابط أو مسار عرضي' + L93 broken_high; downtrend still blocks)",
     "marginal_confirm_lt01pct (resolved via CVR L174/L193/L576 close > mother.high and L200 'ولا نحجر واسعاً')"
@@ -44,7 +44,9 @@
       "question_category": "stale_zone_gt90d_positive",
       "specific_question": "daily broken-high zone [61.0, 65.99] formed 121 days earlier without close breach. Valid under CVR#L411 or weakened per g#17014?",
       "observed_facts": "zone=BZ-1 formed=2026-02-04 age_days=121",
-      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)"
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)",
+      "status": "WITHDRAWN_NOT_MANDATORY",
+      "withdrawal": "Owner 2026-12-08 (D-120): g#17014 is by group member \"Mod\", not Abu Abdullah. Not a certification requirement. Kept as an attributed community interpretation and optional research hypothesis."
     },
     {
       "case_id": "TL-EXAM-009",
@@ -54,7 +56,20 @@
       "question_category": "stale_zone_gt90d_positive",
       "specific_question": "daily broken-high zone [57.97, 61.39] formed 141 days earlier without close breach. Valid under CVR#L411 or weakened per g#17014?",
       "observed_facts": "zone=BZ-2 formed=2026-01-15 age_days=141",
-      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)"
+      "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L411, #L425, #L549 (g#17014)",
+      "status": "WITHDRAWN_NOT_MANDATORY",
+      "withdrawal": "Owner 2026-12-08 (D-120): g#17014 is by group member \"Mod\", not Abu Abdullah. Not a certification requirement. Kept as an attributed community interpretation and optional research hypothesis."
+    },
+    {
+      "case_id": "TL-EXAM-009",
+      "symbol": "AUGO",
+      "cutoff_iso": "2026-06-05T18:00:00+00:00",
+      "candidate_pool": "POSITIVE_CANDIDATE",
+      "question_category": "open_requirements_after_mod_withdrawal",
+      "status": "OPEN",
+      "specific_question": "Can this case be a certification reference at all? Its only label is the engine control; current V1 (D-117) and that control disagree on trend eligibility; the wick-below-zone resolution has no direct teacher statement; it was already used in a developmental exam.",
+      "observed_facts": "daily and 60m structure UNDETERMINED under D-116; label_provenance=development_control_only; included in developmental exam #1 (2026-12-07)",
+      "authoritative_rule_citations": "owner rulings D-116/D-117 (not teacher-certified); docs/ATTRIBUTION_AUDIT_2026-12-08.md"
     },
     {
       "case_id": "TL-EXAM-019",
@@ -106,5 +121,7 @@
       "observed_facts": "observed_low=13.49 confirm_close=13.765 bz.lo=13.82",
       "authoritative_rule_citations": "docs/CANDLES_VOLUME_RULES.md#L21-23, #L159; core/deterministic_engine.py#L376"
     }
-  ]
+  ],
+  "withdrawn_questions_count": 2,
+  "open_questions_count": 8
 }

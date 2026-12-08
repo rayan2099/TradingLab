@@ -117,3 +117,5 @@ Distinct harness; not comparable one-for-one with the Antigravity rows above. Pr
 
 ## 2026-12-08 — Run 01 continuation, SMR, `claude-sonnet-5-5` (`D-119`, unscored)
 3 calls, 83.5 s, 63,418 new input, 69,228 cache read, 10,922 output. One output invalid JSON; a completed 15m fakey missed (`ERR-027`). Run 01 total: 8 calls, 136,787 new input, 159,985 cache read, 19,946 output.
+
+- `D-120` classification: SMR call 3 was an output-format recovery retry (`ERR-028`); the missed fakey (`ERR-027`) counts as a failure independently of the NO_TRADE decision.
