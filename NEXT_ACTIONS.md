@@ -176,3 +176,10 @@ Supersedes the `D-111` list.
 2. [AGENT, after 1] Stage and run it exactly as written; report; stop.
 3. [OWNER, open] Equal-body engulfing definition and the blocking role of the other bearish patterns (`docs/OWNER_ADJUDICATION_ARABIC.md`, question 7).
 4. [Next milestone, after a pass] Autonomous historical market investigation through `run_guarded_exchange_turn` and the guard. PTDP approval is still required before any paper order.
+
+## 2026-12-08 — After dev v2 run (`D-114`, `ERR-024`)
+Supersedes the `D-112` list.
+1. [OWNER] Question 8 in `docs/OWNER_ADJUDICATION_ARABIC.md`: is a corrective 60m pullback into a daily buyer zone an "established 60m downtrend" that blocks ENTER?
+2. [OWNER] How the 4,000 output-token limit applies under Claude Code (count includes reasoning across turns), or whether to keep it and treat this as a harness limitation.
+3. [AGENT, after 1–2, needs new authorization] Fix what the answers require (fixture, host trend facts in the packet, PRESENT-claim entailment check) and validate on new fresh cases; DV2-1 is now exposed and cannot be reused blind.
+4. [OWNER, open] Question 7 (equal-body engulfing, other bearish patterns).

@@ -108,3 +108,6 @@ OHLCV exists, not merely a different prompt.
 - Served model verified via transcript: `claude-sonnet-5-5-medium`. Per decision: 16.6–28.7 s, 5–6 tools, 1,809–3,265 output tokens, 27,502–47,495 new input tokens (cache 56.6k–92.0k); totals 67.9 s, 17 tools, 7,394 output, 107,476 new input. Versus Gemini 4 Hydrogen XHigh (A02 Part A): 57–137 s, 13.7k–38k output. Gate FAILED on entailment 2/3 (`ERR-023`); no enforceable caps/cancel/quota visibility. `D-110`.
 
 - `D-111` (2026-12-08): the `D-110` entailment failure is attributed mainly to our contract and validator, partly to inconsistent status vocabulary by the model. No new measurement; benchmark figures above unchanged.
+
+## 2026-12-08 — Claude Code CLI harness, `claude-sonnet-5-5`, effort medium requested (`D-113`/`D-114`, `$0.00`)
+Distinct harness; not comparable one-for-one with the Antigravity rows above. Probe: 6.6 s, 4 tools, 3,102 new input, 503 output. DV2-1 decision: 81.6 s, 5 tools, 18,882 new input (cache read 53,120), 12,203 output, 6 turns; served model verified on every assistant message. Decision wrong against the reference (`ERR-024`).

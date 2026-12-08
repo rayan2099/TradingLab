@@ -70,3 +70,5 @@
 - **ERR-023 offline diagnostic (`2026-12-08`, `D-111`, no inference):** not an examination. Frozen alt-gate files and FAILED verdict unchanged. Engineer-interpreted (not lossless) v2 reading of ALT-DEV-1..3 passes; ALT-DEV-1's ENTER reference depends on an unadjudicated daily bearish engulfing. These three cases are exposed to engineering and cannot serve as future blind cases.
 
 - **Dev validation v2 (`D-112`, prepared 2026-12-08, NOT EXECUTED):** 4 fresh synthetic dev cases (DV2-1..4), contract v2 required, guarded lifecycle. Not a scored examination; `Holdout evaluations = 0`. Procedure: `docs/DEV_VALIDATION_V2_PROCEDURE.md`.
+
+- **Dev validation v2 executed (`D-114`, 2026-12-08, Claude Code harness, `$0.00`):** **FAILED at DV2-1, stopped.** Probe passed; DV2-1 raw/gated NO_TRADE against expected ENTER, entailment pass, output 12,203 > 4,000. DV2-2..4 not run (still unexposed to the model, but now exposed to engineering through this record). Not a scored examination; `Holdout evaluations = 0`. `docs/DEV_VALIDATION_V2_RESULTS.md`.

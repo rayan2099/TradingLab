@@ -149,3 +149,9 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
   - evidence: `docs/ALT_MODEL_FEASIBILITY_GATE_REPORT.md`, `owner_sealed_alt_gate/ALT-DEV-1_transcript.jsonl`.
   - status (2026-12-08, `D-111`): FIXED IN OPT-IN CONTRACT `v2_polarity` + TESTED OFFLINE; NOT MODEL-VALIDATED; legacy default unchanged. Verified cause: undefined status polarity in the contract + validator treating every item as a requirement + inconsistent model vocabulary. Frozen gate stays FAILED. See `docs/ERR023_INVESTIGATION_REPORT.md`.
   - **2026-12-08 (`D-112`):** investigation accepted by the owner; closed for the new pathway (v2 required through `DecisionTurnGuard`). Legacy contract kept only for frozen reproducibility. Not model-validated.
+
+- **ERR-024** `layer: methodology_scope + contract` (dev v2 DV2-1, 2026-12-08, `D-114`)
+  - failure: expected ENTER; the model declared `zone.downtrend` PRESENT on 60m and returned NO_TRADE. Output 12,203 tokens against a 4,000 limit.
+  - root_cause (observed): (1) "established downtrend" on 60m is undefined for a corrective pullback into a daily buyer zone; the synthetic pullback has no intermediate swing points, so bar-wise lower highs/lows and the host's swing-pivot `up` label disagree. (2) v2 entailment checks ABSENT disqualifiers against host facts but not PRESENT ones, so a PRESENT contradicting the host trend still passes (fails closed). (3) Under Claude Code, `output_tokens` for a multi-turn medium-effort decision far exceeds the Antigravity-calibrated limit; the per-response cap does not bound the total.
+  - evidence: `docs/DEV_VALIDATION_V2_RESULTS.md`; `owner_sealed_dev_v2/dev_v2_results.json` (outside the repository).
+  - status: OPEN. Needs owner adjudication (question 8 in `docs/OWNER_ADJUDICATION_ARABIC.md`) before any change to cases, labels, validator or limits.

@@ -1097,3 +1097,11 @@
 - **Accounting:** new input tokens = uncached input + cache creation; cache reads recorded apart. Tools = tool_use blocks. Any tool call outside the allowed files is a security violation.
 - **Deadline:** 120 s; the local process group is killed. That does not necessarily cancel remote inference.
 - **Unchanged:** cases DV2-1..4, labels, pass rule and limits (calibrated on Antigravity; a breach here is a comparability finding, not a reason to change them).
+
+### D-114 · Dev validation v2 executed under the Claude Code harness: FAILED at DV2-1, stopped (`$0.00`, 2026-12-08)
+- **Run:** owner-authorized (thread messages of 2026-12-08). Probe PASSED (served `claude-sonnet-5-5`, Read/Write only, both forbidden canaries refused). DV2-1 (expected ENTER): raw NO_TRADE, gated NO_TRADE, schema valid, contract `v2_polarity`, entailment pass, 81.6 s, 5 tools, 18,882 new input tokens, **12,203 output tokens (limit 4,000)**, security passed. Two failures: decision and output-token limit. Stopped as required; DV2-2..4 not run and not exposed to the model. 2 of 5 invocations used, no retries.
+- **Cause (observed, not adjudicated):** the model declared `zone.downtrend` PRESENT on 60m ("lower highs, lower lows") where the host labels 60m `up` from swing pivots; the synthetic pullback into the daily zone is a smooth decline with no intermediate pivots. Whether such a pullback is an "established 60m downtrend" under `D-112` is undefined: `ERR-024`, owner question 8. Reference label not changed.
+- **Not changed after execution began:** cases, labels, pass rule, limits, validator. The PRESENT-claim entailment gap and output-token accounting under Claude Code are recorded as findings only.
+- **Comparability:** Claude Code is a distinct harness (`D-113`); this result is not comparable one-for-one with the Antigravity ALT-DEV result.
+- **Evidence:** `docs/DEV_VALIDATION_V2_RESULTS.md`; telemetry outside the repository.
+- **Status:** FAILED (development validation, not a scored examination). Autonomous historical investigation not started; no plan prepared.
