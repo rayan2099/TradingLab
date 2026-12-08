@@ -226,3 +226,4 @@ Supersedes item 2 of the `D-119` list. No model call is authorized.
 ## 2026-12-08 — Independent review (`D-121`)
 1. [OWNER] Give the reviewer only `~/Desktop/TradingLab_Independent_Review.zip`; save the answers unchanged.
 2. [OWNER] Next decision. No model call is authorized.
+3. [KNOWN, not changed] Nothing reads `registries/adjudication_corrections.json`; `prepare_ai_qualification.py` would still generate `g#17014` questions and overwrite the registry if rerun.

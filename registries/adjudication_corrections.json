@@ -28,7 +28,32 @@
         "no direct teacher statement found for the wick below the zone low",
         "already used in developmental exam #1"
       ]
+    },
+    {
+      "case_id": "A01-CASE-05",
+      "applies_to": "repeat-visit part (g#17014) and larger-frame bearish engulfing part (cited via CANDLES_VOLUME_RULES#L553, g#16429/16455) of OWNER_ADJUDICATION_ARABIC question 1 and PART_A_ARABIC_ADJUDICATION_REPORT",
+      "status": "MOD_PARTS_NOT_MANDATORY",
+      "ruling": "D-121",
+      "certified": false,
+      "still_open": [
+        "parts of the question that do not rest on a Mod statement; not re-adjudicated here"
+      ]
+    },
+    {
+      "case_id": "ALT-DEV-1",
+      "applies_to": "OWNER_ADJUDICATION_ARABIC question 7, which cites g#16429/16455 as making the engulfing a blocker",
+      "status": "MOD_CITATION_NOT_MANDATORY",
+      "ruling": "D-121",
+      "certified": false,
+      "still_open": [
+        "the question itself is not answered by this ruling"
+      ]
     }
   ],
-  "retained_as": "Attributed community interpretation (Mod) and optional research hypothesis H-REPEAT-VISITS."
+  "retained_as": "Attributed community interpretation (Mod) and optional research hypothesis H-REPEAT-VISITS.",
+  "known_open_items": [
+    "No code reads this file. scripts/run_deepseek_v1_exam.py still labels every case in the original registry unresolved_pending_teacher.",
+    "prepare_ai_qualification.py still generates g#17014 questions and would overwrite the registry if rerun. Code unchanged: owner barred engineering changes.",
+    "Older documents (METHODOLOGICAL_RECONCILIATION_V1 items 2 and 4, CANDLES_VOLUME_RULES, adjudication reports) still cite Mod lines; their text is preserved, and this file and the attribution audit govern."
+  ]
 }

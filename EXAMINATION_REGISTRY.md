@@ -76,3 +76,4 @@
 - **TL-EXAM-009 (`D-120`, 2026-12-08):** Mod-derived repeat-visit question withdrawn. **Not certified**; reference is engine-only, predates `D-117`, and the case was already exposed in developmental exam #1. Registry entry status OPEN.
 
 - **TL-EXAM-008 and 009 (`D-121`, 2026-12-08):** Mod-derived questions are not mandatory (`registries/adjudication_corrections.json`). Neither case is certified. Original records unchanged.
+  - History: `D-120` (`9f54e5a`) edited the original registry in place; `D-121` (`6dcef19`) restored it byte for byte. The `D-120` line "Registry entry status OPEN" is superseded.
