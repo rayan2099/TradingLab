@@ -168,3 +168,8 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - **Failure:** the compact rules shown to the model, the Arabic adjudication record and the ERR-024 report presented "a pullback in an uptrend is a re-buy" as Abu Abdullah's words.
 - **Root cause:** the English summary sits under "Mod's practical rules" in `CANDLES_VOLUME_RULES.md` §8.2; the section heading was not checked, and an Arabic paraphrase was placed in quotation marks.
 - **Layer:** knowledge-base. **Correction:** verified in the raw group export (all three by "Mod"); line removed from `COMPACT_V1_KNOWLEDGE.md`; records annotated; test guards it. A citation sweep of the compact rules also removed a "Mod" line (`CVR#L498`) and relabelled `CVR#L411` as an unverified lesson summary. The review packet contains none of these. **Status:** TESTED. Run 01 used the uncorrected text.
+
+## ERR-027 — completed 15m fakey reported as absent (2026-12-08, SMR, unscored development)
+- **Failure:** `claude-sonnet-5-5` requested and read 15m, then marked `pattern.fakey` NOT_MET twice although 09:30-10:15 ET meets all teacher conditions. A separate SMR output was invalid JSON.
+- **Root cause:** not established (chart reading or pattern application). The validator does not check claims that a pattern is absent.
+- **Layer:** visual-perception / reasoning; numerical-verification for the checker gap. **Correction:** none (no change authorized). **Status:** PROPOSED.

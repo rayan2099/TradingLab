@@ -210,3 +210,10 @@ Supersedes the `D-117` list (items 1-3 answered by the owner; run executed).
 2. [OWNER] Authorize, or not, a re-frozen continuation: 4 unused calls on SMR with up to 4 rounds (alternative: SMR and CMPS, 2 rounds each).
 3. [AGENT, after 1] Hash the answers, compare with engine and Sonnet decisions, list disagreements for owner or expert adjudication.
 4. [OWNER, later] Trend frame rule and 2R clearance (`docs/TREND_SENSITIVITY_2026-12-08.md` §7).
+
+## 2026-12-08 — After the SMR continuation (`D-119`)
+Item 2 of the `D-118` list is done. No model call is authorized.
+1. [OWNER] ChatGPT labels for the 16 cases, saved unchanged before any comparison (packet only).
+2. [OWNER] Withdraw or keep the questions and exclusions that rest on `g#17014`.
+3. [AGENT, after 1] Compare and list disagreements for adjudication.
+4. [OWNER, later] Whether to add a deterministic missed-pattern check (`ERR-027`) before any further model run.

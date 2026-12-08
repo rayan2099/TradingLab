@@ -95,3 +95,6 @@ Never infer readiness from software test counts. Never expose held-out reference
 
 - [[docs/TREND_SENSITIVITY_2026-12-08]] — pivot width and frame alignment sensitivity, recommendation (`D-118`)
 - [[docs/DEV_RESEARCH_01_REPORT]] — first real-model development run and its early stop (`D-118`; freeze: [[docs/DEV_RESEARCH_01_FREEZE]])
+
+- [[docs/DEV_RESEARCH_01_SMR_REPORT]] — SMR continuation: missed fakey, revisit untested (`D-119`; freeze: [[docs/DEV_RESEARCH_01_SMR_FREEZE]])
+- [[docs/ATTRIBUTION_AUDIT_2026-12-08]] — "Mod" statements treated as the teacher's (`D-119`)

@@ -114,3 +114,6 @@ Distinct harness; not comparable one-for-one with the Antigravity rows above. Pr
 
 ## 2026-12-08 — Development research run 01, Claude Code CLI, `claude-sonnet-5-5`, effort medium (`D-118`, unscored)
 5 calls, 69.5 s total, 73,369 new input, 90,757 cache read, 9,024 output (largest call 4,380), 22 tool calls, 0 max-token recoveries seen. 3 NO_TRADE decisions from one step; observed one unsupported pattern claim (15m never requested) and one swing-order logic error. Too small for any rate. `docs/DEV_RESEARCH_01_REPORT.md`.
+
+## 2026-12-08 — Run 01 continuation, SMR, `claude-sonnet-5-5` (`D-119`, unscored)
+3 calls, 83.5 s, 63,418 new input, 69,228 cache read, 10,922 output. One output invalid JSON; a completed 15m fakey missed (`ERR-027`). Run 01 total: 8 calls, 136,787 new input, 159,985 cache read, 19,946 output.

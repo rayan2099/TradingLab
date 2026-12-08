@@ -289,3 +289,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-117` (offline): ERR-024 CLOSED (implemented, regression-tested, not model-validated). Mixed structure blocks ENTER. Real-data development audit, sealed evaluation selection and research runner `core/historical_investigation.py` IMPLEMENTED + TESTED with a scripted controller; no model call, no real-CLI run of the runner. Tests: `core` 136 (1 skip), `practice` 40, `research/remediation` 5, `runtime` 295 (4 skips), `terminal` 54 (outside the sandbox). Blockers: `docs/HISTORICAL_INVESTIGATION_PROCEDURE.md` §7.
 
 - `D-118` (2026-12-08): development run 01 used 5 of 9 authorized calls and stopped early on a runner defect (`ERR-025`, fixed and TESTED offline). Trend sensitivity done; V1 unchanged. Teacher misattribution corrected (`ERR-026`). Independent labels for 16 anonymized cases NOT YET obtained. No model competence is established.
+
+- `D-119` (2026-12-08): development run 01 closed at 8 of 9 calls. SMR: NO_TRADE, a completed 15m fakey missed (`ERR-027`); revisiting untested; independent labels still missing. V1 unchanged. No inference authorized.

@@ -1136,3 +1136,9 @@
 - **Recommendation (not a decision):** keep V1; later test "60m not established down" against independent labels, and review the 2R clearance policy.
 - **Correction:** `g#25936, 26354, 26369` are by the group member "Mod", not the teacher (`ERR-026`). `D-116`/`D-117` remain owner operational rules; their cited teacher support is only trend-by-tops-and-bottoms.
 - **Open (owner):** use the 4 unused calls on a re-frozen continuation or not; obtain and freeze the ChatGPT labels.
+
+### D-119 · Run 01 completed on SMR; attribution audit (2026-12-08, subscription only, `$0.00` extra)
+- **Owner authorization:** the 4 unused calls on SMR, with investigation discipline; accept the "Mod" correction and audit its reach; then stop.
+- **Result:** 3 calls used (8 of 9 in total); NO_TRADE raw and gated. Sonnet read 15m and missed a completed fakey (`ERR-027`). Revisiting not tested. `docs/DEV_RESEARCH_01_SMR_REPORT.md`.
+- **Attribution:** the re-buy line is kept as Mod's community interpretation; two further Mod statements (`g#17014`, `g#16429/16455`) were relied on as support. Nothing rescored. `docs/ATTRIBUTION_AUDIT_2026-12-08.md`.
+- **V1 and acceptance criteria:** unchanged. **No further inference is authorized.**
