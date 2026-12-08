@@ -16,7 +16,7 @@
 ## 2. Critical Chronology & Methodology Calibrations (Post-A01 Corrections)
 - **Temporal Chronology (`CVR#L21-23,93,159`):** Resistance becomes `broken_high` ONLY at `broken_at` close. LTF candles *before* `broken_at` or *outside* the pattern sequence (`observed_low > bz.hi`) do **NOT** qualify a pattern as "inside the zone".
 - **Zone = Permission, Pattern = Trigger (`CVR#L97,181,194`):** Broken highs, `uptrend`, and `divergence` are supportive context, never standalone entries. Wait for a completed LTF trigger (`pattern.fakey`: mother -> immediate inside child strictly inside mother `[l, h]` -> mother low broken -> close **strictly above** `mother_high`).
-- **Sideways HTF IS Valid (`CVR#L79,91`):** Abu Abdullah explicitly validates broken highs & volume/sell breakouts after a **sideways range** («بعد مسار هابط أو مسار عرضي») when no `down` trend or blocking unbroken seller zone opposes the move.
+- **Mixed or sideways HTF blocks ENTER in V1 (owner restriction `D-117`, not teacher-certified):** mixed structural evidence is UNDETERMINED. The teacher does mention breakouts after a sideways range («بعد مسار هابط أو مسار عرضي», `CVR#L79,91`); that setup and downtrend reversals are future research, not V1 entries.
 - **Avoid Hyper-Conservative `NO_TRADE` Collapse (`CVR#L174,200`):**
   - Do **NOT** reject a qualified setup merely for a tight marginal close (`confirm_close > mother_high` by `+$0.01` fulfills «ولا نحجر واسعاً» when `>= 2.0R` overhead clearance holds).
   - Do **NOT** require standout LTF volume (`pattern.fakey` does not require peak volume if zone & R:R gates pass).

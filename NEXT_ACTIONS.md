@@ -196,3 +196,11 @@ Supersedes the `D-115` list.
 2. [AGENT, offline, $0] Build new fresh dev cases whose daily and 60m history contains enough confirmed swings (ENTER with established up or corrective structure; established downtrend; insufficient; mixed), checked by `core/structural_trend.py` before staging. Smallest step toward autonomous historical investigation.
 3. [OWNER] Authorize, or not, a compact validation on those cases scoring competence and efficiency separately, without a per-response cap that triggers truncation retries.
 4. [AGENT, after a pass] Historical investigation runner through `run_guarded_exchange_turn` with `host_facts`. PTDP approval still required before any paper order.
+
+## 2026-12-08 — Real-market development (`D-117`)
+Supersedes the `D-116` list (no further synthetic cases).
+1. [OWNER] Is requiring both daily and 60m upward or corrective intended? It leaves ENTER reachable at 3.1% of samples.
+2. [OWNER] Authorize, or not, the unscored development investigation (`docs/HISTORICAL_INVESTIGATION_PROCEDURE.md` §2–4), including the per-response cap.
+3. [OWNER] Say who labels the evaluation cutoffs independently of the engine.
+4. [AGENT, after 2] Run it, review by hand, report tokens against the 4,000 target. PTDP approval still required before any paper order.
+

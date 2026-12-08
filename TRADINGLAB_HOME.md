@@ -90,3 +90,5 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[docs/DEV_VALIDATION_V2_PROCEDURE]] — guarded v2 decision lifecycle and the prepared 4-case dev validation (`D-112`)
 - [[docs/DEV_VALIDATION_V2_RESULTS]] — dev v2 run under Claude Code: FAILED at DV2-1 (`D-114`, `ERR-024`)
 - [[docs/ERR024_INVESTIGATION_REPORT]] — ERR-024 investigation and D-116 structural trend correction, per-response vs cumulative tokens (`D-115`, `D-116`)
+- [[docs/HISTORICAL_DEV_DATASET_SPEC]] — real development data, exposure ledger and evidence-sufficiency audit (`D-117`)
+- [[docs/HISTORICAL_INVESTIGATION_PROCEDURE]] — research runner, sealed evaluation session, frozen criteria, resources and blockers (`D-117`)

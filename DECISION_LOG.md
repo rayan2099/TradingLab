@@ -1120,3 +1120,11 @@
 - **Not changed:** `evaluate_v1_setup`, legacy payload labels, frozen artifacts, limits, budgets.
 - **Open:** mixed structure treated as UNDETERMINED (blocks ENTER), stricter than reconciliation item 2; owner to confirm.
 - **Evidence:** `docs/ERR024_INVESTIGATION_REPORT.md` §8–9; `core/test_structural_trend.py` (25 tests). **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED.
+
+### D-117 · Mixed structure blocks ENTER; ERR-024 closed; move to real historical data (`$0.00`, 2026-12-08, offline)
+- **Owner (2026-12-08 13:57Z):** mixed structural evidence is UNDETERMINED and blocks ENTER under V1. Supersedes the earlier conditional acceptance of sideways trends. Only sufficiently established upward or corrective structures satisfy V1 trend eligibility. An owner-approved conservative strategy restriction, **not** a teacher-certified universal rule. Sideways and downtrend-reversal opportunities are preserved as future research (`research/RESEARCH_HYPOTHESES.md`).
+- **Owner:** `00f2c5d` accepted; close ERR-024; no more tiny synthetic cases; use real historical data with a minimal investigation runner; no model calls.
+- **Done:** `COMPACT_V1_KNOWLEDGE.md` no longer says sideways is valid; terminal suite 54/54 (run outside the tool sandbox for the local port); exposure ledger, development audit and sealed evaluation selection (`scripts/historical_dataset.py`); research runner (`core/historical_investigation.py`, 8 offline tests).
+- **Finding (blocker, nothing tuned):** on 34 unexposed development symbols (2026-07-15..08-31) both daily and 60m were upward or corrective at 24 of 782 midday samples (3.1%) and 12 of 334 fakey closes; none of the 6 engine-qualified setups passed the structural requirement. `docs/HISTORICAL_DEV_DATASET_SPEC.md`.
+- **Legacy kept:** `build_ai_prompt` and `_fact_htf_downtrend` still treat sideways as acceptable for frozen reproducibility; neither is used by the guarded v2 or research pathway to permit ENTER.
+- **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED.
