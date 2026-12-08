@@ -72,3 +72,4 @@
 - **H-XSESSION-FAKEY** (`D-122`): same-session limit is stricter than the source; 234 skipped shape closes in development data.
 - `docs/HYBRID_PERCEPTION_FOUNDATION_2026-12-08.md` (`D-123`): observation layer, seller-zone diagnostic, fresh-set proposal. **H-SELLER-DEF** refined: exclusions come mainly from zone density (median 16 prior-high zones above entry), not one attribute. **H-MOTHER-CHOICE** (open): several mothers can complete on one candle on both sides of the 3% limit.
 - `docs/ADJUDICATION_AND_EVAL_PREP_2026-12-08.md` (`D-124`): frozen `tradinglab-evalset-v1` (not run), zone verifier, multiple-mother diagnostic (**H-MOTHER-CHOICE**, `ERR-031`), seller relevance (**H-SELLER-DEF** corrected: one nearby price area blocks, not the raw zone count).
+- `docs/V2_HYPOTHESIS_01.md` (`D-125`): **V2-HYPOTHESIS-01**, SPECIFIED, UNTESTED. Hypotheses from provisional AI interpretations (`docs/PROVISIONAL_AI_ADJUDICATION_2026-12-08.md`), not teacher rules.

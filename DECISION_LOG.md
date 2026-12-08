@@ -1167,3 +1167,9 @@
 - Owner approved: expert document to Desktop; preparing the 23-case set including the six likely positives (not labels), later dates only if clean; a separate research-grade check so an AI zone is not wrong merely for being absent from the engine; keep all six SMR mothers; no new priority, expiry, count or clearance rule. Do not execute the evaluation.
 - Done: set frozen (5 positive candidates + 1 re-binned as ambiguous; 3 marked as sharing a first-run day: **owner's call to keep or drop**), zone verifier, multiple-mother and seller-relevance diagnostics, rubric proposal. Dates after 08-31 not used. Report: `docs/ADJUDICATION_AND_EVAL_PREP_2026-12-08.md`.
 - V1, execution validator, PTDP and examination records unchanged.
+
+### D-125 · Provisional AI interpretations and V2-HYPOTHESIS-01 (2026-12-08, `$0.00`, no model call, nothing run)
+- Owner: no qualified human expert is available. ChatGPT answered the seven questions; record them as provisional AI research interpretations, **not teacher certification**. Write a separate research specification, keep V1 unchanged, stop before any comparison. The frozen 23 cases may later be assessed by AI, never as teacher-certified labels.
+- Done: `docs/PROVISIONAL_AI_ADJUDICATION_2026-12-08.md` and `docs/V2_HYPOTHESIS_01.md` (SPECIFIED; not implemented, not run).
+- Found: V1 has no separate-sweep requirement (Q6); only `min_len=4` blocks the three-candle form.
+- Open for the owner: `AGENTS.md` requires simulations to route through PTDP while this assignment forbids PTDP activation; pivot width as proxy for "significant" seller areas; whether to add previously exposed symbols.
