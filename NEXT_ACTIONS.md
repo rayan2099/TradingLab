@@ -253,3 +253,7 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 - STOPPED for the owner, as assigned. No further run or tuning without a new authorization.
 - Owner decisions: which timeframes must trend up; what makes a seller zone significant and whether 2R is only a target.
 - If authorized later: a labelled zone and pattern sample; then one frozen definition measured forward with real broker costs and a cost test that keeps levels fixed (`ERR-033`).
+
+## 2026-12-08 — After the robustness audit (`D-127`)
+- STOPPED for the owner. No further analysis of this dataset and no parameter search without a new authorization.
+- Owner question first: does the method hold a position overnight? If yes, the exit rule must be frozen before any measurement on new data with real broker costs.

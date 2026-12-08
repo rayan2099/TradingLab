@@ -202,3 +202,4 @@ Source: `runtime/README_V52.md`, `runtime/fixtures/v51_traces.json`, `runtime/te
 - **Failure:** the stress mean can exceed the primary mean (5m baseline, V1 trend: 0.84R against -0.20R).
 - **Root cause:** slippage moves the fill, which also changes the R unit and the 2R target, so exits differ between scenarios (one trade: +1.64R target to +28.49R overnight gap).
 - **Layer:** research design. **Found:** after the manifest freeze. **Correction:** none retrospectively; disclosed in `docs/V2_01_RESULTS_2026-12-08.md`. A later experiment should hold levels fixed and vary costs only. **Status:** OPEN.
+- **Update (`D-127`, 2026-12-08):** corrected in a separate module (`core/v2_audit.py`): primary trade, levels and R unit fixed, costs applied afterwards; hand-worked tests; the frozen calculator and original results are preserved. Report `docs/V2_01_ROBUSTNESS_AUDIT_2026-12-08.md`. **Status:** CORRECTED, TESTED.

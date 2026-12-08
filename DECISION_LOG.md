@@ -1179,3 +1179,9 @@
 - Done: parity 0 differences (347,568 closes); manifest `e233d59a8bbc` committed in `a63f092`; 99 stocks, 70 views. Report `docs/V2_01_RESULTS_2026-12-08.md`, tables `docs/V2_01_RESULTS_TABLES.md`.
 - Result: V1 allowed 2 entries from 1,479 15m patterns. C5/C6 (looser trend rule) are positive but gap-dependent, near zero or negative on the original 34 stocks, not independent. `ERR-033`.
 - Decision: nothing promoted; V1 unchanged; methodology questions stay with the owner.
+
+### D-127 · Financial robustness audit of V2-HYPOTHESIS-01 (2026-12-08, `$0.00`, no model call, no order)
+- Owner: results provisionally accepted as development evidence; V1 frozen; nothing promoted; no parameter optimization; repair the stress test, measure overnight dependency, concentration and restriction effects; stop.
+- Done: `docs/V2_01_ROBUSTNESS_AUDIT_2026-12-08.md`. The frozen run is unchanged and reproduced trade for trade.
+- Found: C5/C6 gains depend on overnight holding (same-day exit: -0.01R and -0.07R per trade); best 3 sessions give 71% of gains; session-grouped ranges reach zero or below, correcting the `D-126` statement.
+- Recommended, not decided: settle whether the method holds overnight before any further measurement.

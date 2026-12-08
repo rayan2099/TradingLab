@@ -108,3 +108,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - Evaluation preparation: [[ADJUDICATION_AND_EVAL_PREP_2026-12-08]] (`D-124`); rubric: [[EVALUATION_RUBRIC_PROPOSAL]].
 - Research hypothesis (not active): [[V2_HYPOTHESIS_01]] (`D-125`); source: [[PROVISIONAL_AI_ADJUDICATION_2026-12-08]].
 - Offline results (development only, nothing promoted): [[V2_01_RESULTS_2026-12-08]] (`D-126`).
+- Robustness audit of those results: [[V2_01_ROBUSTNESS_AUDIT_2026-12-08]] (`D-127`).
