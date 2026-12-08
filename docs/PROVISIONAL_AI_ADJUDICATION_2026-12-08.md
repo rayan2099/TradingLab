@@ -54,7 +54,7 @@ Abu Abdullah.
 
 تُحفظ كل شموع الأم الصالحة هندسياً وتُجمع إذا كانت فرصة تنفيذ واحدة، ولا تُختار الأم لمجرد تصغير نسبة الوقف. الشمعة الداخلية قد تكون أماً بنموذجها المستقل. وقف خط النموذج غير الوقف من سعر التأكيد.
 
-- Against V1: the two risk figures are already separate. V1 picks the shortest sequence silently (`ERR-031`).
+- Against V1: the two risk figures are already separate. V1 picks the shortest sequence silently (`ERR-031`) and looks at 4 to 10 candles only, which excludes four of the six SMR mothers.
 - SMR check: confirmation-close risk is 3.318% (pinned in `core/test_perception.py`), so NO_TRADE agrees with the arithmetic.
 - Uncertainty: **medium**. It does not say which mother sets the 3% pattern-line limit when they disagree.
 
@@ -71,7 +71,7 @@ Abu Abdullah.
 
 اختبار اكتمال الفيكي بثلاث شموع: الأم، ثم داخلية، ثم شمعة تكسر قاع الأم وتغلق فوق أعلاها.
 
-- **Factual correction:** the existing code has no separate-sweep requirement. With four or more candles V1 already accepts one candle that sweeps and closes above (checked on synthetic candles). The only block on the three-candle form is `min_len=4`. The experiment therefore tests the three-candle form against V1, and the separate-sweep requirement as an additional, stricter variant.
+- **Factual correction:** neither the active V1 path nor the practice detector (`practice/engine.py::patterns_at`) has a separate-sweep requirement. With four or more candles V1 already accepts one candle that sweeps and closes above (checked on synthetic candles). The only block on the three-candle form is `min_len=4`. The experiment therefore tests the three-candle form against V1, and the separate-sweep requirement as an additional, stricter variant.
 - Uncertainty: **high** (a question to test, not a ruling).
 
 ### Q7. Evidence hierarchy

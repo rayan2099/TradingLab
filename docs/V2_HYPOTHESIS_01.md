@@ -18,6 +18,7 @@ Nothing below is edited in place. A new research module (proposed `core/v2_hypot
 | Q2 buyer side | `detect_broken_high_buyer_zones` via `causal_pivots_k1` | buyer pivots of width 2 or 3 |
 | Q3 | `detect_broken_high_buyer_zones` (`invalidated`), `_touch_recent_bars` | after a close below, allow: new close above, then departure (V1 test), then a pattern touch after that departure |
 | Q4 | `scan_bullish_fakey_at` (returns the first, shortest match) | return every mother of 4 to 10 candles and cluster them |
+| Q4 length | `scan_bullish_fakey_at(max_len=10)` | up to 80 candles (the observation layer's existing window, `core/perception.py`) |
 | Q5 | `is_same_session_contiguous`; also `runtime/qualification_v5.py::evaluate` | allow the overnight boundary between consecutive regular sessions (no missing or short bars); call `mother_sequence` directly, because `qualification_v5` rejects it again |
 | Q6 | `scan_bullish_fakey_at(min_len=4)` | `min_len=3`; separately, require the first sweep before the confirmation candle |
 | Q7 | none | no change |
@@ -26,7 +27,7 @@ Already V1 behaviour, so no variant: same-session seller highs, same-timeframe i
 candle, separate pattern-line and execution risk, inside candle as its own mother, colour and earlier wicks ignored.
 
 Pivot width changes zones only. `core/structural_trend.py` keeps k=1, so the trend rule (D-116, D-117) is identical in
-every variant. `max_len=10`, the 3% limits, the inner-seller ban (D-099), the 8% width abstain and the legacy
+every variant. The 3% limits, the inner-seller ban (D-099), the 8% width abstain and the legacy
 "down" gate are unchanged.
 
 "Significance equals pivot width" is **my proxy**, not part of any ruling.
@@ -40,26 +41,34 @@ every variant. `max_len=10`, the 3% limits, the inner-seller ban (D-099), the 8%
 | H2S2, H2S3 | seller pivot width 2, 3 | 15m |
 | H2B2, H2B3 | buyer pivot width 2, 3 | 15m |
 | H3 | reclaimed buyer zones | 15m |
-| H4 | all mothers, clustered | 15m |
+| H4 | all mothers of 4 to 10 candles, clustered | 15m |
+| H4L | H4 with up to 80 candles (compared with H4) | 15m |
 | H5 | cross-session sequences | 15m |
 | H6A | three-candle form allowed | 15m, 5m, scored independently |
 | H6B | separate sweep required (stricter) | 15m, 5m, scored independently |
 
 **H4 reading.** Every mother is run through all gates. A cluster is reported twice: eligible if **any** mother passes,
-and eligible only if **all** pass. These are bounds. "Any" is not a rule for picking a mother, which Q4 forbids.
+and eligible only if **all** pass. These are bounds, in H4, H4L and every combination. "Any" is not a rule for picking a mother, which Q4 forbids.
+
+**What the length limit excludes.** Of the six SMR mothers only those of 4 and 10 candles fit V1's limit (15, 20, 21 and
+26 candles are longer), and only the 4-candle one is in the same session. All six appear only with H4, H5 and the longer
+limit together. H4 alone therefore does not meet Q4's "preserve all candidates".
+
+The 5m baseline is V1's gates applied at 5m for comparison; the active strategy reads 15m.
 
 **Combined, run only after every single variant is reported:** C1 = H1 + H3 + H4 + H5 + H6A at width 1. C0 = C1 with
-the 2R gate kept. C2 and C3 = C1 with seller width 2 and 3. No other combination may be added after results are seen.
+the 2R gate kept. C2 and C3 = C1 with seller width 2 and 3. C4 = C1 with up to 80 candles. No other combination may be added after results are seen.
 
 ## 3. Data
 
 - Development partition only (`historical_dataset.partitions()`), 34 symbols without data gaps, 2026-07-15 to 08-31
-  (34 sessions). Slices end 08-31. A trade not resolved by then is "unresolved"; no later data is read.
+  (all 34 sessions, including dates that appear in the exposure ledger for other stocks). Slices end 08-31. A trade not resolved by then is "unresolved"; no later data is read.
 - **Frozen cases:** every frozen symbol-day is skipped, as is any candidate whose pattern or holding period touches
   one. Later candidates on those stocks still see earlier bars as zone history; this cannot be avoided.
-- **Clean subset, always reported separately:** the 11 symbols that supply no frozen case.
-- **Where the hypotheses came from** (SMR and the stocks behind the seven question charts): reported separately,
-  never counted as support.
+- **Three groups, always reported separately:** (a) the 4 stocks behind the seven question charts, including SMR,
+  where the hypotheses came from and which are never counted as support; (b) 7 other stocks with no frozen case;
+  (c) the 23 stocks that supply a frozen case, with those days skipped. Groups (a) and (b) are the 11 stocks of the
+  first research run, so neither is unseen.
 - Not touched: the sealed session, its reserve symbols, B002, B003, the frozen packet and manifest contents beyond
   the symbol-days needed to skip them.
 - Optional, needs owner approval: 97 previously exposed symbols have data (completeness unchecked). Using them
@@ -100,10 +109,10 @@ No model calls, no orders, no examination, `$0.00`.
 
 ## 6. What this can and cannot show
 
-Earlier development counts (34 symbols, 23 of the sessions, frozen days not yet defined): 334 15m pattern closes,
+Earlier development counts (34 symbols, only the 23 sessions outside the exposure ledger, frozen days not skipped): 334 15m pattern closes,
 6 engine-qualified, **none of those 6 with the trend structure D-117 requires**. So after D-117 most variants will
 probably have too few trades for any performance statement. The comparison can show which assumption changes
-eligibility and by how much. It cannot show that any variant is correct or profitable. With about a dozen variants,
+eligibility and by how much. It cannot show that any variant is correct or profitable. With more than a dozen variants,
 a good-looking small result is likely to be chance.
 
 ## 7. Open points for the owner
