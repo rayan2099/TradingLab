@@ -1077,3 +1077,14 @@
 - **Not decided (owner):** how a daily bearish engulfing applies to a lower-timeframe fakey (listed as blocking in the V1 reconciliation, not implemented). The V1 downtrend block stays in force; confirmation is optional. Rule roles are engineering policy until adjudicated.
 - **Evidence:** `docs/ERR023_INVESTIGATION_REPORT.md`, `core/test_rule_polarity.py`, `ERROR_REGISTRY.md` (`ERR-023`).
 - **Status:** IMPLEMENTED + TESTED; NOT MODEL-VALIDATED.
+
+### D-112 · ERR-023 closed; V1 scope policy recorded; v2 and fencing wired; dev validation prepared (`$0.00`, 2026-12-08, Claude Code)
+- **Owner acceptance:** ERR-023 investigation (`307c6cb`, `8e2599c`, `ed686d0`) accepted by the owner on 2026-12-08. Official FAILED verdicts and all original artifacts unchanged.
+- **V1 scope policy (owner, 2026-12-08):** taken as approved by the owner's own message, which states it. Documentation only; no code, reference or score changed.
+  - ENTER stays refused during an established daily or 60m downtrend. This is a **V1 strategy-scope restriction**, not a universal rule of Abu Abdullah's methodology. Speculative downtrend reversals are a future research topic.
+  - A historical higher-timeframe bearish pattern is **not** an automatic disqualifier. Its relevance, whether it is still active, and its relation to the proposed buyer zone must be established.
+  - Materially unresolved contradictory higher-timeframe evidence prevents ENTER. Enforced today only through what the model declares (`contradiction_check`, BLOCKING condition, `INSUFFICIENT` disqualifier); the host has no bearish-pattern detector.
+  - Still unresolved: equal-body-boundary engulfing definition; blocking semantics of the other bearish patterns.
+- **Engineering:** `core/decision_turn_guard.py` (single-turn guard and `run_guarded_exchange_turn`), restart fencing and a host-side request ledger in `core/role_b_file_exchange.py`, prepare-only `scripts/run_dev_validation_v2.py`. Legacy semantics kept only in the frozen pilot runners.
+- **Evidence:** `docs/DEV_VALIDATION_V2_PROCEDURE.md`, `core/test_decision_turn_guard.py` (21 tests), commit `7f9bd1c`.
+- **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED; validation PREPARED, NOT EXECUTED.

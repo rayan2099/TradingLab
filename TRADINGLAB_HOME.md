@@ -87,3 +87,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - [[registries/unresolved_adjudication_registry]] — 5 preserved ambiguous cases (9 questions) pending teacher adjudication
 - [[docs/ALT_MODEL_FEASIBILITY_GATE_REPORT]] — Claude Sonnet 5.5 Medium dev-only feasibility gate (FAILED 2/3 entailment, `D-110`, `ERR-023`)
 - [[docs/ERR023_INVESTIGATION_REPORT]] — rule-polarity root cause, opt-in `v2_polarity` contract, offline diagnostics, readiness (`D-111`)
+- [[docs/DEV_VALIDATION_V2_PROCEDURE]] — guarded v2 decision lifecycle and the prepared 4-case dev validation (`D-112`)

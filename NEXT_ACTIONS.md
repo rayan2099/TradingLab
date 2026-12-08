@@ -169,3 +169,10 @@
 ## 2026-12-08 — After ERR-023 investigation (`D-111`)
 1. [OWNER] Answer question 7 at the end of `docs/OWNER_ADJUDICATION_ARABIC.md` (daily bearish engulfing). Question 6 is an optional confirmation of the existing downtrend block. Supersedes item 2 of the `D-110` list.
 2. [AGENT, needs separate authorization] Wire `v2_polarity` (`require_contract_v2=True`) and `fence_current_step` into the investigation runner, then check on fresh development cases. Not started.
+
+## 2026-12-08 — After operational integration (`D-112`)
+Supersedes the `D-111` list.
+1. [OWNER] Authorize, or not, the 4-case dev validation in `docs/DEV_VALIDATION_V2_PROCEDURE.md` (4 invocations, `$0.00`, existing subscription).
+2. [AGENT, after 1] Stage and run it exactly as written; report; stop.
+3. [OWNER, open] Equal-body engulfing definition and the blocking role of the other bearish patterns (`docs/OWNER_ADJUDICATION_ARABIC.md`, question 7).
+4. [Next milestone, after a pass] Autonomous historical market investigation through `run_guarded_exchange_turn` and the guard. PTDP approval is still required before any paper order.

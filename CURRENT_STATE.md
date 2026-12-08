@@ -274,3 +274,9 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 ## 2026-12-08 — ERR-023 (`D-111`)
 - IMPLEMENTED + TESTED: opt-in `v2_polarity` contract and durable late-request fence. NOT MODEL-VALIDATED; fence not called by any runner; legacy contract remains the default.
 - FAILED (unchanged): alt-model gate 2/3. Not ready for autonomous historical investigation. Details: `docs/ERR023_INVESTIGATION_REPORT.md`.
+
+## 2026-12-08 — ERR-023 closed, operational integration (`D-112`)
+- Owner accepted ERR-023. FAILED verdicts unchanged.
+- IMPLEMENTED + TESTED: new decisions go through `DecisionTurnGuard` with `require_contract_v2=True` (deadline, fence on timeout/interrupt/failure, restart fencing, duplicate refusal, snapshot hash). The file exchange fences unterminated turns on restart and keeps a host-side request ledger. Fencing does not cancel inference or cap tokens.
+- PREPARED, NOT EXECUTED: 4-case dev validation (`docs/DEV_VALIDATION_V2_PROCEDURE.md`). Needs owner authorization for inference.
+- Tests: `core` 83 (1 skip), `practice` 40, `research/remediation` 5, `runtime` 295 (4 skips), `terminal` 54 (outside the sandbox).

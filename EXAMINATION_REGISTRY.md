@@ -68,3 +68,5 @@
 - **Alt-model development gate (`2026-12-08`, `claude-sonnet-5-5-medium` in Antigravity, `$0.00`, 3 invocations, synthetic dev cases only):** **FAILED** — decisions 3/3 correct, schema 3/3, entailment 2/3 (ALT-DEV-1, `ERR-023`), all acceptance limits met, 0 security violations, 0 fallbacks. Not a scored examination; A01/A02 verdicts unchanged; `Holdout evaluations = 0`. See `D-110`.
 
 - **ERR-023 offline diagnostic (`2026-12-08`, `D-111`, no inference):** not an examination. Frozen alt-gate files and FAILED verdict unchanged. Engineer-interpreted (not lossless) v2 reading of ALT-DEV-1..3 passes; ALT-DEV-1's ENTER reference depends on an unadjudicated daily bearish engulfing. These three cases are exposed to engineering and cannot serve as future blind cases.
+
+- **Dev validation v2 (`D-112`, prepared 2026-12-08, NOT EXECUTED):** 4 fresh synthetic dev cases (DV2-1..4), contract v2 required, guarded lifecycle. Not a scored examination; `Holdout evaluations = 0`. Procedure: `docs/DEV_VALIDATION_V2_PROCEDURE.md`.
