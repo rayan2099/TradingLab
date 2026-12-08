@@ -124,6 +124,20 @@ class ResearchRunnerTests(unittest.TestCase):
         self.assertEqual(reply, {"op": "submit_decision", "ok": True, "recorded": True})
         self.assertIn("host_only", self._records()["s0-US_AAA"])
 
+    def test_finish_step_beside_a_data_request_does_not_close_the_step(self):
+        # dev run 01: six get_chart actions plus finish_step closed the step before any chart was read
+        def charts_then_finish(cut):
+            return [*({"op": "get_chart", "symbol": SYM, "frame": f, "limit": 40, "render_png": False}
+                      for f in (1440, 60)), {"op": "finish_step", "cutoff": cut}]
+
+        ctrl = FakeController([charts_then_finish, self._decide()])
+        out = run_investigation(self.host, ctrl, steps=1, rounds_per_step=2, advance_minutes=60)
+        first = json.loads((self.host.responses_dir / "t1_s0_r0.json").read_text())["results"]
+        self.assertEqual([r["ok"] for r in first], [True, True, False])
+        self.assertEqual(len(ctrl.prompts), 2)
+        self.assertEqual(sorted(self._records()), ["s0-US_AAA"])
+        self.assertTrue(out["steps"][0]["finished"])
+
     def test_paper_intent_and_events_refused(self):
         ctrl = FakeController([lambda c: [{"op": "submit_paper_intent", "symbol": SYM}, {"op": "get_events"},
                                           {"op": "finish_step", "cutoff": c}]])

@@ -101,6 +101,17 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
         self.record_dir = ctx.pilot_root / "host_state" / "research_records" / session_id
         self.guard = DecisionTurnGuard(ctx.pilot_root / "host_state", f"research_{session_id}")
         self.current_invocation: Dict[str, Any] = {}
+        self._request_asks_for_data = False
+
+    def process_request_file(self, request_file: Path) -> Dict[str, Any]:
+        try:
+            raw = json.loads(Path(request_file).read_text(encoding="utf-8"))
+            acts = raw.get("actions") if isinstance(raw, dict) else None
+        except (OSError, ValueError):
+            acts = None  # the parent reports the malformed file
+        self._request_asks_for_data = isinstance(acts, list) and any(
+            isinstance(a, dict) and a.get("op") in ("get_chart", "get_methodology") for a in acts)
+        return super().process_request_file(request_file)
 
     def stage_step_state(self, *, reset_turn_counter: bool = True) -> Path:
         if reset_turn_counter:
@@ -165,6 +176,8 @@ class ResearchExchangeHost(ReplayFileExchangeHost):
         if op == "submit_decision":
             return self._record_decision(act)
         if op == "finish_step":
+            if self._request_asks_for_data:
+                raise ValueError("finish_step refused: this request also asks for data, which arrives only in your next round")
             if int(act.get("cutoff", -1)) != self.lab.cutoff:
                 raise ValueError("Stale cutoff in finish_step")
             self.lab.agent_cutoff = self.lab.cutoff
@@ -277,7 +290,8 @@ def build_prompt(host: ResearchExchangeHost, request_id: str, request_file: Path
         f"{round_label}This round is cut off after 120 seconds and nothing is kept if it is: read all files at once, "
         "reason briefly, keep every text field short, and decide only on symbols you actually examined.\n"
         + ("This is the LAST round of this step: submit any decisions and finish_step now.\n" if last_round
-           else "End with finish_step when you are done with this step.\n")
+           else "Never put finish_step in the same request as get_chart or get_methodology: their answers arrive only "
+           "in your next round. Send finish_step after you have read them and submitted your decisions.\n")
     )
 
 
