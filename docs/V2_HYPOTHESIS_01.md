@@ -1,12 +1,14 @@
 # V2-HYPOTHESIS-01: research specification (2026-12-08)
 
-**Status: SPECIFIED. Not implemented, not run, not approved for any decision.** Source of the hypotheses:
+**Status: AUTHORIZED for offline research (owner, 2026-12-08 18:03Z). Section 8 supersedes anything above it that differs. Not approved for any decision.** Source of the hypotheses:
 `PROVISIONAL_AI_ADJUDICATION_2026-12-08.md` (AI interpretations, not teacher rules). V1 stays the only active strategy.
 
 Reading of the assignment: this document is the preparation. No experiment code is written and nothing was run on
 development data for it. Only symbol and session counts and a synthetic pattern check were computed.
 
 ## 1. Code that would change
+
+**Correction:** existing V1 permits sweep and confirmation within the same candle, but requires at least four candles.
 
 Nothing below is edited in place. A new research module (proposed `core/v2_hypothesis.py`, runner
 `scripts/v2_compare.py`) would compose the existing helpers with switches. No active module may import it (to be tested).
@@ -122,3 +124,36 @@ a good-looking small result is likely to be chance.
    `paper.Account`, no position and no permit. Needs your explicit yes before step 5.
 2. **Pivot width as the stand-in for "significant" seller areas** (H2S2, H2S3).
 3. **Previously exposed symbols:** add them for sample size, or keep to the 34.
+
+## 8. Authorized amendments (fixed before any outcome; exact values in `V2_01_MANIFEST.json`)
+
+- **Trend arms:** the three alignments of `TREND_SENSITIVITY_2026-12-08.md` at pivot widths 1, 2 and 3, applied to V1
+  signals. A structural setting replaces both trend gates, as in that study. Every other configuration is shown under
+  the V1 trend rule and, descriptively, before D-117 ("ENGINE").
+- **Pattern duration** is its own variant (H7, up to 80 candles, V1's shortest-match choice). H4L (all mothers, 80) is a
+  combination. C5 and C6 are C1 with "60m not down" and "daily only".
+- **Reference R0:** every V1 pattern with only the 3% execution limit, to see what the gates add.
+- **Data:** 99 stocks without data gaps (the 34 development stocks and 65 previously examined ones). The 12-stock
+  evaluation reserve is excluded whole, including 2 stocks later seen in forward-test material, so 95 of the "97" were
+  candidates and 30 of those had gaps. Original and added stocks are reported separately.
+- **Outcomes:** path on 5m candles from the next open; three cost settings (zero fee + 2 bp; 0.15% + 0.05%, primary;
+  0.15% + 0.25%); a candle touching both levels is stop-first, with target-first as a bound.
+- **One trade per sweep low and per stock at a time.** Several stops at one close: the lowest stop is used.
+- **Drawdown:** no portfolio drawdown, because no capital allocation is defined. Only the largest fall of the summed R.
+- **Reporting:** under 30 completed outcomes, descriptive statistics without a verdict (this replaces "no mean").
+  From 30, preliminary development evidence.
+- **PTDP:** the owner authorized offline arithmetic. `core/v2_outcomes.py` uses the standard library only. The frozen
+  engine, used for signals, loads `runtime/ptdp.py` at import and never calls it. No gate, permit or account is used.
+- **Not outcome-blind:** the trend settings on the original 34 stocks already had outcomes published in the trend study.
+
+**Why the added stocks count as consumed** (my judgment from the records; the owner may overrule it):
+
+| Source | Evidence it was used |
+|---|---|
+| V1 audit and TL-L003 | executed, `EXAMINATION_REGISTRY.md` lines 55-56 |
+| Pilot A01, Pilot A02 | executed and failed, `EXAMINATION_REGISTRY.md` (A01 and A02 entries) |
+| Round 3 blind sessions | "every run happened once", `docs/practice/ROUND3_RESULTS.md` |
+| Forward rehearsal | a rehearsal; the forward evaluation covers only sessions after its freeze (`docs/forward/FORWARD_PROTOCOL.md` §1) |
+
+Days that earlier examinations used for these stocks are **not** excluded. None of this data is independent. The
+chart-image benchmarks (B002, B003) were not opened, so whether any of their images show these stocks is unchecked.

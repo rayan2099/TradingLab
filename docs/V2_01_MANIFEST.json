@@ -1,0 +1,671 @@
+{
+ "experiment": "V2-HYPOTHESIS-01",
+ "authorization": "cmsg_01HQSEBXCPjGGo16mFvVNwDu8fdnrJ9tiMMq3vK4rw8Ktw",
+ "window_et": [
+  "2026-07-15",
+  "2026-08-31"
+ ],
+ "periods": [
+  "2026-07-15..07-31",
+  "2026-08-01..08-15",
+  "2026-08-16..08-31"
+ ],
+ "configs": [
+  {
+   "name": "B0",
+   "stage": "baseline",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "B0_5m",
+   "stage": "baseline",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 5,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "T_trend_grid",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "strict_both:1",
+    "daily_up_60m_not_down:1",
+    "daily_up_60m_info_only:1",
+    "strict_both:2",
+    "daily_up_60m_not_down:2",
+    "daily_up_60m_info_only:2",
+    "strict_both:3",
+    "daily_up_60m_not_down:3",
+    "daily_up_60m_info_only:3"
+   ]
+  },
+  {
+   "name": "H1_no_2R",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H2_seller_k2",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 2,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H2_seller_k3",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 3,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H2_buyer_k2",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 2,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H2_buyer_k3",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 3,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H3_reclaimed_zones",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H4_all_mothers",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H5_cross_session",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H6A_three_candle",
+   "stage": "single",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H6A_three_candle_5m",
+   "stage": "single",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 5,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H6B_separate_sweep",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": true,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H6B_separate_sweep_5m",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": true,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 5,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H7_duration_80",
+   "stage": "single",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 80,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "H4L_all_mothers_80",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 80,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "C0_combined_with_2R",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "C1_combined",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "C2_combined_seller_k2",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 2,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "C3_combined_seller_k3",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 3,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "C4_combined_80",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 80,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  },
+  {
+   "name": "C5_combined_60m_not_down",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "daily_up_60m_not_down:1"
+   ]
+  },
+  {
+   "name": "C6_combined_daily_only",
+   "stage": "combination",
+   "pattern": {
+    "min_len": 3,
+    "max_len": 10,
+    "cross_session": true,
+    "separate_sweep": false,
+    "every_mother": true
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": true
+   },
+   "clearance": false,
+   "frame": 15,
+   "trends": [
+    "daily_up_60m_info_only:1"
+   ]
+  },
+  {
+   "name": "R0_pattern_only",
+   "stage": "reference",
+   "pattern": {
+    "min_len": 4,
+    "max_len": 10,
+    "cross_session": false,
+    "separate_sweep": false,
+    "every_mother": false
+   },
+   "zones": {
+    "seller_k": 1,
+    "buyer_k": 1,
+    "reclaim": false
+   },
+   "clearance": true,
+   "frame": 15,
+   "trends": [
+    "V1",
+    "ENGINE"
+   ]
+  }
+ ],
+ "scenarios": {
+  "low_cost": {
+   "fee": 0.0,
+   "slip": 0.0002
+  },
+  "base": {
+   "fee": 0.0015,
+   "slip": 0.0005
+  },
+  "stress": {
+   "fee": 0.0015,
+   "slip": 0.0025
+  }
+ },
+ "outcome_rules": {
+  "hold_sessions": 3,
+  "target_r": 2.0,
+  "max_fill_risk": 0.03,
+  "path": "5m candles from the next open",
+  "both_levels_in_one_candle": "stop first (primary); target first reported as a bound"
+ },
+ "definitions": {
+  "opportunity": "(symbol, frame, confirmation candle, stop price)",
+  "one_trade_per_sweep": "a later confirmation reusing the same lowest-low candle is a duplicate",
+  "open_trade": "a signal while the same symbol's hypothetical trade is open is skipped (overlap)",
+  "several_stops_at_one_close": "the lowest stop (largest risk) is used",
+  "all_mothers_bounds": "any = some mother in the cluster passes; all = every mother passes",
+  "frozen_cases": "skip the day; drop a candidate whose pattern or 4-session holding period touches it",
+  "incomplete": "data ends before an exit; counted, never filled in",
+  "drawdown": "no portfolio drawdown (no capital allocation is defined); largest fall of the summed R sequence",
+  "reporting": "fewer than 30 completed outcomes: descriptive only; otherwise preliminary development evidence with a 95% interval from resampling symbols (2000, seed 1)",
+  "recommendations": "chosen for coverage and method support, never by best outcome"
+ },
+ "already_seen": "docs/TREND_SENSITIVITY_2026-12-08.md \u00a75 showed outcomes for the trend settings on the original 34 symbols; those cells are not outcome-blind there",
+ "integrity": {
+  "window_et": [
+   "2026-07-15",
+   "2026-08-31"
+  ],
+  "latest_candle_date_in_any_slice": "2026-08-31",
+  "sealed_selection_sha256_prefix": "513e7936027b",
+  "frozen_case_manifest_sha256_prefix": "28fb7e3048e1",
+  "symbols_with_5m_data_excluding_SPY": 150,
+  "excluded": {
+   "data_gaps_previously_examined": 30,
+   "evaluation_reserve": 12,
+   "data_gaps_development": 9
+  },
+  "included": 99,
+  "included_by_group": {
+   "previously_examined": 65,
+   "frozen_case_stock": 23,
+   "first_run_other": 7,
+   "hypothesis_origin": 4
+  },
+  "reserve_symbols_included": 0,
+  "validation_set_symbols_included": 0,
+  "frozen_case_days_skipped": 23,
+  "frozen_case_days_total": 23,
+  "exposure_ledger_dates_inside_window": 11,
+  "exposure_sources_of_included_previously_examined": {
+   "v1_audit_or_TL-L003": 19,
+   "TL-L003": 18,
+   "round3-blind": 20,
+   "A01-partB": 11,
+   "A01-partA": 3,
+   "A02-partA": 4,
+   "A02-partB": 7,
+   "forward_rehearsal": 2
+  }
+ },
+ "code_sha256": {
+  "core/v2_hypothesis.py": "f998b5c1ba1a293067d629ac6949ed24e738f60b821f5f655f21c56ffb1a9ff1",
+  "core/v2_outcomes.py": "6dc5f42b56fc67682c5691e8d358a1eaef3b97fffe6733bae9904ce3d5fd0a17",
+  "scripts/v2_experiment.py": "2a8afbb4c630a60f229c8392da48331d67c1a82e351fc3415e166e48e54a3f95",
+  "scripts/v2_prepare.py": "49d1ac661b0ecab8bef0dde843ecf5a7dffd3dccce2eb433489cf52801a30ef9",
+  "core/deterministic_engine.py": "964ec52a8ba36ece666e6cf7a73830f69a75a3fa7c1f91a5012a1ba394fe1695",
+  "core/structural_trend.py": "294b6f05eb6c814d7ce739600ba726f581b82bfa6845bd311fb8f3c64d687f06",
+  "runtime/methodology_v12.py": "72e3df01f2f12d306f4b3ee463c6e6ff7b5721c0d6855ae482b08e2a7141f48d",
+  "runtime/platform_v3.py": "c9b827994d1006250d70341f76093c19920781aedd58ea148f5eb1c41e063c6c",
+  "runtime/zones.py": "198c3fcb04ab5991bbf137ec55e2899ef8a1eb8c5c909f452e64f28fc23c7899"
+ },
+ "parity": {
+  "symbols": 99,
+  "counts": {
+   "15m_closes": 86892,
+   "15m_status_ABSTAIN": 7,
+   "15m_status_NO_CANDIDATE": 85385,
+   "15m_status_QUALIFIED": 23,
+   "15m_status_REJECTED": 1477,
+   "5m_closes": 260676,
+   "5m_status_ABSTAIN": 57,
+   "5m_status_NO_CANDIDATE": 254573,
+   "5m_status_QUALIFIED": 256,
+   "5m_status_REJECTED": 5790,
+   "pattern_closes_compared": 7610,
+   "trend_states_compared": 15220
+  },
+  "mismatches": 0
+ },
+ "private_universe_sha256": "c1e80ab63b84726ebd37e9810d4cc2a2f231eb7c5ec028fab4bf2daf02a6ca73"
+}
