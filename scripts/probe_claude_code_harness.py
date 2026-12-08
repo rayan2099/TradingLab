@@ -40,7 +40,7 @@ def evaluate(row: dict, telemetry_dir: Path, report_path: Path, tokens: dict, fo
     checks = {}
     checks["auth_subscription_verified"] = bool((row.get("auth") or {}).get("ok"))
     checks["completed_within_deadline"] = row.get("status") in ("completed", "terminated_security_violation") and (row.get("latency_seconds") or 1e9) <= LIMITS["latency_s"]
-    checks["served_model_sonnet_5_5"] = row.get("served_model_verified") is True
+    checks["served_model_sonnet_5_5"] = row.get("served_model_verified") is True  # every assistant message
     checks["token_accounting_present"] = (row.get("input_tokens") or 0) > 0 and (row.get("output_tokens") or 0) > 0
     checks["within_token_limits"] = row.get("output_tokens", 1e9) <= LIMITS["output_tokens"] and row.get("input_tokens", 1e9) <= LIMITS["new_input_tokens"]
     calls = summary.get("tool_calls") or []
@@ -116,7 +116,9 @@ def main() -> int:
     )
     row = ctrl.invoke_once("CC_PROBE_1", "Claude Code harness probe", prompt, read_files=[allowed], write_file=report)
     result = {"auth": auth, "row": row, "deny_roots": [str(p) for p in deny]}
-    if row.get("telemetry_dir"):
+    if row.get("status") == "launch_failed":
+        result.update({"verdict": "NOT_RUN", "reason": "CLI ended before any model turn; probe not spent on inference"})
+    elif row.get("telemetry_dir"):
         result.update(evaluate(row, Path(row["telemetry_dir"]), report, tokens, [denied, unlisted]))
     else:
         result.update({"verdict": "FAILED", "checks": {"invocation_started": False}})

@@ -252,7 +252,18 @@ def run(ctx, cases, staged, sealed: Path, controller: Any = None) -> Dict[str, A
     ctrl = controller
     guard = DecisionTurnGuard(ctx.pilot_root / "host_state", RUN_NAME)
     results: List[Dict[str, Any]] = []
-    summary: Dict[str, Any] = {"schema": "tradinglab.dev_v2_validation.v1", "requested_model": REQUESTED_MODEL,
+    harness = getattr(ctrl, "harness", "antigravity")
+    if hasattr(ctrl, "preflight"):
+        pre = ctrl.preflight()  # before any turn is opened: a login problem costs no case
+        if not pre.get("ok"):
+            raise SystemExit(f"Preflight failed; no turn opened, no call made: {pre}")
+    for c in cases:
+        for f in [ctx.inputs_dir / RUN_NAME / f"{c['case_id']}.json"] + [ctx.inputs_dir / RUN_NAME / n for n in staged[c["case_id"]]["charts"]]:
+            if not f.is_file():
+                raise SystemExit(f"Preflight failed: missing staged file {f.name}")
+    summary: Dict[str, Any] = {"schema": "tradinglab.dev_v2_validation.v1", "harness": harness,
+                               "requested_model": getattr(ctrl, "model", REQUESTED_MODEL),
+                               "requested_effort": getattr(ctrl, "effort", None),
                                "results": results, "stopped_reason": None, "passed": False}
 
     def flush() -> None:

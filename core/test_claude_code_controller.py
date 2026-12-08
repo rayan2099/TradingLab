@@ -172,6 +172,28 @@ class ClaudeCodeControllerTests(unittest.TestCase):
         self.assertIn(str(Path.home() / "TradingLab-Training"), deny)
         self.assertNotIn(str(pilot / "role_b_workspace/inputs/dev_v2"), deny)
 
+    def test_cli_that_never_starts_a_turn_is_launch_failed(self):
+        cli = self.root / "dead"
+        cli.write_text(f"#!{sys.executable}\nimport sys; sys.stderr.write('error: unknown option'); sys.exit(1)\n")
+        cli.chmod(0o755)
+        row, events = self._call(self._ctrl(str(cli)))
+        self.assertEqual(row["status"], "launch_failed")
+        self.assertEqual(row["assistant_events"], 0)
+
+    def test_auxiliary_model_usage_does_not_replace_the_served_model(self):
+        tel = parse_stream([
+            json.dumps({"type": "assistant", "message": {"model": "claude-sonnet-5-5", "content": []}}),
+            json.dumps({"type": "result", "usage": {}, "modelUsage": {"claude-sonnet-5-5": {}, "claude-haiku-5-5": {}}}),
+        ], [], [])
+        self.assertEqual(tel["served_models"], ["claude-sonnet-5-5"])
+        self.assertEqual(tel["model_usage_keys"], ["claude-haiku-5-5", "claude-sonnet-5-5"])
+
+    def test_preflight_failure_opens_no_turn(self):
+        import core.test_decision_turn_guard as tg  # noqa: F401  (fixtures import check)
+        ctrl = ClaudeCodeController(model="m", effort="medium", max_calls=1, timeout_seconds=5, run_root=self.root / "runs",
+                                    claude_bin=fake_cli(self.root / "c8"), auth_check=lambda: {"ok": False})
+        self.assertFalse(ctrl.preflight()["ok"])
+
     def test_parse_stream_ignores_noise(self):
         tel = parse_stream(["", "not json", json.dumps({"type": "result", "usage": {}})], [], [])
         self.assertEqual(tel["tool_calls_count"], 0)
@@ -216,8 +238,10 @@ class RunnerWithClaudeCodeHarnessTests(unittest.TestCase):
         self.assertEqual(r0["telemetry"]["requested_effort"], "medium")
         seen = json.loads((Path(r0["telemetry"]["telemetry_dir"]) / "fake_seen.json").read_text())
         reads = [a for a in seen["argv"] if a.startswith("Read(/") and not a.endswith("/**)")]
-        self.assertEqual(len(reads), 4)  # packet + three charts of this case only
-        self.assertTrue(all("/inputs/dev_v2/DV2_1" in a or "/inputs/dev_v2/DV2-1.json" in a for a in reads), reads)
+        self.assertEqual(len(reads), 5)  # packet + three charts of this case + reading back its own submission
+        self.assertTrue(all("/inputs/dev_v2/DV2_1" in a or "/inputs/dev_v2/DV2-1.json" in a or a.endswith("/submissions/dev_v2/DV2-1_decision.json)") for a in reads), reads)
+        self.assertIn(f"Edit(/{(ctx.submissions_dir / 'dev_v2' / 'DV2-1_decision.json').resolve()})", seen["argv"])
+        self.assertNotIn("Edit", seen["argv"])  # no bare tool-name deny that could also block Write
         self.assertIn(f"Read(/{(ctx.pilot_root / 'owner_sealed_dev_v2').resolve()}/**)", seen["argv"])
 
 

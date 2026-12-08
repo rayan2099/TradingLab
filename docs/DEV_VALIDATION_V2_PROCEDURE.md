@@ -87,3 +87,13 @@ ERR-023 `NOT_MET` vocabulary each fail and stop the run. No model is called.
 keep the old behaviour. Pass `final_round=False` for a round that only asks for charts. Exchange decisions
 (`submit_analysis`) are not v2 decisions: a historical-investigation runner must send each candidate it wants to
 act on through `DecisionTurnGuard`. That runner does not exist yet.
+
+## Execution harness (D-113, 2026-12-08)
+Antigravity is not reachable from this environment, so the authorized run uses the Claude Code CLI as a
+distinct harness (`core/claude_code_controller.py`). Its results are not equivalent to the Antigravity ALT-DEV
+results. Order:
+1. Non-inference login check (`claude auth status` must say `claude.ai`, `firstParty`).
+2. One non-trading probe: `scripts/probe_claude_code_harness.py` (canaries; pass criteria in the script).
+3. Stage: `scripts/run_dev_validation_v2.py` (no inference), then inspect the packet and permissions.
+4. Run: `scripts/run_dev_validation_v2.py --run --harness claude_code --probe-summary <probe_summary.json> --owner-authorization "<ref>"`.
+   Preflight (login, CLI, staged files) runs before any turn opens. Cases, labels and the pass rule are unchanged.

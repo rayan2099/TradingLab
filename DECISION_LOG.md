@@ -1088,3 +1088,12 @@
 - **Engineering:** `core/decision_turn_guard.py` (single-turn guard and `run_guarded_exchange_turn`), restart fencing and a host-side request ledger in `core/role_b_file_exchange.py`, prepare-only `scripts/run_dev_validation_v2.py`. Legacy semantics kept only in the frozen pilot runners.
 - **Evidence:** `docs/DEV_VALIDATION_V2_PROCEDURE.md`, `core/test_decision_turn_guard.py` (26 tests, including the runner end to end with a fake controller), commits `7f9bd1c` and the follow-up.
 - **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED; validation PREPARED, NOT EXECUTED.
+
+### D-113 · Claude Code CLI as a distinct Role B execution harness for the dev v2 validation (`$0.00`, 2026-12-08)
+- **Owner authorization (2026-12-08):** Option 1: one non-trading probe, then the 4 authorized DV2 cases only if the probe passes; 5 invocations at most; subscription only; no retries, no model switch.
+- **Why:** Antigravity is not reachable from this environment (no language-server address; quota exhausted until 2026-12-15). Claude Code is a different harness; its results are not equivalent to the ALT-DEV (Antigravity) results.
+- **Harness:** `core/claude_code_controller.py`. Clean environment (no API key, no host-session variables); `claude auth status` must report `claude.ai` / `firstParty` before any call (verified 2026-12-08: Pro subscription). Tools Read and Write only, no MCP, `dontAsk`: the case packet and its three charts may be read, one submission file may be written and read back; repository, `~/.claude`, sealed keys, host state, other data and every other case folder are denied. Auth and model calls run outside the engineering tool sandbox because they need the keychain and network.
+- **Settings:** requested `--model claude-sonnet-5-5 --effort medium`. Served model verified from every assistant message; `modelUsage` keys recorded separately. Effort is requested only; the CLI does not report it.
+- **Accounting:** new input tokens = uncached input + cache creation; cache reads recorded apart. Tools = tool_use blocks. Any tool call outside the allowed files is a security violation.
+- **Deadline:** 120 s; the local process group is killed. That does not necessarily cancel remote inference.
+- **Unchanged:** cases DV2-1..4, labels, pass rule and limits (calibrated on Antigravity; a breach here is a comparability finding, not a reason to change them).

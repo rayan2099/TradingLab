@@ -94,11 +94,12 @@ def verify_subscription_auth(claude_bin: str = "claude", timeout_s: float = 30.0
 
 def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List[Path]) -> Dict[str, Any]:
     """Count tool calls, collect served models and usage, and audit every tool call's path."""
-    read_ok = {str(Path(p).resolve()) for p in read_allow}
     write_ok = {str(Path(p).resolve()) for p in write_allow}
+    read_ok = {str(Path(p).resolve()) for p in read_allow} | write_ok  # reading back its own file is fine
     tool_calls: List[Dict[str, Any]] = []
     denied_results: List[str] = []
     init_model = init_tools = init_mcp = None
+    n_assistant = 0
     result: Dict[str, Any] = {}
     assistant_models: set = set()
     for line in lines:
@@ -115,6 +116,7 @@ def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List
             init_tools = ev.get("tools")
             init_mcp = ev.get("mcp_servers")
         elif t == "assistant":
+            n_assistant += 1
             msg = ev.get("message") or {}
             if msg.get("model"):
                 assistant_models.add(msg["model"])
@@ -139,12 +141,13 @@ def parse_stream(lines: Iterable[str], read_allow: List[Path], write_allow: List
         violations.append(f"{name}:{path}")
     usage = result.get("usage") or {}
     model_usage = result.get("modelUsage") or {}
-    served = sorted(set(model_usage) | assistant_models)
     return {
         "init_model": init_model,
         "init_tools": init_tools,
         "init_mcp_servers": init_mcp,
-        "served_models": served,
+        "served_models": sorted(assistant_models),
+        "model_usage_keys": sorted(model_usage),
+        "assistant_events": n_assistant,
         "tool_calls": tool_calls,
         "tool_calls_count": len(tool_calls),
         "errored_tool_results": denied_results,
@@ -194,9 +197,19 @@ class ClaudeCodeController:
         self.calls_made = 0
         self.seen_keys: set = set()
         self.invocation_ledger: List[Dict[str, Any]] = []
+        self.auth: Optional[Dict[str, Any]] = None
+
+    def preflight(self) -> Dict[str, Any]:
+        """Non-inference checks to run BEFORE any turn is opened: login and CLI presence."""
+        if shutil.which(self.claude_bin, path=clean_env()["PATH"]) is None and not Path(self.claude_bin).is_file():
+            return {"ok": False, "reason": f"CLI not found: {self.claude_bin}"}
+        self.auth = self.auth_check()
+        return dict(self.auth, ok=bool(self.auth.get("ok")))
 
     def command(self, read_files: List[Path], write_file: Path, system_prompt: str) -> List[str]:
-        allow = [_rule("Read", f) for f in read_files] + [_rule("Write", write_file)]
+        # File-writing permissions are matched under Edit(...) as well as Write(...); allow both for the
+        # one target, and let the model read back its own file.
+        allow = [_rule("Read", f) for f in read_files] + [_rule(t, write_file) for t in ("Read", "Write", "Edit")]
         deny = [_rule(t, Path(d), recursive=True) for d in self._deny() for t in ("Read", "Write", "Edit")]
         settings = {"permissions": {"allow": allow, "deny": deny, "defaultMode": "dontAsk"}, "hooks": {}}
         return [
@@ -210,7 +223,7 @@ class ClaudeCodeController:
             "--settings", json.dumps(settings),
             "--permission-mode", "dontAsk",
             "--allowedTools", *allow,
-            "--disallowedTools", *deny, "Bash", "Agent", "Task", "WebFetch", "WebSearch", "Edit", "Glob", "Grep", "NotebookEdit",
+            "--disallowedTools", *deny,
             "--no-session-persistence",
             "--system-prompt", system_prompt,
         ]
@@ -232,7 +245,7 @@ class ClaudeCodeController:
             raise RuntimeError(f"Bounded call limit reached ({self.max_calls})")
         if not read_files or write_file is None:
             raise ValueError("Claude Code harness needs explicit read_files and write_file")
-        auth = self.auth_check()
+        auth = self.auth if self.auth is not None else self.auth_check()
         if not auth.get("ok"):
             return {"ok": False, "status": "auth_unverified", "error": f"subscription auth not verified: {auth}", "auth": auth}
         self.seen_keys.add(dedup_key)
@@ -263,8 +276,12 @@ class ClaudeCodeController:
                         continue
         latency = round(time.monotonic() - t0, 3)
         tel = parse_stream(stream_path.read_text(encoding="utf-8").splitlines(), list(read_files), [Path(write_file)])
-        if status == "completed" and (proc.returncode != 0 or not tel["has_result"] or tel["is_error"]):
+        if status == "completed" and tel["assistant_events"] == 0:
+            status = "launch_failed"  # the CLI ended before any model turn (e.g. argument or login error)
+        elif status == "completed" and (proc.returncode != 0 or not tel["has_result"] or tel["is_error"]):
             status = "failed"
+        # Served model = the model on every assistant message (the decision maker). modelUsage keys are
+        # recorded separately: the CLI may list a small auxiliary model that made no decision.
         served = tel["served_models"]
         model_ok = bool(served) and all(m.startswith(self.expected_model_prefix) for m in served)
         sec = {
@@ -285,6 +302,8 @@ class ClaudeCodeController:
             "requested_effort": self.effort,
             "effort_verified": False,
             "observed_models": served,
+            "model_usage_keys": tel["model_usage_keys"],
+            "assistant_events": tel["assistant_events"],
             "served_model_verified": model_ok,
             "security_audit": sec,
             "latency_seconds": latency,
