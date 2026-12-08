@@ -136,7 +136,11 @@ class DecisionTurnGuard:
         invocation: Dict[str, Any],
         blinded_payload: Dict[str, Any],
         deterministic_obs: Any,
+        host_facts: Optional[Dict[str, Any]] = None,
     ) -> GuardOutcome:
+        """Validate the snapshot under contract v2. `host_facts` are the host-only structural trend
+        facts (`core.structural_trend.build_host_structural_facts`); without them every trend claim
+        fails entailment, so the response can never be usable as ENTER."""
         def reject(reason: str, *, fence: bool = True) -> GuardOutcome:
             if fence:
                 self.fence(case_id, reason)
@@ -168,7 +172,7 @@ class DecisionTurnGuard:
                 {"model": "role_b", "choices": [{"finish_reason": "stop", "message": {"content": raw.decode("utf-8")}}]},
                 ensure_ascii=False,
             )
-            res, rep = validate_and_gate_ai_response(env, blinded_payload, deterministic_obs, require_contract_v2=True)
+            res, rep = validate_and_gate_ai_response(env, blinded_payload, deterministic_obs, require_contract_v2=True, host_facts=host_facts)
             if self.clock() > float(turn["deadline"]):
                 return reject("late_after_deadline")
             closure = {

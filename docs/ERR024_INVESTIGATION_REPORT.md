@@ -130,3 +130,51 @@ Excess tokens are not evidence of wrong reasoning: the zone, the pattern, the st
    - The validator checks a PRESENT trend disqualifier against that fact and records an unsupported claim as an
      entailment failure. The gated decision stays non-ENTER, so nothing is weakened.
    - Regression-test against the frozen DV2-1 submission as a replay.
+
+## 8. Correction implemented (`D-116`, owner-approved V1 operational definition, offline)
+Owner approval of 2026-12-08 13:24Z (question 8, with clarifications). Not teacher-certified.
+
+- **Structural trend fact:** `core/structural_trend.py`. It uses the locked `causal_pivots_k1` rule and the existing
+  80-bar window, with no new sensitivity parameter and no first-versus-last-close fallback. Each frame gets one of five
+  states: ESTABLISHED_UP, ESTABLISHED_DOWN, CORRECTIVE_IN_UPTREND, UNDETERMINED or INSUFFICIENT.
+  - CORRECTIVE_IN_UPTREND requires an established upward structure first.
+  - A close below the last confirmed swing low inside an upward structure → UNDETERMINED.
+  - Mixed or equal swings → UNDETERMINED.
+- **Host-only:** `build_host_structural_facts` is passed to `DecisionTurnGuard.accept(host_facts=…)` by the runner.
+  It is never added to `build_blinded_ai_payload`, the packet or the legacy prompt (tested).
+- **Validator (`trend` gate), on every decision:**
+  - What it checks: PRESENT/ABSENT for `zone.downtrend`, OBSERVED/NOT_OBSERVED for `zone.uptrend`, and every
+    `disqualifying_conditions` code or `opposing_evidence` kind containing "downtrend", per frame when the code names
+    one.
+  - Verdicts: refuted by the structure → contradicts; unsupported → overclaim; INSUFFICIENT/NA claims pass.
+  - Under contract v2, missing host facts fail closed.
+  - ENTER also requires a downtrend fact of `clear` on both frames: `present` → NO_TRADE, `unknown` → ABSTAIN.
+  - No path turns NO_TRADE or ABSTAIN into ENTER (tested over five fact sets).
+- **Knowledge packet:** `docs/COMPACT_V1_KNOWLEDGE.md` §3 adds the teacher's trend definition (`msg 7`, `msg 26`
+  @2:45), the pullback/re-buy explanation (CVR line 467, `g#25936, 26354, 26369`) and the D-116 definition. The old
+  wording "`daily == down` or `60m == down`" is removed.
+- **Frozen DV2-1, offline regression only:**
+  - Host structure: 60m ESTABLISHED_UP (highs 47.6345 → 50.0785, lows 46.3655 → 47.6996); daily INSUFFICIENT (one
+    confirmed swing low).
+  - Replaying the frozen snapshot `16ba7073…`: trend gate **contradicts** (HTF_DOWNTREND_60M against a 60m upward
+    structure), entailment fails, gated decision stays NO_TRADE. The snapshot is unchanged.
+  - **Finding:** under D-116 the frozen ENTER reference is not reachable, because the daily frame is INSUFFICIENT. The
+    reference and the FAILED result stay frozen. DV2-2..4 and the old synthetic downtrend fixture also lack enough
+    confirmed swings; the downtrend fixture is a candle sequence, not structure.
+- **Not changed:** `evaluate_v1_setup` and the legacy labels in the blinded payload (frozen A01/A02/TL-L003
+  reproducibility). The new pathway enforces D-116 through the guard instead.
+- **Open (owner):** mixed structure (a higher high with a lower low, or the reverse) is UNDETERMINED and blocks ENTER.
+  This is stricter than reconciliation item 2 ("sideways is valid").
+
+## 9. Per-response generation limit versus cumulative consumption
+- **Per-response limit** (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`, the API `max_tokens`): caps one model response. When it is
+  reached, Claude Code 2.1.89 sends a "resume" request, up to 3 times, and the earlier hidden reasoning is not carried
+  forward.
+- **Cumulative invocation consumption** (result `usage.output_tokens`): the sum over every request in one decision.
+  Claude Code has no setting that caps it. The host can only stop the process at the deadline, which does not
+  necessarily cancel remote inference.
+- **DV2-1:** a 4,000 per-response cap gave 12,203 cumulative tokens, about 8,000 of them discarded reasoning
+  (estimate). The cap made consumption worse and could not enforce the owner's 4,000 per-decision ceiling. The DV2
+  computational failure stays recorded.
+- **Status:** 4,000 is the optimization target and no budget increase is proposed. Competence and efficiency are scored
+  separately in future experiments, which need new authorization.

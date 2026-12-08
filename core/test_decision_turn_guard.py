@@ -21,6 +21,12 @@ from server import Lab  # noqa: E402
 OK = {"ok": True, "status": "completed"}
 
 
+
+from core.test_structural_trend import stub_facts as _stub  # noqa: E402
+
+# Validator-mechanics stubs for the guard tests (D-116); real structure is tested in test_structural_trend.
+UP_FACTS, DOWN_FACTS = _stub(), _stub("ESTABLISHED_DOWN")
+
 class Clock:
     def __init__(self, t: float = 1_000.0) -> None:
         self.t = t
@@ -61,11 +67,11 @@ class DecisionTurnGuardTests(unittest.TestCase):
         g = self._guard()
         sub = self._open(g)
         self._write(sub, self._good())
-        out = g.accept("C1", OK, self.blinded, self.obs)
+        out = g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertTrue(out.accepted, out.reasons)
         self.assertEqual(out.gated_decision, "ENTER")
         self.assertTrue(out.enter_candidate)
-        dup = g.accept("C1", OK, self.blinded, self.obs)
+        dup = g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertFalse(dup.accepted)
         self.assertIn("duplicate", dup.reasons[0])
 
@@ -75,7 +81,7 @@ class DecisionTurnGuardTests(unittest.TestCase):
         obj = self._good()
         del obj["contract_version"]
         self._write(sub, obj)
-        out = g.accept("C1", OK, self.blinded, self.obs)
+        out = g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertFalse(out.enter_candidate)
         self.assertTrue(any("contract_version" in r for r in out.reasons))
 
@@ -89,7 +95,7 @@ class DecisionTurnGuardTests(unittest.TestCase):
             if it["rule_id"] == "zone.downtrend":
                 it["status"] = "PRESENT"
         self._write(sub, obj)
-        out = g.accept("C1", OK, self.dblinded, self.dobs)
+        out = g.accept("C1", OK, self.dblinded, self.dobs, host_facts=DOWN_FACTS)
         self.assertTrue(out.accepted, out.reasons)
         self.assertEqual(out.gated_decision, "NO_TRADE")
         self.assertFalse(out.enter_candidate)
@@ -100,19 +106,19 @@ class DecisionTurnGuardTests(unittest.TestCase):
         sub = self._open(g, timeout=30)
         self._write(sub, self._good())
         self.clock.t += 31
-        out = g.accept("C1", OK, self.blinded, self.obs)
+        out = g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertFalse(out.accepted)
         self.assertIn("late", out.reasons[0])
         self.assertTrue(g.is_fenced("C1"))
         self.clock.t -= 31  # even if the clock went back, a fenced turn stays dead
-        self.assertFalse(g.accept("C1", OK, self.blinded, self.obs).accepted)
+        self.assertFalse(g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS).accepted)
 
     def test_timeout_callback_fences_before_any_late_file(self):
         g = self._guard()
         sub = self._open(g)
         inv = g.run_turn("C1", lambda cb: (cb("timeout"), {"ok": False, "status": "timeout"})[1])
         self._write(sub, self._good())  # model kept running and wrote later
-        out = g.accept("C1", inv, self.blinded, self.obs)
+        out = g.accept("C1", inv, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertFalse(out.accepted)
         self.assertIn("fenced", out.reasons[0])
 
@@ -120,7 +126,7 @@ class DecisionTurnGuardTests(unittest.TestCase):
         g = self._guard()
         sub = self._open(g)
         self._write(sub, self._good())
-        out = g.accept("C1", {"ok": False, "status": "terminated_security_violation"}, self.blinded, self.obs)
+        out = g.accept("C1", {"ok": False, "status": "terminated_security_violation"}, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertFalse(out.accepted)
         self.assertTrue(g.is_fenced("C1"))
 
@@ -142,7 +148,7 @@ class DecisionTurnGuardTests(unittest.TestCase):
         del g  # simulated kill: no close, no fence was written
         g2 = self._guard()
         self.assertEqual(g2.recovered, ["C1"])
-        self.assertFalse(g2.accept("C1", OK, self.blinded, self.obs).accepted)
+        self.assertFalse(g2.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS).accepted)
 
     def test_stale_file_before_open_and_reopen_are_refused(self):
         g = self._guard()
@@ -156,9 +162,9 @@ class DecisionTurnGuardTests(unittest.TestCase):
 
     def test_unopened_turn_and_missing_file_fail_closed(self):
         g = self._guard()
-        self.assertFalse(g.accept("NEVER", OK, self.blinded, self.obs).accepted)
+        self.assertFalse(g.accept("NEVER", OK, self.blinded, self.obs, host_facts=UP_FACTS).accepted)
         self._open(g)
-        out = g.accept("C1", OK, self.blinded, self.obs)
+        out = g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS)
         self.assertEqual(out.reasons, ["no_submission_file"])
         self.assertTrue(g.is_fenced("C1"))
 
@@ -166,14 +172,14 @@ class DecisionTurnGuardTests(unittest.TestCase):
         g = self._guard()
         sub = self._open(g)
         self._write(sub, self._good())
-        self.assertTrue(g.accept("C1", OK, self.blinded, self.obs).accepted)
-        self.assertFalse(self._guard().accept("C1", OK, self.blinded, self.obs).accepted)
+        self.assertTrue(g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS).accepted)
+        self.assertFalse(self._guard().accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS).accepted)
 
     def test_validates_a_snapshot_and_records_its_hash(self):
         g = self._guard()
         sub = self._open(g)
         self._write(sub, self._good())
-        out = g.accept("C1", OK, self.blinded, self.obs)
+        out = g.accept("C1", OK, self.blinded, self.obs, host_facts=UP_FACTS)
         snaps = list(g.dir.glob("C1.submission.*.json"))
         self.assertEqual(len(snaps), 1)
         sub.write_text("{}", encoding="utf-8")  # an overwrite after acceptance changes nothing
@@ -209,7 +215,7 @@ class DecisionTurnGuardTests(unittest.TestCase):
         for i, (name, obj, b, o) in enumerate(cases):
             sub = self._open(g, f"G{i}")
             self._write(sub, obj)
-            out = g.accept(f"G{i}", OK, b, o)
+            out = g.accept(f"G{i}", OK, b, o, host_facts=DOWN_FACTS if b is self.dblinded else UP_FACTS)
             self.assertTrue(out.accepted, (name, out.reasons))  # recorded, not a guard failure
             self.assertFalse(out.enter_candidate, name)
             self.assertFalse(any(r.startswith("guard_error") for r in out.reasons), name)
@@ -406,6 +412,13 @@ class DevValidationRunnerEndToEndTests(unittest.TestCase):
         cls.answers = {c["case_id"]: _correct_answer(c, build_blinded_ai_payload(c["case_id"], c["frames"], c["cutoff"], ltf_frame=15))
                        for c in cls.cases}
         cls.key = {c["case_id"]: {"expected": c["expected"]} for c in cls.cases}
+
+    def setUp(self):
+        # Runner-mechanics stub: every frame up-structured, so the frozen labels are reachable here.
+        # Under the real D-116 facts DV2-1's ENTER is not reachable (test_structural_trend).
+        orig = self.dv.host_facts_for
+        self.dv.host_facts_for = lambda case: UP_FACTS
+        self.addCleanup(setattr, self.dv, "host_facts_for", orig)
 
     def _ctx(self):
         tmp = tempfile.TemporaryDirectory()

@@ -210,6 +210,11 @@ class RunnerWithClaudeCodeHarnessTests(unittest.TestCase):
         if scripts not in sys.path:
             sys.path.insert(0, scripts)
         import run_dev_validation_v2 as dv
+        from core.test_structural_trend import stub_facts
+
+        orig = dv.host_facts_for
+        dv.host_facts_for = lambda case: stub_facts()  # runner-mechanics stub (D-116)
+        self.addCleanup(setattr, dv, "host_facts_for", orig)
 
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

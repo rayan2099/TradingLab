@@ -1112,3 +1112,11 @@
 - **Findings:** model error under Decision 1 (no confirmed lower high or lower low on 60m or daily for k = 1..3); host `up` labels fragile (k = 1 gap pivot, first-vs-last-close fallback); trend semantics inconsistent across registry, packet, contract and engine; validator never checks PRESENT claims on non-ENTER decisions. About 8,000 of 12,203 output tokens were reasoning discarded by two CLI max-token recoveries triggered by our 4,000 per-response cap (estimate).
 - **Unchanged:** DV2-1 reference and FAILED result, commits `eeca8cc`, `9d71d62`, all artifacts, validator, limits.
 - **Evidence:** `docs/ERR024_INVESTIGATION_REPORT.md`. **Status:** INVESTIGATED; fixes NOT IMPLEMENTED.
+
+### D-116 · Owner-approved V1 structural trend definition implemented; symmetric trend entailment (`$0.00`, 2026-12-08, offline)
+- **Owner (2026-12-08 13:24Z), owner-approved V1 operational definition, not teacher-certified:** an established downtrend needs the last two confirmed structural swing highs AND lows descending; individual candles are not swing points; a declining leg is corrective only if prior upward structure is established; no downtrend ≠ uptrend; insufficient or contradictory structure → INSUFFICIENT/UNDETERMINED → no ENTER; locked causal pivot rule kept, no new sensitivity parameter.
+- **Implemented:** `core/structural_trend.py` (no directional fallback), host-only facts through `DecisionTurnGuard.accept(host_facts=…)`, a `trend` entailment gate on every decision (PRESENT and ABSENT both checked; missing facts fail closed under v2), ENTER requires `clear` on both frames, no upgrade path, pullback/re-buy source in `COMPACT_V1_KNOWLEDGE.md`.
+- **DV2-1 offline regression:** the frozen snapshot now fails the trend gate (contradicts) and stays NO_TRADE. The frozen ENTER reference is not reachable under D-116 (daily INSUFFICIENT); reference and FAILED result unchanged.
+- **Not changed:** `evaluate_v1_setup`, legacy payload labels, frozen artifacts, limits, budgets.
+- **Open:** mixed structure treated as UNDETERMINED (blocks ENTER), stricter than reconciliation item 2; owner to confirm.
+- **Evidence:** `docs/ERR024_INVESTIGATION_REPORT.md` §8–9; `core/test_structural_trend.py` (25 tests). **Status:** IMPLEMENTED + TESTED offline; NOT MODEL-VALIDATED.

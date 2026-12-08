@@ -9,9 +9,9 @@
 2. **`NO_TRADE`** — *Sufficient Evidence + Established Hard Disqualifier (`reject` in replay):*
    - No broken-high buyer zone touched **strictly by the LTF pattern candles AFTER `broken_at`**, OR `confirm_close < buyer_zone.lo` (`CONFIRM_CLOSE_BELOW_BUYER_ZONE`). *(Wick sweep `< bz.lo` IS allowed if `confirm_close >= bz.lo`; `CVR#L451,498`.)*
    - `pattern_stop_pct > 3.0%` (`mother_high` denominator, `CVR#L198`) **OR** `entry_stop_pct > 3.0%` (`confirm_close` denominator, V1 risk control).
-   - Active HTF downtrend (`daily == down` or `60m == down`), entry inside an unbroken seller zone, conflicting unbroken seller zone inside `[bz.lo, bz.hi]`, OR nearest unbroken seller overhead `< 2.0R` (`R = entry - observed_low`).
+   - Established HTF downtrend on daily or 60m (see §3), entry inside an unbroken seller zone, conflicting unbroken seller zone inside `[bz.lo, bz.hi]`, OR nearest unbroken seller overhead `< 2.0R` (`R = entry - observed_low`).
 3. **`ENTER`** — *All Mandatory Gates Satisfied (`candidate` + `PTDP` in replay):*
-   - Valid intact `broken_high` zone (`broken_at` closed above high, departed, unbreached on close), LTF pattern (`pattern.fakey`) inside the zone post-breakout, `confirm_close >= bz.lo`, `stop <= 3.0%`, `>= 2.0R` to nearest unbroken seller above, no blocking HTF `down` / overlapping seller zone.
+   - Valid intact `broken_high` zone (`broken_at` closed above high, departed, unbreached on close), LTF pattern (`pattern.fakey`) inside the zone post-breakout, `confirm_close >= bz.lo`, `stop <= 3.0%`, `>= 2.0R` to nearest unbroken seller above, no established HTF downtrend, HTF structure not insufficient/undetermined, no overlapping seller zone.
 
 ## 2. Critical Chronology & Methodology Calibrations (Post-A01 Corrections)
 - **Temporal Chronology (`CVR#L21-23,93,159`):** Resistance becomes `broken_high` ONLY at `broken_at` close. LTF candles *before* `broken_at` or *outside* the pattern sequence (`observed_low > bz.hi`) do **NOT** qualify a pattern as "inside the zone".
@@ -21,3 +21,8 @@
   - Do **NOT** reject a qualified setup merely for a tight marginal close (`confirm_close > mother_high` by `+$0.01` fulfills «ولا نحجر واسعاً» when `>= 2.0R` overhead clearance holds).
   - Do **NOT** require standout LTF volume (`pattern.fakey` does not require peak volume if zone & R:R gates pass).
   - Do **NOT** invent an HTF zone-age expiry (`CVR#L411`: valid until closed below `bz.lo`), and treat `<= 8%` moderate broken-high zones as valid if LTF pattern stop `<= 3.0%`.
+
+## 3. Trend = confirmed swings, not candles (owner V1 operational definition `D-116`, not teacher-certified)
+- Teacher: trend is read from tops and bottoms (المسار الصاعد: قمم وقيعان أعلى؛ المسار الهابط: قمم وقيعان أدنى) — `CVR` §2.1/§2.2 zone 1 (`msg 7`, `msg 26 @2:45`).
+- Teacher: «التصحيح في المسار الصاعد إعادة شراء، والارتداد في المسار الهابط فرصة بيع؛ اشترِ دائماً في مناطق المشترين» — English summary in `CVR` line 467, group messages `g#25936, 26354, 26369`.
+- Established downtrend = last two confirmed swing highs AND last two confirmed swing lows descending. Declining individual candles are not swing points. A decline after a confirmed higher high, with no confirmed lower high, is a corrective pullback only if upward structure is established. Too few or contradictory swings → INSUFFICIENT/UNDETERMINED → no ENTER.

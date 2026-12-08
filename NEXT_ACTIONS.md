@@ -189,3 +189,10 @@ Supersedes items 1–3 of the `D-114` list.
 1. [OWNER] Confirm the operational wording of Decision 1 (question 8 decision block in `docs/OWNER_ADJUDICATION_ARABIC.md`).
 2. [AGENT, offline, after 1 and a go-ahead] Host structural trend fact (explicit states, no first-vs-last fallback); validator checks PRESENT trend disqualifiers against it (unsupported → entailment failure, decision stays non-ENTER); replay test on the frozen DV2-1 submission. No inference.
 3. [LATER, needs authorization] New fresh cases; competence and efficiency scored separately; avoid per-response truncation retries.
+
+## 2026-12-08 — After structural trend correction (`D-116`)
+Supersedes the `D-115` list.
+1. [OWNER] Confirm that mixed structure (HH with LL, or LH with HL) is UNDETERMINED and blocks ENTER, or say how sideways ranges should be treated (`OWNER_ADJUDICATION_ARABIC.md`, end).
+2. [AGENT, offline, $0] Build new fresh dev cases whose daily and 60m history contains enough confirmed swings (ENTER with established up or corrective structure; established downtrend; insufficient; mixed), checked by `core/structural_trend.py` before staging. Smallest step toward autonomous historical investigation.
+3. [OWNER] Authorize, or not, a compact validation on those cases scoring competence and efficiency separately, without a per-response cap that triggers truncation retries.
+4. [AGENT, after a pass] Historical investigation runner through `run_guarded_exchange_turn` with `host_facts`. PTDP approval still required before any paper order.

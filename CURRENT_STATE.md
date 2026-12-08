@@ -285,3 +285,4 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - IMPLEMENTED + TESTED: `core/claude_code_controller.py` (subscription-only, Read/Write only, deny roots, served-model check, deadline kill). Probe PASSED.
 - FAILED: dev validation v2 stopped at DV2-1 (NO_TRADE vs expected ENTER; output tokens over limit). `ERR-024` open. Not ready for autonomous historical investigation.
 - `D-115` (offline): ERR-024 investigated: model error under owner Decision 1, plus host-label fragility, cross-layer trend inconsistency and an unchecked PRESENT path in the validator. Fixes not implemented. `docs/ERR024_INVESTIGATION_REPORT.md`.
+- `D-116` (offline): structural trend fact and symmetric trend entailment implemented and tested (`core` 127 OK, 1 skip). Frozen DV2-1 replay: trend gate contradicts, stays NO_TRADE. Under D-116 the DV2 fixtures lack enough confirmed daily swings for ENTER. NOT MODEL-VALIDATED.

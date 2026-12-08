@@ -37,6 +37,7 @@ for p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "learning"
 
 import terms_v53 as T  # noqa: E402
 from chart_v53 import volume_rank  # noqa: E402
+from core.structural_trend import downtrend_fact, uptrend_fact  # noqa: E402
 from core.deterministic_engine import (  # noqa: E402
     DecisionResult,
     V1Observation,
@@ -889,8 +890,13 @@ def _completeness_v2(
     contradiction: bool,
     has_blocking_disq: bool,
     blinded_payload: Dict[str, Any],
+    host_facts: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str]:
-    """Polarity-aware completeness check. Returns (verdict, detail)."""
+    """Polarity-aware completeness check. Returns (verdict, detail).
+
+    With `host_facts` (structural trend, D-116) the downtrend fact comes from confirmed swings instead
+    of the legacy trend labels; trend claims themselves are checked in the separate `trend` gate.
+    """
     items = obj.get("mandatory_rule_evaluation")
     if not isinstance(items, list):
         return "overclaim", "mandatory_rule_evaluation must be a list under contract v2"
@@ -924,7 +930,10 @@ def _completeness_v2(
     if conflicts:
         return "contradicts", f"conflicting statuses for rule(s): {sorted(set(conflicts))}"
     # Payload consistency: a disqualifier cannot be declared ABSENT against observed facts.
-    facts = {rid: check(blinded_payload) for rid, check in HOST_FACT_CHECKS.items() if seen.get(rid) == "ABSENT"}
+    checks = dict(HOST_FACT_CHECKS)
+    if host_facts is not None:
+        checks["zone.downtrend"] = lambda _p: downtrend_fact(host_facts)
+    facts = {rid: check(blinded_payload) for rid, check in checks.items() if seen.get(rid) == "ABSENT"}
     refuted = sorted(rid for rid, f in facts.items() if f == "present")
     if refuted:
         return "contradicts", f"declared ABSENT but verified observations show the condition: {refuted}"
@@ -1000,9 +1009,66 @@ class AIValidationReport:
     override_reason: Optional[str]
 
 
+def _frame_hint(text: str) -> Optional[str]:
+    s = str(text).upper()
+    if "60M" in s or "60 M" in s or "H1" in s or "HOURLY" in s or "1H" in s:
+        return "60m"
+    if "DAILY" in s or "1D" in s:
+        return "daily"
+    return None
+
+
+def _trend_gate(obj: Dict[str, Any], host_facts: Optional[Dict[str, Any]]) -> Tuple[str, str]:
+    """Check every trend assertion against confirmed structural swings, whatever the decision (D-116).
+
+    Symmetric: PRESENT and ABSENT downtrend claims, OBSERVED and NOT_OBSERVED uptrend claims, and
+    downtrend codes in disqualifying_conditions / opposing_evidence. INSUFFICIENT and NA assert nothing.
+    Unsupported -> overclaim; refuted by the structure -> contradicts. Never changes the decision.
+    """
+    if host_facts is None:
+        return "overclaim", "host structural trend facts missing; trend claims cannot be verified"
+    problems: List[Tuple[str, str]] = []
+    items = obj.get("mandatory_rule_evaluation") if isinstance(obj.get("mandatory_rule_evaluation"), list) else []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        rid, st = it.get("rule_id"), str(it.get("status", "")).upper().strip()
+        if rid == "zone.downtrend" and st in ("PRESENT", "ABSENT"):
+            f = downtrend_fact(host_facts)
+            if st == "PRESENT" and f != "present":
+                problems.append(("contradicts" if f == "clear" else "overclaim", f"zone.downtrend PRESENT but structural fact is {f}"))
+            if st == "ABSENT" and f != "clear":
+                problems.append(("contradicts" if f == "present" else "overclaim", f"zone.downtrend ABSENT but structural fact is {f}"))
+        if rid == "zone.uptrend" and st in ("OBSERVED", "NOT_OBSERVED"):
+            f = uptrend_fact(host_facts)
+            if st == "OBSERVED" and f != "present":
+                problems.append(("contradicts" if f == "absent" else "overclaim", f"zone.uptrend OBSERVED but structural fact is {f}"))
+            if st == "NOT_OBSERVED" and f == "present" and all(
+                (v or {}).get("state") in ("ESTABLISHED_UP", "CORRECTIVE_IN_UPTREND") for v in host_facts["frames"].values()):
+                problems.append(("contradicts", "zone.uptrend NOT_OBSERVED but every frame has confirmed upward structure"))
+    claims = []
+    for key, field_ in (("disqualifying_conditions", "code"), ("opposing_evidence", "kind")):
+        for d in obj.get(key) if isinstance(obj.get(key), list) else []:
+            if isinstance(d, dict) and "DOWNTREND" in str(d.get(field_, "")).upper():
+                claims.append((f"{key}.{d.get(field_)}", _frame_hint(d.get(field_, ""))))
+    for label, frame in claims:
+        f = downtrend_fact(host_facts, frame)
+        if f != "present":
+            problems.append(("contradicts" if f == "clear" else "overclaim",
+                             f"{label} asserts a downtrend{' on ' + frame if frame else ''} but structural fact is {f}"))
+    if not problems:
+        return "ok", "trend assertions consistent with confirmed structural swings"
+    verdict = "contradicts" if any(v == "contradicts" for v, _ in problems) else "overclaim"
+    states = {k: (v or {}).get("state") for k, v in host_facts["frames"].items()}
+    return verdict, "; ".join(d for _, d in problems) + f" (host structure: {states})"
+
+
 def validate_ai_entailment(
     obj: Dict[str, Any],
     blinded_payload: Dict[str, Any],
+    host_facts: Optional[Dict[str, Any]] = None,
+    *,
+    check_trend: bool = False,
 ) -> Dict[str, Any]:
     """Verify mechanical evidence-entailment of AI claims against blinded causal observations.
 
@@ -1132,7 +1198,7 @@ def validate_ai_entailment(
     has_unmet_mrule = False
     met_rule_ids = set()
     if obj.get("contract_version") == CONTRACT_V2:
-        v2_verdict, v2_detail = _completeness_v2(obj, dec, ev_index, contradiction, has_blocking_disq, blinded_payload)
+        v2_verdict, v2_detail = _completeness_v2(obj, dec, ev_index, contradiction, has_blocking_disq, blinded_payload, host_facts)
         gates["completeness"] = _gate(v2_verdict, "completeness", v2_detail)
         mrules = []
     for item in mrules:
@@ -1180,6 +1246,11 @@ def validate_ai_entailment(
     else:
         gates["volume"] = _gate("ok", "volume", "volume citations consistent")
 
+    # 8. Structural trend assertions (D-116): checked for every decision when requested.
+    if check_trend or host_facts is not None:
+        t_verdict, t_detail = _trend_gate(obj, host_facts)
+        gates["trend"] = _gate(t_verdict, "trend", t_detail)
+
     failed_gates = [name for name, g in gates.items() if g["verdict"] in ("overclaim", "contradicts")]
     return {
         "overall": "fail" if failed_gates else "pass",
@@ -1194,6 +1265,7 @@ def validate_and_gate_ai_response(
     deterministic_obs: V1Observation,
     *,
     require_contract_v2: bool = False,
+    host_facts: Optional[Dict[str, Any]] = None,
 ) -> Tuple[DecisionResult, AIValidationReport]:
     """Parse raw DeepSeek response, run entailment checks, preserve raw output, and enforce deterministic authority."""
     parsed = parse_deepseek_response(raw_response_body)
@@ -1287,7 +1359,8 @@ def validate_and_gate_ai_response(
         if has_blocking_disq:
             errors.append("enter_with_blocking_disqualifier")
 
-    entailment = validate_ai_entailment(obj, blinded_payload)
+    # Contract v2 requires host structural facts: without them trend claims fail closed.
+    entailment = validate_ai_entailment(obj, blinded_payload, host_facts, check_trend=require_contract_v2)
     if entailment["overall"] != "pass":
         for fg in entailment["failed_gates"]:
             errors.append(f"entailment_{entailment['gates'][fg]['verdict']}:{fg}:{entailment['gates'][fg]['detail']}")
@@ -1314,6 +1387,13 @@ def validate_and_gate_ai_response(
         gated_dec = "NO_TRADE"
         overrode = True
         override_reason = f"deterministic_disqualifier_override:{','.join(deterministic_obs.disqualifiers) or deterministic_obs.reason_code}"
+    elif gated_dec == "ENTER" and host_facts is not None and downtrend_fact(host_facts) != "clear":
+        # D-116: ENTER needs confirmed absence of an established downtrend on every HTF frame.
+        f = downtrend_fact(host_facts)
+        gated_dec = "NO_TRADE" if f == "present" else "ABSTAIN"
+        overrode = True
+        override_reason = f"structural_trend_not_clear:{f}"
+    # Nothing above can turn NO_TRADE or ABSTAIN into ENTER.
 
     # If AI rejects or abstains and all schema/entailment checks pass, respect AI judgment
     entry = deterministic_obs.entry_ref if gated_dec == "ENTER" else None

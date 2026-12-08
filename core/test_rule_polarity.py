@@ -66,6 +66,10 @@ class PolarityTests(unittest.TestCase):
         }
 
     def _run(self, obj, blinded=None, obs=None, **kw):
+        if kw.get("require_contract_v2") and "host_facts" not in kw:
+            # Validator-mechanics stub (D-116): explicit structure matching the fixture's intent.
+            from core.test_structural_trend import stub_facts  # noqa: PLC0415
+            kw["host_facts"] = stub_facts("ESTABLISHED_DOWN") if blinded is self.dblinded else stub_facts()
         return validate_and_gate_ai_response(_env(obj), blinded or self.blinded, obs or self.obs, **kw)
 
     def _set(self, obj, rid, status=None, drop=False):

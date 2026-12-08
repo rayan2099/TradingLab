@@ -35,6 +35,7 @@ import core.test_v1_integration as tvi  # noqa: E402
 from core.ai_decision_provider import AI_OUTPUT_SCHEMA, build_blinded_ai_payload, format_ai_output_contract_v2  # noqa: E402
 from core.decision_turn_guard import DecisionTurnGuard  # noqa: E402
 from core.deterministic_engine import evaluate_v1_setup  # noqa: E402
+from core.structural_trend import build_host_structural_facts  # noqa: E402
 from core.role_b_file_exchange import atomic_write_json, validate_compact_packet_safety  # noqa: E402
 
 RUN_NAME = "dev_v2"
@@ -48,6 +49,13 @@ RULE_IDS = (
     "zone.broken_high", "zone.opposite", "zone.uptrend", "zone.downtrend", "zone.prior_high",
     "zone.seller", "pattern.fakey", "method.entry", "method.stop", "volume.definition",
 )
+
+
+def host_facts_for(case: Dict[str, Any]) -> Dict[str, Any]:
+    """Host-only structural trend facts for validation (D-116). Never staged into a packet."""
+    return build_host_structural_facts(case["frames"], case["cutoff"])
+
+
 # Always offered, whether or not the host detected a pattern, so the list itself reveals nothing.
 PATTERN_HANDLE = "PAT-FAKEY-1"
 
@@ -299,7 +307,7 @@ def _run_cases(ctx, cases, staged, ctrl, guard, results, summary, flush) -> None
         )
         extra = {"read_files": [in_file] + [Path(p) for p in pngs], "write_file": sub} if cc else {}
         inv = guard.run_turn(cid, lambda cb: ctrl.invoke_once(f"DEVV2_{cid}", f"Dev v2 {cid}", prompt, on_finish_or_timeout=cb, **extra))
-        outcome = guard.accept(cid, inv, staged[cid]["blinded"], c["obs"])
+        outcome = guard.accept(cid, inv, staged[cid]["blinded"], c["obs"], host_facts=host_facts_for(c))
         rep = outcome.report
         observed = inv.get("observed_models") or []
         model_ok = bool(observed) and all(str(m).lower().startswith("claude-sonnet-5-5") for m in observed)
