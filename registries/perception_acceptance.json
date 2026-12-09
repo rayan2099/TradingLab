@@ -50,6 +50,8 @@
    "pass": true,
    "detail": "every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
    "recommended_input_bound": 28000,
+   "owner_approved_bound": 28000,
+   "recommended_within_owner_bound": true,
    "frozen_bound": 9000,
    "recovery_route_at_frozen_bound": {
     "rounds_of_requests": 3,

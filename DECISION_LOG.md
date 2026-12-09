@@ -1268,3 +1268,6 @@
 - Done (IMPLEMENTED, TESTED offline): `core/market_tools.py` (17 on-demand ops, whole-section packing, manifest), opt-in provider and loop wiring, default-on live-agent events and `agent.market`, additive parameters in `core/perception.py`, 25-row coverage matrix, one-command gate (8 of 8 pass on 12 development symbols).
 - Reversal recorded: D-116 said the structural trend is host-only and never model-visible. At the owner's direction (item 3) it is now offered to the model in its own sections, labelled as the owner's operational definition, not teacher-certified. The V1 validator and gates are unchanged.
 - Open: the frozen 9,000-token bound cannot carry the observations (about 24,000 needed, 28,000 with knowledge); paid rounds are not authorized. DeepSeek verification pending. Status: NOT CLOSED.
+
+## D-144 (2026-12-09T18:59Z): input bound for the perception path
+Owner decision via the project chat: 28,000 input tokens for the isolated TL-ISSUE-002 path only. Applied as the `perception=True` default; frozen V1 stays 9,000. Not a paid-call authorization. TL-ISSUE-002 still NOT CLOSED pending DeepSeek verification.

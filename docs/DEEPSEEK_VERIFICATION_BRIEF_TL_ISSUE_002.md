@@ -13,3 +13,6 @@ Verify independently (do not reuse the author's scripts as proof; write your own
 
 One-command gate: `PYTHONDONTWRITEBYTECODE=1 ~/TradingLab-Training/.venv/bin/python scripts/perception_acceptance.py` (offline, about 1 minute, exit 0 = all eight pass). Not provable offline: that a live model asks for or uses the observations.
 Report: `docs/PERCEPTION_WIRING_TL_ISSUE_002_2026-12-09.md`. Records: `DECISION_LOG.md` D-143.
+
+## Update: owner-approved bound
+Verify item 6 against the approved 28,000-token bound (`PERCEPTION_MAX_INPUT_TOKENS`, perception path only; default for `perception=True`, frozen 9,000 untouched for all other paths). Also check that `AIDecisionProvider(perception=False)` still defaults to 9,000. No paid pilot is authorized.

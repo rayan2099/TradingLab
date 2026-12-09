@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "runtime"), str(ROOT / "practice"), str(ROOT / "learning"), str(ROOT / "scripts")]
 from core import knowledge_library as K  # noqa: E402
 from core import perception as P  # noqa: E402
-from core.ai_decision_provider import PROPOSED_INFERENCE_SPEC, AIDecisionProvider, build_ai_prompt, build_blinded_ai_payload, estimate_tokens  # noqa: E402
+from core.ai_decision_provider import PERCEPTION_MAX_INPUT_TOKENS, PROPOSED_INFERENCE_SPEC, AIDecisionProvider, build_ai_prompt, build_blinded_ai_payload, estimate_tokens  # noqa: E402
 from core.deterministic_engine import evaluate_v1_setup  # noqa: E402
 from core.knowledge_loop import KnowledgeLoopTransport, KnowledgeTools  # noqa: E402
 from core.market_tools import OPS, MarketView  # noqa: E402
@@ -155,7 +155,7 @@ def t1_t6_reach_and_limits(mk, lib):
            detail="the observations.v1 sections were read back out of the request the transport receives and equal the sections computed directly by core.perception.observe", by_bound=out)
     record("T6_no_silent_loss_to_request_limits", rec_ok["cases_with_nothing_omitted"] == rec_ok["cases"] and rec_ok["knowledge_units_identical_to_run_without_perception"] == rec_ok["cases"],
            detail="every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
-           recommended_input_bound=rec, frozen_bound=9000, recovery_route_at_frozen_bound=recovery, per_case=per_case,
+           recommended_input_bound=rec, owner_approved_bound=PERCEPTION_MAX_INPUT_TOKENS, recommended_within_owner_bound=rec <= PERCEPTION_MAX_INPUT_TOKENS, frozen_bound=9000, recovery_route_at_frozen_bound=recovery, per_case=per_case,
            bound_for_perception_without_knowledge=rec_nokn,
            cost_per_decision_usd={"frozen_9000_worst_case": cost(9000), f"recommended_{rec}_worst_case": cost(rec), f"perception_only_{rec_nokn}_worst_case": cost(rec_nokn), "note": "worst case: input at the bound and output at the spec maximum, ledger rates"},
            owner_decision=("At the frozen 9,000-token bound the perception sections do not fit (median %d of %d sections omitted); the missing sections are reachable only through extra paid "

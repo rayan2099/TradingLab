@@ -968,6 +968,9 @@ def _completeness_v2(
     return "ok", "polarity-aware mandatory rules complete and consistent"
 
 
+PERCEPTION_MAX_INPUT_TOKENS = 28000   # owner-approved bound for the perception path only (bound approval, not a paid-call authorization)
+
+
 def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[str, Any]] = None,
                     observations: Optional[Dict[str, Any]] = None) -> str:
     """Build the blinded V1 methodological prompt (contains zero verdict/label leakage).
@@ -1474,7 +1477,7 @@ class AIDecisionProvider:
         allow_network: bool = False,
         max_budget_usd: float = 0.0,
         max_requests: int = 40,
-        max_input_tokens: int = int(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]),
+        max_input_tokens: Optional[int] = None,
         model_id: str = PROPOSED_INFERENCE_SPEC["model_id"],
         frame_lookup: Optional[Any] = None,
         ledger: Optional[BudgetReservationLedger] = None,
@@ -1492,7 +1495,10 @@ class AIDecisionProvider:
         self.allow_network = allow_network
         self.max_budget_usd = float(max_budget_usd)
         self.max_requests = int(max_requests)
-        self.max_input_tokens = int(max_input_tokens)
+        # Owner decision 2026-12-09T18:59Z (TL-ISSUE-002): the isolated perception path uses 28,000; every other path keeps the frozen
+        # 9,000 of PROPOSED_INFERENCE_SPEC (not edited). An explicit value always wins.
+        self.max_input_tokens = int(max_input_tokens if max_input_tokens is not None
+                                    else (PERCEPTION_MAX_INPUT_TOKENS if perception else PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]))
         self.model_id = model_id
         self.transport: InferenceTransport = transport or DisabledNetworkTransport()
         self.frame_lookup = frame_lookup
