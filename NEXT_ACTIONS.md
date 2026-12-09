@@ -304,3 +304,6 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 ## TL-ISSUE-002 follow-ups
 1. DeepSeek independent verification (`docs/DEEPSEEK_VERIFICATION_BRIEF_TL_ISSUE_002.md`).
 2. Owner decisions: the input-token bound (about 24,000 or 28,000) or paid rounds; definitions the teacher did not give (volume classes, structural versus internal pivots, uptrend-line anchors, sloping lines); 5m to the V1 provider path; a pilot of about 20 live decisions (worst case under 0.20 USD, not authorized).
+
+## TL-ISSUE-002 final round
+1. Relay the updated DeepSeek brief. 2. Owner: stay at 28,000 (3 of 10 omit 5m sequences, named) or approve about 31,000. 3. After verification and explicit authorization only: live pilot per `docs/PERCEPTION_PILOT_PLAN_TL_ISSUE_002.md`.

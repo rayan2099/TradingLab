@@ -27,18 +27,49 @@
      "delivered_sections_whole_and_exact": 10,
      "delivered_sections_equal_core_perception_observe": 10,
      "cases_with_nothing_omitted": 0,
-     "omitted_sections_per_case_median": 9,
+     "omitted_section_names_count": {
+      "structure.1d": 9,
+      "structure.60m": 10,
+      "structure.15m": 10,
+      "structure.5m": 10,
+      "lower.15m.mother_sequences": 10,
+      "higher.1d.swing_points": 10,
+      "higher.1d.candidate_areas": 10,
+      "higher.60m.swing_points": 10,
+      "higher.60m.candidate_areas": 10,
+      "indicators.15m.sma200_simple": 10,
+      "lower.15m.candle_relations": 10,
+      "lower.5m.mother_sequences": 10,
+      "lower.5m.candle_relations": 10
+     },
+     "omitted_sections_per_case_median": 13,
      "knowledge_units_identical_to_run_without_perception": 0,
-     "knowledge_units_displaced_total": 14,
+     "knowledge_units_displaced_total": 17,
      "knowledge_units_without_perception_total": 31
     },
-    "recommended_28000": {
+    "owner_approved_28000": {
+     "cases": 10,
+     "request_within_bound": 10,
+     "manifest_lists_every_section": 10,
+     "delivered_sections_whole_and_exact": 10,
+     "delivered_sections_equal_core_perception_observe": 10,
+     "cases_with_nothing_omitted": 7,
+     "omitted_section_names_count": {
+      "lower.5m.mother_sequences": 3
+     },
+     "omitted_sections_per_case_median": 0,
+     "knowledge_units_identical_to_run_without_perception": 10,
+     "knowledge_units_displaced_total": 0,
+     "knowledge_units_without_perception_total": 79
+    },
+    "recommended_31000": {
      "cases": 10,
      "request_within_bound": 10,
      "manifest_lists_every_section": 10,
      "delivered_sections_whole_and_exact": 10,
      "delivered_sections_equal_core_perception_observe": 10,
      "cases_with_nothing_omitted": 10,
+     "omitted_section_names_count": {},
      "omitted_sections_per_case_median": 0,
      "knowledge_units_identical_to_run_without_perception": 10,
      "knowledge_units_displaced_total": 0,
@@ -49,107 +80,108 @@
   "T6_no_silent_loss_to_request_limits": {
    "pass": true,
    "detail": "every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
-   "recommended_input_bound": 28000,
+   "recommended_input_bound": 31000,
    "owner_approved_bound": 28000,
-   "recommended_within_owner_bound": true,
+   "recommended_within_owner_bound": false,
    "frozen_bound": 9000,
    "recovery_route_at_frozen_bound": {
-    "rounds_of_requests": 3,
-    "calls": 4,
+    "rounds_of_requests": 4,
+    "calls": 5,
     "tokens_per_call": [
-     8827,
-     12846,
-     21223,
-     21998
+     8950,
+     11539,
+     17725,
+     23055,
+     25466
     ],
     "calls_within_9000": 1,
     "delivered_in_first_prompt_plus_fetched_equals_all_sections": true,
-    "sections_fetched": 7,
-    "sections_total": 9,
-    "total_input_tokens": 64894,
-    "worst_case_cost_usd": 0.02523,
+    "sections_fetched": 11,
+    "sections_total": 13,
+    "total_input_tokens": 86735,
+    "worst_case_cost_usd": 0.03322,
     "reading": "each extra round resends the whole conversation, so later calls exceed the 9,000-token per-request bound; the route recovers every section but is neither inside the bound nor cheaper than one larger call"
    },
    "per_case": [
     {
      "symbol": "AAPL",
-     "full_observation_tokens": 11673,
-     "request_tokens_all_delivered": 22958,
+     "full_observation_tokens": 14210,
+     "request_tokens_all_delivered": 25656,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AAPL",
-     "full_observation_tokens": 13988,
-     "request_tokens_all_delivered": 25420,
+     "full_observation_tokens": 16969,
+     "request_tokens_all_delivered": 28560,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "ADBE",
-     "full_observation_tokens": 11890,
-     "request_tokens_all_delivered": 23547,
+     "full_observation_tokens": 14119,
+     "request_tokens_all_delivered": 25936,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "ADBE",
-     "full_observation_tokens": 14331,
-     "request_tokens_all_delivered": 25870,
+     "full_observation_tokens": 15995,
+     "request_tokens_all_delivered": 27692,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMD",
-     "full_observation_tokens": 12383,
-     "request_tokens_all_delivered": 23810,
+     "full_observation_tokens": 14840,
+     "request_tokens_all_delivered": 26426,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMD",
-     "full_observation_tokens": 11494,
-     "request_tokens_all_delivered": 23814,
+     "full_observation_tokens": 15292,
+     "request_tokens_all_delivered": 27771,
      "omitted_at_60000": [],
      "knowledge_units": 7
     },
     {
      "symbol": "AMZN",
-     "full_observation_tokens": 13824,
-     "request_tokens_all_delivered": 25718,
+     "full_observation_tokens": 16643,
+     "request_tokens_all_delivered": 28696,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMZN",
-     "full_observation_tokens": 15350,
-     "request_tokens_all_delivered": 26447,
+     "full_observation_tokens": 18222,
+     "request_tokens_all_delivered": 29479,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AVGO",
-     "full_observation_tokens": 13881,
-     "request_tokens_all_delivered": 25471,
+     "full_observation_tokens": 15680,
+     "request_tokens_all_delivered": 27429,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AVGO",
-     "full_observation_tokens": 14246,
-     "request_tokens_all_delivered": 25244,
+     "full_observation_tokens": 16785,
+     "request_tokens_all_delivered": 27942,
      "omitted_at_60000": [],
      "knowledge_units": 8
     }
    ],
-   "bound_for_perception_without_knowledge": 24000,
+   "bound_for_perception_without_knowledge": 27500,
    "cost_per_decision_usd": {
     "frozen_9000_worst_case": 0.00414,
-    "recommended_28000_worst_case": 0.00984,
-    "perception_only_24000_worst_case": 0.00864,
+    "recommended_31000_worst_case": 0.01074,
+    "perception_only_27500_worst_case": 0.00969,
     "note": "worst case: input at the bound and output at the spec maximum, ledger rates"
    },
-   "owner_decision": "At the frozen 9,000-token bound the perception sections do not fit (median 9 of 9 sections omitted); the missing sections are reachable only through extra paid request rounds. Closing this needs the owner to authorize a higher bound (about 28000) or paid rounds."
+   "owner_decision": "At the frozen 9,000-token bound the perception sections do not fit (median 13 of 13 sections omitted); the missing sections are reachable only through extra paid request rounds. Closing this needs the owner to authorize a higher bound (about 31000) or paid rounds."
   },
   "T2_on_demand_market_information": {
    "pass": true,
@@ -221,16 +253,16 @@
    "pass": true,
    "audit_concepts_mapped": 54,
    "audit_unmapped": [],
-   "rows": 28,
+   "rows": 29,
    "status_counts": {
-    "PROVIDED": 10,
+    "PROVIDED": 12,
     "PARTIAL": 4,
-    "PROVIDED_PARAMETER_BY_REQUESTER": 6,
+    "PROVIDED_PARAMETER_BY_REQUESTER": 5,
     "NEEDS_OWNER_DEFINITION": 6,
     "DATA_PATH_GAP": 2
    },
-   "probes_run": 22,
-   "probes_ok_on_real_data": 22,
+   "probes_run": 23,
+   "probes_ok_on_real_data": 23,
    "needs_owner_definition": [
     "P08 خط الاتجاه الصاعد كمنطقة / uptrend line as a zone",
     "P11 القمم والقيعان البنيوية مقابل الداخلية / structural vs internal",
@@ -246,7 +278,9 @@
    "detail": "every section and op answer is identical with six more days of data in the input; no bar ends after the cutoff; a future candle id is refused",
    "cases": 24,
    "differences": 0,
-   "bars_after_cutoff": 0
+   "bars_after_cutoff": 0,
+   "real_5m_bars_checked": 243465,
+   "real_5m_not_vendor_rows_or_after_cutoff": 0
   },
   "T8_frozen_v1_preserved": {
    "pass": true,

@@ -350,5 +350,66 @@ class TestBoundDefaults(unittest.TestCase):
         self.assertEqual(AIDecisionProvider(allow_network=False, perception=True, max_input_tokens=9000).max_input_tokens, 9000)
 
 
+class TestRealFiveAndSma200(unittest.TestCase):
+    def test_real_five_minute_is_vendor_rows_only_and_causal(self):
+        from core.market_tools import RealFiveMinute
+        raw5 = [{"t": int(datetime.strptime(f"2026-05-04 {9 + (30 + 5 * i) // 60}:{(30 + 5 * i) % 60:02d}", "%Y-%m-%d %H:%M").replace(tzinfo=ET).timestamp() * 1000),
+                 "o": 10 + i, "h": 11 + i, "l": 9 + i, "c": 10.5 + i, "v": 100 + i} for i in range(12)]
+
+        class Stub:
+            ltf_bars = []
+            def causal_frames(self, cutoff):
+                return {15: ["F15"], 60: ["F60"], 1440: ["F1440"]}
+        r = RealFiveMinute(Stub(), raw5)
+        cut = r.bars_5m[6]["end"]
+        fr = r.causal_frames(cut)
+        self.assertEqual(len(fr[5]), 7)                                    # bars ending at or before the cutoff only
+        self.assertTrue(all(b["end"] <= cut for b in fr[5]))
+        self.assertEqual([b["o"] for b in fr[5]], [10 + i for i in range(7)])   # the vendor rows, not aggregates
+        self.assertEqual((fr[15], fr[60], fr[1440]), (["F15"], ["F60"], ["F1440"]))   # other frames pass through untouched
+        self.assertEqual(r.ltf_bars, [])                                   # attributes delegate to the wrapped data
+
+    def test_sma200_preset_matches_naive_mean_and_has_no_default(self):
+        rng = random.Random(7)
+        bars = []
+        d, p = datetime.strptime("2026-01-05 09:30", "%Y-%m-%d %H:%M"), 50.0
+        while len(bars) < 230:
+            if d.weekday() < 5 and 9 * 60 + 30 <= d.hour * 60 + d.minute < 15 * 60 + 45:
+                o = p; c = o + rng.uniform(-0.4, 0.4)
+                bars.append(mk(d.strftime("%Y-%m-%d"), d.strftime("%H:%M"), 15, o, max(o, c) + 0.1, min(o, c) - 0.1, c))
+                p = c
+            d += timedelta(minutes=15)
+        v = MarketView({15: bars}, "T", bars[-1]["end"])
+        r = ex(v, op="sma", preset="AAL.L5.016.06", n=3)
+        naive = sum(b["c"] for b in bars[-200:]) / 200
+        self.assertAlmostEqual(r["values"]["rows"][-1][-1] if isinstance(r["values"], dict) and "rows" in r["values"] else r["values"][-1]["sma"], naive, places=5)
+        self.assertEqual((r["params"]["frame"], r["params"]["period"]), (15, 200))
+        self.assertIn("AAL.L5.016.06", json.dumps(r["teacher_reference"]))
+        bad = ex(v, op="sma", frame=15)                                    # no preset and no period: still refused, no hidden default
+        self.assertFalse(bad["ok"])
+        sec = v.sections()["indicators.15m.sma200_simple"]
+        self.assertEqual(sec["kind"], "fact")
+        self.assertIn("AAL.L5.016.06", json.dumps(sec["source"]))
+
+    def test_seventeen_tools_kept(self):
+        self.assertEqual(len(OPS), 17)
+
+
+class TestPilotScorer(unittest.TestCase):
+    def test_scores_true_false_and_future_references(self):
+        import perception_pilot_score as S
+        bars = [mk("2026-05-04", f"{9 + (30 + 15 * i) // 60}:{(30 + 15 * i) % 60:02d}", 15, 10 + i, 11 + i, 9 + i, 10.5 + i) for i in range(6)]
+        v = MarketView({15: bars}, "T", bars[-1]["end"])
+        good = v.cid(bars[2], 15)
+        d = {"a": f"الشمعة {good} أغلقت عند 12.50 وليس 99.10", "b": "الشمعة 15m:2026-05-04T15:45 غير موجودة", "c": "بلا مراجع"}
+        r = S.score_decision(v, d, [{"op": "volume"}, {"op": "gaps"}])
+        self.assertEqual((r["candle_ids_cited"], r["candle_ids_existing_at_cutoff"]), (2, 1))
+        self.assertEqual(r["candle_ids_missing_or_future"], ["15m:2026-05-04T15:45"])
+        self.assertEqual((r["numbers_in_cited_sentences_matching_a_cited_candle"], r["numbers_in_cited_sentences_not_matching"]), (1, 1))
+        self.assertEqual(r["market_ops_requested"], ["gaps", "volume"])
+        self.assertTrue(r["uses_perception"])
+        self.assertFalse(S.score_decision(v, {"x": "لا شيء"}, [])["uses_perception"])
+
+
 if __name__ == "__main__":
     unittest.main()

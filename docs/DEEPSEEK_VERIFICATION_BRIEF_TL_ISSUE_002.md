@@ -16,3 +16,7 @@ Report: `docs/PERCEPTION_WIRING_TL_ISSUE_002_2026-12-09.md`. Records: `DECISION_
 
 ## Update: owner-approved bound
 Verify item 6 against the approved 28,000-token bound (`PERCEPTION_MAX_INPUT_TOKENS`, perception path only; default for `perception=True`, frozen 9,000 untouched for all other paths). Also check that `AIDecisionProvider(perception=False)` still defaults to 9,000. No paid pilot is authorized.
+
+
+## Final additions (owner final corrective instructions)
+Also verify: (a) with `RealFiveMinute` every 5m bar is a vendor row and none ends after the cutoff (gate T5 fields `real_5m_*`); no 5m bar is derived from 15m. (b) `AAL.L5.016.06` really says a simple 200 average on the 15-minute screen, and that no meaning for it is attributed to him anywhere in `core/market_tools.py`. (c) At 28,000 knowledge is identical to the run without perception (10 of 10) and any omitted section (3 of 10 cases: `lower.5m.mother_sequences`) is named in the manifest. (d) `scripts/knowledge_wiring_acceptance.py` still exits 0 (TL-ISSUE-001). (e) The pilot plan (`docs/PERCEPTION_PILOT_PLAN_TL_ISSUE_002.md`) measures use and citation truth, the runner cannot spend, and the cap arithmetic is right. (f) Grade the interpretation questions the scorer leaves open. Commands: `scripts/perception_acceptance.py`, `scripts/perception_pilot.py --dry-run`, `python -m unittest core.test_market_tools`.

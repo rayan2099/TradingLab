@@ -22,3 +22,6 @@ See the report section 5. Next: DeepSeek verification, then the owner's bound de
 
 ## Closeout
 Not closed.
+
+## Addendum: final corrective round (2026-12-09)
+Owner option A (28,000 for the perception path). Added real 5m frame (`RealFiveMinute`), lesson-5 simple 200 on 15m (AAL.L5.016.06) as measurement and preset, pilot plan/runner (dry-run only)/scorer. Gate ALL PASS; core suite 320 OK; `knowledge_wiring_acceptance.py` exit 0. UNVERIFIED: live-model use, live billing rates. Closeout: Not closed (DeepSeek verification pending).

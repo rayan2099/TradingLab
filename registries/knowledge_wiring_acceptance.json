@@ -1,7 +1,7 @@
 {
  "library_dir": "~/TradingLab_Data/knowledge_library (private)",
  "inventory": {
-  "units": 12359,
+  "units": 12964,
   "linked": [
    {
     "source": "aa_lessons_1_5_raw",
@@ -209,6 +209,15 @@
     }
    },
    {
+    "source": "extra_compiled",
+    "authority": "EXTERNAL_COMPILED",
+    "units": 605,
+    "files": [
+     "TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md"
+    ],
+    "sha256": "bf5640c57fdc1cd3"
+   },
+   {
     "source": "ocr_aa",
     "authority": "AA_OCR",
     "units": 558,
@@ -218,23 +227,23 @@
   "not_linked": [
    {
     "source": "telegram_voice_and_video",
-    "reason": "32 voice messages (3 by Abu Abdullah, 36.3 min) and 28 videos (11 by Mod, 31 min) exist as audio files with no transcript; no speech-to-text tool is installed.",
-    "route": "transcribe locally (free open-source speech-to-text, one-time model download) or provide transcripts as sources/transcripts_aa/<message_id>.txt; Abu Abdullah's 3 voice messages first."
-   },
-   {
-    "source": "lessons_6_to_28_and_252_knowledge_units",
-    "reason": "the 23 additional lessons and 252 units exist only as a compiled file in ChatGPT; no copy is on this machine. When linked they are labelled EXTERNAL_COMPILED, searchable, excluded from the default prompt and never merged into Abu Abdullah's methodology.",
-    "route": "owner exports the file and saves it to ~/TradingLab_Data/knowledge_library/sources/extra_compiled/ ; rerun this builder."
+    "reason": "32 voice messages and 28 videos have no transcript. Owner decision 2026-12-09: transcription not needed.",
+    "route": "none requested (a transcript dropped into sources/transcripts_aa/ would be linked automatically)."
    },
    {
     "source": "lesson_pdfs_and_slide_images",
-    "reason": "the lesson PDFs are download-protected (per CVR header); 564 Abu Abdullah chart images and the slide photos have no text; images need OCR or a vision model.",
-    "route": "unprotected PDF copies or exported slide text from the owner; local OCR for text on images, a vision model (paid, needs authorization) for chart meaning."
+    "reason": "no teaching PDFs exist on this machine (owner 2026-12-09); the CVR note on protected PDFs is historical. Slides and chart images carry no text; their OCR is linked only for his Telegram images (AA_OCR). Not a blocker.",
+    "route": "none requested."
+   },
+   {
+    "source": "withheld_tweets",
+    "reason": "2,408 tweets withheld as exam-exposed or uncertain (owner 2026-12-09: do not release, do not analyse further).",
+    "route": "none."
    },
    {
     "source": "telegram_short_messages_and_image_only",
     "reason": "438 Abu Abdullah messages under 15 characters are skipped (fragments); 92 reserved-split messages excluded; 131 image-only messages carry no text.",
-    "route": "none needed for fragments; reserved ids stay excluded."
+    "route": "none needed."
    },
    {
     "source": "sealed_evaluation_and_holdout_content",
@@ -251,12 +260,13 @@
   "OTHER_TEACHER": 5,
   "ENGINEERING": 49,
   "OWNER_INTERPRETATION": 35,
+  "EXTERNAL_COMPILED": 605,
   "AA_OCR": 558
  },
  "reachability": {
-  "units": 12359,
-  "fetch_by_id_ok": 12359,
-  "indexed_in_postings": 12359,
+  "units": 12964,
+  "fetch_by_id_ok": 12964,
+  "indexed_in_postings": 12964,
   "self_findability_top10": {
    "aa_lessons_1_5_raw": {
     "tested": 143,
@@ -286,6 +296,11 @@
    "entry_exit_rules": {
     "tested": 3,
     "found": 3,
+    "rate": 1.0
+   },
+   "extra_compiled:TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md": {
+    "tested": 605,
+    "found": 605,
     "rate": 1.0
    },
    "hypotheses": {
@@ -3162,14 +3177,14 @@
   "overall_self_findability": 1.0
  },
  "integrity": {
-  "units_checked_against_source_slice": 876,
+  "units_checked_against_source_slice": 1481,
   "slice_mismatches": 0,
   "group_message_units": 5847,
   "group_message_mismatches_vs_database": 0,
   "registry_field_mismatches": 0,
-  "units_opening_with_contrast_or_exception_cue": 135,
-  "of_which_with_previous_unit_linked": 128,
-  "units_containing_exception_cue": 3182
+  "units_opening_with_contrast_or_exception_cue": 138,
+  "of_which_with_previous_unit_linked": 131,
+  "units_containing_exception_cue": 3587
  },
  "protected_content_check": {
   "indexed_group_messages": 5847,
@@ -3400,11 +3415,12 @@
     "sources": [
      "cvr",
      "entry_exit_rules",
-     "risk_rules",
-     "trading_rules_master"
+     "extra_compiled:TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md",
+     "risk_rules"
     ],
     "authorities": [
      "AA_DERIVED",
+     "EXTERNAL_COMPILED",
      "UNCLASSIFIED"
     ]
    },
@@ -3412,6 +3428,7 @@
     "query": "volume candle close above its high",
     "sources": [
      "cvr",
+     "hypotheses",
      "methodology_knowledge",
      "strategy_specs",
      "trading_rules_master",
@@ -3458,22 +3475,26 @@
     "sources": [
      "aa_lessons_1_5_raw",
      "course_rule_registry_v08",
+     "extra_compiled:TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md",
      "x_aa"
     ],
     "authorities": [
      "AA_DERIVED",
-     "AA_ORIGINAL"
+     "AA_ORIGINAL",
+     "EXTERNAL_COMPILED"
     ]
    },
    {
     "query": "منطقة المشتري والدخول",
     "sources": [
+     "extra_compiled:TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md",
      "owner_adjudication",
      "telegram_aa",
      "telegram_mod"
     ],
     "authorities": [
      "AA_ORIGINAL",
+     "EXTERNAL_COMPILED",
      "MOD",
      "OWNER_INTERPRETATION"
     ]
@@ -3506,21 +3527,22 @@
   "all_queries_have_3plus_sources": true
  },
  "prompt_delivery": {
-  "units_in_model_request": 4,
-  "request_prompt_chars": 20889,
+  "units_in_model_request": 5,
+  "request_prompt_chars": 20542,
   "units_outside_the_47_rule_registry": 4,
   "by_source": {
-   "cvr": 2,
-   "trading_rules_master": 2
+   "cvr": 3,
+   "course_rule_registry_v08": 1,
+   "trading_rules_master": 1
   },
   "by_authority": {
-   "AA_DERIVED": 4
+   "AA_DERIVED": 5
   },
-  "units_whose_exact_text_is_in_the_request": 4,
+  "units_whose_exact_text_is_in_the_request": 5,
   "all_units_exact": true,
   "prompt_chars_default": 13924,
-  "request_chars_with_knowledge": 20889,
-  "estimated_input_tokens_with_knowledge": 8865,
+  "request_chars_with_knowledge": 20542,
+  "estimated_input_tokens_with_knowledge": 8756,
   "max_input_tokens": 9000,
   "omitted_unit_ids_count": 12,
   "v1_fixed_bundle_rules_before": 11,
@@ -3529,9 +3551,9 @@
  },
  "prompt_gold_delivery": {
   "v1_scope_claims": 8,
-  "delivered_now_v1_scope": 0,
+  "delivered_now_v1_scope": 1,
   "delivered_before_v1_scope": 0,
-  "delivered_now_all": 2,
+  "delivered_now_all": 5,
   "delivered_before_all": 0,
   "note": "claims outside the V1 pattern scope (shooting star, doji, divergence) are not pushed into the V1 prompt by design; they are reachable by search/fetch",
   "items": [
@@ -3550,7 +3572,7 @@
    {
     "gold_cvr_line": 244,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": false,
+    "delivered_in_default_v1_prompt_now": true,
     "delivered_before": false
    },
    {
@@ -3580,7 +3602,7 @@
    {
     "gold_cvr_line": 194,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": false,
+    "delivered_in_default_v1_prompt_now": true,
     "delivered_before": false
    },
    {
@@ -3634,7 +3656,7 @@
    {
     "gold_cvr_line": 21,
     "v1_scope": true,
-    "delivered_in_default_v1_prompt_now": false,
+    "delivered_in_default_v1_prompt_now": true,
     "delivered_before": false
    },
    {
@@ -3699,7 +3721,7 @@
  "live_agent_default": {
   "default_on": {
    "returncode": 0,
-   "events": 69,
+   "events": 97,
    "knowledge_events": 12,
    "stderr_tail": ""
   },

@@ -1271,3 +1271,6 @@
 
 ## D-144 (2026-12-09T18:59Z): input bound for the perception path
 Owner decision via the project chat: 28,000 input tokens for the isolated TL-ISSUE-002 path only. Applied as the `perception=True` default; frozen V1 stays 9,000. Not a paid-call authorization. TL-ISSUE-002 still NOT CLOSED pending DeepSeek verification.
+
+## D-145 (2026-12-09): final corrective round for TL-ISSUE-002
+Owner option A applied (28,000 for the perception path only; V1 frozen at 9,000). Real 5-minute vendor frame added to the developed path without synthetic candles; lesson 5 simple 200 on 15m (AAL.L5.016.06) delivered as a measurement and preset with its source and no attributed meaning; facts, measurements and candidates for volume, structural pivots and shapes stay without invented thresholds. With the 5m frame the full set needs about 31,000 tokens: at 28,000, 3 of 10 sampled cases omit only `lower.5m.mother_sequences` (named, fetchable); raising to 31,000 is the owner's decision. Live pilot (20 decisions, cap 0.25 USD) prepared, NOT authorized, NOT run. TL-ISSUE-002 NOT CLOSED pending independent verification.

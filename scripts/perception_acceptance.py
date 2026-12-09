@@ -25,7 +25,7 @@ from core import perception as P  # noqa: E402
 from core.ai_decision_provider import PERCEPTION_MAX_INPUT_TOKENS, PROPOSED_INFERENCE_SPEC, AIDecisionProvider, build_ai_prompt, build_blinded_ai_payload, estimate_tokens  # noqa: E402
 from core.deterministic_engine import evaluate_v1_setup  # noqa: E402
 from core.knowledge_loop import KnowledgeLoopTransport, KnowledgeTools  # noqa: E402
-from core.market_tools import OPS, MarketView  # noqa: E402
+from core.market_tools import RealFiveMinute, OPS, MarketView  # noqa: E402
 from core.structural_trend import classify_structure  # noqa: E402
 from core.test_ai_decision_provider import _envelope, _valid_ai_payload  # noqa: E402
 from perception_matrix import AUDIT_MAP, DEFINITION_SEARCHES, ROWS  # noqa: E402
@@ -53,7 +53,8 @@ def markets(n=12):
         try:
             raw = load_symbol_dataset(DATA, s)
             if raw["15m"] and raw["daily"]:
-                out[s] = CausalSymbolData(s, raw["15m"], raw["15m"], raw["daily"])
+                five = json.loads((DATA / s / "5m.json").read_text()).get("bars", []) if (DATA / s / "5m.json").exists() else []
+                out[s] = RealFiveMinute(CausalSymbolData(s, raw["15m"], raw["15m"], raw["daily"]), five)
         except Exception:  # noqa: BLE001
             continue
     return out
@@ -120,9 +121,9 @@ def t1_t6_reach_and_limits(mk, lib):
     cost = lambda tin: round(tin / 1e6 * pin + spec["max_output_tokens_per_request"] / 1e6 * pout, 5)
     # delivery at the frozen bound and at the recommended bound
     out = {}
-    for label, bound in (("frozen_9000", 9000), (f"recommended_{rec}", rec)):
+    for label, bound in (("frozen_9000", 9000), (f"owner_approved_{PERCEPTION_MAX_INPUT_TOKENS}", PERCEPTION_MAX_INPUT_TOKENS), (f"recommended_{rec}", rec)):
         delivered_all = ids_same = manifest_ok = whole_ok = within = direct_ok = 0
-        omitted_counts, kn_ids = [], []
+        omitted_counts, kn_ids, omitted_names = [], [], {}
         for s, m, cut in sample:
             t = Seq([_envelope(_valid_ai_payload("NO_TRADE"))])
             prov = AIDecisionProvider(transport=t, allow_network=True, max_budget_usd=1.0, knowledge_library=lib, perception=True, max_input_tokens=bound)
@@ -139,6 +140,8 @@ def t1_t6_reach_and_limits(mk, lib):
             direct_ok += all(b["sections"][n] == json.loads(json.dumps(direct[n])) for n in b["sections"] if n in direct)
             delivered_all += not a["perception_sections_omitted"]
             omitted_counts.append(len(a["perception_sections_omitted"]))
+            for _n in a["perception_sections_omitted"]:
+                omitted_names[_n] = omitted_names.get(_n, 0) + 1
             # knowledge identical to the no-perception run
             base = AIDecisionProvider(transport=Seq([_envelope(_valid_ai_payload("NO_TRADE"))]), allow_network=True, max_budget_usd=1.0, knowledge_library=lib, max_input_tokens=bound)
             decide(base, s, m, cut)
@@ -147,7 +150,7 @@ def t1_t6_reach_and_limits(mk, lib):
             lost = [len(x[0] or []) - len(x[1] or []) for x in kn_ids]
         n = len(sample)
         out[label] = {"cases": n, "request_within_bound": within, "manifest_lists_every_section": manifest_ok, "delivered_sections_whole_and_exact": whole_ok, "delivered_sections_equal_core_perception_observe": direct_ok,
-                      "cases_with_nothing_omitted": delivered_all, "omitted_sections_per_case_median": sorted(omitted_counts)[n // 2],
+                      "cases_with_nothing_omitted": delivered_all, "omitted_section_names_count": omitted_names, "omitted_sections_per_case_median": sorted(omitted_counts)[n // 2],
                       "knowledge_units_identical_to_run_without_perception": ids_same,
                       "knowledge_units_displaced_total": sum(max(0, d) for d in lost), "knowledge_units_without_perception_total": sum(len(x[0] or []) for x in kn_ids)}
     rec_ok = out[f"recommended_{rec}"]
@@ -431,8 +434,17 @@ def t5_causality(mk):
         fut = later[15][-1]
         r = b.execute([{"op": "candles", "frame": 15, "end_id": P.candle_id(fut, 15)}])[0]["results"][0]
         bad += bool(r.get("ok"))
-    record("T5_no_future_information", bad == 0 and leaked_ids == 0, detail="every section and op answer is identical with six more days of data in the input; no bar ends after the cutoff; a future candle id is refused",
-           cases=n, differences=bad, bars_after_cutoff=leaked_ids)
+    # real 5-minute frame: only vendor rows, none synthesised from 15m, none after the cutoff
+    five_bad = five_n = 0
+    for s_, m_, cut_ in cases(mk, (0.35, 0.7)):
+        raw5 = json.loads((DATA / s_ / "5m.json").read_text()).get("bars", [])
+        _ms = lambda t: int(datetime.fromisoformat(str(t).replace("Z", "+00:00")).timestamp() * 1000) if isinstance(t, str) else int(t)
+        raw_keys = {(_ms(b["t"]), b["o"], b["h"], b["l"], b["c"], b["v"]) for b in raw5}
+        fr5 = m_.causal_frames(cut_)[5]
+        five_n += len(fr5)
+        five_bad += sum((b["t"], b["o"], b["h"], b["l"], b["c"], b["v"]) not in raw_keys for b in fr5) + sum(b["end"] > cut_ for b in fr5)
+    record("T5_no_future_information", bad == 0 and leaked_ids == 0 and five_bad == 0 and five_n > 0, detail="every section and op answer is identical with six more days of data in the input; no bar ends after the cutoff; a future candle id is refused",
+           cases=n, differences=bad, bars_after_cutoff=leaked_ids, real_5m_bars_checked=five_n, real_5m_not_vendor_rows_or_after_cutoff=five_bad)
 
 
 # ---------------------------------------------------------------------------------------------------------------- 7, 8

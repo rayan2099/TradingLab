@@ -652,14 +652,16 @@
    "id": "P19",
    "item": "المتوسطات المتحركة / moving averages",
    "cls": "price_fact",
-   "defined_by_teacher": "one message pairs periods with frames (MSG.4632: 15m 200, 1h 100, daily 50; type of average not stated) and MSG.7103 discourages spending effort on averages; no lesson rule found",
+   "defined_by_teacher": "YES for one setting: lesson 5 (AAL.L5.016.06, AA_ORIGINAL) adds a SIMPLE 200 average to his 15-minute screen; MSG.4632 also pairs 1h 100 and daily 50 (type not stated); MSG.7103 discourages spending effort on averages; no rule on what a close above or below means",
    "ops": [
-    "sma"
+    "sma (preset AAL.L5.016.06)"
    ],
-   "sections": [],
+   "sections": [
+    "indicators.15m.sma200_simple"
+   ],
    "reuse": "practice.forward.sma",
-   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
-   "gap": "period is required from the requester; there is no default. The per-frame pairing in MSG.4632 is quoted in the op's note for reference only",
+   "status": "PROVIDED",
+   "gap": "the 15m simple 200 is delivered as a measurement with its source; other frames and periods are the requester's choice with no default; its meaning is not stated in the cited unit, so no interpretation is attached",
    "probe_on_real_data": {
     "op": "sma",
     "ok": true,
@@ -668,16 +670,59 @@
    },
    "source_unit_ids_for_owner_review": [
     {
-     "unit_id": "MSG.18608",
-     "source": "telegram_aa"
-    },
-    {
-     "unit_id": "MSG.4630",
+     "unit_id": "MSG.20080",
      "source": "telegram_aa"
     },
     {
      "unit_id": "AAL.L5.016.06",
      "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "MSG.4632",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P29",
+   "item": "فاصل الخمس دقائق الحقيقي / real 5-minute frame",
+   "cls": "price_fact",
+   "defined_by_teacher": "lesson 5 screen set-up (AAL.L5.016.05): a 5-minute screen over one week",
+   "ops": [
+    "candles",
+    "structure",
+    "pivots",
+    "areas",
+    "gaps",
+    "volume",
+    "breaks"
+   ],
+   "sections": [
+    "structure.5m",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "reuse": "core.market_tools.RealFiveMinute over the vendor 5m.json via core.deterministic_engine.normalize_rth_bars",
+   "status": "PROVIDED",
+   "gap": "vendor 5-minute rows only; never built from larger frames; the V1 frozen path still supplies 15, 60 and 1440 only",
+   "probe_on_real_data": {
+    "op": "candles",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "TW.1859325278901895436",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "MSG.7482",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1955908534899560601",
+     "source": "x_aa"
     }
    ]
   },
@@ -1137,7 +1182,7 @@
     "moving average period"
    ],
    "read": "top 4 hits per query, with and without the AA_ORIGINAL filter",
-   "finding": "MSG.4632 pairs 15m with 200, 1h with 100, daily with 50 (average type not stated); MSG.4630 smaller frame, larger average; MSG.7103 discourages averages. No lesson rule. Quoted as reference, not a default"
+   "finding": "AAL.L5.016.06 (lesson 5, AA_ORIGINAL): a SIMPLE 200 average on the 15-minute screen, a chart setting with no stated meaning, now delivered as the preset and a 15m section; MSG.4632 pairs 15m 200, 1h 100, daily 50 (type not stated); MSG.7103 discourages averages. Other frames and periods stay requester-supplied"
   },
   "rsi_period": {
    "queries": [
@@ -1168,13 +1213,13 @@
   }
  },
  "status_counts": {
-  "PROVIDED": 10,
+  "PROVIDED": 12,
   "PARTIAL": 4,
-  "PROVIDED_PARAMETER_BY_REQUESTER": 6,
+  "PROVIDED_PARAMETER_BY_REQUESTER": 5,
   "NEEDS_OWNER_DEFINITION": 6,
   "DATA_PATH_GAP": 2
  },
- "rows_total": 28,
+ "rows_total": 29,
  "legend": "status words are defined at the top of scripts/perception_matrix.py; FUNCTION_MISSING detail is inside `gap`",
  "owner_decisions_needed": [
   "P08 خط الاتجاه الصاعد كمنطقة / uptrend line as a zone",

@@ -58,7 +58,7 @@ OPS: Dict[str, Dict[str, Any]] = {
     "breaks": {"params": {"frame": "any", "level": "price (required)", "lookback": "120"}, "what": "closes across a price, failed breaks (wick across, close back) and later touches"},
     "candle_history": {"params": {"frame": "any", "candle_id": "required"}, "what": "what price did after one candle's range: closes above/below, return touches"},
     "nearby": {"params": {"frame": "any", "width": "1", "n": "3"}, "what": "nearest swing points and candidate areas above and below the last close"},
-    "sma": {"params": {"frame": "any", "period": "required", "n": "5"}, "what": "simple moving average of closes (period not defined by the teacher)"},
+    "sma": {"params": {"frame": "any", "period": "required unless preset", "preset": "AAL.L5.016.06", "n": "5"}, "what": "simple moving average of closes; period is yours, or preset='AAL.L5.016.06' for his stated 15m simple 200"},
     "rsi": {"params": {"frame": "any", "period": "required", "n": "5"}, "what": "RSI of closes (period not defined by the teacher)"},
     "divergence_inputs": {"params": {"frame": "any", "period": "required", "width": "1", "n_pivots": "4"}, "what": "price and RSI at the latest swing points; divergence itself is not computed"},
     "fib": {"params": {"frame": "any", "high_candle": "id", "low_candle": "id", "ratios": "[0,50,61.8,100] (registry zone.fib)"}, "what": "levels from two anchors the caller names; 0 at the top, 100 at the bottom"},
@@ -382,6 +382,8 @@ class MarketView:
         return p
 
     def op_sma(self, params):
+        if params.get("preset") == TEACHER_SMA_PRESET["id"]:
+            params = {**params, "frame": TEACHER_SMA_PRESET["frame"], "period": TEACHER_SMA_PRESET["period"]}
         f, p = self._frame(params), self._period(params)
         n = self._int(params, "n", 5, 1, 200)
         gap = self._need(f, p)
@@ -390,7 +392,7 @@ class MarketView:
         bars, closes = self.bars(f), self._closes(f)
         rows = [{"candle": self.cid(bars[i - 1], f), "sma": round(_sma(closes[:i], p), 6)} for i in range(max(p, len(bars) - n + 1), len(bars) + 1)]
         return self._answer("sma", {"frame": f, "period": p, "n": n}, "fact", {"values": table(rows), "last_close": closes[-1],
-                            "note": "arithmetic mean of the last `period` closes ending at each candle; the period is yours. For reference only (not a default): his message MSG.4632 pairs 15m with 200, 1h with 100, daily with 50 (type of average not stated); MSG.7103 tells students not to spend effort on averages."})
+                            "teacher_reference": {"15m_simple_200": TEACHER_SMA_PRESET, "also": "MSG.4632 pairs 15m 200, 1h 100, daily 50 (type not stated); MSG.7103 tells students not to spend effort on averages. Pass preset='AAL.L5.016.06' for his stated 15m simple 200; other frames and periods are yours to choose, with no default.", "note": "arithmetic mean of the last `period` closes ending at each candle"}})
 
     def op_rsi(self, params):
         f, p = self._frame(params), self._period(params)
@@ -494,6 +496,11 @@ class MarketView:
         for f in (1440, 60, 15, 5):
             if self.bars(f) and len(self.bars(f)) >= 3:
                 out[f"structure.{FRAME_NAME[f]}"] = {"kind": "operational_definition", "label": structure_label(f), "result": self.op_structure({"frame": f})["result"]}
+        if len(self.bars(15)) >= 200:
+            r = self.op_sma({"preset": TEACHER_SMA_PRESET["id"], "n": 5})
+            last = self.bars(15)[-1]
+            out["indicators.15m.sma200_simple"] = {"kind": "fact", "source": TEACHER_SMA_PRESET, "last_candle": self.cid(last, 15), "last_close": last["c"],
+                                                   "values": r["values"], "meaning": "a measurement only; what a close above or below it means is not stated in the cited unit"}
         for name, tf in o["lower_timeframes"].items():
             out[f"lower.{name}.mother_sequences"] = tf["mother_sequences"]
             out[f"lower.{name}.candle_relations"] = tf["candle_relations"]
@@ -522,7 +529,7 @@ class MarketView:
             try:
                 if op not in OPS:
                     raise ValueError(f"unknown op {op!r}")
-                miss = [k for k in REQUIRED.get(op, []) if k not in params]
+                miss = [k for k in REQUIRED.get(op, []) if k not in params and not (op == "sma" and params.get("preset") == TEACHER_SMA_PRESET["id"])]
                 if miss:
                     raise ValueError(f"missing required parameter(s): {miss}")
                 res = getattr(self, f"op_{op}")(params)
@@ -545,8 +552,32 @@ def section_manifest(sections: Dict[str, Dict[str, Any]], token_fn: Optional[Cal
     return rows
 
 
+class RealFiveMinute:
+    """Adds the vendor's own 5-minute bars (5m.json) to a CausalSymbolData-style source. Nothing is synthesised: the 5-minute frame is
+    only ever the real 5-minute rows, never built from larger frames, and the other frames are passed through unchanged."""
+
+    def __init__(self, data, raw_5m):
+        from core.deterministic_engine import normalize_rth_bars
+        import bisect
+        self._data, self._bisect = data, bisect
+        self.bars_5m = normalize_rth_bars(raw_5m, 5) if raw_5m else []
+        self.ends_5m = [b["end"] for b in self.bars_5m]
+
+    def __getattr__(self, name):
+        return getattr(self._data, name)
+
+    def causal_frames(self, cutoff_ms: int):
+        fr = dict(self._data.causal_frames(cutoff_ms))
+        fr[5] = self.bars_5m[:self._bisect.bisect_right(self.ends_5m, cutoff_ms)]
+        return fr
+
+
+TEACHER_SMA_PRESET = {"id": "AAL.L5.016.06", "frame": 15, "period": 200, "type": "simple",
+                      "authority": "AA_ORIGINAL lesson 5 transcript: while setting up his screens he says to add a simple 200 average to the 15-minute screen ('ربع ساعة ... وأضيف متوسط مئتين، بسيط'); the unit states a chart setting, not what to conclude from it"}
+
+
 SECTION_PRIORITY = ["structure.1d", "structure.60m", "structure.15m", "structure.5m", "lower.15m.mother_sequences", "higher.1d.swing_points",
-                    "higher.1d.candidate_areas", "higher.60m.swing_points", "higher.60m.candidate_areas", "lower.15m.candle_relations",
+                    "higher.1d.candidate_areas", "higher.60m.swing_points", "higher.60m.candidate_areas", "indicators.15m.sma200_simple", "lower.15m.candle_relations",
                     "lower.5m.mother_sequences", "lower.5m.candle_relations"]
 
 
