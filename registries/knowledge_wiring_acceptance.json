@@ -1,7 +1,7 @@
 {
  "library_dir": "~/TradingLab_Data/knowledge_library (private)",
  "inventory": {
-  "units": 6216,
+  "units": 12359,
   "linked": [
    {
     "source": "aa_lessons_1_5_raw",
@@ -198,14 +198,24 @@
      "guard": 0,
      "image": 0
     }
+   },
+   {
+    "source": "x_aa",
+    "authority": "AA_ORIGINAL",
+    "units": 5585,
+    "excluded_before_indexing": {
+     "exam_exposed": 2408,
+     "under_15_chars": 5
+    }
+   },
+   {
+    "source": "ocr_aa",
+    "authority": "AA_OCR",
+    "units": 558,
+    "files": 557
    }
   ],
   "not_linked": [
-   {
-    "source": "abu_abdullah_x_tweets",
-    "reason": "7,998 tweets are on this machine (twitter-UserTweets-1796043087664.json) but no exclusion manifest of exam/benchmark-exposed tweet ids exists, and the Telegram holdout guard does not cover tweet ids (ERR-035). Fail closed: nothing indexed.",
-    "route": "owner (or an authorised step) lists the exposed tweet ids, then scripts/make_tweet_exclusion_manifest.py writes ~/TradingLab_Data/manifests/tweet_exclusions_v1.json; rerun this builder."
-   },
    {
     "source": "telegram_voice_and_video",
     "reason": "32 voice messages (3 by Abu Abdullah, 36.3 min) and 28 videos (11 by Mod, 31 min) exist as audio files with no transcript; no speech-to-text tool is installed.",
@@ -235,17 +245,18 @@
  },
  "units_by_authority": {
   "UNCLASSIFIED": 37,
-  "AA_ORIGINAL": 2545,
+  "AA_ORIGINAL": 8130,
   "AA_DERIVED": 96,
   "MOD": 3449,
   "OTHER_TEACHER": 5,
   "ENGINEERING": 49,
-  "OWNER_INTERPRETATION": 35
+  "OWNER_INTERPRETATION": 35,
+  "AA_OCR": 558
  },
  "reachability": {
-  "units": 6216,
-  "fetch_by_id_ok": 6216,
-  "indexed_in_postings": 6216,
+  "units": 12359,
+  "fetch_by_id_ok": 12359,
+  "indexed_in_postings": 12359,
   "self_findability_top10": {
    "aa_lessons_1_5_raw": {
     "tested": 143,
@@ -297,6 +308,2791 @@
     "found": 3,
     "rate": 1.0
    },
+   "ocr_aa:1008.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1043.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:10548.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1119.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:11646.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1165.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1190.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1204.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1206.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1270.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1271.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1272.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1273.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1281.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1283.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1286.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14202.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1440.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14416.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1442.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14432.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14433.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14437.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14474.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14475.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14476.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14477.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14478.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14479.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14480.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14482.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14484.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14496.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14497.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:14958.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1497.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1498.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15133.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15134.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15235.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15236.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15269.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15270.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15271.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15272.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15273.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15274.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15275.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15276.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15277.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15278.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15279.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15280.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15281.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15282.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15283.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15284.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15285.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15286.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15287.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15288.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15289.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15290.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15291.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15292.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15293.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15294.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15295.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15296.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15297.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15298.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15299.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15300.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15301.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15302.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15303.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15304.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15305.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15306.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15307.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15317.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1537.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1538.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1539.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15513.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:15514.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1566.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1573.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1574.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1577.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1603.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1641.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1642.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1647.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1648.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:16681.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:16682.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:16841.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17034.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17035.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17239.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17302.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17303.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17304.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17305.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17306.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17307.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:17308.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1774.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1805.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1806.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1815.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1816.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1820.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1837.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1838.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1840.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1859.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1862.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1863.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:18819.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:18820.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1884.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1887.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1891.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1892.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19098.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19099.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19100.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19101.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19102.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19103.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1911.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19117.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19118.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1917.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1968.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1988.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1989.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:1992.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:19965.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:200.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2001.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2003.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2004.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:201.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2023.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2025.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2026.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2027.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2033.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2047.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2049.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2059.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2083.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2086.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2088.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2090.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2095.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2102.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2116.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2117.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2147.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2155.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2156.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2166.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:217.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2170.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2171.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21754.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21755.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21762.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21763.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21764.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21765.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21766.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21767.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21768.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21769.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21770.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21771.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21773.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21774.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21775.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21776.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21777.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21778.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21779.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21780.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21781.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21782.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21783.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21784.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21785.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21786.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21787.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21788.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21789.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21790.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21817.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21818.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21819.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21820.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21821.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21822.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21968.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21969.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21970.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21971.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21972.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21973.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21974.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21975.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21976.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21977.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21978.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21979.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21980.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21981.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:21982.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22097.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22098.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22099.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22100.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22101.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22102.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22103.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22104.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22105.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22106.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22107.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22108.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22109.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22110.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22111.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22112.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22113.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22114.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2225.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22441.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22444.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:22445.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2254.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2263.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2309.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2312.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2325.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2330.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2331.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2340.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2446.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25119.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25121.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25122.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25123.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25124.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25125.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25126.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25127.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25128.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25129.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25130.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25131.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25132.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25134.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25135.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25136.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25137.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25138.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25139.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25141.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25142.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25143.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25144.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25145.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25146.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25147.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25149.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25150.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25151.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25152.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25153.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25154.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25155.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25156.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25158.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25159.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25160.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25161.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25163.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25164.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25165.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25166.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25167.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25222.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25223.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25289.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25291.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25292.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25547.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25548.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25549.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25550.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25552.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25556.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25558.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25559.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25560.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25561.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25563.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25564.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25578.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25662.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25663.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25668.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25825.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25826.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25978.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:25979.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2609.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2610.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:276.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2769.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2770.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2783.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2791.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2796.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2842.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2850.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2864.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2871.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2885.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2932.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2934.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:2935.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:297.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3013.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3017.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3018.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3022.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3023.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3024.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:311.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:313.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3144.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3148.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3221.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3222.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3224.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3225.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:335.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3351.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3366.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3367.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3390.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3391.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3394.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3395.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3428.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3430.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3431.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3434.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3435.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3444.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3445.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3448.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3558.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3599.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3606.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3659.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3660.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3664.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3665.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3675.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3687.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3690.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3694.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3704.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:377.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3778.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3785.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3786.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3787.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3788.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3789.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3794.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3817.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3867.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:387.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3871.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3875.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3876.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3899.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3914.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3916.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3930.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3946.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3947.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3952.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3953.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3957.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:3998.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4009.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4029.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4030.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4033.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4034.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4035.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4036.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4037.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4039.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4142.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4143.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4144.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4146.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4154.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4157.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4158.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4180.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4258.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4298.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4336.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:434.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4353.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4354.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4355.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4589.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:459.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4590.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4608.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:461.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4610.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4614.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4633.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:464.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4700.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4712.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4721.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4722.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4742.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4793.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4794.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4795.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4796.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4799.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4800.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4805.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4823.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4828.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4829.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4891.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4893.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4934.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4941.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4944.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4945.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4959.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4960.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4961.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4981.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:4997.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5005.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5007.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5009.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5024.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5025.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5026.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5042.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5052.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:509.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5173.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5174.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5175.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5177.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5241.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5242.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5298.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5299.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5341.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5342.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5343.txt": {
+    "tested": 2,
+    "found": 2,
+    "rate": 1.0
+   },
+   "ocr_aa:5393.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5397.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5398.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5399.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5401.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5402.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5403.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5404.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5411.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5412.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5415.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5416.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5485.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5496.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5497.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5498.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5499.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5501.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5502.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5503.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5504.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5505.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5506.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5507.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5508.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5510.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5511.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5542.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5569.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5575.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5576.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5583.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5584.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5598.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5609.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5664.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5865.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5884.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:5885.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6034.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6035.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6036.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6037.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6137.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6295.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6296.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6297.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:632.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6357.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6358.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6360.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6447.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6621.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6629.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6658.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6670.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6695.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6715.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6718.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6719.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6720.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:6726.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:686.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:698.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:7113.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:7310.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:7314.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:7714.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:7887.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:7888.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:871.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:896.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:902.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:928.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:930.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "ocr_aa:944.txt": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
    "owner_adjudication": {
     "tested": 34,
     "found": 34,
@@ -339,7 +3135,7 @@
    },
    "telegram_mod": {
     "tested": 3438,
-    "found": 3437,
+    "found": 3438,
     "rate": 1.0
    },
    "trading_rules_master": {
@@ -356,19 +3152,24 @@
     "tested": 1,
     "found": 1,
     "rate": 1.0
+   },
+   "x_aa": {
+    "tested": 5585,
+    "found": 5585,
+    "rate": 1.0
    }
   },
   "overall_self_findability": 1.0
  },
  "integrity": {
-  "units_checked_against_source_slice": 318,
+  "units_checked_against_source_slice": 876,
   "slice_mismatches": 0,
   "group_message_units": 5847,
   "group_message_mismatches_vs_database": 0,
   "registry_field_mismatches": 0,
-  "units_opening_with_contrast_or_exception_cue": 128,
+  "units_opening_with_contrast_or_exception_cue": 135,
   "of_which_with_previous_unit_linked": 128,
-  "units_containing_exception_cue": 909
+  "units_containing_exception_cue": 3182
  },
  "protected_content_check": {
   "indexed_group_messages": 5847,
@@ -626,11 +3427,11 @@
    {
     "query": "fakey false break mother candle",
     "sources": [
-     "course_rule_registry_v08",
      "cvr",
      "hypotheses",
      "methodology_knowledge",
-     "mod_kb"
+     "mod_kb",
+     "trading_rules_master"
     ],
     "authorities": [
      "AA_DERIVED",
@@ -657,13 +3458,11 @@
     "sources": [
      "aa_lessons_1_5_raw",
      "course_rule_registry_v08",
-     "telegram_aa",
-     "telegram_mod"
+     "x_aa"
     ],
     "authorities": [
      "AA_DERIVED",
-     "AA_ORIGINAL",
-     "MOD"
+     "AA_ORIGINAL"
     ]
    },
    {
@@ -683,26 +3482,21 @@
     "query": "كميات عالية",
     "sources": [
      "aa_lessons_1_5_raw",
-     "course_rule_registry_v08",
      "telegram_aa",
-     "telegram_mod"
+     "x_aa"
     ],
     "authorities": [
-     "AA_DERIVED",
-     "AA_ORIGINAL",
-     "MOD"
+     "AA_ORIGINAL"
     ]
    },
    {
     "query": "وقف الخسارة",
     "sources": [
-     "aa_lessons_1_5_raw",
-     "course_rule_registry_v08",
      "telegram_aa",
-     "telegram_mod"
+     "telegram_mod",
+     "x_aa"
     ],
     "authorities": [
-     "AA_DERIVED",
      "AA_ORIGINAL",
      "MOD"
     ]
@@ -712,32 +3506,32 @@
   "all_queries_have_3plus_sources": true
  },
  "prompt_delivery": {
-  "units_in_model_request": 5,
-  "request_prompt_chars": 21055,
-  "units_outside_the_47_rule_registry": 5,
+  "units_in_model_request": 4,
+  "request_prompt_chars": 20889,
+  "units_outside_the_47_rule_registry": 4,
   "by_source": {
-   "cvr": 4,
-   "trading_rules_master": 1
+   "cvr": 2,
+   "trading_rules_master": 2
   },
   "by_authority": {
-   "AA_DERIVED": 5
+   "AA_DERIVED": 4
   },
-  "units_whose_exact_text_is_in_the_request": 5,
+  "units_whose_exact_text_is_in_the_request": 4,
   "all_units_exact": true,
   "prompt_chars_default": 13924,
-  "request_chars_with_knowledge": 21055,
-  "estimated_input_tokens_with_knowledge": 8928,
+  "request_chars_with_knowledge": 20889,
+  "estimated_input_tokens_with_knowledge": 8865,
   "max_input_tokens": 9000,
-  "omitted_unit_ids_count": 13,
+  "omitted_unit_ids_count": 12,
   "v1_fixed_bundle_rules_before": 11,
   "base_prompt_estimated_tokens": 5966,
   "knowledge_token_budget": 3000
  },
  "prompt_gold_delivery": {
   "v1_scope_claims": 8,
-  "delivered_now_v1_scope": 1,
+  "delivered_now_v1_scope": 0,
   "delivered_before_v1_scope": 0,
-  "delivered_now_all": 5,
+  "delivered_now_all": 2,
   "delivered_before_all": 0,
   "note": "claims outside the V1 pattern scope (shooting star, doji, divergence) are not pushed into the V1 prompt by design; they are reachable by search/fetch",
   "items": [
@@ -756,7 +3550,7 @@
    {
     "gold_cvr_line": 244,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": true,
+    "delivered_in_default_v1_prompt_now": false,
     "delivered_before": false
    },
    {
@@ -786,7 +3580,7 @@
    {
     "gold_cvr_line": 194,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": true,
+    "delivered_in_default_v1_prompt_now": false,
     "delivered_before": false
    },
    {
@@ -840,7 +3634,7 @@
    {
     "gold_cvr_line": 21,
     "v1_scope": true,
-    "delivered_in_default_v1_prompt_now": true,
+    "delivered_in_default_v1_prompt_now": false,
     "delivered_before": false
    },
    {
@@ -872,8 +3666,8 @@
     "aa_hits_in_first_search": [
      "AA_DERIVED",
      "AA_DERIVED",
-     "AA_DERIVED",
      "ENGINEERING",
+     "AA_DERIVED",
      "AA_DERIVED",
      "AA_DERIVED"
     ]

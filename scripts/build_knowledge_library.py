@@ -9,6 +9,7 @@ for that source if either is missing, and reports it as not linked.
 from __future__ import annotations
 
 import argparse
+import re
 import hashlib
 import json
 import os
@@ -142,8 +143,8 @@ def main():
     else:
         unlinked.append({"source": "abu_abdullah_x_tweets", "reason": "7,998 tweets are on this machine (" + (tw_json.name if tw_json else "file not found") + ") but no exclusion manifest of exam/benchmark-exposed tweet ids exists, and the Telegram holdout guard does not cover tweet ids (ERR-035). Fail closed: nothing indexed.", "route": "owner (or an authorised step) lists the exposed tweet ids, then scripts/make_tweet_exclusion_manifest.py writes ~/TradingLab_Data/manifests/tweet_exclusions_v1.json; rerun this builder."})
     for sub, auth, sid, kind in (("transcripts_aa", K.AA_ORIGINAL, "voice_aa", "transcribed_voice"), ("transcripts_other", K.UNCLASSIFIED, "voice_other", "transcribed_voice"),
-                                 ("extra_compiled", K.EXTERNAL, "extra_compiled", "external_compilation")):
-        files = [p for p in (SRC / sub).glob("*") if p.suffix in (".md", ".txt")] if (SRC / sub).is_dir() else []
+                                 ("extra_compiled", K.EXTERNAL, "extra_compiled", "external_compilation"), ("ocr_aa", K.AA_OCR, "ocr_aa", "ocr_of_aa_image")):
+        files = [p for p in (SRC / sub).glob("*") if p.suffix in (".md", ".txt") and len(re.sub(r"\s", "", p.read_text(encoding="utf-8"))) >= 15] if (SRC / sub).is_dir() else []
         if files:
             u, raws = K.units_from_text_files(files, sid, auth, kind)
             units += u

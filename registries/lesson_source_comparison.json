@@ -21,15 +21,15 @@
  },
  "retrieval_6word_fragments": {
   "trials": 390,
-  "hit@1": 332,
-  "hit@5": 378,
-  "recall@1_pct": 85.1,
-  "recall@5_pct": 96.9,
+  "hit@1": 327,
+  "hit@5": 374,
+  "recall@1_pct": 83.8,
+  "recall@5_pct": 95.9,
   "neighbour_context_exact_in_owner_file": 390
  },
  "request_tool_search": {
   "trials": 57,
-  "gold_served_with_exact_text": 57
+  "gold_served_with_exact_text": 56
  },
  "real_run_path": {
   "provider_request_loop": {
@@ -38,8 +38,8 @@
   },
   "live_agent_default": {
    "hits_by_source_in_default_run": {
-    "course_rule_registry_v08": 8,
-    "cvr": 16,
+    "course_rule_registry_v08": 4,
+    "cvr": 20,
     "aa_lessons_1_5_raw": 8,
     "telegram_aa": 16
    },

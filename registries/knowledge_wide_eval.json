@@ -4,18 +4,18 @@
  "excluded": {
   "no_cited_message_indexed": 1
  },
- "mrr": 0.146,
+ "mrr": 0.129,
  "by_claim_authority": {
   "ALL": {
    "n": 121,
-   "hit@1": 17,
-   "hit@5": 18,
-   "hit@10": 19,
-   "hit@25": 19,
-   "recall@1": 0.14,
-   "recall@5": 0.149,
-   "recall@10": 0.157,
-   "recall@25": 0.157
+   "hit@1": 15,
+   "hit@5": 16,
+   "hit@10": 17,
+   "hit@25": 17,
+   "recall@1": 0.124,
+   "recall@5": 0.132,
+   "recall@10": 0.14,
+   "recall@25": 0.14
   },
   "ENGINEERING": {
    "n": 20,
@@ -41,32 +41,32 @@
   },
   "MOD": {
    "n": 14,
-   "hit@1": 1,
-   "hit@5": 1,
-   "hit@10": 1,
-   "hit@25": 1,
-   "recall@1": 0.071,
-   "recall@5": 0.071,
-   "recall@10": 0.071,
-   "recall@25": 0.071
+   "hit@1": 0,
+   "hit@5": 0,
+   "hit@10": 0,
+   "hit@25": 0,
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "recall@10": 0.0,
+   "recall@25": 0.0
   },
   "UNCLASSIFIED": {
    "n": 79,
-   "hit@1": 11,
-   "hit@5": 11,
-   "hit@10": 12,
-   "hit@25": 12,
-   "recall@1": 0.139,
-   "recall@5": 0.139,
-   "recall@10": 0.152,
-   "recall@25": 0.152
+   "hit@1": 10,
+   "hit@5": 10,
+   "hit@10": 11,
+   "hit@25": 11,
+   "recall@1": 0.127,
+   "recall@5": 0.127,
+   "recall@10": 0.139,
+   "recall@25": 0.139
   }
  },
  "provenance_path": {
   "n": 121,
   "own_unit_in_top5": 121,
   "gold_via_provenance_of_top5": 121,
-  "gold_via_provenance_of_top5_own_unit_excluded": 48
+  "gold_via_provenance_of_top5_own_unit_excluded": 47
  },
  "telegram_coverage": {
   "Abu Abdullah": {

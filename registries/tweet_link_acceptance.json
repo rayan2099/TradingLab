@@ -1,0 +1,43 @@
+{
+ "tweets_in_file": 7998,
+ "indexed_tweet_units": 5585,
+ "text_integrity": {
+  "checked": 5585,
+  "mismatches_vs_source_json": 0
+ },
+ "exposure_recheck_on_indexed_tweets": {
+  "violations": {},
+  "violations_total": 0,
+  "excluded_by_manifest": 2408
+ },
+ "indexed_composition": {
+  "with_image_learning_split": 5128,
+  "text_only": 457
+ },
+ "reachability": {
+  "fetch_by_id_ok": 5585
+ },
+ "fragment_retrieval_6_words": {
+  "trials": 560,
+  "recall@1_pct": 65.2,
+  "recall@5_pct": 75.9,
+  "fragment_found_in_some_top5_unit_pct": 98.0,
+  "fragments_shared_by_several_tweets_pct": 36.6
+ },
+ "coverage": {
+  "original_tweet_chars": 915445,
+  "indexed_chars": 653056,
+  "indexed_share_pct": 71.3,
+  "tweets_withheld_as_exam_exposed_or_uncertain": 2408
+ },
+ "request_tool_search": {
+  "trials": 72,
+  "gold_tweet_served_with_exact_text": 52
+ },
+ "live_agent_default_hits_by_source": {
+  "course_rule_registry_v08": 4,
+  "cvr": 20,
+  "aa_lessons_1_5_raw": 8,
+  "telegram_aa": 16
+ }
+}

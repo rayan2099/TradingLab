@@ -30,9 +30,10 @@ OTHER_TEACHER = "OTHER_TEACHER"      # another teacher (course B, Abu Madeleine)
 MOD = "MOD"                          # group moderator statements; never mandatory teacher rules (D-121)
 OWNER = "OWNER_INTERPRETATION"       # owner rulings and adjudication questions
 ENGINEERING = "ENGINEERING"          # project hypotheses, specs and engineering parameters
+AA_OCR = "AA_OCR"                    # machine-read (OCR) text of his chart annotations: his content, but not verbatim and may contain OCR errors
 EXTERNAL = "EXTERNAL_COMPILED"       # third-party or AI-compiled knowledge supplied by the owner (e.g. extra lessons file); never merged into AA
 UNCLASSIFIED = "UNCLASSIFIED"        # attribution not established; shown only when asked for
-AUTHORITY_ORDER = (AA_ORIGINAL, AA_DERIVED, OTHER_TEACHER, MOD, OWNER, EXTERNAL, ENGINEERING, UNCLASSIFIED)
+AUTHORITY_ORDER = (AA_ORIGINAL, AA_DERIVED, AA_OCR, OTHER_TEACHER, MOD, OWNER, EXTERNAL, ENGINEERING, UNCLASSIFIED)
 DEFAULT_AUTHORITIES = (AA_ORIGINAL, AA_DERIVED)
 
 MAX_UNIT_CHARS = 900

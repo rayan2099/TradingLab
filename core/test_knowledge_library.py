@@ -140,6 +140,15 @@ class TestKnowledgeLibrary(unittest.TestCase):
         self.assertTrue(lib.search("buy low sell high", authorities=None))
         self.assertEqual(lib.verify_integrity(), [])
 
+    def test_ocr_text_is_labelled_and_not_in_default_search(self):
+        d = self.d / "7.txt"
+        d.write_text("ocr read chart note about resistance breakout level\n", encoding="utf-8")
+        u, raws = K.units_from_text_files([d], "ocr_aa", K.AA_OCR, "ocr_of_aa_image")
+        lib = K.Library(u, raws, {})
+        self.assertEqual(lib.search("chart note resistance breakout"), [])
+        hit = lib.search("chart note resistance breakout", authorities=None)
+        self.assertEqual(lib.units[hit[0][0]]["authority"], "AA_OCR")
+
     def test_provenance_links_derived_claim_to_original_messages(self):
         derived = {"id": "D.1", "source": "cvr", "authority": K.AA_DERIVED, "kind": "compilation", "heading": "h",
                    "text": "Support visited many times is fragile. `g#100, 102-103, 999`", "prev": None, "next": None, "start": 0, "end": 5, "rule_ids": []}

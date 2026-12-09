@@ -7,3 +7,10 @@ Branch `tl-issue-001/knowledge-wiring`. Verify independently; do not rely on the
 4. Request ability: `core/knowledge_loop.py` with a scripted transport (see `core/test_knowledge_library.py`); confirm extra rounds are refused without a budget hook.
 5. No regression: `python -m unittest discover` in core, runtime, practice; default prompt byte-identical to commit `a8662c3`; `runtime/agent.py --headless --frozen` equals the old behavior.
 Also build your own claim sample (different from the 19 and the 121 used here) and measure retrieval.
+
+## Round 3 additions
+6. Tweets: re-derive the exclusion rules from `scripts/derive_tweet_exclusions.py` and `TradingLab_X_split_v71.json` yourself; confirm no indexed tweet (`kind == verbatim_tweet`) has an image outside the learning split, a withheld conversation partner, or an unknown image; confirm text equals the source JSON. Run `scripts/tweet_link_acceptance.py`.
+7. OCR class: confirm `AA_OCR` units never appear in default searches or the default prompt, and that held-out images were skipped (`scripts/ocr_aa_images.py`).
+8. Owner's lessons file: `scripts/lesson_source_compare.py` (identical to the indexed transcript, 142 units, 100 percent availability).
+9. Build your own independent claim sample over lessons, tweets and Telegram (this brief's samples were written by the implementer's side or the earlier auditor) and report recall; check the English-to-Arabic weakness.
+Status and open decisions: `docs/TL_ISSUE_001_STATUS_AND_DECISIONS_2026-12-09.md`.

@@ -1,0 +1,24 @@
+{
+ "tweets_total": 7998,
+ "tweets_with_media": 7477,
+ "split_records": 9795,
+ "split_counts": {
+  "learning": 6833,
+  "development": 1516,
+  "exam_candidate": 964,
+  "sealed_candidate": 482
+ },
+ "excluded_by_rule": {
+  "1_image_in_excluded_split": 2230,
+  "2_group_of_excluded_image": 1225,
+  "3_conversation_link": 1513,
+  "4_named_in_local_non_sealed_record": 27,
+  "5_media_filename_in_excluded_split": 2230,
+  "6_image_tweet_not_in_split_manifest_uncertain": 87
+ },
+ "excluded_total": 2408,
+ "eligible_to_index_before_length_and_retweet_filters": 5590,
+ "tweets_with_media_not_found_in_split_manifest_by_tweet_id": 87,
+ "local_record_files_scanned_for_ids": 443,
+ "skipped_by_name": "sealed|B003|private|eval_set|answer"
+}
