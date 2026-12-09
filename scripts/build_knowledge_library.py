@@ -130,13 +130,33 @@ def main():
             u = K.units_from_messages(rows[expert], sid, auth)
             units += u
             linked.append({"source": sid, "authority": auth, "units": len(u), "excluded_before_indexing": dropped, "note": "verbatim; holdout guard + reserved split applied; texts under 15 chars skipped"})
-    # 5 explicitly not linked
+    # 5 gated sources: linked only when their inputs exist, otherwise declared with the exact route to link them
+    SRC = OUT / "sources"
+    tw_json = next(iter(sorted((Path.home() / "Downloads").glob("twitter-UserTweets-*.json"))), None)
+    tw_manifest = Path.home() / "TradingLab_Data/manifests/tweet_exclusions_v1.json"
+    if tw_json and tw_manifest.exists():
+        m = json.loads(tw_manifest.read_text())
+        u, dropped_t = K.units_from_tweets(json.loads(tw_json.read_text()), m["salt"], frozenset(m["excluded_tweet_id_hashes"]))
+        units += u
+        linked.append({"source": "x_aa", "authority": K.AA_ORIGINAL, "units": len(u), "excluded_before_indexing": dropped_t, "note": "verbatim original tweets minus exam-exposed ids"})
+    else:
+        unlinked.append({"source": "abu_abdullah_x_tweets", "reason": "7,998 tweets are on this machine (" + (tw_json.name if tw_json else "file not found") + ") but no exclusion manifest of exam/benchmark-exposed tweet ids exists, and the Telegram holdout guard does not cover tweet ids (ERR-035). Fail closed: nothing indexed.", "route": "owner (or an authorised step) lists the exposed tweet ids, then scripts/make_tweet_exclusion_manifest.py writes ~/TradingLab_Data/manifests/tweet_exclusions_v1.json; rerun this builder."})
+    for sub, auth, sid, kind in (("transcripts_aa", K.AA_ORIGINAL, "voice_aa", "transcribed_voice"), ("transcripts_other", K.UNCLASSIFIED, "voice_other", "transcribed_voice"),
+                                 ("extra_compiled", K.EXTERNAL, "extra_compiled", "external_compilation")):
+        files = [p for p in (SRC / sub).glob("*") if p.suffix in (".md", ".txt")] if (SRC / sub).is_dir() else []
+        if files:
+            u, raws = K.units_from_text_files(files, sid, auth, kind)
+            units += u
+            texts.update(raws)
+            linked.append({"source": sid, "authority": auth, "units": len(u), "files": len(files)})
+    if not any(x["source"] == "voice_aa" for x in linked):
+        unlinked.append({"source": "telegram_voice_and_video", "reason": "32 voice messages (3 by Abu Abdullah, 36.3 min) and 28 videos (11 by Mod, 31 min) exist as audio files with no transcript; no speech-to-text tool is installed.", "route": "transcribe locally (free open-source speech-to-text, one-time model download) or provide transcripts as sources/transcripts_aa/<message_id>.txt; Abu Abdullah's 3 voice messages first."})
+    if not any(x["source"] == "extra_compiled" for x in linked):
+        unlinked.append({"source": "lessons_6_to_28_and_252_knowledge_units", "reason": "the 23 additional lessons and 252 units exist only as a compiled file in ChatGPT; no copy is on this machine. When linked they are labelled EXTERNAL_COMPILED, searchable, excluded from the default prompt and never merged into Abu Abdullah's methodology.", "route": "owner exports the file and saves it to ~/TradingLab_Data/knowledge_library/sources/extra_compiled/ ; rerun this builder."})
     unlinked += [
-        {"source": "abu_abdullah_x_tweets", "reason": "Abu Abdullah's X posts are exam/correction references (learning ledger, split v71); linking them needs an owner decision to avoid contaminating examinations (ERR-035). Not linked."},
-        {"source": "telegram_voice_messages_and_videos", "reason": "32 voice messages and 28 videos exist but no transcription exists; cannot be read. Not linked."},
-        {"source": "lesson_pdfs_and_slide_images", "reason": "download-protected PDFs could not be opened (per CVR header); slide images exist only as photos. Not linked."},
-        {"source": "lessons_6_to_28_and_252_knowledge_units", "reason": "the owner's 23 additional lessons and 252 preliminary units are not stored in any reachable resource (see TL_INTEGRATION_01 export). Not linked."},
-        {"source": "sealed_evaluation_and_holdout_content", "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded."},
+        {"source": "lesson_pdfs_and_slide_images", "reason": "the lesson PDFs are download-protected (per CVR header); 564 Abu Abdullah chart images and the slide photos have no text; images need OCR or a vision model.", "route": "unprotected PDF copies or exported slide text from the owner; local OCR for text on images, a vision model (paid, needs authorization) for chart meaning."},
+        {"source": "telegram_short_messages_and_image_only", "reason": "438 Abu Abdullah messages under 15 characters are skipped (fragments); 92 reserved-split messages excluded; 131 image-only messages carry no text.", "route": "none needed for fragments; reserved ids stay excluded."},
+        {"source": "sealed_evaluation_and_holdout_content", "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded.", "route": "none: never linked."},
     ]
     # expansions: concept id -> bilingual terms (registry term, spoken forms, English id words, concept definition words)
     import terms_v53 as T

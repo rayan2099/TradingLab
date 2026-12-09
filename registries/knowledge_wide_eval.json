@@ -1,0 +1,101 @@
+{
+ "claims_with_cited_messages": 122,
+ "evaluated": 121,
+ "excluded": {
+  "no_cited_message_indexed": 1
+ },
+ "mrr": 0.145,
+ "by_claim_authority": {
+  "ALL": {
+   "n": 121,
+   "hit@1": 17,
+   "hit@5": 18,
+   "hit@10": 18,
+   "hit@25": 18,
+   "recall@1": 0.14,
+   "recall@5": 0.149,
+   "recall@10": 0.149,
+   "recall@25": 0.149
+  },
+  "ENGINEERING": {
+   "n": 20,
+   "hit@1": 4,
+   "hit@5": 4,
+   "hit@10": 4,
+   "hit@25": 4,
+   "recall@1": 0.2,
+   "recall@5": 0.2,
+   "recall@10": 0.2,
+   "recall@25": 0.2
+  },
+  "AA_DERIVED": {
+   "n": 8,
+   "hit@1": 1,
+   "hit@5": 2,
+   "hit@10": 2,
+   "hit@25": 2,
+   "recall@1": 0.125,
+   "recall@5": 0.25,
+   "recall@10": 0.25,
+   "recall@25": 0.25
+  },
+  "MOD": {
+   "n": 14,
+   "hit@1": 0,
+   "hit@5": 0,
+   "hit@10": 0,
+   "hit@25": 0,
+   "recall@1": 0.0,
+   "recall@5": 0.0,
+   "recall@10": 0.0,
+   "recall@25": 0.0
+  },
+  "UNCLASSIFIED": {
+   "n": 79,
+   "hit@1": 12,
+   "hit@5": 12,
+   "hit@10": 12,
+   "hit@25": 12,
+   "recall@1": 0.152,
+   "recall@5": 0.152,
+   "recall@10": 0.152,
+   "recall@25": 0.152
+  }
+ },
+ "provenance_path": {
+  "n": 121,
+  "own_unit_in_top5": 119,
+  "gold_via_provenance_of_top5": 121,
+  "gold_via_provenance_of_top5_own_unit_excluded": 45
+ },
+ "telegram_coverage": {
+  "Abu Abdullah": {
+   "messages": 3077,
+   "with_text": 2939,
+   "indexed": 2409,
+   "text_chars": 178580,
+   "indexed_chars": 167268,
+   "not_indexed_under_15_chars": 438,
+   "not_indexed_other_reason_reserved_or_held_out": 92,
+   "image_messages": 564,
+   "image_only_no_text": 131
+  },
+  "Mod": {
+   "messages": 11362,
+   "with_text": 10420,
+   "indexed": 3438,
+   "text_chars": 220189,
+   "indexed_chars": 170386,
+   "not_indexed_under_15_chars": 6897,
+   "not_indexed_other_reason_reserved_or_held_out": 85,
+   "image_messages": 9025,
+   "image_only_no_text": 905
+  }
+ },
+ "lesson_transcript_coverage": {
+  "chars": 112377,
+  "non_whitespace_chars": 92482,
+  "chars_inside_units": 112337,
+  "unit_span_share": 0.9996
+ }
+}

@@ -121,6 +121,86 @@ class TestKnowledgeLibrary(unittest.TestCase):
         AIDecisionProvider(transport=tr2).decide_with_frames(obs, frames, case_key=key)
         self.assertNotIn("RETRIEVED_KNOWLEDGE_JSON", json.dumps(tr2.calls[0], ensure_ascii=False))
 
+    def test_tweets_fail_closed_and_exclude_exposed_ids(self):
+        import hashlib
+        tw = [{"id": 1111111111, "full_text": "a long enough original tweet text"}, {"id": 2222222222, "full_text": "another long enough tweet text"}, {"id": 3333333333, "full_text": "retweet long enough text here", "retweeted_status": {"x": 1}}]
+        with self.assertRaises(ValueError):
+            K.units_from_tweets(tw, "", frozenset())
+        h = hashlib.sha256(b"salt:2222222222").hexdigest()
+        units, dropped = K.units_from_tweets(tw, "salt", frozenset([h]))
+        self.assertEqual([u["id"] for u in units], ["TW.1111111111"])
+        self.assertEqual(dropped, {"exam_exposed": 1, "retweet": 1})
+
+    def test_external_compiled_is_separate_and_not_default(self):
+        d = self.d / "x.md"
+        d.write_text("# Extra\n\nthe extra lesson says buy low sell high in every case.\n", encoding="utf-8")
+        u, raws = K.units_from_text_files([d], "extra_compiled", K.EXTERNAL, "external_compilation")
+        lib = K.Library(u, raws, {})
+        self.assertEqual(lib.search("buy low sell high"), [])
+        self.assertTrue(lib.search("buy low sell high", authorities=None))
+        self.assertEqual(lib.verify_integrity(), [])
+
+    def test_provenance_links_derived_claim_to_original_messages(self):
+        derived = {"id": "D.1", "source": "cvr", "authority": K.AA_DERIVED, "kind": "compilation", "heading": "h",
+                   "text": "Support visited many times is fragile. `g#100, 102-103, 999`", "prev": None, "next": None, "start": 0, "end": 5, "rule_ids": []}
+        orig = [{"id": f"MSG.{i}", "msg_id": i, "source": "telegram_aa", "authority": K.AA_ORIGINAL, "kind": "verbatim_group_message", "heading": "",
+                 "text": f"original {i}", "prev": None, "next": None, "start": 0, "end": 5, "rule_ids": []} for i in (100, 102, 103)]
+        lib = K.Library([derived] + orig, {}, {})
+        got, missing = lib.provenance("D.1")
+        self.assertEqual([u["msg_id"] for u in got], [100, 102, 103])
+        self.assertEqual(missing, [999])
+
+    def test_loop_transport_serves_requests_then_final_and_refuses_unmetered_rounds(self):
+        from core.ai_decision_provider import InferenceAuthorizationError
+        from core.knowledge_loop import KnowledgeLoopTransport
+        from core.test_ai_decision_provider import _envelope, _valid_ai_payload
+
+        class Seq:
+            def __init__(self, outs):
+                self.outs, self.calls = list(outs), []
+
+            def complete(self, req):
+                self.calls.append(json.loads(json.dumps(req)))
+                return self.outs.pop(0)
+
+        ask = _envelope({"knowledge_requests": [{"op": "search", "query": "الشوتنج ستار ذيل"}, {"op": "fetch", "unit_id": "REG.zone.buyer", "before": 0, "after": 0}]})
+        final = _envelope(_valid_ai_payload("NO_TRADE"))
+        inner = Seq([ask, final])
+        tr = KnowledgeLoopTransport(inner, self.lib, max_rounds=2, allow_unmetered_rounds=True)
+        out = tr.complete({"case_key": "k", "messages": [{"role": "user", "content": "BASE"}]})
+        self.assertEqual(out, final)
+        self.assertEqual(len(inner.calls), 2)
+        second = inner.calls[1]["messages"]
+        self.assertEqual(len(second), 3)
+        self.assertIn("KNOWLEDGE_RESULTS_JSON", second[2]["content"])
+        self.assertIn("الشوتنج ستار ذيل علوي طويل", second[2]["content"].encode().decode("utf-8") if False else json.loads(second[2]["content"].split("\n", 1)[1])[0]["results"][0]["text"])
+        self.assertTrue(tr.rounds_log[0]["rounds"][0]["result_unit_ids"])
+        with self.assertRaises(InferenceAuthorizationError):
+            KnowledgeLoopTransport(Seq([ask, final]), self.lib).complete({"case_key": "k", "messages": [{"role": "user", "content": "BASE"}]})
+        # hook is called with the round number and an estimate before every extra call
+        seen = []
+        KnowledgeLoopTransport(Seq([ask, final]), self.lib, before_round=lambda r, e: seen.append(r)).complete({"case_key": "k", "messages": [{"role": "user", "content": "BASE"}]})
+        self.assertEqual(seen, [1])
+
+    def test_loop_forces_final_when_model_keeps_asking(self):
+        from core.knowledge_loop import KnowledgeLoopTransport
+        from core.test_ai_decision_provider import _envelope, _valid_ai_payload
+
+        class Seq:
+            def __init__(self, outs):
+                self.outs, self.n = list(outs), 0
+
+            def complete(self, req):
+                self.n += 1
+                return self.outs.pop(0)
+
+        ask = _envelope({"knowledge_requests": [{"op": "search", "query": "x"}]})
+        final = _envelope(_valid_ai_payload("NO_TRADE"))
+        inner = Seq([ask, ask, final])
+        out = KnowledgeLoopTransport(inner, self.lib, max_rounds=1, allow_unmetered_rounds=True).complete({"case_key": "k", "messages": [{"role": "user", "content": "B"}]})
+        self.assertEqual(out, final)
+        self.assertEqual(inner.n, 3)
+
 
 if __name__ == "__main__":
     unittest.main()

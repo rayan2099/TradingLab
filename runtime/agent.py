@@ -150,7 +150,12 @@ class Agent:
         with self.lock:return dict(self.p.state(),done=self.done,phase=self.phase,events=self.events[-12:],actions=len(self.events),decisions=len(self.decisions),last_decision=self.decisions[-1] if self.decisions else None)
 
 def load_knowledge(path):
-    if path is None:return None
+    """Default-on: the live agent uses the library whenever it exists. `--frozen` disables it. A missing library is reported, not hidden."""
+    import os
+    if path is None:
+        path=Path(os.environ.get('TRADINGLAB_KNOWLEDGE_DIR') or Path.home()/'TradingLab_Data'/'knowledge_library')
+        if not (path/'units.jsonl').exists():
+            print('KNOWLEDGE LIBRARY NOT FOUND at',path,'- running without it (build with scripts/build_knowledge_library.py)');return None
     import sys;sys.path.insert(0,str(HERE.parent))
     from core.knowledge_library import load_library
     return load_library(path)
@@ -171,7 +176,7 @@ def handler(agent):
     return H
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory (built by scripts/build_knowledge_library.py)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=load_knowledge(a.knowledge))
+    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory; default: $TRADINGLAB_KNOWLEDGE_DIR or ~/TradingLab_Data/knowledge_library when it exists');p.add_argument('--frozen',action='store_true',help='run without the knowledge library (frozen baseline for comparison and verification)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=None if a.frozen else load_knowledge(a.knowledge))
     if a.headless:
         while not agent.done:agent.step()
         print((a.out/'report.json').read_text());return

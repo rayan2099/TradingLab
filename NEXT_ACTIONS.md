@@ -299,3 +299,4 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 ## TL-ISSUE-001 follow-ups
 1. DeepSeek independent verification of the wiring on a wider sample.
 2. Owner decisions: V1 input-token bound vs a request channel (schema change); X posts; attribution of CVR sections 8.4-8.7; the missing 23 lessons.
+- TL-ISSUE-001 round 2 owner inputs: tweet exposed-id list; OK for local transcription (model download); the extra-lessons file in `sources/extra_compiled/`; authorization for the option B pilot; then DeepSeek verification per `docs/DEEPSEEK_VERIFICATION_BRIEF_TL_ISSUE_001.md`.

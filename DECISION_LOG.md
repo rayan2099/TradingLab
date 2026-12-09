@@ -1243,3 +1243,8 @@
 - Owner order (urgent): DeepSeek found the agent could not reach Abu Abdullah's knowledge beyond the 11 fixed rules. Confirmed in code. No retraining, no methodology change, isolated branch `tl-issue-001/knowledge-wiring`.
 - Done: library, builder, opt-in wiring in `build_ai_prompt`, `AIDecisionProvider` and `runtime/agent.py` (defaults byte-identical), tests, acceptance run. Report `docs/KNOWLEDGE_WIRING_TL_ISSUE_001_2026-12-09.md`.
 - Open: not closed. DeepSeek verification pending; owner decisions on the token bound, a V1 request channel, X posts, and attribution of CVR sections 8.4-8.7.
+
+### D-139 · TL-ISSUE-001 owner directives applied (2026-12-09, `$0.00`)
+- Owner: results positive, issue still open; library must work in actual operation with the frozen copy kept for comparison; no 6-unit limit, the agent must request more on demand (not one large prompt); options and costs before any spend; request ability built in an isolated version; exact list of unlinked sources with fastest routes; unattributed material stays separate; DeepSeek verifies; closure needs reachability, a wide independent sample, source coverage and blockers.
+- Done: live agent default-on (`--frozen` baseline); `core/knowledge_loop.py` request tools (search, fetch, provenance) refusing unmetered rounds; provenance links; gated sources (tweets fail closed, transcripts, EXTERNAL_COMPILED); wide sample (121 claims) and coverage; options and sources report; DeepSeek brief. Tweets found on this machine (older notes stale).
+- Not authorized and not done: live model calls, downloads, tweet indexing (needs exposure list), transcription, OCR.

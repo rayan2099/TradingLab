@@ -203,23 +203,33 @@
   "not_linked": [
    {
     "source": "abu_abdullah_x_tweets",
-    "reason": "Abu Abdullah's X posts are exam/correction references (learning ledger, split v71); linking them needs an owner decision to avoid contaminating examinations (ERR-035). Not linked."
+    "reason": "7,998 tweets are on this machine (twitter-UserTweets-1796043087664.json) but no exclusion manifest of exam/benchmark-exposed tweet ids exists, and the Telegram holdout guard does not cover tweet ids (ERR-035). Fail closed: nothing indexed.",
+    "route": "owner (or an authorised step) lists the exposed tweet ids, then scripts/make_tweet_exclusion_manifest.py writes ~/TradingLab_Data/manifests/tweet_exclusions_v1.json; rerun this builder."
    },
    {
-    "source": "telegram_voice_messages_and_videos",
-    "reason": "32 voice messages and 28 videos exist but no transcription exists; cannot be read. Not linked."
-   },
-   {
-    "source": "lesson_pdfs_and_slide_images",
-    "reason": "download-protected PDFs could not be opened (per CVR header); slide images exist only as photos. Not linked."
+    "source": "telegram_voice_and_video",
+    "reason": "32 voice messages (3 by Abu Abdullah, 36.3 min) and 28 videos (11 by Mod, 31 min) exist as audio files with no transcript; no speech-to-text tool is installed.",
+    "route": "transcribe locally (free open-source speech-to-text, one-time model download) or provide transcripts as sources/transcripts_aa/<message_id>.txt; Abu Abdullah's 3 voice messages first."
    },
    {
     "source": "lessons_6_to_28_and_252_knowledge_units",
-    "reason": "the owner's 23 additional lessons and 252 preliminary units are not stored in any reachable resource (see TL_INTEGRATION_01 export). Not linked."
+    "reason": "the 23 additional lessons and 252 units exist only as a compiled file in ChatGPT; no copy is on this machine. When linked they are labelled EXTERNAL_COMPILED, searchable, excluded from the default prompt and never merged into Abu Abdullah's methodology.",
+    "route": "owner exports the file and saves it to ~/TradingLab_Data/knowledge_library/sources/extra_compiled/ ; rerun this builder."
+   },
+   {
+    "source": "lesson_pdfs_and_slide_images",
+    "reason": "the lesson PDFs are download-protected (per CVR header); 564 Abu Abdullah chart images and the slide photos have no text; images need OCR or a vision model.",
+    "route": "unprotected PDF copies or exported slide text from the owner; local OCR for text on images, a vision model (paid, needs authorization) for chart meaning."
+   },
+   {
+    "source": "telegram_short_messages_and_image_only",
+    "reason": "438 Abu Abdullah messages under 15 characters are skipped (fragments); 92 reserved-split messages excluded; 131 image-only messages carry no text.",
+    "route": "none needed for fragments; reserved ids stay excluded."
    },
    {
     "source": "sealed_evaluation_and_holdout_content",
-    "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded."
+    "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded.",
+    "route": "none: never linked."
    }
   ]
  },
@@ -865,5 +875,42 @@
     ]
    }
   }
+ },
+ "request_channel": {
+  "calls_to_model": 2,
+  "decision_parsed": "ENTER",
+  "valid_schema": true,
+  "units_served_on_request": 12,
+  "units_exact_text": 12,
+  "sources_served": [
+   "cvr",
+   "telegram_aa",
+   "trading_rules_master"
+  ],
+  "authorities_served": [
+   "AA_DERIVED",
+   "AA_ORIGINAL",
+   "ENGINEERING",
+   "MOD",
+   "UNCLASSIFIED"
+  ],
+  "units_outside_47_rules": 12,
+  "first_prompt_identical_to_frozen_plus_protocol": true,
+  "refuses_unmetered_extra_round_by_default": true
+ },
+ "live_agent_default": {
+  "default_on": {
+   "returncode": 0,
+   "events": 65,
+   "knowledge_events": 8,
+   "stderr_tail": ""
+  },
+  "frozen": {
+   "returncode": 0,
+   "events": 57,
+   "knowledge_events": 0,
+   "stderr_tail": ""
+  },
+  "decisions_identical": true
  }
 }

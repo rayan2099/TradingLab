@@ -1,0 +1,116 @@
+"""TL-ISSUE-001: on-demand knowledge requests for the model, in an isolated wrapper (the frozen V1 prompt, schema and
+provider are untouched).
+
+`KnowledgeLoopTransport` wraps any InferenceTransport. The model may answer a round with
+  {"knowledge_requests": [{"op": "search", "query": "..."}, {"op": "fetch", "unit_id": "...", "before": 1, "after": 1},
+                           {"op": "provenance", "unit_id": "..."}]}
+instead of a decision. The wrapper runs the tools against the library, appends the exact results, and asks again, up to
+`max_rounds` extra rounds. The final answer must be the unchanged V1 decision JSON. Every extra round is a paid call, so extra
+rounds are refused unless `before_round` (a budget hook) is supplied; offline replay transports need no hook only when
+`allow_unmetered_rounds=True` (tests). Nothing here enables spend by itself."""
+from __future__ import annotations
+
+import copy
+import json
+from typing import Any, Callable, Dict, List, Optional
+
+from core.knowledge_library import AUTHORITY_ORDER, DEFAULT_AUTHORITIES
+
+PROTOCOL = (
+    "\n\nKNOWLEDGE_TOOLS: you may ask for more of Abu Abdullah's methodology before deciding. To do so, reply with ONLY this JSON "
+    '{"knowledge_requests":[{"op":"search","query":"..."},{"op":"fetch","unit_id":"...","before":1,"after":1},{"op":"provenance","unit_id":"..."}]} '
+    "(at most {maxreq} requests, Arabic or English). Results are exact passages with authority labels. When you have enough, reply with the "
+    "normal decision JSON described above. unit_ids are not rule_ids or evidence_ids."
+)
+
+
+class KnowledgeTools:
+    def __init__(self, library, k: int = 5, max_requests_per_round: int = 3, max_chars_per_result: int = 2400, authorities=DEFAULT_AUTHORITIES):
+        self.lib, self.k, self.max_req, self.max_chars, self.authorities = library, k, max_requests_per_round, max_chars_per_result, authorities
+
+    def _view(self, u: Dict[str, Any], score: Optional[float] = None) -> Dict[str, Any]:
+        v = {"unit_id": u["id"], "authority": u["authority"], "kind": u["kind"], "source": u["source"], "heading": u["heading"], "text": u["text"]}
+        if score is not None:
+            v["score"] = round(score, 3)
+        return v
+
+    def execute(self, requests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        out = []
+        for r in list(requests)[: self.max_req]:
+            op = str(r.get("op", ""))
+            try:
+                if op == "search":
+                    auth = self.authorities if not r.get("all_authorities") else None
+                    hits = self.lib.search(str(r.get("query", "")), k=self.k, authorities=auth)
+                    res = [self._view(self.lib.units[i], sc) for i, sc in hits]
+                elif op == "fetch":
+                    res = [self._view(u) for u in self.lib.fetch(str(r["unit_id"]), before=min(2, int(r.get("before", 0))), after=min(2, int(r.get("after", 0))))]
+                elif op == "provenance":
+                    orig, missing = self.lib.provenance(str(r["unit_id"]))
+                    res = [self._view(u) for u in orig[: self.k]] + ([{"not_indexed_cited_message_ids": missing}] if missing else [])
+                else:
+                    res = [{"error": f"unknown op {op!r}"}]
+            except KeyError as e:
+                res = [{"error": f"unknown unit_id {e}"}]
+            out.append({"request": r, "results": res})
+        return out
+
+
+class KnowledgeLoopTransport:
+    def __init__(self, inner, library, max_rounds: int = 2, tools: Optional[KnowledgeTools] = None,
+                 before_round: Optional[Callable[[int, int], None]] = None, allow_unmetered_rounds: bool = False):
+        self.inner, self.max_rounds = inner, int(max_rounds)
+        self.tools = tools or KnowledgeTools(library)
+        self.before_round, self.allow_unmetered = before_round, allow_unmetered_rounds
+        self.rounds_log: List[Dict[str, Any]] = []
+
+    @staticmethod
+    def _content(raw: str) -> str:
+        try:
+            return json.loads(raw)["choices"][0]["message"]["content"]
+        except Exception:
+            return ""
+
+    @staticmethod
+    def _requests(content: str):
+        try:
+            obj = json.loads(content)
+        except Exception:
+            return None
+        if isinstance(obj, dict) and isinstance(obj.get("knowledge_requests"), list) and "decision" not in obj:
+            return [x for x in obj["knowledge_requests"] if isinstance(x, dict)]
+        return None
+
+    def complete(self, request_payload: Dict[str, Any]) -> str:
+        req = copy.deepcopy(request_payload)
+        msgs = req["messages"]
+        msgs[0]["content"] = msgs[0]["content"] + PROTOCOL.replace("{maxreq}", str(self.tools.max_req))
+        log = {"case_key": req.get("case_key"), "rounds": []}
+        self.rounds_log.append(log)
+        for rnd in range(self.max_rounds + 1):
+            if rnd > 0:
+                est = sum(len(m["content"]) for m in msgs) // 2
+                if self.before_round is not None:
+                    self.before_round(rnd, est)
+                elif not self.allow_unmetered:
+                    from core.ai_decision_provider import InferenceAuthorizationError
+                    raise InferenceAuthorizationError("Extra knowledge round refused: no budget hook (each round is a paid call).")
+            raw = self.inner.complete(req)
+            asked = self._requests(self._content(raw))
+            if asked is None or rnd == self.max_rounds:
+                if asked is not None:   # still asking at the last round: force a decision, no further tools
+                    log["rounds"].append({"round": rnd, "requests": len(asked), "forced_final": True})
+                    msgs.append({"role": "assistant", "content": self._content(raw)})
+                    msgs.append({"role": "user", "content": "No more knowledge requests are available. Reply now with the decision JSON only."})
+                    if self.before_round is not None:
+                        self.before_round(rnd + 1, sum(len(m["content"]) for m in msgs) // 2)
+                    elif not self.allow_unmetered:
+                        from core.ai_decision_provider import InferenceAuthorizationError
+                        raise InferenceAuthorizationError("Extra knowledge round refused: no budget hook.")
+                    return self.inner.complete(req)
+                return raw
+            results = self.tools.execute(asked)
+            log["rounds"].append({"round": rnd, "requests": [a.get("op") for a in asked], "result_unit_ids": [r.get("unit_id") for x in results for r in x["results"] if isinstance(r, dict) and r.get("unit_id")]})
+            msgs.append({"role": "assistant", "content": self._content(raw)})
+            msgs.append({"role": "user", "content": "KNOWLEDGE_RESULTS_JSON:\n" + json.dumps(results, ensure_ascii=False)})
+        return raw

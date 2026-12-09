@@ -30,8 +30,9 @@ OTHER_TEACHER = "OTHER_TEACHER"      # another teacher (course B, Abu Madeleine)
 MOD = "MOD"                          # group moderator statements; never mandatory teacher rules (D-121)
 OWNER = "OWNER_INTERPRETATION"       # owner rulings and adjudication questions
 ENGINEERING = "ENGINEERING"          # project hypotheses, specs and engineering parameters
+EXTERNAL = "EXTERNAL_COMPILED"       # third-party or AI-compiled knowledge supplied by the owner (e.g. extra lessons file); never merged into AA
 UNCLASSIFIED = "UNCLASSIFIED"        # attribution not established; shown only when asked for
-AUTHORITY_ORDER = (AA_ORIGINAL, AA_DERIVED, OTHER_TEACHER, MOD, OWNER, ENGINEERING, UNCLASSIFIED)
+AUTHORITY_ORDER = (AA_ORIGINAL, AA_DERIVED, OTHER_TEACHER, MOD, OWNER, EXTERNAL, ENGINEERING, UNCLASSIFIED)
 DEFAULT_AUTHORITIES = (AA_ORIGINAL, AA_DERIVED)
 
 MAX_UNIT_CHARS = 900
@@ -200,6 +201,40 @@ def units_from_messages(rows, source, authority):
     return units
 
 
+def units_from_tweets(tweets, salt, excluded_hashes, source="x_aa"):
+    """Original (non-retweet) tweets, verbatim. Fail closed: `excluded_hashes` (salted sha256 of exam/benchmark-exposed tweet ids)
+    must be supplied; a tweet whose id hash is in it is never indexed."""
+    if not salt or not excluded_hashes:
+        raise ValueError("tweet exclusion manifest required (fail closed)")
+    units, dropped = [], Counter()
+    for t in tweets:
+        tid = str(t.get("id"))
+        if hashlib.sha256(f"{salt}:{tid}".encode()).hexdigest() in excluded_hashes:
+            dropped["exam_exposed"] += 1
+            continue
+        if t.get("retweeted_status"):
+            dropped["retweet"] += 1
+            continue
+        text = (t.get("full_text") or "")
+        if len(text.strip()) < 15:
+            dropped["under_15_chars"] += 1
+            continue
+        units.append(_unit(f"TW.{tid}", source, AA_ORIGINAL, "verbatim_tweet", f"tweet {tid}", text, 0, len(text), tweet_id=tid, group=f"t{tid}"))
+    return units, dict(dropped)
+
+
+def units_from_text_files(paths, source, authority, kind):
+    """Whole-file verbatim units (e.g. a transcript of one voice message); sentences are exact slices."""
+    units, raws = [], {}
+    for p in sorted(paths):
+        raw = Path(p).read_text(encoding="utf-8")
+        raws[f"{source}:{Path(p).name}"] = raw
+        for i, (a, b) in enumerate(split_sentences(raw)):
+            units.append(_unit(f"{source}.{Path(p).stem}.{i:03d}", f"{source}:{Path(p).name}", authority, kind, Path(p).name, raw[a:b], a, b, group=f"{source}.{Path(p).stem}"))
+    _link(units)
+    return units, raws
+
+
 # ---------------------------------------------------------------- the library
 class Library:
     """Inverted index with BM25 over normalized tokens; `expansions` maps concept ids to bilingual terms."""
@@ -211,6 +246,7 @@ class Library:
         self.source_texts = source_texts or {}
         self.expansions = expansions or {}
         self._index()
+        self._provenance()
 
     def _index(self):
         self.tf, self.df, self.length = {}, Counter(), {}
@@ -224,6 +260,31 @@ class Library:
                 self.postings[t].append(uid)
         self.n = len(self.units)
         self.avg = (sum(self.length.values()) / self.n) if self.n else 1.0
+
+    _REF = re.compile(r"g#\s*([0-9][0-9,\s\u2013\-]*)")
+
+    def _provenance(self):
+        """Derived units that cite group messages (`g#id`) get a link to the original indexed message units."""
+        by_msg = {u["msg_id"]: uid for uid, u in self.units.items() if u.get("kind") == "verbatim_group_message"}
+        self.cites = {}
+        for uid, u in self.units.items():
+            if u.get("kind") == "verbatim_group_message":
+                continue
+            ids = set()
+            for m in self._REF.finditer(u["text"]):
+                for part in re.split(r"[,\s]+", m.group(1).strip(" ,")):
+                    r = re.fullmatch(r"(\d+)[\u2013\-](\d+)", part)
+                    if r and 0 < int(r.group(2)) - int(r.group(1)) <= 30:
+                        ids |= set(range(int(r.group(1)), int(r.group(2)) + 1))
+                    elif part.isdigit():
+                        ids.add(int(part))
+            if ids:
+                self.cites[uid] = {"indexed": [by_msg[i] for i in sorted(ids) if i in by_msg], "not_indexed_ids": [i for i in sorted(ids) if i not in by_msg]}
+
+    def provenance(self, uid):
+        """Original message units cited by a derived unit, plus cited ids that are not indexed (held out, reserved, short)."""
+        c = self.cites.get(uid, {"indexed": [], "not_indexed_ids": []})
+        return [self.units[i] for i in c["indexed"]], list(c["not_indexed_ids"])
 
     # -- scoring
     def _score(self, qtoks, allowed):

@@ -259,6 +259,52 @@ def main():
                             "aa_hits_in_first_search": next(([h["authority"] for h in e["evidence"]["hits"]] for e in ag.events if e["action"] == "KNOWLEDGE_SEARCH"), None)}
         out["regression"]["agent_decisions_identical_with_and_without_library"] = heads["without_library"]["decisions"] == heads["with_library"]["decisions"]
         out["regression"]["agent_events"] = {k: {kk: vv for kk, vv in v.items() if kk != "decisions"} for k, v in heads.items()}
+    # ---- H on-demand requests through the isolated loop wrapper (frozen V1 prompt/schema untouched)
+    from core.knowledge_loop import KnowledgeLoopTransport
+
+    class Scripted:
+        def __init__(self, outs):
+            self.outs, self.calls = list(outs), []
+
+        def complete(self, req):
+            self.calls.append(json.loads(json.dumps(req)))
+            return self.outs.pop(0)
+
+    ask = _envelope({"knowledge_requests": [{"op": "search", "query": "الفيكي باترن شمعة الأم"}, {"op": "search", "query": "stop loss below the pattern low", "all_authorities": True},
+                                           {"op": "provenance", "unit_id": next(uid for uid, c in lib.cites.items() if c["indexed"])}]})
+    inner = Scripted([ask, _envelope(_valid_ai_payload("ENTER"))])
+    loop = KnowledgeLoopTransport(inner, lib, max_rounds=2, allow_unmetered_rounds=True)
+    prov2 = AIDecisionProvider(transport=loop)
+    dec = prov2.decide_with_frames(obs, frames, case_key=key)
+    second = inner.calls[1]["messages"][-1]["content"]
+    served = json.loads(second.split("\n", 1)[1])
+    served_units = [r for x in served for r in x["results"] if isinstance(r, dict) and r.get("unit_id")]
+    exact = sum(1 for r in served_units if r["text"] == lib.units[r["unit_id"]]["text"])
+    out["request_channel"] = {"calls_to_model": len(inner.calls), "decision_parsed": dec.decision, "valid_schema": prov2.audit_log[0]["valid_schema"],
+                              "units_served_on_request": len(served_units), "units_exact_text": exact, "sources_served": sorted({r["source"] for r in served_units}),
+                              "authorities_served": sorted({r["authority"] for r in served_units}),
+                              "units_outside_47_rules": sum(1 for r in served_units if not r["unit_id"].startswith("REG.")),
+                              "first_prompt_identical_to_frozen_plus_protocol": inner.calls[0]["messages"][0]["content"].startswith(base_prompt),
+                              "refuses_unmetered_extra_round_by_default": None}
+    from core.ai_decision_provider import InferenceAuthorizationError
+    try:
+        KnowledgeLoopTransport(Scripted([ask, _envelope(_valid_ai_payload("ENTER"))]), lib).complete({"case_key": "k", "messages": [{"role": "user", "content": "x"}]})
+        out["request_channel"]["refuses_unmetered_extra_round_by_default"] = False
+    except InferenceAuthorizationError:
+        out["request_channel"]["refuses_unmetered_extra_round_by_default"] = True
+
+    # ---- I default-on live agent vs frozen baseline (CLI entry point)
+    if data.exists():
+        res_dirs = {}
+        for label, extra in (("default_on", []), ("frozen", ["--frozen"])):
+            d = Path(tempfile.mkdtemp()) / "r"
+            env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
+            r = subprocess.run([sys.executable, str(ROOT / "runtime/agent.py"), "--data", str(data), "--out", str(d), "--advances", "3", "--headless", *extra], capture_output=True, text=True, env=env, cwd=str(ROOT))
+            ev = [json.loads(l) for l in (d / "events.jsonl").read_text().splitlines()] if (d / "events.jsonl").exists() else []
+            rep = json.loads((d / "report.json").read_text()) if (d / "report.json").exists() else {}
+            res_dirs[label] = {"decisions_identical_key": json.dumps(rep.get("decisions"), sort_keys=True)[:0] or hash(json.dumps(rep.get("decisions"), sort_keys=True)), "returncode": r.returncode, "events": len(ev), "knowledge_events": sum(e.get("action", "").startswith("KNOWLEDGE") for e in ev), "stderr_tail": r.stderr[-200:]}
+        out["live_agent_default"] = res_dirs
+        out["live_agent_default"]["decisions_identical"] = res_dirs["default_on"].pop("decisions_identical_key") == res_dirs["frozen"].pop("decisions_identical_key")
     p = ROOT / "registries/knowledge_wiring_acceptance.json"
     p.write_text(json.dumps(out, ensure_ascii=False, indent=1))
     print(json.dumps({k: v for k, v in out.items() if k in ("reachability", "integrity", "protected_content_check", "authority_separation", "rule_gold_regression", "multi_source", "prompt_delivery", "regression")}, ensure_ascii=False, indent=1)[:6000])
