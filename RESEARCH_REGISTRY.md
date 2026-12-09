@@ -82,3 +82,5 @@
 - `D-133`: H1, H2, H3 (volume candle confirmation; volume x daily buyer zone; volume candle return). Frozen, UNTESTED on market data. Data: `registries/volume_study_data_manifest.json`.
 - `D-134`: outcome-blind 2021 feasibility of H1-H3: UNTESTED for effects; sample adequacy FAILED the frozen match-rate rule. `docs/VOLUME_FEASIBILITY_2021_2026-12-09.md`.
 - `D-135`: statistical amendment A1 (overlap weighting) PROPOSED; 2021 outcome-blind diagnostics: H1 balance achieved, coverage 65%, precision rule met; H2 and H3 precision not met. Inference method validated on synthetic data. No outcome computed. `docs/VOLUME_STATISTICAL_AMENDMENT_A1_2026-12-09.md`, `docs/VOLUME_OVERLAP_FEASIBILITY_2021_2026-12-09.md`.
+
+- `D-136`: H1 outcome study on 2021 executed once; primary +0.018 ATR, 95% interval -0.002 to +0.038, Holm-adjusted p 0.215; NO MEANINGFUL DIFFERENCE DETECTED; robustness FAILED; high-only +0.039 inconclusive; H2/H3 suspended; no validation run.

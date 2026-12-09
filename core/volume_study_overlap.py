@@ -28,12 +28,14 @@ def with_intercept(M):
     return np.hstack([np.ones((len(M), 1)), standardise(M)])
 
 
-def logit_fit(X, y, freq=None, ridge=1e-4, iters=60, tol=1e-9):
+def logit_fit(X, y, freq=None, ridge=1e-4, iters=60, tol=1e-9, start=None):
     n, p = X.shape
     f = np.ones(n) if freq is None else np.asarray(freq, float)
     beta = np.zeros(p)
     rate = min(max((f * y).sum() / max(f.sum(), 1e-12), 1e-6), 1 - 1e-6)
     beta[0] = math.log(rate / (1 - rate))
+    if start is not None:
+        beta = np.array(start, float)
     R = ridge * np.eye(p)
     R[0, 0] = 0.0
     for _ in range(iters):
@@ -407,3 +409,67 @@ def verdict_a1(name, estimate, se, adjusted_p, precise, high_only_estimate=None,
             return "SENSITIVE TO REFERENCE ATTRIBUTION (not supported)"
         return "SUPPORTED IN THIS SAMPLE (observational association)" if robust else "NOT ROBUST"
     return "INCONCLUSIVE (precision met, interval spans both zero and a meaningful size)"
+
+
+# ------------------------------------------------------------------ one-pass inference for several outcome vectors
+def infer_many(X, ys, g, clusters_a, clusters_b, weight_fn, n=1000, seed=20261209, alphas=(0.05, 0.05 / 3), workers=1):
+    """As `infer` for kind 'binary', but returns results for every outcome vector in `ys` (name -> array) from the same
+    resamples, so capped and uncapped (or basis-point) outcomes share one set of refitted weights. weight_fn(freq) returns
+    the weights for a resample (freq None = the sample itself); it must not look at any outcome. Resample r uses
+    default_rng([seed, r]), so results do not depend on the number of workers."""
+    g = np.asarray(g)
+    a, na = _codes(clusters_a)
+    b, nb = _codes(clusters_b)
+    ab, nab = _codes(list(zip(clusters_a, clusters_b)))
+    names = list(ys)
+    Y = np.column_stack([np.asarray(ys[k], float) for k in names])
+
+    def est(freq):
+        w = weight_fn(freq)
+        ww = w if freq is None else w * freq
+        up, dn = g == 1, g == 0
+        return (ww[up] @ Y[up]) / ww[up].sum() - (ww[dn] @ Y[dn]) / ww[dn].sum()
+
+    schemes = ("session", "stock", "cell", "pigeonhole")
+    def one(r):
+        rng = np.random.default_rng([seed, r])
+        return np.array([est(resample_multiplicity(a, na, rng)), est(resample_multiplicity(b, nb, rng)),
+                         est(resample_multiplicity(ab, nab, rng)),
+                         est(resample_multiplicity(a, na, rng) * resample_multiplicity(b, nb, rng))])
+    point = est(None)
+    if workers > 1:
+        import multiprocessing as mp
+        global _WORK
+        _WORK = one
+        with mp.get_context("fork").Pool(workers) as pool:
+            draws = np.array(pool.map(_run_one, range(n), chunksize=max(1, n // (workers * 8))))
+    else:
+        draws = np.array([one(r) for r in range(n)])
+    out = {}
+    for j, name in enumerate(names):
+        res = {"estimate": float(point[j]), "clusters": {"a": na, "b": nb, "cells": nab}, "resamples": n, "schemes": {}}
+        for k, sch in enumerate(schemes):
+            d = draws[:, k, j]
+            d = d[np.isfinite(d)]
+            res["schemes"][sch] = {"se": float(d.std(ddof=1)),
+                                   "p": float(max(2 * min((d <= 0).mean(), (d >= 0).mean()), 1 / (len(d) + 1))),
+                                   **{f"ci{int(round(100 * (1 - al), 2) * 100)}": [float(np.quantile(d, al / 2)), float(np.quantile(d, 1 - al / 2))] for al in alphas}}
+        va, vb, vab = (res["schemes"][k]["se"] ** 2 for k in ("session", "stock", "cell"))
+        cgm = math.sqrt(max(va + vb - vab, max(va, vb)))
+        final = max(cgm, res["schemes"]["session"]["se"], res["schemes"]["stock"]["se"])
+        res["schemes"]["cgm"] = {"se": cgm}
+        res["final_se"] = final
+        res["combined_variance"] = {"session": va, "stock": vb, "cell": vab, "combination": va + vb - vab}
+        res["p_final"] = float(math.erfc(abs(point[j]) / final / math.sqrt(2))) if final else 0.0
+        for al in alphas:
+            z = _z(1 - al / 2)
+            res[f"ci{int(round(100 * (1 - al), 2) * 100)}_final"] = [float(point[j] - z * final), float(point[j] + z * final)]
+        out[name] = res
+    return out
+
+
+_WORK = None
+
+
+def _run_one(r):
+    return _WORK(r)

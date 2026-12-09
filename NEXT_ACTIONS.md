@@ -290,3 +290,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 ## 2026-12-09 — After amendment A1 (`D-135`)
 - Owner decides: authorize H1 outcome analysis (comparison C primary, high-only sensitivity required); confirm planning spread 0.4 / 1.5 ATR and design effect 2; whether H2/H3 need more data (2022 stays validation); zone definition review for H2.
 - No outcome analysis until authorized.
+
+## 2026-12-09 — After the H1 outcome study (`D-136`)
+- Owner direction: next milestone TL-INTEGRATION-01 (integrated autonomous trading agent); no H2, H3 or further standalone statistical studies; no additional data acquisition.
+- Volume candles: H1 shows no detectable meaningful benchmark-relative information on 2021 (primary +0.018 ATR, fragile). Any use of the 2022 validation partition needs a new owner authorization.
+- Record the broad stacked buyer-zone issue as a future methodology research question (Z0 unchanged; Z1-Z3 diagnostic only).
