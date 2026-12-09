@@ -346,14 +346,14 @@ class PackObservations(unittest.TestCase):
 class TestBoundDefaults(unittest.TestCase):
     def test_defaults(self):
         from core.ai_decision_provider import AIDecisionProvider, PERCEPTION_MAX_INPUT_TOKENS, PROPOSED_INFERENCE_SPEC
-        self.assertEqual(PERCEPTION_MAX_INPUT_TOKENS, 28000)
+        self.assertEqual(PERCEPTION_MAX_INPUT_TOKENS, 31000)
         self.assertEqual(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"], 9000)
         self.assertEqual(AIDecisionProvider(allow_network=False, perception=False, legacy_perception_ack="frozen reference").max_input_tokens, 9000)
-        self.assertEqual(AIDecisionProvider(allow_network=False).max_input_tokens, 28000)          # developed default
+        self.assertEqual(AIDecisionProvider(allow_network=False).max_input_tokens, 31000)          # developed default
         self.assertTrue(AIDecisionProvider(allow_network=False).perception)
         with self.assertRaises(ValueError):                                                         # an unexplained opt-out is refused
             AIDecisionProvider(allow_network=False, perception=False)   # guard-exempt: this call tests the refusal
-        self.assertEqual(AIDecisionProvider(allow_network=False, perception=True).max_input_tokens, 28000)
+        self.assertEqual(AIDecisionProvider(allow_network=False, perception=True).max_input_tokens, 31000)
         self.assertEqual(AIDecisionProvider(allow_network=False, perception=True, max_input_tokens=9000).max_input_tokens, 9000)
 
 

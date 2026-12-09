@@ -52,19 +52,18 @@
      "knowledge_units_displaced_total": 21,
      "knowledge_units_without_perception_total": 31
     },
-    "owner_approved_28000": {
+    "owner_approved_31000": {
      "cases": 10,
      "request_within_bound": 10,
      "manifest_lists_every_section": 10,
      "delivered_sections_whole_and_exact": 10,
      "delivered_sections_equal_core_perception_observe": 10,
-     "cases_with_nothing_omitted": 0,
+     "cases_with_nothing_omitted": 6,
      "omitted_section_names_count": {
-      "lower.5m.candle_relations": 4,
-      "higher.60m.candidate_areas": 6,
-      "lower.5m.mother_sequences": 4
+      "lower.5m.candle_relations": 2,
+      "lower.5m.mother_sequences": 3
      },
-     "omitted_sections_per_case_median": 1,
+     "omitted_sections_per_case_median": 0,
      "knowledge_units_identical_to_run_without_perception": 10,
      "knowledge_units_displaced_total": 0,
      "knowledge_units_without_perception_total": 79
@@ -104,7 +103,7 @@
    "pass": true,
    "detail": "every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
    "recommended_input_bound": 35000,
-   "owner_approved_bound": 28000,
+   "owner_approved_bound": 31000,
    "recommended_within_owner_bound": false,
    "frozen_bound": 9000,
    "recovery_route_at_frozen_bound": {
@@ -309,7 +308,7 @@
    "pass": true,
    "detail": "AST scan of every AIDecisionProvider(...) and Agent(...) construction in the repository: perception omitted (default on), True, or False with a written legacy_perception_ack; the frozen V1 exam runner opts out explicitly and keeps its 9,000 bound; the developed provider default is on",
    "provider_default_perception": true,
-   "provider_default_bound": 28000,
+   "provider_default_bound": 31000,
    "agent_default_on": true,
    "unittest_tail": "OK"
   },

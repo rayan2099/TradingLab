@@ -310,5 +310,5 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 
 ## TL-ISSUE-002 next
 1. Owner or coordinator relays docs/DEEPSEEK_VERIFICATION_BRIEF_TL_ISSUE_002.md to DeepSeek.
-2. Owner confirms the input bound in the thread (28,000 applied; 31,000 requested by relay).
+2. Owner confirms the input bound in the thread (31,000 applied per owner thread message).
 3. After verification only, owner decides on the 20-case pilot ($0.25 cap, docs/PERCEPTION_PILOT_PLAN_TL_ISSUE_002.md).

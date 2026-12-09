@@ -1282,3 +1282,6 @@ Owner option A applied (28,000 for the perception path only; V1 frozen at 9,000)
 - Gate: 10 tests (new T9 paths, T10 independent capability recomputation) ALL PASS. Capability register: `registries/perception_capability_register.json`.
 - Bound: stays 28,000 as approved. With the new sections about 35,000 holds everything; at 28,000 some sections are omitted whole and named. The 31,000 request came by relay only and awaits the owner's own confirmation in the thread.
 - Pilot redesigned to 20 stratified cases (7 positive, 7 negative, 6 ambiguous) with engine ground truth and truth-based scoring; dry-run only, live path refuses. NOT CLOSED: needs DeepSeek verification and the owner's authorization for any spend.
+
+## D-147 (2026-12-09T19:40Z): 31,000 bound confirmed in the thread
+Owner thread message: 31,000 input tokens for the developed perception path only; frozen V1 stays 9,000. Applied. Ten-case test: 4 of 10 still omit `lower.5m.*` sections (named, fetchable), knowledge identical 10/10. Pilot cap USD 0.25 still valid (23 calls at worst-case rates). Reference answers go to DeepSeek for independent review before any model answer. Daily and weekly history gap documented, not fillable from permitted local data. Development stopped; handed to DeepSeek. No paid run without explicit owner authorization.

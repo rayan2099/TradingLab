@@ -31,3 +31,9 @@ Run from the repo root with `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python`. Data i
 6. Cap: at 28,000 some sections are omitted whole and named in the manifest (4 of 10 cases); knowledge is identical in 10 of 10; about 35,000 holds all. The 31,000 bound is NOT applied (owner confirmation pending).
 7. Regression: core suite (344 tests), runtime suite (299, 4 skipped), `scripts/perception_acceptance.py` (10 tests), `scripts/knowledge_wiring_acceptance.py`, `scripts/knowledge_minimum_checks.py`.
 8. Register: `registries/perception_capability_register.json` lists proven and unproven capabilities. Model use of the perception is UNVERIFIED. Please judge whether this closes the PARTIAL blockers; do not treat passing offline tests as proof of competence.
+
+## Round 3 addendum (owner thread 2026-12-09T19:39Z)
+- Bound is now 31,000 (perception path only). Ten-case test: 6 of 10 cases deliver everything; the other 4 omit only `lower.5m.mother_sequences` (3 cases) and `lower.5m.candle_relations` (2 cases), named in the manifest and fetchable on demand; knowledge identical 10 of 10, none displaced. At 35,000 nothing is omitted.
+- Please review `registries/perception_pilot_reference_cases.json` independently of the engine before the pilot, and report disagreements.
+- History gap: daily is 359 days against one year and weekly 52 against five years. No longer history exists in the permitted local dev sets (alpaca_sip and alpaca_sip_r3 both start 2025-12-01); longer history would come only from the 2021-2023 download (blocked on disk, D-131) or the protected sets, which are not touched. Nothing synthesised.
+- Development is stopped; this is the final state for your verification.

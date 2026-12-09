@@ -968,7 +968,7 @@ def _completeness_v2(
     return "ok", "polarity-aware mandatory rules complete and consistent"
 
 
-PERCEPTION_MAX_INPUT_TOKENS = 28000   # owner-approved bound for the perception path only (bound approval, not a paid-call authorization)
+PERCEPTION_MAX_INPUT_TOKENS = 31000   # owner-approved bound for the perception path only (bound approval, not a paid-call authorization)
 
 
 def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[str, Any]] = None,
@@ -1503,7 +1503,7 @@ class AIDecisionProvider:
         self.allow_network = allow_network
         self.max_budget_usd = float(max_budget_usd)
         self.max_requests = int(max_requests)
-        # Owner decision 2026-12-09T18:59Z (TL-ISSUE-002): the isolated perception path uses 28,000; every other path keeps the frozen
+        # Owner decision 2026-12-09T18:59Z (TL-ISSUE-002): the isolated perception path uses 31,000 (owner thread message 2026-12-09T19:39Z); every other path keeps the frozen
         # 9,000 of PROPOSED_INFERENCE_SPEC (not edited). An explicit value always wins.
         self.max_input_tokens = int(max_input_tokens if max_input_tokens is not None
                                     else (PERCEPTION_MAX_INPUT_TOKENS if perception else PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]))
