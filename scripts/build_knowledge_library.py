@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Build the private knowledge library (TL-ISSUE-001). Reads existing local sources only; writes under
+~/TradingLab_Data/knowledge_library (private, never committed). No model call, no network.
+
+Usage: build_knowledge_library.py [--transcript PATH]   (default: the owner-uploaded lessons 1-5 transcript copy)
+Telegram messages pass the holdout guard (salted-hash manifest) and the reserved-split list; the build FAILS CLOSED
+for that source if either is missing, and reports it as not linked.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import shutil
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT), str(ROOT / "runtime"), str(ROOT / "learning")]
+from core import knowledge_library as K  # noqa: E402
+
+HOME = Path.home()
+OUT = Path(os.environ.get("TRADINGLAB_KNOWLEDGE_DIR", HOME / "TradingLab_Data" / "knowledge_library"))
+RESEARCH_DB = HOME / "Downloads/TradingLab_v03/research.sqlite"
+CLASSIFICATION = HOME / "Downloads/TradingLab_v03/knowledge_v10_run02/classification.jsonl"
+HOLDOUT = HOME / "TradingLab_Data/manifests/holdout_exclusions_v1.json"
+TRANSCRIPT_DEFAULT = OUT / "sources" / "abu_abdullah_lessons_1-5_raw.md"
+
+MD_SOURCES = [  # path, source id, authority (None = classify by heading), kind
+    ("docs/CANDLES_VOLUME_RULES.md", "cvr", None, "compilation"),
+    ("research/TEACHER_KNOWLEDGE_BASE.md", "teacher_kb", K.AA_DERIVED, "summary"),
+    ("research/MOD_KNOWLEDGE_BASE.md", "mod_kb", K.MOD, "summary"),
+    ("research/ENTRY_EXIT_RULES.md", "entry_exit_rules", K.UNCLASSIFIED, "summary"),
+    ("research/RISK_MANAGEMENT_RULES.md", "risk_rules", K.UNCLASSIFIED, "summary"),
+    ("research/MARKET_FILTERS.md", "market_filters", K.UNCLASSIFIED, "summary"),
+    ("research/VOLUME_RULES.md", "volume_rules", K.UNCLASSIFIED, "summary"),
+    ("research/STRATEGY_SPECIFICATIONS.md", "strategy_specs", K.ENGINEERING, "spec"),
+    ("research/STRATEGY_COMPARISON.md", "strategy_comparison", K.UNCLASSIFIED, "summary"),
+    ("research/RESEARCH_HYPOTHESES.md", "hypotheses", K.ENGINEERING, "hypothesis"),
+    ("research/BACKTESTING_REQUIREMENTS.md", "backtesting_reqs", K.ENGINEERING, "spec"),
+    ("research/FINAL_RESEARCH_REPORT.md", "research_report", K.ENGINEERING, "report"),
+    ("METHODOLOGY_KNOWLEDGE.md", "methodology_knowledge", K.ENGINEERING, "summary"),
+    ("docs/COMPACT_V1_KNOWLEDGE.md", "compact_v1", K.ENGINEERING, "summary"),
+    ("docs/OWNER_ADJUDICATION_ARABIC.md", "owner_adjudication", K.OWNER, "adjudication"),
+    ("research/RULE_CONFLICTS.md", "rule_conflicts", K.ENGINEERING, "note"),
+    ("research/UNRESOLVED_QUESTIONS.md", "unresolved_questions", K.OWNER, "note"),
+]
+
+
+def sha(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def telegram_rows(unlinked):
+    """AA and Mod messages passing the guard and the reserved-split list; fail closed."""
+    from holdout_guard import HoldoutGuard
+    for need in (RESEARCH_DB, CLASSIFICATION, HOLDOUT):
+        if not need.exists():
+            unlinked.append({"source": "telegram_group_messages", "reason": f"required file missing: {need.name}"})
+            return [], []
+    guard = HoldoutGuard.load(HOLDOUT)
+    reserved = {json.loads(l)["id"] for l in CLASSIFICATION.open() if json.loads(l).get("tier") == "reserved_split"}
+    con = sqlite3.connect(RESEARCH_DB.resolve().as_uri() + "?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = {r["id"]: dict(r) for r in con.execute("SELECT id,date,expert,text,reply_to,photo FROM messages")}
+        img_sha = {r["path"]: r["sha256"] for r in con.execute("SELECT path,sha256 FROM images")}
+    finally:
+        con.close()
+    kept = {"Abu Abdullah": [], "Mod": []}
+    dropped = {"reserved": 0, "guard": 0, "image": 0}
+    for i, r in sorted(rows.items()):
+        if r["expert"] not in kept or not (r["text"] or "").strip():
+            continue
+        if i in reserved:
+            dropped["reserved"] += 1
+            continue
+        parent = rows.get(r["reply_to"])
+        recs = [{"id": i, "reply_to": r["reply_to"]}]
+        if guard.filter_messages(recs) != recs:
+            dropped["guard"] += 1
+            continue
+        if r["photo"] and img_sha.get(r["photo"]) and guard.is_held_out_image(img_sha[r["photo"]]):
+            dropped["image"] += 1
+            continue
+        pt = None
+        if parent and parent["id"] not in reserved and not guard.is_held_out_id(parent["id"]) and (parent["text"] or "").strip():
+            pt = parent["text"]
+        kept[r["expert"]].append({**r, "parent_text": pt})
+    return kept, dropped
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--transcript", type=Path, default=TRANSCRIPT_DEFAULT)
+    a = ap.parse_args()
+    OUT.mkdir(parents=True, exist_ok=True)
+    units, texts, linked, unlinked = [], {}, [], []
+    # 1 lessons
+    if a.transcript.exists():
+        u, raw = K.units_from_transcript(a.transcript)
+        units += u
+        texts["aa_lessons_1_5_raw"] = raw
+        linked.append({"source": "aa_lessons_1_5_raw", "authority": K.AA_ORIGINAL, "units": len(u), "sha256": sha(raw.encode())[:16], "note": "lessons 1-5 + discussions 2-3, original spoken text"})
+    else:
+        unlinked.append({"source": "aa_lessons_1_5_raw", "reason": f"file not found: {a.transcript}"})
+    # 2 registry + master rules
+    u = K.units_from_registry(ROOT / "research/COURSE_RULE_REGISTRY_V08.json")
+    units += u
+    linked.append({"source": "course_rule_registry_v08", "authority": K.AA_DERIVED, "units": len(u), "note": "47 rules, paraphrase"})
+    u = K.units_from_rules_master(ROOT / "research/TRADING_RULES_MASTER.json")
+    units += u
+    linked.append({"source": "trading_rules_master", "units": len(u), "authorities": sorted({x["authority"] for x in u}), "note": "authority from source_author"})
+    # 3 markdown sources
+    for rel, sid, auth, kind in MD_SOURCES:
+        p = ROOT / rel
+        if not p.exists():
+            unlinked.append({"source": sid, "reason": f"file not found: {rel}"})
+            continue
+        u, t = K.units_from_markdown(p, sid, K.classify_cvr if auth is None else None, default_authority=auth or K.UNCLASSIFIED, kind=kind)
+        units += u
+        texts[sid] = t
+        linked.append({"source": sid, "path": rel, "units": len(u), "authorities": sorted({x["authority"] for x in u}), "sha256": sha(t.encode())[:16]})
+    # 4 telegram
+    rows, dropped = telegram_rows(unlinked)
+    if rows:
+        for expert, auth, sid in (("Abu Abdullah", K.AA_ORIGINAL, "telegram_aa"), ("Mod", K.MOD, "telegram_mod")):
+            u = K.units_from_messages(rows[expert], sid, auth)
+            units += u
+            linked.append({"source": sid, "authority": auth, "units": len(u), "excluded_before_indexing": dropped, "note": "verbatim; holdout guard + reserved split applied; texts under 15 chars skipped"})
+    # 5 explicitly not linked
+    unlinked += [
+        {"source": "abu_abdullah_x_tweets", "reason": "Abu Abdullah's X posts are exam/correction references (learning ledger, split v71); linking them needs an owner decision to avoid contaminating examinations (ERR-035). Not linked."},
+        {"source": "telegram_voice_messages_and_videos", "reason": "32 voice messages and 28 videos exist but no transcription exists; cannot be read. Not linked."},
+        {"source": "lesson_pdfs_and_slide_images", "reason": "download-protected PDFs could not be opened (per CVR header); slide images exist only as photos. Not linked."},
+        {"source": "lessons_6_to_28_and_252_knowledge_units", "reason": "the owner's 23 additional lessons and 252 preliminary units are not stored in any reachable resource (see TL_INTEGRATION_01 export). Not linked."},
+        {"source": "sealed_evaluation_and_holdout_content", "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded."},
+    ]
+    # expansions: concept id -> bilingual terms (registry term, spoken forms, English id words, concept definition words)
+    import terms_v53 as T
+    import learning
+    exp = {}
+    for r in json.loads((ROOT / "research/COURSE_RULE_REGISTRY_V08.json").read_text())["rules"]:
+        rid = r["id"]
+        forms = [r["term"], T.spoken_term(rid)] + [t for t, _, _ in T.SPOKEN.get(rid, [])] + rid.replace(".", " ").replace("_", " ").split()
+        c = learning.CONCEPTS.get(rid)
+        if c:
+            forms += [c["ar"], c["definition"]] + list(c.get("visual_triggers", []))
+        exp[rid] = forms
+    # write
+    with (OUT / "units.jsonl").open("w", encoding="utf-8") as f:
+        for u in units:
+            f.write(json.dumps(u, ensure_ascii=False) + "\n")
+    (OUT / "source_texts.json").write_text(json.dumps(texts, ensure_ascii=False), encoding="utf-8")
+    (OUT / "expansions.json").write_text(json.dumps(exp, ensure_ascii=False), encoding="utf-8")
+    inv = {"units": len(units), "linked": linked, "not_linked": unlinked}
+    (OUT / "inventory.json").write_text(json.dumps(inv, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(json.dumps({"units": len(units), "linked": [{k: v for k, v in x.items() if k in ("source", "units", "authority")} for x in linked], "not_linked": [x["source"] for x in unlinked]}, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()

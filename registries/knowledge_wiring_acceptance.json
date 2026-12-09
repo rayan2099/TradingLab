@@ -1,0 +1,869 @@
+{
+ "library_dir": "~/TradingLab_Data/knowledge_library (private)",
+ "inventory": {
+  "units": 6216,
+  "linked": [
+   {
+    "source": "aa_lessons_1_5_raw",
+    "authority": "AA_ORIGINAL",
+    "units": 143,
+    "sha256": "f8a8e281e469f9e0"
+   },
+   {
+    "source": "course_rule_registry_v08",
+    "authority": "AA_DERIVED",
+    "units": 47
+   },
+   {
+    "source": "trading_rules_master",
+    "units": 4,
+    "authorities": [
+     "AA_DERIVED",
+     "MOD"
+    ]
+   },
+   {
+    "source": "cvr",
+    "path": "docs/CANDLES_VOLUME_RULES.md",
+    "units": 96,
+    "authorities": [
+     "AA_DERIVED",
+     "ENGINEERING",
+     "MOD",
+     "OTHER_TEACHER",
+     "UNCLASSIFIED"
+    ],
+    "sha256": "8383bd24f95cf897"
+   },
+   {
+    "source": "teacher_kb",
+    "path": "research/TEACHER_KNOWLEDGE_BASE.md",
+    "units": 4,
+    "authorities": [
+     "AA_DERIVED"
+    ],
+    "sha256": "9e2e956527b42c5c"
+   },
+   {
+    "source": "mod_kb",
+    "path": "research/MOD_KNOWLEDGE_BASE.md",
+    "units": 3,
+    "authorities": [
+     "MOD"
+    ],
+    "sha256": "e6b93a6ada957246"
+   },
+   {
+    "source": "entry_exit_rules",
+    "path": "research/ENTRY_EXIT_RULES.md",
+    "units": 3,
+    "authorities": [
+     "UNCLASSIFIED"
+    ],
+    "sha256": "ddb5cd2d91ad9b3a"
+   },
+   {
+    "source": "risk_rules",
+    "path": "research/RISK_MANAGEMENT_RULES.md",
+    "units": 1,
+    "authorities": [
+     "UNCLASSIFIED"
+    ],
+    "sha256": "ba28fed653db3479"
+   },
+   {
+    "source": "market_filters",
+    "path": "research/MARKET_FILTERS.md",
+    "units": 1,
+    "authorities": [
+     "UNCLASSIFIED"
+    ],
+    "sha256": "d7cc7bd120eb59ba"
+   },
+   {
+    "source": "volume_rules",
+    "path": "research/VOLUME_RULES.md",
+    "units": 1,
+    "authorities": [
+     "UNCLASSIFIED"
+    ],
+    "sha256": "b2ee753318f49a5d"
+   },
+   {
+    "source": "strategy_specs",
+    "path": "research/STRATEGY_SPECIFICATIONS.md",
+    "units": 5,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "46d631757f298650"
+   },
+   {
+    "source": "strategy_comparison",
+    "path": "research/STRATEGY_COMPARISON.md",
+    "units": 1,
+    "authorities": [
+     "UNCLASSIFIED"
+    ],
+    "sha256": "fefe1b51ac732e70"
+   },
+   {
+    "source": "hypotheses",
+    "path": "research/RESEARCH_HYPOTHESES.md",
+    "units": 2,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "e4c0b08ac084e252"
+   },
+   {
+    "source": "backtesting_reqs",
+    "path": "research/BACKTESTING_REQUIREMENTS.md",
+    "units": 1,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "0a5ea347cfb87c9a"
+   },
+   {
+    "source": "research_report",
+    "path": "research/FINAL_RESEARCH_REPORT.md",
+    "units": 4,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "6b0ef40ee7207683"
+   },
+   {
+    "source": "methodology_knowledge",
+    "path": "METHODOLOGY_KNOWLEDGE.md",
+    "units": 10,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "de1b45a77b89b4f8"
+   },
+   {
+    "source": "compact_v1",
+    "path": "docs/COMPACT_V1_KNOWLEDGE.md",
+    "units": 7,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "121b120c564107c7"
+   },
+   {
+    "source": "owner_adjudication",
+    "path": "docs/OWNER_ADJUDICATION_ARABIC.md",
+    "units": 34,
+    "authorities": [
+     "OWNER_INTERPRETATION"
+    ],
+    "sha256": "4c2b688fc0231362"
+   },
+   {
+    "source": "rule_conflicts",
+    "path": "research/RULE_CONFLICTS.md",
+    "units": 1,
+    "authorities": [
+     "ENGINEERING"
+    ],
+    "sha256": "1c574b713cb49d55"
+   },
+   {
+    "source": "unresolved_questions",
+    "path": "research/UNRESOLVED_QUESTIONS.md",
+    "units": 1,
+    "authorities": [
+     "OWNER_INTERPRETATION"
+    ],
+    "sha256": "1842c6c0511d1c1c"
+   },
+   {
+    "source": "telegram_aa",
+    "authority": "AA_ORIGINAL",
+    "units": 2409,
+    "excluded_before_indexing": {
+     "reserved": 195,
+     "guard": 0,
+     "image": 0
+    }
+   },
+   {
+    "source": "telegram_mod",
+    "authority": "MOD",
+    "units": 3438,
+    "excluded_before_indexing": {
+     "reserved": 195,
+     "guard": 0,
+     "image": 0
+    }
+   }
+  ],
+  "not_linked": [
+   {
+    "source": "abu_abdullah_x_tweets",
+    "reason": "Abu Abdullah's X posts are exam/correction references (learning ledger, split v71); linking them needs an owner decision to avoid contaminating examinations (ERR-035). Not linked."
+   },
+   {
+    "source": "telegram_voice_messages_and_videos",
+    "reason": "32 voice messages and 28 videos exist but no transcription exists; cannot be read. Not linked."
+   },
+   {
+    "source": "lesson_pdfs_and_slide_images",
+    "reason": "download-protected PDFs could not be opened (per CVR header); slide images exist only as photos. Not linked."
+   },
+   {
+    "source": "lessons_6_to_28_and_252_knowledge_units",
+    "reason": "the owner's 23 additional lessons and 252 preliminary units are not stored in any reachable resource (see TL_INTEGRATION_01 export). Not linked."
+   },
+   {
+    "source": "sealed_evaluation_and_holdout_content",
+    "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded."
+   }
+  ]
+ },
+ "units_by_authority": {
+  "UNCLASSIFIED": 37,
+  "AA_ORIGINAL": 2545,
+  "AA_DERIVED": 96,
+  "MOD": 3449,
+  "OTHER_TEACHER": 5,
+  "ENGINEERING": 49,
+  "OWNER_INTERPRETATION": 35
+ },
+ "reachability": {
+  "units": 6216,
+  "fetch_by_id_ok": 6216,
+  "indexed_in_postings": 6216,
+  "self_findability_top10": {
+   "aa_lessons_1_5_raw": {
+    "tested": 143,
+    "found": 143,
+    "rate": 1.0
+   },
+   "backtesting_reqs": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "compact_v1": {
+    "tested": 7,
+    "found": 7,
+    "rate": 1.0
+   },
+   "course_rule_registry_v08": {
+    "tested": 47,
+    "found": 47,
+    "rate": 1.0
+   },
+   "cvr": {
+    "tested": 96,
+    "found": 96,
+    "rate": 1.0
+   },
+   "entry_exit_rules": {
+    "tested": 3,
+    "found": 3,
+    "rate": 1.0
+   },
+   "hypotheses": {
+    "tested": 2,
+    "found": 2,
+    "rate": 1.0
+   },
+   "market_filters": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "methodology_knowledge": {
+    "tested": 10,
+    "found": 10,
+    "rate": 1.0
+   },
+   "mod_kb": {
+    "tested": 3,
+    "found": 3,
+    "rate": 1.0
+   },
+   "owner_adjudication": {
+    "tested": 34,
+    "found": 34,
+    "rate": 1.0
+   },
+   "research_report": {
+    "tested": 4,
+    "found": 4,
+    "rate": 1.0
+   },
+   "risk_rules": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "rule_conflicts": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "strategy_comparison": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "strategy_specs": {
+    "tested": 4,
+    "found": 4,
+    "rate": 1.0
+   },
+   "teacher_kb": {
+    "tested": 4,
+    "found": 4,
+    "rate": 1.0
+   },
+   "telegram_aa": {
+    "tested": 2409,
+    "found": 2409,
+    "rate": 1.0
+   },
+   "telegram_mod": {
+    "tested": 3438,
+    "found": 3437,
+    "rate": 1.0
+   },
+   "trading_rules_master": {
+    "tested": 4,
+    "found": 4,
+    "rate": 1.0
+   },
+   "unresolved_questions": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   },
+   "volume_rules": {
+    "tested": 1,
+    "found": 1,
+    "rate": 1.0
+   }
+  },
+  "overall_self_findability": 1.0
+ },
+ "integrity": {
+  "units_checked_against_source_slice": 318,
+  "slice_mismatches": 0,
+  "group_message_units": 5847,
+  "group_message_mismatches_vs_database": 0,
+  "registry_field_mismatches": 0,
+  "units_opening_with_contrast_or_exception_cue": 128,
+  "of_which_with_previous_unit_linked": 128,
+  "units_containing_exception_cue": 909
+ },
+ "protected_content_check": {
+  "indexed_group_messages": 5847,
+  "held_out_by_guard": 0,
+  "in_reserved_split": 0,
+  "parent_text_from_held_out": 0
+ },
+ "independent_sample": {
+  "n": 19,
+  "source_of_sample": "claims and cited lines written by the second-pass auditor (DeepSeek), independent of the index build",
+  "metric": "gold line covered by a returned unit (same CVR line range or >=50% of its distinctive tokens)",
+  "before_v1_prompt_fixed_bundle": 0,
+  "before_47_rule_retrieval_top5": 0,
+  "after_library_top5": 19,
+  "after_library_top1": 15,
+  "after_by_class": {
+   "AA": "16/16",
+   "ENG": "2/2",
+   "MOD": "1/1"
+  },
+  "items": [
+   {
+    "claim": "shooting star geometry: long upper wick, small body at the bottom",
+    "gold_cvr_line": 242,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "shooting star is completed by a close below it",
+    "gold_cvr_line": 242,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "doji: body small versus the wicks, close below completes it",
+    "gold_cvr_line": 244,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "bullish doji in a buyer zone then a close above it",
+    "gold_cvr_line": 402,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "negative divergence price higher or equal top while RSI makes lower or equal top",
+    "gold_cvr_line": 241,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "how close two tops must be for a divergence, not given",
+    "gold_cvr_line": 424,
+    "claim_class": "ENG",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "positive divergence price lower low while RSI higher low, entry on a close above",
+    "gold_cvr_line": 175,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "divergence is supporting evidence only for guidance, not an entry pattern",
+    "gold_cvr_line": 194,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "pin bar colour does not matter",
+    "gold_cvr_line": 191,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "seller zone drawn from the previous close to the high not the full range",
+    "gold_cvr_line": 253,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "prominent buying candle that price rose from then came back to",
+    "gold_cvr_line": 92,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "broken previous high becomes a buyer zone, mark the top's high and low",
+    "gold_cvr_line": 93,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "a zone can give several separate trades, one failed pattern does not cancel the zone",
+    "gold_cvr_line": 411,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "zone touched many times is weaker, partial invalidation",
+    "gold_cvr_line": 425,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "support visited many times becomes fragile and easier to break",
+    "gold_cvr_line": 551,
+    "claim_class": "MOD",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "UNCLASSIFIED",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "do not open trades against tops, a top visited for the first time, check negative divergence",
+    "gold_cvr_line": 604,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "UNCLASSIFIED",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "find a market-maker zone on a higher timeframe, wait for price to return, enter on an intraday pattern",
+    "gold_cvr_line": 21,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": false
+   },
+   {
+    "claim": "every example in lesson 3 has the 15 minute pattern forming inside the higher timeframe zone",
+    "gold_cvr_line": 159,
+    "claim_class": "AA",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "AA_DERIVED",
+    "hit_in_default_aa_only_search": true
+   },
+   {
+    "claim": "divergence is a filter or score only, never an entry by itself",
+    "gold_cvr_line": 370,
+    "claim_class": "ENG",
+    "before_v1_prompt_bundle": false,
+    "before_47_rule_retrieval_top5": false,
+    "after_library_top5": true,
+    "authority_of_gold_hit": "ENGINEERING",
+    "hit_in_default_aa_only_search": false
+   }
+  ]
+ },
+ "authority_separation": {
+  "mod_claim_hit_authority_when_all_authorities": "UNCLASSIFIED",
+  "mod_claim_returned_in_default_aa_only_search": false
+ },
+ "rule_gold_regression": {
+  "cases": 25,
+  "existing_concept_retriever_top5_hits": 5,
+  "library_alone_hits": 14,
+  "union_existing_retriever_and_library_hits": 16
+ },
+ "multi_source": {
+  "queries": [
+   {
+    "query": "stop loss maximum three percent from entry",
+    "sources": [
+     "cvr",
+     "entry_exit_rules",
+     "risk_rules",
+     "trading_rules_master"
+    ],
+    "authorities": [
+     "AA_DERIVED",
+     "ENGINEERING",
+     "UNCLASSIFIED"
+    ]
+   },
+   {
+    "query": "volume candle close above its high",
+    "sources": [
+     "compact_v1",
+     "cvr",
+     "methodology_knowledge",
+     "strategy_specs",
+     "volume_rules"
+    ],
+    "authorities": [
+     "AA_DERIVED",
+     "ENGINEERING",
+     "UNCLASSIFIED"
+    ]
+   },
+   {
+    "query": "fakey false break mother candle",
+    "sources": [
+     "course_rule_registry_v08",
+     "cvr",
+     "hypotheses",
+     "methodology_knowledge",
+     "trading_rules_master"
+    ],
+    "authorities": [
+     "AA_DERIVED",
+     "ENGINEERING",
+     "UNCLASSIFIED"
+    ]
+   },
+   {
+    "query": "buyer zone broken high resistance becomes support",
+    "sources": [
+     "compact_v1",
+     "course_rule_registry_v08",
+     "cvr"
+    ],
+    "authorities": [
+     "AA_DERIVED",
+     "ENGINEERING"
+    ]
+   },
+   {
+    "query": "الدايفرجنس والمؤشر",
+    "sources": [
+     "aa_lessons_1_5_raw",
+     "course_rule_registry_v08",
+     "telegram_aa",
+     "telegram_mod"
+    ],
+    "authorities": [
+     "AA_DERIVED",
+     "AA_ORIGINAL",
+     "MOD"
+    ]
+   },
+   {
+    "query": "منطقة المشتري والدخول",
+    "sources": [
+     "owner_adjudication",
+     "telegram_aa",
+     "telegram_mod"
+    ],
+    "authorities": [
+     "AA_ORIGINAL",
+     "MOD",
+     "OWNER_INTERPRETATION"
+    ]
+   },
+   {
+    "query": "كميات عالية",
+    "sources": [
+     "aa_lessons_1_5_raw",
+     "telegram_aa",
+     "telegram_mod"
+    ],
+    "authorities": [
+     "AA_ORIGINAL",
+     "MOD"
+    ]
+   },
+   {
+    "query": "وقف الخسارة",
+    "sources": [
+     "aa_lessons_1_5_raw",
+     "course_rule_registry_v08",
+     "telegram_aa",
+     "telegram_mod"
+    ],
+    "authorities": [
+     "AA_DERIVED",
+     "AA_ORIGINAL",
+     "MOD"
+    ]
+   }
+  ],
+  "min_sources_per_query": 3,
+  "all_queries_have_3plus_sources": true
+ },
+ "prompt_delivery": {
+  "units_in_model_request": 6,
+  "request_prompt_chars": 20770,
+  "units_outside_the_47_rule_registry": 5,
+  "by_source": {
+   "cvr": 5,
+   "course_rule_registry_v08": 1
+  },
+  "by_authority": {
+   "AA_DERIVED": 6
+  },
+  "units_whose_exact_text_is_in_the_request": 6,
+  "all_units_exact": true,
+  "prompt_chars_default": 13924,
+  "request_chars_with_knowledge": 20770,
+  "estimated_input_tokens_with_knowledge": 8844,
+  "max_input_tokens": 9000,
+  "omitted_unit_ids_count": 12,
+  "v1_fixed_bundle_rules_before": 11,
+  "base_prompt_estimated_tokens": 5966,
+  "knowledge_token_budget": 3000
+ },
+ "prompt_gold_delivery": {
+  "v1_scope_claims": 8,
+  "delivered_now_v1_scope": 1,
+  "delivered_before_v1_scope": 0,
+  "delivered_now_all": 8,
+  "delivered_before_all": 0,
+  "note": "claims outside the V1 pattern scope (shooting star, doji, divergence) are not pushed into the V1 prompt by design; they are reachable by search/fetch",
+  "items": [
+   {
+    "gold_cvr_line": 242,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 242,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 244,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 402,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 241,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 424,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 175,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 194,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 191,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 253,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 92,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 93,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 411,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 425,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 551,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 604,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 21,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": true,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 159,
+    "v1_scope": true,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   },
+   {
+    "gold_cvr_line": 370,
+    "v1_scope": false,
+    "delivered_in_default_v1_prompt_now": false,
+    "delivered_before": false
+   }
+  ]
+ },
+ "regression": {
+  "default_prompt_byte_identical_to_a8662c3": true,
+  "agent_decisions_identical_with_and_without_library": true,
+  "agent_events": {
+   "without_library": {
+    "events": 57,
+    "knowledge_events": 0,
+    "aa_hits_in_first_search": null
+   },
+   "with_library": {
+    "events": 65,
+    "knowledge_events": 8,
+    "aa_hits_in_first_search": [
+     "AA_DERIVED",
+     "AA_DERIVED",
+     "AA_DERIVED",
+     "ENGINEERING",
+     "AA_DERIVED",
+     "AA_DERIVED"
+    ]
+   }
+  }
+ }
+}

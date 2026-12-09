@@ -1235,3 +1235,11 @@
 - Pre-outcome clarification: the primary estimator keeps all events and downweights those outside the comparable range (18.9% of high weight lies outside); the restricted version was reported as a sensitivity. No material design failure.
 - Result (`docs/VOLUME_H1_OUTCOME_RESULTS_2021_2026-12-09.md`): C +0.018 ATR (+11 bp), 95% interval -0.002 to +0.038, p = 0.072, Holm-adjusted 0.215, 98.33% interval -0.006 to +0.043; verdict NO MEANINGFUL DIFFERENCE DETECTED. Unadjusted +0.024, B +0.015, matching +0.013, high-only +0.039 (interval reaches +0.080, inconclusive), mixed 0.000. A1 robustness check FAILED (estimate -0.006 without the top 5% of sessions; 51% of stocks same sign; all four quarters positive but not individually significant). Benchmark-relative association in an overlap population, not profitability.
 - Nothing promoted; no tuning; 2022 validation and 2023 reserve untouched.
+
+### D-137 · H1 ruling recorded (2026-12-09)
+- Owner: H1 closed for the authorized 2021 study; verdict NO MEANINGFUL DIFFERENCE DETECTED; A1 robustness failed. Commit `a8662c3` and outputs preserved. Volume stays contextual information only: no mandatory filter, confidence multiplier or sizing; the high-only sensitivity is exploratory. No H2, H3, extra H1, 2022/2023, paid calls or downloads; V1, benchmarks, labels and holdouts frozen; DeepSeek stays the independent post-implementation verifier; TL-INTEGRATION-01 implementation not started.
+
+### D-138 · TL-ISSUE-001: knowledge library wired into the agent paths (2026-12-09, `$0.00`)
+- Owner order (urgent): DeepSeek found the agent could not reach Abu Abdullah's knowledge beyond the 11 fixed rules. Confirmed in code. No retraining, no methodology change, isolated branch `tl-issue-001/knowledge-wiring`.
+- Done: library, builder, opt-in wiring in `build_ai_prompt`, `AIDecisionProvider` and `runtime/agent.py` (defaults byte-identical), tests, acceptance run. Report `docs/KNOWLEDGE_WIRING_TL_ISSUE_001_2026-12-09.md`.
+- Open: not closed. DeepSeek verification pending; owner decisions on the token bound, a V1 request channel, X posts, and attribution of CVR sections 8.4-8.7.

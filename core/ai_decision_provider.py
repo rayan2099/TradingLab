@@ -968,10 +968,14 @@ def _completeness_v2(
     return "ok", "polarity-aware mandatory rules complete and consistent"
 
 
-def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
-    """Build the blinded V1 methodological prompt (contains zero verdict/label leakage)."""
+def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[str, Any]] = None) -> str:
+    """Build the blinded V1 methodological prompt (contains zero verdict/label leakage).
+
+    `knowledge` (TL-ISSUE-001) is an optional retrieved-knowledge block from `core.knowledge_library.knowledge_context`.
+    With `knowledge=None` the prompt is byte-identical to the frozen V1 prompt.
+    """
     prompt_body = {k: v for k, v in blinded_payload.items() if k != "evidence_index"}
-    return (
+    base = (
         "You are TradingLab's methodological analyst applying Ahmed Abu Abdullah's V1 trading methodology.\n"
         "Scope: Long-only, completed 5m/15m Bullish Fakey inside a valid higher-timeframe (60m/daily) broken-high buyer zone, "
         "with HTF negativity checks, opposing-zone review, and <= 3.0% stop distance.\n"
@@ -989,6 +993,16 @@ def build_ai_prompt(blinded_payload: Dict[str, Any]) -> str:
         f"6. Return ONE JSON object matching required keys {json.dumps(AI_OUTPUT_SCHEMA['required_fields'])} and this exact contract:\n"
         f"{format_ai_output_contract()}\n\n"
         f"VERIFIED_OBSERVATIONS_JSON:\n{json.dumps(prompt_body, ensure_ascii=False)}"
+    )
+    if knowledge is None:
+        return base
+    return (
+        base
+        + "\n\nRETRIEVED_KNOWLEDGE_JSON (exact passages from the methodology library, grouped by authority; AA_ORIGINAL is Abu Abdullah's own "
+        "words, AA_DERIVED is a project compilation or paraphrase of them, other authorities are not his rules). These passages are context: "
+        "use them to apply his conditions and exceptions faithfully. Do NOT cite unit_ids as rule_ids or evidence_ids; cite only rule_ids from "
+        "methodology_knowledge. If a passage conflicts with host-verified observations, the observations win.\n"
+        + json.dumps(knowledge, ensure_ascii=False)
     )
 
 
@@ -1451,7 +1465,11 @@ class AIDecisionProvider:
         ledger: Optional[BudgetReservationLedger] = None,
         authorization_id: Optional[str] = None,
         phase: str = "scored_exam",
+        knowledge_library: Optional[Any] = None,
+        knowledge_budget_tokens: int = 3000,
     ) -> None:
+        self.knowledge_library = knowledge_library
+        self.knowledge_budget_tokens = int(knowledge_budget_tokens)
         self.allow_network = allow_network
         self.max_budget_usd = float(max_budget_usd)
         self.max_requests = int(max_requests)
@@ -1482,7 +1500,25 @@ class AIDecisionProvider:
             raise InferenceAuthorizationError(f"Request ceiling reached ({self.requests_used}/{self.max_requests})")
 
         blinded = build_blinded_ai_payload(obs.symbol, frames, obs.cutoff_ms, ltf_frame=obs.ltf_frame)
-        prompt = build_ai_prompt(blinded)
+        knowledge = None
+        if self.knowledge_library is not None:
+            from core.knowledge_library import knowledge_context
+            # The input-token bound is the owner's cost envelope and is NOT raised here: knowledge gets what is left of it.
+            budget = min(self.max_input_tokens - estimate_tokens(build_ai_prompt(blinded)), self.knowledge_budget_tokens)
+            for _ in range(8):
+                if budget <= 200:
+                    knowledge = None
+                    break
+                knowledge = knowledge_context(self.knowledge_library, blinded, budget_tokens=budget, token_fn=estimate_tokens)
+                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge)) - self.max_input_tokens
+                if over <= 0:
+                    break
+                budget -= over + 60
+            else:
+                knowledge = None
+            if knowledge is None:
+                self.knowledge_skipped_no_room = getattr(self, "knowledge_skipped_no_room", 0) + 1
+        prompt = build_ai_prompt(blinded, knowledge=knowledge)
         eff_case_key = case_key or f"{obs.symbol}:{obs.cutoff_ms}"
         eff_phase = phase or self.phase
         est_in_tokens = estimate_tokens(prompt)
@@ -1534,7 +1570,7 @@ class AIDecisionProvider:
                 success=report.valid_schema,
             )
 
-        self.audit_log.append(
+        audit_entry = (
             {
                 "case_key": eff_case_key,
                 "phase": eff_phase,
@@ -1555,6 +1591,10 @@ class AIDecisionProvider:
                 "errors": list(report.errors),
             }
         )
+        if knowledge is not None:
+            audit_entry["knowledge_unit_ids"] = [u["unit_id"] for u in knowledge["units"]]
+            audit_entry["knowledge_omitted_unit_ids"] = list(knowledge["omitted_unit_ids"])
+        self.audit_log.append(audit_entry)
         return decision
 
     def decide(self, obs: V1Observation) -> DecisionResult:

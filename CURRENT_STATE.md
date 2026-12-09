@@ -318,3 +318,6 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-135` (2026-12-09): statistical amendment A1 and outcome-blind overlap diagnostics on 2021 DONE (no outcome computed). H1 adequate under proposed rule (restricted overlap estimand); H2, H3 not ready. Inference validated on synthetic data. BLOCKED on owner decisions (outcome authorization for H1, planning spread, more data for H2/H3, zone review).
 
 - `D-136` (2026-12-09): H1 outcome study executed once on 2021 (no other partition). Primary comparison C: +0.018 ATR (+11 bp), 95% interval -0.002 to +0.038, Holm-adjusted p 0.215; verdict NO MEANINGFUL DIFFERENCE DETECTED; robustness check FAILED; high-only +0.039 (inconclusive), mixed 0.000. H2 and H3 suspended. IMPLEMENTED/executed, not independently validated. `docs/VOLUME_H1_OUTCOME_RESULTS_2021_2026-12-09.md`.
+
+## TL-ISSUE-001 (2026-12-09)
+Knowledge library wired opt-in into the V1 prompt path and the runtime agent on branch `tl-issue-001/knowledge-wiring`; default behavior unchanged. IMPLEMENTED and own-TESTED; not independently validated; not closed. See `docs/KNOWLEDGE_WIRING_TL_ISSUE_001_2026-12-09.md`. Note: the lesson 1-5 transcripts are located (private copy in the knowledge directory), contradicting the older "not located" claim.

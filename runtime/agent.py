@@ -59,9 +59,9 @@ class Platform:
         return {'symbol':'US:AAPL','dataset_sha256':self.sha,'cut':self.cut,'cutoff':self.cutoff,'total':self.total,'frame':self.frame,'bars':view,'available_bars':len(a),'selected':self.selected,'marks':self.marks,'window':self.window,'approved_for_trading':False}
 
 class Agent:
-    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False):
+    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False,knowledge=None):
         if type(max_advances)!=int or not 0<=max_advances<=234: raise ValueError('invalid advance budget')
-        self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock();self.extended_scan=bool(extended_scan)
+        self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock();self.extended_scan=bool(extended_scan);self.knowledge=knowledge
         self.rules={r['id']:r for r in json.loads((HERE/'COURSE_RULE_REGISTRY_V08.json').read_text())['rules']}
         self.emit('RECALL_KNOWLEDGE','Review prior correction proposals; never treat them as validated rules.',{'corrections':self.memory,'registry_sha256':digest(self.rules)})
     def emit(self,action,reason,evidence):
@@ -96,7 +96,23 @@ class Agent:
         if candidates:
             c=candidates[0];self.queue=[('switch',c),('zoom',c),('pan',c),('inspect_previous',c),('inspect',c),('mark',c)]
         self.phase='investigate'
-        return self.emit('SEARCH_PATTERNS','Search recent closed candles across 60m, 15m and 5m; inspect the latest candidate first, not a known profitable setup.',{'candidates':candidates,'selected':candidates[0] if candidates else None,'scope':'engulf only; other patterns not implemented in this policy'})
+        event=self.emit('SEARCH_PATTERNS','Search recent closed candles across 60m, 15m and 5m; inspect the latest candidate first, not a known profitable setup.',{'candidates':candidates,'selected':candidates[0] if candidates else None,'scope':'engulf only; other patterns not implemented in this policy'})
+        self.recall_knowledge(candidates[0] if candidates else None)
+        return event
+    def recall_knowledge(self,c):
+        """TL-ISSUE-001: search the whole methodology library for the selected candidate and fetch the top passage with its
+        neighbours. Context only: it never changes the decision. No-op without a library (events then identical to before)."""
+        lib=self.knowledge
+        if lib is None or c is None:return
+        cids=[c['course_rule']] if c.get('course_rule') else []
+        q=f"{c.get('pattern','')} candle pattern confirmation close completed"
+        hits=lib.search(q,k=6,concept_ids=cids,authorities=None)
+        view=lambda u:{'unit_id':u['id'],'authority':u['authority'],'kind':u['kind'],'source':u['source'],'heading':u['heading'],'text':u['text']}
+        self.emit('KNOWLEDGE_SEARCH','Search the methodology library (all authorities, labelled) for passages on the selected candidate; results are context, not rules.',{'query':q,'concept_ids':cids,'hits':[dict(view(lib.units[i]),score=sc) for i,sc in hits]})
+        top=next((i for i,_ in hits if lib.units[i]['authority'] in ('AA_ORIGINAL','AA_DERIVED')),None)
+        if top:
+            ctx=lib.fetch(top,before=1,after=1)
+            self.emit('KNOWLEDGE_FETCH','Fetch the top Abu Abdullah passage with its neighbouring text to read its conditions and exceptions.',{'unit_id':top,'context':[view(u) for u in ctx]})
     def investigate(self,op,c):
         if op=='switch':self.p.switch(c['frame']);return self.emit('SWITCH_TIMEFRAME','Investigate the most recent candidate on its own timeframe.',c)
         if op=='zoom':self.p.zoom(12);return self.emit('ZOOM','Narrow the viewport to inspect the candle pair.',{'window':12})
@@ -133,6 +149,12 @@ class Agent:
     def state(self):
         with self.lock:return dict(self.p.state(),done=self.done,phase=self.phase,events=self.events[-12:],actions=len(self.events),decisions=len(self.decisions),last_decision=self.decisions[-1] if self.decisions else None)
 
+def load_knowledge(path):
+    if path is None:return None
+    import sys;sys.path.insert(0,str(HERE.parent))
+    from core.knowledge_library import load_library
+    return load_library(path)
+
 def handler(agent):
     class H(BaseHTTPRequestHandler):
         def send(self,body,mime='application/json',status=200):
@@ -149,7 +171,7 @@ def handler(agent):
     return H
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances)
+    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory (built by scripts/build_knowledge_library.py)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=load_knowledge(a.knowledge))
     if a.headless:
         while not agent.done:agent.step()
         print((a.out/'report.json').read_text());return
