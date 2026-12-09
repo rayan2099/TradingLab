@@ -1,0 +1,67 @@
+{
+ "all_pass": true,
+ "checks": {
+  "C1_integrity_and_reachability": {
+   "pass": true,
+   "units": 12964,
+   "slice_mismatches": 0,
+   "fetch_ok": 12964,
+   "self_findable_top10_pct": 100.0
+  },
+  "C2_authority_separation": {
+   "pass": true,
+   "default_searches": 150,
+   "non_AA_results_in_default_searches": 0,
+   "default_prompt_authorities": [
+    "AA_DERIVED"
+   ],
+   "units_by_authority": {
+    "UNCLASSIFIED": 37,
+    "AA_ORIGINAL": 8130,
+    "AA_DERIVED": 96,
+    "MOD": 3449,
+    "OTHER_TEACHER": 5,
+    "ENGINEERING": 49,
+    "OWNER_INTERPRETATION": 35,
+    "EXTERNAL_COMPILED": 605,
+    "AA_OCR": 558
+   }
+  },
+  "C3_exam_protection": {
+   "pass": true,
+   "tweet_units": 5585,
+   "tweet_exposure_violations": 0,
+   "group_messages_held_out_indexed": 0
+  },
+  "C4_request_channel": {
+   "pass": true,
+   "decision_valid": true,
+   "units_served": 13,
+   "all_exact": true,
+   "gold_lesson_unit_served": true,
+   "external_source_served_with_label": true,
+   "extra_round_refused_without_budget_hook": true
+  },
+  "C5_live_agent": {
+   "pass": true,
+   "default_on_events": 69,
+   "frozen_events": 57,
+   "aa_original_hits_default_on": 24,
+   "decisions_identical": true
+  },
+  "C6_frozen_v1_prompt_identical": {
+   "pass": true,
+   "compared_with_commit": "a8662c3"
+  },
+  "C7_existing_test_suites": {
+   "pass": true,
+   "core": "OK",
+   "core_rc": 0,
+   "runtime": "OK (skipped=4)",
+   "runtime_rc": 0,
+   "practice": "OK",
+   "practice_rc": 0
+  }
+ },
+ "not_proven": "that a live model decides to request knowledge or uses it well; needs the owner-authorised paid pilot (about 3 calls, worst case under 0.05 USD)"
+}

@@ -1,0 +1,15 @@
+{
+ "file_chars": 370172,
+ "units": 605,
+ "authorities": {
+  "EXTERNAL_COMPILED": 605
+ },
+ "non_whitespace_chars_inside_units_pct": 100.0,
+ "identifiers_in_file": 483,
+ "identifiers_found_by_search": 482,
+ "identifier_findable_pct": 99.8,
+ "units_with_half_or_more_of_their_6word_shingles_in_AA_verbatim": 0,
+ "units_total": 605,
+ "mixed_in_default_prompt_or_default_search": 0,
+ "integrity_mismatches_for_this_source": 0
+}

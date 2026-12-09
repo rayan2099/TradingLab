@@ -1257,3 +1257,7 @@
 ### D-141 · Tweets and image text linked; exam exposure derived locally (2026-12-09, `$0.00`)
 - Owner order: provisionally accept lessons 1-5; link the rest of Abu Abdullah's knowledge, above all the 7,998 tweets, with exam protection; exhaust local options first; list decisions that need approval; finalize the DeepSeek brief. No new research, retraining or spend.
 - Done: exclusion list derived from the local X split manifest and local records, fail closed (2,408 withheld); 5,585 tweets indexed with 0 exposure violations on an independent re-check; local free OCR of 558 Telegram images as a separate AA_OCR class kept out of the default prompt; regression green. Voice transcription blocked on a system permission and a decoder download. Report `docs/TL_ISSUE_001_STATUS_AND_DECISIONS_2026-12-09.md`.
+
+### D-142 · TL-ISSUE-001 owner final rulings; extra lessons linked; minimum gate (2026-12-09, `$0.00`)
+- Owner: no voice or video transcription; account ahmed_0562 is Abu Abdullah's; keep the 2,408 withheld tweets withheld; add the 23 lessons and 252 units as a source independent of his methodology; no PDFs needed; no paid image analysis; define the minimum tests; keep unattributed material separate; stop gathering knowledge; send to DeepSeek.
+- Done: compiled lessons linked as EXTERNAL_COMPILED (605 units, never default); minimum gate of 7 offline checks passes; DeepSeek brief finalized. Not done: live-model proof (needs authorization); DeepSeek dispatch (a paid call, relayed by the owner).

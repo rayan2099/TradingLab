@@ -145,18 +145,28 @@ def main():
     for sub, auth, sid, kind in (("transcripts_aa", K.AA_ORIGINAL, "voice_aa", "transcribed_voice"), ("transcripts_other", K.UNCLASSIFIED, "voice_other", "transcribed_voice"),
                                  ("extra_compiled", K.EXTERNAL, "extra_compiled", "external_compilation"), ("ocr_aa", K.AA_OCR, "ocr_aa", "ocr_of_aa_image")):
         files = [p for p in (SRC / sub).glob("*") if p.suffix in (".md", ".txt") and len(re.sub(r"\s", "", p.read_text(encoding="utf-8"))) >= 15] if (SRC / sub).is_dir() else []
-        if files:
+        if files and sid == "extra_compiled":      # keep section headings and line numbers of the compiled markdown
+            u = []
+            for f in sorted(files):
+                uu, t = K.units_from_markdown(f, f"extra_compiled:{f.name}", None, default_authority=auth, kind=kind)
+                u += uu
+                texts[f"extra_compiled:{f.name}"] = t
+            units += u
+            linked.append({"source": sid, "authority": auth, "units": len(u), "files": [f.name for f in files], "sha256": sha("".join(texts[k] for k in texts if k.startswith("extra_compiled:")).encode())[:16],
+                           "note": "owner-supplied AI-compiled consolidation of 23 lessons and 252 preliminary units; NOT Abu Abdullah's methodology; separate class, never in the default prompt"})
+        elif files:
             u, raws = K.units_from_text_files(files, sid, auth, kind)
             units += u
             texts.update(raws)
             linked.append({"source": sid, "authority": auth, "units": len(u), "files": len(files)})
     if not any(x["source"] == "voice_aa" for x in linked):
-        unlinked.append({"source": "telegram_voice_and_video", "reason": "32 voice messages (3 by Abu Abdullah, 36.3 min) and 28 videos (11 by Mod, 31 min) exist as audio files with no transcript; no speech-to-text tool is installed.", "route": "transcribe locally (free open-source speech-to-text, one-time model download) or provide transcripts as sources/transcripts_aa/<message_id>.txt; Abu Abdullah's 3 voice messages first."})
+        unlinked.append({"source": "telegram_voice_and_video", "reason": "32 voice messages and 28 videos have no transcript. Owner decision 2026-12-09: transcription not needed.", "route": "none requested (a transcript dropped into sources/transcripts_aa/ would be linked automatically)."})
     if not any(x["source"] == "extra_compiled" for x in linked):
-        unlinked.append({"source": "lessons_6_to_28_and_252_knowledge_units", "reason": "the 23 additional lessons and 252 units exist only as a compiled file in ChatGPT; no copy is on this machine. When linked they are labelled EXTERNAL_COMPILED, searchable, excluded from the default prompt and never merged into Abu Abdullah's methodology.", "route": "owner exports the file and saves it to ~/TradingLab_Data/knowledge_library/sources/extra_compiled/ ; rerun this builder."})
+        unlinked.append({"source": "lessons_6_to_28_and_252_knowledge_units", "reason": "file ~/Downloads/TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md not copied to sources/extra_compiled/.", "route": "copy it there and rerun."})
     unlinked += [
-        {"source": "lesson_pdfs_and_slide_images", "reason": "the lesson PDFs are download-protected (per CVR header); 564 Abu Abdullah chart images and the slide photos have no text; images need OCR or a vision model.", "route": "unprotected PDF copies or exported slide text from the owner; local OCR for text on images, a vision model (paid, needs authorization) for chart meaning."},
-        {"source": "telegram_short_messages_and_image_only", "reason": "438 Abu Abdullah messages under 15 characters are skipped (fragments); 92 reserved-split messages excluded; 131 image-only messages carry no text.", "route": "none needed for fragments; reserved ids stay excluded."},
+        {"source": "lesson_pdfs_and_slide_images", "reason": "no teaching PDFs exist on this machine (owner 2026-12-09); the CVR note on protected PDFs is historical. Slides and chart images carry no text; their OCR is linked only for his Telegram images (AA_OCR). Not a blocker.", "route": "none requested."},
+        {"source": "withheld_tweets", "reason": "2,408 tweets withheld as exam-exposed or uncertain (owner 2026-12-09: do not release, do not analyse further).", "route": "none."},
+        {"source": "telegram_short_messages_and_image_only", "reason": "438 Abu Abdullah messages under 15 characters are skipped (fragments); 92 reserved-split messages excluded; 131 image-only messages carry no text.", "route": "none needed."},
         {"source": "sealed_evaluation_and_holdout_content", "reason": "B001-B003 answers, owner-sealed selection and eval_set_v1 are protected and deliberately excluded.", "route": "none: never linked."},
     ]
     # expansions: concept id -> bilingual terms (registry term, spoken forms, English id words, concept definition words)

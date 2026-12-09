@@ -14,3 +14,6 @@ Also build your own claim sample (different from the 19 and the 121 used here) a
 8. Owner's lessons file: `scripts/lesson_source_compare.py` (identical to the indexed transcript, 142 units, 100 percent availability).
 9. Build your own independent claim sample over lessons, tweets and Telegram (this brief's samples were written by the implementer's side or the earlier auditor) and report recall; check the English-to-Arabic weakness.
 Status and open decisions: `docs/TL_ISSUE_001_STATUS_AND_DECISIONS_2026-12-09.md`.
+
+## Final: one-command gate and last additions
+Run `PYTHONDONTWRITEBYTECODE=1 ~/TradingLab-Training/.venv/bin/python scripts/knowledge_minimum_checks.py` (offline, no spend, about 1 minute; exit 0 means all seven checks pass). Also verify: the owner-supplied 23-lessons compilation is linked as EXTERNAL_COMPILED and never appears in default search or prompt (`scripts/extra_source_check.py`); the five owner rulings in `docs/TL_ISSUE_001_STATUS_AND_DECISIONS_2026-12-09.md` round 4. What the gate cannot prove: live model behavior (owner has not authorised a paid pilot).

@@ -19,7 +19,7 @@ from core.knowledge_library import AUTHORITY_ORDER, DEFAULT_AUTHORITIES
 PROTOCOL = (
     "\n\nKNOWLEDGE_TOOLS: you may ask for more of Abu Abdullah's methodology before deciding. To do so, reply with ONLY this JSON "
     '{"knowledge_requests":[{"op":"search","query":"..."},{"op":"fetch","unit_id":"...","before":1,"after":1},{"op":"provenance","unit_id":"..."}]} '
-    "(at most {maxreq} requests, Arabic or English). Results are exact passages with authority labels. When you have enough, reply with the "
+    "(at most {maxreq} requests, Arabic or English; add \"all_authorities\":true to a search to include other labelled sources such as an owner-supplied compiled lessons file, Mod, engineering notes). Results are exact passages with authority labels. When you have enough, reply with the "
     "normal decision JSON described above. unit_ids are not rule_ids or evidence_ids."
 )
 
