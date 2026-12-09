@@ -315,6 +315,26 @@ def location(range_lo, range_hi, zone_list):
     return hits
 
 
+def zone_variants(zone_list, ref, shape, hits0, atr_price):
+    """Diagnostic zone definitions (D-135; none is approved). Z0 = frozen: gap-adjusted defined range overlaps the zone.
+    Z1 raw candle range overlaps; Z2 raw low inside the zone; Z3 close inside the zone.
+    Each hit: (type, width in ATR, age, prior visits, share of the candle range inside the zone)."""
+    def pack(z, share):
+        return (z["type"], (z["hi"] - z["lo"]) / atr_price, z["age"], z["prior_visits"], share)
+    raw_lo, raw_hi, close = ref["l"], ref["h"], ref["c"]
+    width = raw_hi - raw_lo
+    out = {"Z0": [pack(z, z["overlap"]) for z in hits0], "Z1": [], "Z2": [], "Z3": []}
+    for z in zone_list:
+        inside = min(raw_hi, z["hi"]) - max(raw_lo, z["lo"])
+        if inside >= 0:
+            out["Z1"].append(pack(z, inside / width if width else 1.0))
+        if z["lo"] <= raw_lo <= z["hi"]:
+            out["Z2"].append(pack(z, 1.0))
+        if z["lo"] <= close <= z["hi"]:
+            out["Z3"].append(pack(z, 1.0))
+    return out
+
+
 # ------------------------------------------------------------------ H3 returns
 
 def returns_to(days, r):

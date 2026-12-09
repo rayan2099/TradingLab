@@ -10,6 +10,7 @@ status: SPECIFICATION FROZEN (D-133); implemented and tested on synthetic data o
 - **Nothing here is teacher-certified.** The teacher gives no volume number and judges by eye. The only teacher number used is the 3% daily buying or selling candle.
 - Code: `core/volume_study.py` (definitions), `core/volume_study_run.py` (assembly and evaluation). Synthetic tests only. **No hypothesis has been run on market data**, not even event counts.
 - Data status and checks: `registries/volume_study_data_manifest.json`.
+- Statistical amendment A1 (`D-135`, proposed, not authorized): [[VOLUME_STATISTICAL_AMENDMENT_A1_2026-12-09]]; diagnostics [[VOLUME_OVERLAP_FEASIBILITY_2021_2026-12-09]]. Section 6.3 below is the original method and remains the benchmark.
 - Outcome-blind 2021 feasibility (`D-134`): [[VOLUME_FEASIBILITY_2021_2026-12-09]]. It finds H1 to H3 not adequately sized under the frozen thresholds. Nothing has been measured.
 - §11 lists the choices I made where your text left room. Please read those before authorizing a run.
 

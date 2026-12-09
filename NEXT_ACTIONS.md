@@ -286,3 +286,7 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 ## 2026-12-09 — Owner decisions after the 2021 feasibility report (`D-134`)
 - Decide: keep frozen matching and accept inadequacy, or approve a change (delay matching, range band, regression adjustment); whether "at a zone" (58% of ordinary events) is acceptable; whether 2022 may join development.
 - Outcome analysis remains unauthorized.
+
+## 2026-12-09 — After amendment A1 (`D-135`)
+- Owner decides: authorize H1 outcome analysis (comparison C primary, high-only sensitivity required); confirm planning spread 0.4 / 1.5 ATR and design effect 2; whether H2/H3 need more data (2022 stays validation); zone definition review for H2.
+- No outcome analysis until authorized.

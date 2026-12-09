@@ -314,3 +314,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-132`/`D-133` (2026-12-09): 2020-2023 consolidated data acquired and VERIFIED (integrity, hashes, partitions); survivorship limits disclosed. Volume study specification FROZEN; implementation TESTED on synthetic data only. No hypothesis executed. BLOCKED on owner authorization for the counts step.
 
 - `D-134` (2026-12-09): outcome-blind 2021 enumeration and matching feasibility DONE (counts only). H1-H3 NOT adequately sized under frozen thresholds (match rates 40-55% vs 70%). Corporate-action and universe integrity checks passed with disclosed limits. No outcome computed; 2022/2023 untouched. BLOCKED on owner decisions.
+
+- `D-135` (2026-12-09): statistical amendment A1 and outcome-blind overlap diagnostics on 2021 DONE (no outcome computed). H1 adequate under proposed rule (restricted overlap estimand); H2, H3 not ready. Inference validated on synthetic data. BLOCKED on owner decisions (outcome authorization for H1, planning spread, more data for H2/H3, zone review).

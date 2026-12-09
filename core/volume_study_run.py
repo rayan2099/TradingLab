@@ -55,7 +55,7 @@ class Stock:
         return S.crosses_reset(self.resets, self.daily[max(0, i - S.ZONE_LOOKBACK)]["d"], end_day)
 
 
-def intraday_observations(stock, market, member_quarters, first, last, blind=False):
+def intraday_observations(stock, market, member_quarters, first, last, blind=False, variants=False):
     """H1/H2 observations: one per confirming candle, with covariates known by then.
     blind=True computes NO return, excursion or outcome: only whether the primary window exists (completeness)."""
     out, counts = [], Counter()
@@ -88,8 +88,12 @@ def intraday_observations(stock, market, member_quarters, first, last, blind=Fal
                 hits = S.location(shape["lo"], shape["hi"], zones)
                 candidates.append({"trigger": result["slot"], "ref_time": r, "status": volume["status"], "volume": volume,
                                    "result": result, "pos": pos, "shape": shape, "zones": hits, "at_zone": bool(hits),
-                                   "previous": previous})
+                                   "previous": previous,
+                                   "variants": S.zone_variants(zones, session[r], shape, hits, atr) if variants else None})
         groups = S.attribute(candidates)
+        group_of = {}
+        for x in candidates:
+            group_of.setdefault(x["trigger"], []).append(x)
         for c in S.one_event_per_trigger(candidates):
             r, k, shape = c["ref_time"], c["trigger"], c["shape"]
             ref = session[r]
@@ -110,6 +114,11 @@ def intraday_observations(stock, market, member_quarters, first, last, blind=Fal
                 "market_from_open": spy[k]["c"] / spy[0]["o"] - 1, "liquidity": stock.liquidity(i),
                 "delay": k - r, "wick_below": c["result"]["wick_below"], "volume": c["volume"], "zones": c["zones"],
                 "history_days": i, "large_gap": shape["gap_size"] >= S.GAP_FLAG_CANDLE_ATR * atr}
+            if variants:                                  # diagnostic zone definitions Z1-Z3; Z0 is the frozen one
+                row["zv"] = c["variants"]
+                row["attr_z"] = {z: {"high_at_zone": sum(bool(x["variants"][z]) for x in group_of[k] if x["status"] == "HIGH"),
+                                     "ordinary_at_zone": sum(bool(x["variants"][z]) for x in group_of[k] if x["status"] == "ORDINARY")}
+                                 for z in ("Z0", "Z1", "Z2", "Z3")}
             if blind and c["status"] == "ORDINARY":
                 row.update(zones=len(c["zones"]), volume={"status": "ORDINARY"})      # keeps memory small for controls
             if not blind:
