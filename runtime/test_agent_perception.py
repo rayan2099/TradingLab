@@ -46,6 +46,27 @@ class AgentPerception(unittest.TestCase):
         self.assertEqual(a.events[-1]['action'], 'MARKET_REQUEST')
         self.assertFalse(a.market('sma', frame=5)['ok'])                   # period has no default
 
+    def test_http_market_endpoint_answers_and_logs(self):
+        import threading, http.client
+        from http.server import ThreadingHTTPServer
+        from agent import handler
+        a = run(True, 0)
+        srv = ThreadingHTTPServer(('127.0.0.1', 0), handler(a))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        try:
+            n = len(a.events)
+            c = http.client.HTTPConnection('127.0.0.1', srv.server_address[1])
+            c.request('POST', '/agent/market', body=json.dumps({'op': 'volume', 'frame': 5, 'n': 3}), headers={'Content-Type': 'application/json'})
+            r = c.getresponse()
+            body = json.loads(r.read())
+            self.assertEqual((r.status, body['ok'], body['op']), (200, True, 'volume'))
+            self.assertEqual(len(a.events), n + 1)
+            c.request('POST', '/agent/market', body=json.dumps({'op': 'sma', 'frame': 5}), headers={'Content-Type': 'application/json'})
+            r = c.getresponse(); r.read()
+            self.assertEqual(r.status, 200)       # an op error is an answer with ok=false, not a crash
+        finally:
+            srv.shutdown()
+
 
 if __name__ == '__main__':
     unittest.main()

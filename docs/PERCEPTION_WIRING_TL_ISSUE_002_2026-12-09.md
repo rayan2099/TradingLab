@@ -57,3 +57,13 @@ PROVIDED 10, PROVIDED with the number supplied by the requester 6, PARTIAL 3, NE
 PYTHONDONTWRITEBYTECODE=1 ~/TradingLab-Training/.venv/bin/python scripts/perception_acceptance.py
 PYTHONDONTWRITEBYTECODE=1 ~/TradingLab-Training/.venv/bin/python -m unittest core.test_market_tools
 ```
+
+
+## Review addendum (after the first commit)
+- Definition searches (matrix `definition_searches`, 4 topics, top hits read with and without the AA_ORIGINAL filter): volume classes are five named levels judged by eye against previous candles, no number (AAL.L4.014.04; cvr:L262 AA_DERIVED says "no exact multiplier ... to be confirmed in the audio pass"); MA periods: one message pairs 15m/1h/daily with 200/100/50 (MSG.4632, average type not stated) and another discourages averages (MSG.7103), no lesson rule, quoted as reference only; RSI period: none; structural versus internal pivots: "internal bottoms" used without a definition (MSG.3287), "structural" not found in his words.
+- Labels: the candle-class percentages come from the CVR compilation (AA_DERIVED, not verbatim lesson text); the D-116 structure label is "approved" for 60m and daily only, and other frames are labelled as the rule applied outside its approved frames.
+- Matrix: 28 rows; all 54 perception-relevant audit concepts (categories 1 to 6) are mapped, 0 unmapped. New rows: candle geometry (body and wick shares provided; shape classes not defined), traded value and market quality, auction and depth data.
+- Request loop overhead (its tool protocol, about 700 tokens) is now counted against the input bound.
+- Frozen 9,000 recovery route (scripted model asks for the omitted sections by name, 3 per round): 3 request rounds, call sizes 8,827 / 12,846 / 21,223 / 21,998 tokens, only the first call inside 9,000, all 9 sections recovered, worst case about 0.025 USD per decision. That is more than one call at 28,000 (about 0.0098), so paid rounds are the dearer route.
+- At 9,000 the manifest and loop protocol displace 14 of 31 knowledge units; do not enable perception at 9,000.
+- Not covered: no runner builds the provider with perception on (only the live agent is default-on); 28,000 is the sampled maximum plus 5 percent, and 5m frames would add named omissions.

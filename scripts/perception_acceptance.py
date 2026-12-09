@@ -28,7 +28,7 @@ from core.knowledge_loop import KnowledgeLoopTransport, KnowledgeTools  # noqa: 
 from core.market_tools import OPS, MarketView  # noqa: E402
 from core.structural_trend import classify_structure  # noqa: E402
 from core.test_ai_decision_provider import _envelope, _valid_ai_payload  # noqa: E402
-from perception_matrix import ROWS  # noqa: E402
+from perception_matrix import AUDIT_MAP, DEFINITION_SEARCHES, ROWS  # noqa: E402
 from scripts.v1_paper_trader import CausalSymbolData, load_symbol_dataset  # noqa: E402
 
 HOME = Path.home()
@@ -77,8 +77,20 @@ def decide(prov, s, m, cut):
     return fr, obs
 
 
+def direct_sections(fr, s, cut):
+    """The observations.v1 sections straight from core.perception.observe (not through MarketView)."""
+    o = P.observe({5: [], 15: fr[15], 60: fr[60], 1440: fr[1440]}, s, cut)
+    d = {}
+    for name, tf in o["lower_timeframes"].items():
+        d[f"lower.{name}.mother_sequences"], d[f"lower.{name}.candle_relations"] = tf["mother_sequences"], tf["candle_relations"]
+    for name, tf in o["higher_timeframes"].items():
+        d[f"higher.{name}.swing_points"], d[f"higher.{name}.candidate_areas"] = tf["swing_points"], tf["candidate_areas"]
+    return d
+
+
 def block_of(prompt):
-    return json.loads(prompt.split("PERCEPTION_JSON", 1)[1].split("\n", 1)[1].split("\n\nRETRIEVED_KNOWLEDGE_JSON")[0])
+    tail = prompt.split("PERCEPTION_JSON", 1)[1].split("\n", 1)[1]
+    return json.JSONDecoder().raw_decode(tail)[0]
 
 
 # ---------------------------------------------------------------------------------------------------------------- 1, 6
@@ -96,6 +108,7 @@ def t1_t6_reach_and_limits(mk, lib):
         per_case.append({"symbol": s, "full_observation_tokens": a["perception_tokens_full"], "request_tokens_all_delivered": t.calls[0]["estimated_input_tokens"],
                          "omitted_at_60000": a["perception_sections_omitted"], "knowledge_units": len(a.get("knowledge_unit_ids", []))})
     rec = int(math.ceil(max(needs) * 1.05 / 500.0) * 500)
+    recovery = recovery_route_at_frozen_bound(mk, lib)
     needs_nokn = []
     for s, m, cut in sample:
         t = Seq([_envelope(_valid_ai_payload("NO_TRADE"))])
@@ -108,7 +121,7 @@ def t1_t6_reach_and_limits(mk, lib):
     # delivery at the frozen bound and at the recommended bound
     out = {}
     for label, bound in (("frozen_9000", 9000), (f"recommended_{rec}", rec)):
-        delivered_all = ids_same = manifest_ok = whole_ok = within = 0
+        delivered_all = ids_same = manifest_ok = whole_ok = within = direct_ok = 0
         omitted_counts, kn_ids = [], []
         for s, m, cut in sample:
             t = Seq([_envelope(_valid_ai_payload("NO_TRADE"))])
@@ -122,6 +135,8 @@ def t1_t6_reach_and_limits(mk, lib):
             names = set(full)
             manifest_ok += {r["name"] for r in b["section_manifest"]} == names and set(a["perception_sections_delivered"]) | set(a["perception_sections_omitted"]) == names
             whole_ok += all(b["sections"][n] == json.loads(json.dumps(full[n])) for n in b["sections"])
+            direct = direct_sections(fr, s, cut)
+            direct_ok += all(b["sections"][n] == json.loads(json.dumps(direct[n])) for n in b["sections"] if n in direct)
             delivered_all += not a["perception_sections_omitted"]
             omitted_counts.append(len(a["perception_sections_omitted"]))
             # knowledge identical to the no-perception run
@@ -131,22 +146,65 @@ def t1_t6_reach_and_limits(mk, lib):
             ids_same += kn_ids[-1][0] == kn_ids[-1][1]
             lost = [len(x[0] or []) - len(x[1] or []) for x in kn_ids]
         n = len(sample)
-        out[label] = {"cases": n, "request_within_bound": within, "manifest_lists_every_section": manifest_ok, "delivered_sections_whole_and_exact": whole_ok,
+        out[label] = {"cases": n, "request_within_bound": within, "manifest_lists_every_section": manifest_ok, "delivered_sections_whole_and_exact": whole_ok, "delivered_sections_equal_core_perception_observe": direct_ok,
                       "cases_with_nothing_omitted": delivered_all, "omitted_sections_per_case_median": sorted(omitted_counts)[n // 2],
                       "knowledge_units_identical_to_run_without_perception": ids_same,
                       "knowledge_units_displaced_total": sum(max(0, d) for d in lost), "knowledge_units_without_perception_total": sum(len(x[0] or []) for x in kn_ids)}
     rec_ok = out[f"recommended_{rec}"]
-    record("T1_observations_reach_the_request", all(v["request_within_bound"] == v["cases"] and v["manifest_lists_every_section"] == v["cases"] and v["delivered_sections_whole_and_exact"] == v["cases"] for v in out.values()),
-           detail="the observations.v1 sections were read back out of the request the transport receives and equal the computed sections", by_bound=out)
+    record("T1_observations_reach_the_request", all(v["request_within_bound"] == v["cases"] and v["manifest_lists_every_section"] == v["cases"] and v["delivered_sections_whole_and_exact"] == v["cases"] and v["delivered_sections_equal_core_perception_observe"] == v["cases"] for v in out.values()),
+           detail="the observations.v1 sections were read back out of the request the transport receives and equal the sections computed directly by core.perception.observe", by_bound=out)
     record("T6_no_silent_loss_to_request_limits", rec_ok["cases_with_nothing_omitted"] == rec_ok["cases"] and rec_ok["knowledge_units_identical_to_run_without_perception"] == rec_ok["cases"],
            detail="every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
-           recommended_input_bound=rec, frozen_bound=9000, per_case=per_case,
+           recommended_input_bound=rec, frozen_bound=9000, recovery_route_at_frozen_bound=recovery, per_case=per_case,
            bound_for_perception_without_knowledge=rec_nokn,
            cost_per_decision_usd={"frozen_9000_worst_case": cost(9000), f"recommended_{rec}_worst_case": cost(rec), f"perception_only_{rec_nokn}_worst_case": cost(rec_nokn), "note": "worst case: input at the bound and output at the spec maximum, ledger rates"},
            owner_decision=("At the frozen 9,000-token bound the perception sections do not fit (median %d of %d sections omitted); the missing sections are reachable only through extra paid "
                            "request rounds. Closing this needs the owner to authorize a higher bound (about %d) or paid rounds." % (out["frozen_9000"]["omitted_sections_per_case_median"],
                            len(MarketView(sample[0][1].causal_frames(sample[0][2]), sample[0][0], sample[0][2]).sections()), rec)))
     return rec
+
+
+def recovery_route_at_frozen_bound(mk, lib):
+    """At 9,000 the omitted sections can only come through extra request rounds. Script a model that reads the manifest and asks for each
+    omitted section by name (3 per round, the default cap), and price what that costs against one larger single call."""
+    s, m, cut = list(cases(mk, (0.6,)))[0]
+    fr = m.causal_frames(cut)
+    obs = evaluate_v1_setup(s, fr, cut, ltf_frame=15)
+
+    class Model:
+        def __init__(self):
+            self.calls, self.pending, self.manifest_delivered = [], None, []
+
+        def complete(self, req):
+            self.calls.append(copy.deepcopy(req))
+            if self.pending is None:
+                b = block_of(req["messages"][0]["content"])
+                self.pending = [r["name"] for r in b["section_manifest"] if not r["delivered"]]
+                self.manifest_delivered = [r["name"] for r in b["section_manifest"] if r["delivered"]]
+            if self.pending:
+                take, self.pending = self.pending[:3], self.pending[3:]
+                return _envelope({"knowledge_requests": [{"op": "observations", "sections": [n]} for n in take]})
+            return _envelope(_valid_ai_payload("NO_TRADE"))
+
+    mod = Model()
+    tools = KnowledgeTools(lib)
+    prov = AIDecisionProvider(transport=KnowledgeLoopTransport(mod, lib, max_rounds=6, tools=tools, allow_unmetered_rounds=True), allow_network=True, max_budget_usd=1.0,
+                              knowledge_library=lib, perception=True, max_input_tokens=9000)
+    prov.decide_with_frames(obs, fr, case_key="recovery")
+    allnames = set(MarketView(fr, s, cut).sections())
+    per_call = [sum(estimate_tokens(x["content"]) for x in c["messages"]) for c in mod.calls]
+    fetched = set()
+    for x in mod.calls[-1]["messages"]:
+        if x["content"].startswith("KNOWLEDGE_RESULTS_JSON"):
+            for item in json.loads(x["content"].split("\n", 1)[1]):
+                fetched |= set((item["results"][0].get("sections") or {}).keys())
+    price = PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"]
+    total_in = sum(per_call)
+    cost_rounds = round(total_in / 1e6 * price["input_cache_miss"] + len(mod.calls) * PROPOSED_INFERENCE_SPEC["max_output_tokens_per_request"] / 1e6 * price["output"], 5)
+    return {"rounds_of_requests": len(mod.calls) - 1, "calls": len(mod.calls), "tokens_per_call": per_call, "calls_within_9000": sum(t <= 9000 for t in per_call),
+            "delivered_in_first_prompt_plus_fetched_equals_all_sections": (set(mod.manifest_delivered) | fetched) == allnames, "sections_fetched": len(fetched), "sections_total": len(allnames),
+            "total_input_tokens": total_in, "worst_case_cost_usd": cost_rounds,
+            "reading": "each extra round resends the whole conversation, so later calls exceed the 9,000-token per-request bound; the route recovers every section but is neither inside the bound nor cheaper than one larger call"}
 
 
 # ---------------------------------------------------------------------------------------------------------------- 2
@@ -334,12 +392,24 @@ def t4_matrix(mk, lib):
             row["source_unit_ids_for_owner_review"] = []
         counts[r["status"]] += 1
         rows.append(row)
-    out = {"schema": "tradinglab.perception_coverage_matrix.v1", "rows": rows, "status_counts": dict(counts), "rows_total": len(rows),
+    import re as _re
+    audit_ids, cat = [], None
+    for line in (ROOT / "docs/METHODOLOGY_COVERAGE_AUDIT_2026-12-08.md").read_text().split("\n"):
+        if line.startswith("## "):
+            cat = line[3:4]
+        mm = _re.match(r"\| ([A-Z]{1,3}\d{1,2}) \|", line)
+        if mm and cat and cat.isdigit() and int(cat) <= 6 and mm.group(1) not in audit_ids:
+            audit_ids.append(mm.group(1))
+    row_ids = {r["id"] for r in ROWS}
+    unmapped = [a for a in audit_ids if a not in AUDIT_MAP]
+    bad_targets = [a for a, t in AUDIT_MAP.items() if isinstance(t, list) and not set(t) <= row_ids]
+    out = {"schema": "tradinglab.perception_coverage_matrix.v1", "rows": rows, "audit_concepts_categories_1_to_6": len(audit_ids), "audit_unmapped": unmapped,
+           "audit_map": AUDIT_MAP, "audit_categories_7_to_9": "entry and exit, management and surveillance: out of scope for perception, not mapped", "definition_searches": DEFINITION_SEARCHES, "status_counts": dict(counts), "rows_total": len(rows),
            "legend": "status words are defined at the top of scripts/perception_matrix.py; FUNCTION_MISSING detail is inside `gap`",
            "owner_decisions_needed": [r["id"] + " " + r["item"] for r in ROWS if r["status"] == "NEEDS_OWNER_DEFINITION"]}
     (ROOT / "registries/perception_coverage_matrix.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
     wired = [r for r in ROWS if r["probe"]]
-    record("T4_coverage_matrix", verified == len(wired), rows=len(rows), status_counts=dict(counts), probes_run=len(wired), probes_ok_on_real_data=verified,
+    record("T4_coverage_matrix", verified == len(wired) and not unmapped and not bad_targets, audit_concepts_mapped=len(audit_ids) - len(unmapped), audit_unmapped=unmapped, rows=len(rows), status_counts=dict(counts), probes_run=len(wired), probes_ok_on_real_data=verified,
            needs_owner_definition=out["owner_decisions_needed"], file="registries/perception_coverage_matrix.json")
 
 

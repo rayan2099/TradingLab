@@ -1521,14 +1521,24 @@ class AIDecisionProvider:
         blinded = build_blinded_ai_payload(obs.symbol, frames, obs.cutoff_ms, ltf_frame=obs.ltf_frame)
         knowledge = None
         view = None
-        reserve = 0
+        manifest_reserve = 0
+        preamble = 0
+        bind = getattr(self.transport, "bind_market", None)
         if self.perception:
-            # The manifest of every computed section is the guarantee against silent loss, so its (small) cost is reserved first.
-            # When the bound is roomy the knowledge budget is unchanged; at a tight bound the reserve comes out of knowledge, and the
-            # audit log says so.
+            # The manifest of every computed section is the guarantee against silent loss, so its cost (measured on the real prompt) is
+            # reserved before knowledge. At a roomy bound the knowledge budget is unchanged; at a tight bound the reserve comes out of
+            # knowledge, and the audit log says so.
             from core.market_tools import MarketView, pack_observations
             view = MarketView(frames, obs.symbol, obs.cutoff_ms)
-            reserve = pack_observations(view, 0, estimate_tokens)["tokens"] + 150
+            if callable(bind):
+                bind(view)
+            pack0 = pack_observations(view, 0, estimate_tokens, with_ops_hint=callable(bind))
+            added = estimate_tokens(build_ai_prompt(blinded, observations=pack0["block"])) - estimate_tokens(build_ai_prompt(blinded))
+            preamble = added - pack0["tokens"]
+            manifest_reserve = added + 40
+        overhead_fn = getattr(self.transport, "overhead_tokens", None)
+        loop_overhead = int(overhead_fn(estimate_tokens)) if callable(overhead_fn) else 0   # a request loop appends its tool protocol after this bound is checked
+        reserve = manifest_reserve + loop_overhead
         if self.knowledge_library is not None:
             from core.knowledge_library import knowledge_context
             # The input-token bound is the owner's cost envelope and is NOT raised here: knowledge gets what is left of it.
@@ -1549,21 +1559,18 @@ class AIDecisionProvider:
         packed = None
         perception_skipped = False
         if self.perception:
-            # Order of claims on the input-token bound: V1 prompt, then knowledge (exactly as without perception), then perception
-            # sections that fit WHOLE. The manifest of all sections is always sent; omitted sections are named, never silently cut.
-            bind = getattr(self.transport, "bind_market", None)
-            if callable(bind):
-                bind(view)
-            room = self.max_input_tokens - estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge))
+            # Order of claims on the input-token bound: V1 prompt, then knowledge (exactly as without perception when the bound is roomy),
+            # then perception sections that fit WHOLE. The manifest of all sections is always sent; omitted sections are named, never cut.
+            room = self.max_input_tokens - loop_overhead - estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge)) - preamble
             if self.observation_budget_tokens is not None:
                 room = min(room, int(self.observation_budget_tokens))
             budget = room
             for _ in range(8):
                 packed = pack_observations(view, max(budget, 0), estimate_tokens, with_ops_hint=callable(bind))
-                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"])) - self.max_input_tokens
+                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"])) + loop_overhead - self.max_input_tokens
                 if over <= 0:
                     break
-                budget -= over + 60
+                budget -= over + 20
             else:
                 packed = None
                 self.perception_skipped_no_room = getattr(self, "perception_skipped_no_room", 0) + 1
@@ -1652,7 +1659,8 @@ class AIDecisionProvider:
             audit_entry["perception_full_sha256"] = packed["full_sha256"]
             audit_entry["perception_tokens_delivered"] = packed["tokens"]
             audit_entry["perception_tokens_full"] = packed["full_tokens"]
-            audit_entry["perception_manifest_reserve_tokens"] = reserve
+            audit_entry["perception_manifest_reserve_tokens"] = manifest_reserve
+            audit_entry["request_loop_overhead_tokens"] = loop_overhead
         self.audit_log.append(audit_entry)
         return decision
 

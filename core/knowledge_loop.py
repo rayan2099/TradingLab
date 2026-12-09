@@ -68,6 +68,14 @@ class KnowledgeLoopTransport:
     def bind_market(self, view) -> None:
         self.market = view
 
+    def overhead_tokens(self, token_fn) -> int:
+        """Tokens the loop itself appends to the first prompt (its tool protocol), so the provider can count them against the input bound."""
+        text = PROTOCOL.replace("{maxreq}", str(self.tools.max_req))
+        if self.market is not None:
+            from core.market_tools import protocol_text
+            text += protocol_text(self.tools.max_req)
+        return int(token_fn(text))
+
     def _execute(self, asked):
         """Knowledge ops go to the library, market ops to the bound MarketView; order is preserved and the per-round cap is shared."""
         from core.market_tools import OPS as MARKET_OPS

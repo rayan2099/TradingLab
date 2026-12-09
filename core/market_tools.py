@@ -36,17 +36,24 @@ from terms_v53 import THRESHOLD, THRESHOLD_SOURCE  # noqa: E402
 SCHEMA = "tradinglab.market_tools.v1"
 FRAMES = (5, 15, 60, 1440, 10080)
 FRAME_NAME = {5: "5m", 15: "15m", 60: "60m", 1440: "1d", 10080: "1w"}
+APPROVED_FRAMES = (60, 1440)   # D-116 and the host facts use the daily and 60-minute frames only
 STRUCTURE_LABEL = {"definition": DEFINITION_ID, "kind": "operational_definition",
-                   "status": "owner-approved V1 operational definition (D-116); not teacher-certified; a declining leg alone is never a downtrend"}
+                   "status": "owner-approved V1 operational definition (D-116) for the 60m and daily frames; not teacher-certified; a declining leg alone is never a downtrend"}
+STRUCTURE_LABEL_OUTSIDE = {"definition": DEFINITION_ID, "kind": "operational_definition",
+                           "status": "the D-116 rule applied OUTSIDE its approved frames (it is approved for 60m and daily only); no owner approval for this frame; not teacher-certified"}
+
+
+def structure_label(frame: int) -> Dict[str, Any]:
+    return STRUCTURE_LABEL if frame in APPROVED_FRAMES else STRUCTURE_LABEL_OUTSIDE
 
 OPS: Dict[str, Dict[str, Any]] = {
     "describe": {"params": {}, "what": "frames available, candle counts, data gaps, op list"},
     "observations": {"params": {"sections": "optional list of section names; omit for the manifest"}, "what": "computed observations.v1 sections"},
-    "candles": {"params": {"frame": "5|15|60|1440|10080", "n": "1..200 (40)", "end_id": "candle id (latest)", "offset": "0"}, "what": "raw closed OHLCV with candle ids"},
+    "candles": {"params": {"frame": "5|15|60|1440|10080", "n": "1..200 (40)", "end_id": "candle id (latest)", "offset": "0"}, "what": "raw closed OHLCV with candle ids, plus body and wick shares of the range (arithmetic, no shape class)"},
     "structure": {"params": {"frame": "any"}, "what": "D-116 structural trend state with its swings (operational definition)"},
     "pivots": {"params": {"frame": "any", "width": "candles each side (1)", "lookback": "candles (120)", "offset": "0", "limit": "60"}, "what": "causal swing highs/lows and what price did after them"},
     "areas": {"params": {"frame": "any", "lookback": "120", "max_distance_pct": "10", "pivot_widths": "[1,2,3]", "volume_lookback": "10", "offset": "0", "limit": "40"}, "what": "candidate origin candles with their full close history"},
-    "gaps": {"params": {"frame": "any", "n": "20", "offset": "0"}, "what": "open gaps, range gaps and the teacher's candle classes per candle"},
+    "gaps": {"params": {"frame": "any", "n": "20", "offset": "0"}, "what": "open gaps, range gaps and the candle classes recorded in the CVR compilation, per candle"},
     "volume": {"params": {"frame": "any", "lookback": f"candles before (engineering default {TEACHER_VIEW_VOLUME_LOOKBACK})", "n": "20", "offset": "0"}, "what": "volume rank among the previous candles; no class is assigned"},
     "breaks": {"params": {"frame": "any", "level": "price (required)", "lookback": "120"}, "what": "closes across a price, failed breaks (wick across, close back) and later touches"},
     "candle_history": {"params": {"frame": "any", "candle_id": "required"}, "what": "what price did after one candle's range: closes above/below, return touches"},
@@ -167,7 +174,9 @@ class MarketView:
         return self._answer("describe", {}, "fact", {"frames": frames, "data_gaps": gaps, "ops": OPS,
                             "partial_current_week": ({"first_day": self.partial_week["d0"], "days": self.partial_week["days"], "note": "excluded from the 1w frame until the week is complete"}
                                                      if self.partial_week else None),
-                            "teacher_candle_thresholds_pct": {FRAME_NAME[f]: THRESHOLD[f] for f in FRAMES}, "teacher_threshold_source": {FRAME_NAME[f]: THRESHOLD_SOURCE[f] for f in FRAMES}})
+                            "candle_class_thresholds_pct": {FRAME_NAME[f]: THRESHOLD[f] for f in FRAMES},
+                            "candle_class_threshold_authority": "AA_DERIVED: figures recorded in the project's compilation of his lessons (CVR sections 1.1, 1.2, 3.1; library units cvr:L34, cvr:L43, cvr:L170), not verbatim lesson text; check against the lesson before relying on them",
+                            "candle_class_threshold_source": {FRAME_NAME[f]: THRESHOLD_SOURCE[f] for f in FRAMES}})
 
     def op_candles(self, params):
         f = self._frame(params)
@@ -184,7 +193,13 @@ class MarketView:
         offset = self._int(params, "offset", 0, 0, 10 ** 6)
         stop = end - offset
         view = bars[max(0, stop - n):stop]
+        def geo(b):
+            rng = b["h"] - b["l"]
+            if rng <= 0:
+                return [None, None, None]
+            return [round((abs(b["c"] - b["o"])) / rng * 100, 2), round((b["h"] - max(b["o"], b["c"])) / rng * 100, 2), round((min(b["o"], b["c"]) - b["l"]) / rng * 100, 2)]
         rows = [{"candle": self.cid(b, f), "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"],
+                 "body_pct_of_range": geo(b)[0], "upper_wick_pct_of_range": geo(b)[1], "lower_wick_pct_of_range": geo(b)[2],
                  "short_session": bool(b.get("short_session_bar"))} for b in view]
         return self._answer("candles", {"frame": f, "n": n, "end_id": params.get("end_id"), "offset": offset}, "fact",
                             {"candles": table(rows), "rows_total": len(bars), "rows_returned": len(rows),
@@ -194,12 +209,12 @@ class MarketView:
         f = self._frame(params)
         gap = self._need(f, 3)
         if gap:
-            return self._answer("structure", {"frame": f}, "operational_definition", gap, label=STRUCTURE_LABEL)
+            return self._answer("structure", {"frame": f}, "operational_definition", gap, label=structure_label(f))
         res = classify_structure(self.bars(f), self.cutoff)
         name = lambda sw: [{"candle": self.cid({"t": s["t"]}, f) if f != 10080 else self._wk_id(s["t"]), "price": s["price"], "known_after_ms": s["known_at"]} for s in sw]
         out = {k: v for k, v in res.items() if k not in ("swing_highs", "swing_lows")}
         out["swing_highs"], out["swing_lows"] = name(res["swing_highs"]), name(res["swing_lows"])
-        return self._answer("structure", {"frame": f}, "operational_definition", {"result": out}, label=STRUCTURE_LABEL)
+        return self._answer("structure", {"frame": f}, "operational_definition", {"result": out}, label=structure_label(f))
 
     def _wk_id(self, t):
         return next((self.cid(b, 10080) for b in self.weeks if b["t"] == t), None)
@@ -263,11 +278,11 @@ class MarketView:
                          "range_excludes_prev_close": g["gap"], "range_gap_pct": round(g["gap_pct"] * 100, 3),
                          "open_to_close_pct": P._pct(b["c"] - b["o"], b["o"]), "close_change_pct": chg,
                          "first_of_session": P._day(a) != P._day(b) if f < 1440 else None,
-                         "teacher_classes": classes})
+                         "candle_classes_cvr": classes})
         stop = len(rows) - offset
         sel = rows[max(0, stop - n):stop]
         return self._answer("gaps", {"frame": f, "n": n, "offset": offset}, "fact",
-                            {"note": f"teacher_classes use the teacher's {THRESHOLD[f]:g}% threshold for this frame ({THRESHOLD_SOURCE[f]}); candle classes are candidates, not trade signals",
+                            {"note": f"candle_classes_cvr use the {THRESHOLD[f]:g}% figure the project's CVR compilation (AA_DERIVED, {THRESHOLD_SOURCE[f]}) records for this frame; candle classes are candidates, not trade signals",
                              "candles": table(sel), "rows_total": len(rows), "rows_returned": len(sel), "next_offset": offset + n if stop - n > 0 else None})
 
     def op_volume(self, params):
@@ -375,7 +390,7 @@ class MarketView:
         bars, closes = self.bars(f), self._closes(f)
         rows = [{"candle": self.cid(bars[i - 1], f), "sma": round(_sma(closes[:i], p), 6)} for i in range(max(p, len(bars) - n + 1), len(bars) + 1)]
         return self._answer("sma", {"frame": f, "period": p, "n": n}, "fact", {"values": table(rows), "last_close": closes[-1],
-                            "note": "arithmetic mean of the last `period` closes ending at each candle; the period is yours"})
+                            "note": "arithmetic mean of the last `period` closes ending at each candle; the period is yours. For reference only (not a default): his message MSG.4632 pairs 15m with 200, 1h with 100, daily with 50 (type of average not stated); MSG.7103 tells students not to spend effort on averages."})
 
     def op_rsi(self, params):
         f, p = self._frame(params), self._period(params)
@@ -478,7 +493,7 @@ class MarketView:
         out: Dict[str, Dict[str, Any]] = {}
         for f in (1440, 60, 15, 5):
             if self.bars(f) and len(self.bars(f)) >= 3:
-                out[f"structure.{FRAME_NAME[f]}"] = {"kind": "operational_definition", "label": STRUCTURE_LABEL, "result": self.op_structure({"frame": f})["result"]}
+                out[f"structure.{FRAME_NAME[f]}"] = {"kind": "operational_definition", "label": structure_label(f), "result": self.op_structure({"frame": f})["result"]}
         for name, tf in o["lower_timeframes"].items():
             out[f"lower.{name}.mother_sequences"] = tf["mother_sequences"]
             out[f"lower.{name}.candle_relations"] = tf["candle_relations"]

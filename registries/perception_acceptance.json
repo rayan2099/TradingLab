@@ -18,17 +18,18 @@
  "tests": {
   "T1_observations_reach_the_request": {
    "pass": true,
-   "detail": "the observations.v1 sections were read back out of the request the transport receives and equal the computed sections",
+   "detail": "the observations.v1 sections were read back out of the request the transport receives and equal the sections computed directly by core.perception.observe",
    "by_bound": {
     "frozen_9000": {
      "cases": 10,
      "request_within_bound": 10,
      "manifest_lists_every_section": 10,
      "delivered_sections_whole_and_exact": 10,
+     "delivered_sections_equal_core_perception_observe": 10,
      "cases_with_nothing_omitted": 0,
      "omitted_sections_per_case_median": 9,
      "knowledge_units_identical_to_run_without_perception": 0,
-     "knowledge_units_displaced_total": 12,
+     "knowledge_units_displaced_total": 14,
      "knowledge_units_without_perception_total": 31
     },
     "recommended_28000": {
@@ -36,6 +37,7 @@
      "request_within_bound": 10,
      "manifest_lists_every_section": 10,
      "delivered_sections_whole_and_exact": 10,
+     "delivered_sections_equal_core_perception_observe": 10,
      "cases_with_nothing_omitted": 10,
      "omitted_sections_per_case_median": 0,
      "knowledge_units_identical_to_run_without_perception": 10,
@@ -49,74 +51,91 @@
    "detail": "every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
    "recommended_input_bound": 28000,
    "frozen_bound": 9000,
+   "recovery_route_at_frozen_bound": {
+    "rounds_of_requests": 3,
+    "calls": 4,
+    "tokens_per_call": [
+     8827,
+     12846,
+     21223,
+     21998
+    ],
+    "calls_within_9000": 1,
+    "delivered_in_first_prompt_plus_fetched_equals_all_sections": true,
+    "sections_fetched": 7,
+    "sections_total": 9,
+    "total_input_tokens": 64894,
+    "worst_case_cost_usd": 0.02523,
+    "reading": "each extra round resends the whole conversation, so later calls exceed the 9,000-token per-request bound; the route recovers every section but is neither inside the bound nor cheaper than one larger call"
+   },
    "per_case": [
     {
      "symbol": "AAPL",
-     "full_observation_tokens": 11637,
-     "request_tokens_all_delivered": 22922,
+     "full_observation_tokens": 11673,
+     "request_tokens_all_delivered": 22958,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AAPL",
-     "full_observation_tokens": 13951,
-     "request_tokens_all_delivered": 25384,
+     "full_observation_tokens": 13988,
+     "request_tokens_all_delivered": 25420,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "ADBE",
-     "full_observation_tokens": 11855,
-     "request_tokens_all_delivered": 23511,
+     "full_observation_tokens": 11890,
+     "request_tokens_all_delivered": 23547,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "ADBE",
-     "full_observation_tokens": 14295,
-     "request_tokens_all_delivered": 25834,
+     "full_observation_tokens": 14331,
+     "request_tokens_all_delivered": 25870,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMD",
-     "full_observation_tokens": 12347,
-     "request_tokens_all_delivered": 23774,
+     "full_observation_tokens": 12383,
+     "request_tokens_all_delivered": 23810,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMD",
-     "full_observation_tokens": 11458,
-     "request_tokens_all_delivered": 23778,
+     "full_observation_tokens": 11494,
+     "request_tokens_all_delivered": 23814,
      "omitted_at_60000": [],
      "knowledge_units": 7
     },
     {
      "symbol": "AMZN",
-     "full_observation_tokens": 13787,
-     "request_tokens_all_delivered": 25682,
+     "full_observation_tokens": 13824,
+     "request_tokens_all_delivered": 25718,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMZN",
-     "full_observation_tokens": 15314,
-     "request_tokens_all_delivered": 26411,
+     "full_observation_tokens": 15350,
+     "request_tokens_all_delivered": 26447,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AVGO",
-     "full_observation_tokens": 13845,
-     "request_tokens_all_delivered": 25435,
+     "full_observation_tokens": 13881,
+     "request_tokens_all_delivered": 25471,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AVGO",
-     "full_observation_tokens": 14212,
-     "request_tokens_all_delivered": 25208,
+     "full_observation_tokens": 14246,
+     "request_tokens_all_delivered": 25244,
      "omitted_at_60000": [],
      "knowledge_units": 8
     }
@@ -198,21 +217,24 @@
   },
   "T4_coverage_matrix": {
    "pass": true,
-   "rows": 25,
+   "audit_concepts_mapped": 54,
+   "audit_unmapped": [],
+   "rows": 28,
    "status_counts": {
     "PROVIDED": 10,
-    "PARTIAL": 3,
+    "PARTIAL": 4,
     "PROVIDED_PARAMETER_BY_REQUESTER": 6,
-    "NEEDS_OWNER_DEFINITION": 5,
-    "DATA_PATH_GAP": 1
+    "NEEDS_OWNER_DEFINITION": 6,
+    "DATA_PATH_GAP": 2
    },
-   "probes_run": 21,
-   "probes_ok_on_real_data": 21,
+   "probes_run": 22,
+   "probes_ok_on_real_data": 22,
    "needs_owner_definition": [
     "P08 خط الاتجاه الصاعد كمنطقة / uptrend line as a zone",
     "P11 القمم والقيعان البنيوية مقابل الداخلية / structural vs internal",
     "P17 الكميات وتصنيفها / volume and its classes",
     "P24 خطوط المقاومة والدعم المائلة / sloping lines",
+    "P27 القيمة المتداولة وجودة السوق / traded value and market quality",
     "P25 تدريج المناطق (طازجة، خروج مرتين، أقل من 6 شموع) / zone grading"
    ],
    "file": "registries/perception_coverage_matrix.json"

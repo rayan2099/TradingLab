@@ -119,8 +119,8 @@ class IndependentChecks(unittest.TestCase):
         self.assertAlmostEqual(up["range_gap_pct"], 2.5, places=3)
         dn = rows["1d:2026-05-06"]
         self.assertEqual((dn["open_vs_prev_range"], dn["range_excludes_prev_close"]), ("below_prev_low", "down"))
-        self.assertEqual(up["teacher_classes"], ["buying"])      # +3.5% close change >= the teacher's 3% daily threshold
-        self.assertEqual(dn["teacher_classes"], ["selling"])     # -4.8%
+        self.assertEqual(up["candle_classes_cvr"], ["buying"])      # +3.5% close change >= the teacher's 3% daily threshold
+        self.assertEqual(dn["candle_classes_cvr"], ["selling"])     # -4.8%
 
     def test_volume_rank_by_hand(self):
         vols = [5, 3, 8, 2, 9, 1, 7, 6, 4, 10, 12]
@@ -207,6 +207,9 @@ class StructureLabels(unittest.TestCase):
         r = ex(v, op="structure", frame=1440)
         self.assertEqual(r["kind"], "operational_definition")
         self.assertIn("not teacher-certified", r["label"]["status"])
+        self.assertIn("approved", r["label"]["status"])
+        outside = ex(MarketView({15: [mk("2026-05-04", "09:30", 15, 10, 11, 9, 10) for _ in range(5)]}, "T", 10 ** 15), op="structure", frame=15)
+        self.assertIn("OUTSIDE its approved frames", outside["label"]["status"])
         self.assertIn(r["result"]["state"], ("ESTABLISHED_UP", "ESTABLISHED_DOWN", "CORRECTIVE_IN_UPTREND", "UNDETERMINED", "INSUFFICIENT"))
 
 
