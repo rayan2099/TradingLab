@@ -383,7 +383,7 @@
   "before_v1_prompt_fixed_bundle": 0,
   "before_47_rule_retrieval_top5": 0,
   "after_library_top5": 19,
-  "after_library_top1": 15,
+  "after_library_top1": 18,
   "after_by_class": {
    "AA": "16/16",
    "ENG": "2/2",
@@ -487,7 +487,7 @@
     "before_v1_prompt_bundle": false,
     "before_47_rule_retrieval_top5": false,
     "after_library_top5": true,
-    "authority_of_gold_hit": "ENGINEERING",
+    "authority_of_gold_hit": "AA_DERIVED",
     "hit_in_default_aa_only_search": true
    },
    {
@@ -604,22 +604,22 @@
     ],
     "authorities": [
      "AA_DERIVED",
-     "ENGINEERING",
      "UNCLASSIFIED"
     ]
    },
    {
     "query": "volume candle close above its high",
     "sources": [
-     "compact_v1",
      "cvr",
      "methodology_knowledge",
      "strategy_specs",
+     "trading_rules_master",
      "volume_rules"
     ],
     "authorities": [
      "AA_DERIVED",
      "ENGINEERING",
+     "MOD",
      "UNCLASSIFIED"
     ]
    },
@@ -630,11 +630,12 @@
      "cvr",
      "hypotheses",
      "methodology_knowledge",
-     "trading_rules_master"
+     "mod_kb"
     ],
     "authorities": [
      "AA_DERIVED",
      "ENGINEERING",
+     "MOD",
      "UNCLASSIFIED"
     ]
    },
@@ -647,7 +648,8 @@
     ],
     "authorities": [
      "AA_DERIVED",
-     "ENGINEERING"
+     "ENGINEERING",
+     "OTHER_TEACHER"
     ]
    },
    {
@@ -681,10 +683,12 @@
     "query": "كميات عالية",
     "sources": [
      "aa_lessons_1_5_raw",
+     "course_rule_registry_v08",
      "telegram_aa",
      "telegram_mod"
     ],
     "authorities": [
+     "AA_DERIVED",
      "AA_ORIGINAL",
      "MOD"
     ]
@@ -708,23 +712,23 @@
   "all_queries_have_3plus_sources": true
  },
  "prompt_delivery": {
-  "units_in_model_request": 6,
-  "request_prompt_chars": 20770,
+  "units_in_model_request": 5,
+  "request_prompt_chars": 21055,
   "units_outside_the_47_rule_registry": 5,
   "by_source": {
-   "cvr": 5,
-   "course_rule_registry_v08": 1
+   "cvr": 4,
+   "trading_rules_master": 1
   },
   "by_authority": {
-   "AA_DERIVED": 6
+   "AA_DERIVED": 5
   },
-  "units_whose_exact_text_is_in_the_request": 6,
+  "units_whose_exact_text_is_in_the_request": 5,
   "all_units_exact": true,
   "prompt_chars_default": 13924,
-  "request_chars_with_knowledge": 20770,
-  "estimated_input_tokens_with_knowledge": 8844,
+  "request_chars_with_knowledge": 21055,
+  "estimated_input_tokens_with_knowledge": 8928,
   "max_input_tokens": 9000,
-  "omitted_unit_ids_count": 12,
+  "omitted_unit_ids_count": 13,
   "v1_fixed_bundle_rules_before": 11,
   "base_prompt_estimated_tokens": 5966,
   "knowledge_token_budget": 3000
@@ -733,20 +737,20 @@
   "v1_scope_claims": 8,
   "delivered_now_v1_scope": 1,
   "delivered_before_v1_scope": 0,
-  "delivered_now_all": 8,
+  "delivered_now_all": 5,
   "delivered_before_all": 0,
   "note": "claims outside the V1 pattern scope (shooting star, doji, divergence) are not pushed into the V1 prompt by design; they are reachable by search/fetch",
   "items": [
    {
     "gold_cvr_line": 242,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": true,
+    "delivered_in_default_v1_prompt_now": false,
     "delivered_before": false
    },
    {
     "gold_cvr_line": 242,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": true,
+    "delivered_in_default_v1_prompt_now": false,
     "delivered_before": false
    },
    {
@@ -788,7 +792,7 @@
    {
     "gold_cvr_line": 191,
     "v1_scope": false,
-    "delivered_in_default_v1_prompt_now": true,
+    "delivered_in_default_v1_prompt_now": false,
     "delivered_before": false
    },
    {
@@ -863,8 +867,8 @@
     "aa_hits_in_first_search": null
    },
    "with_library": {
-    "events": 65,
-    "knowledge_events": 8,
+    "events": 69,
+    "knowledge_events": 12,
     "aa_hits_in_first_search": [
      "AA_DERIVED",
      "AA_DERIVED",
@@ -901,8 +905,8 @@
  "live_agent_default": {
   "default_on": {
    "returncode": 0,
-   "events": 65,
-   "knowledge_events": 8,
+   "events": 69,
+   "knowledge_events": 12,
    "stderr_tail": ""
   },
   "frozen": {

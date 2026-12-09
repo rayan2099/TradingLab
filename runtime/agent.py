@@ -109,7 +109,12 @@ class Agent:
         hits=lib.search(q,k=6,concept_ids=cids,authorities=None)
         view=lambda u:{'unit_id':u['id'],'authority':u['authority'],'kind':u['kind'],'source':u['source'],'heading':u['heading'],'text':u['text']}
         self.emit('KNOWLEDGE_SEARCH','Search the methodology library (all authorities, labelled) for passages on the selected candidate; results are context, not rules.',{'query':q,'concept_ids':cids,'hits':[dict(view(lib.units[i]),score=sc) for i,sc in hits]})
-        top=next((i for i,_ in hits if lib.units[i]['authority'] in ('AA_ORIGINAL','AA_DERIVED')),None)
+        # second search in Arabic over Abu Abdullah's own words (lessons, his group messages): the library's bilingual expansions supply the terms
+        forms=[f for cid in cids for f in lib.expansions.get(cid,[]) if isinstance(f,str) and any('\u0600'<=ch<='\u06ff' for ch in f)][:3]
+        qa=' '.join(forms) or q
+        orig=lib.search(qa,k=6,authorities=('AA_ORIGINAL',),per_group_cap=3)
+        self.emit('KNOWLEDGE_SEARCH','Search Abu Abdullah\'s own words (lessons and his messages) in Arabic for the same candidate; verbatim text, context only.',{'query':qa,'authorities':['AA_ORIGINAL'],'hits':[dict(view(lib.units[i]),score=sc) for i,sc in orig]})
+        top=orig[0][0] if orig else next((i for i,_ in hits if lib.units[i]['authority'] in ('AA_ORIGINAL','AA_DERIVED')),None)
         if top:
             ctx=lib.fetch(top,before=1,after=1)
             self.emit('KNOWLEDGE_FETCH','Fetch the top Abu Abdullah passage with its neighbouring text to read its conditions and exceptions.',{'unit_id':top,'context':[view(u) for u in ctx]})

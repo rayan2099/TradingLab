@@ -1,0 +1,93 @@
+{
+ "new_file_chars": 113200,
+ "preface_chars_owner_instructions_not_knowledge": 916,
+ "new_transcript_chars": 112284,
+ "old_transcript_chars": 112284,
+ "new_transcript_words": 26019,
+ "old_transcript_words": 26019,
+ "paragraphs_new": 23,
+ "paragraphs_identical_to_indexed": 23,
+ "paragraph_identity_pct": 100.0,
+ "body_identical_string": true,
+ "shingle6_share_of_new_found_in_indexed_pct": 100.0,
+ "shingle6_share_of_indexed_found_in_new_pct": 100.0,
+ "new_knowledge_chars_beyond_indexed": 0,
+ "missing_from_new_chars_vs_indexed": 0,
+ "availability": {
+  "units": 142,
+  "units_whose_exact_text_is_in_the_owner_file": 142,
+  "owner_file_non_whitespace_chars_inside_units_pct": 100.0,
+  "chars_not_in_any_unit": 0
+ },
+ "retrieval_6word_fragments": {
+  "trials": 390,
+  "hit@1": 332,
+  "hit@5": 378,
+  "recall@1_pct": 85.1,
+  "recall@5_pct": 96.9,
+  "neighbour_context_exact_in_owner_file": 390
+ },
+ "request_tool_search": {
+  "trials": 57,
+  "gold_served_with_exact_text": 57
+ },
+ "real_run_path": {
+  "provider_request_loop": {
+   "trials": 5,
+   "gold_lesson_unit_served_exact_and_decision_valid": 4
+  },
+  "live_agent_default": {
+   "hits_by_source_in_default_run": {
+    "course_rule_registry_v08": 8,
+    "cvr": 16,
+    "aa_lessons_1_5_raw": 8,
+    "telegram_aa": 16
+   },
+   "lesson_text_hits": 8
+  }
+ },
+ "possible_transcription_flags": {
+  "note": "flags only; nothing corrected. Speech repetitions are normal in a spoken lecture and may not be errors.",
+  "single_use_words_one_edit_from_a_frequent_word": 247,
+  "immediate_word_repetitions": 61,
+  "term_spelling_variant_counts": {
+   "فيكي": {
+    "فيكي": 11,
+    "فيقي": 0,
+    "فيكى": 11,
+    "فاكي": 0,
+    "فيجي": 0
+   },
+   "شوتنج ستار": {
+    "شوتنج": 0,
+    "شوتنق": 0,
+    "شوتينج": 0
+   },
+   "دوجي": {
+    "دوجي": 13,
+    "دوجى": 13,
+    "دوجه": 0
+   },
+   "ديفرجنس": {
+    "ديفرجنس": 0,
+    "دايفرجنس": 22,
+    "ديفيرجنس": 0,
+    "دايفرجنيس": 0
+   },
+   "إنجلفنج": {
+    "انجلفنج": 0,
+    "إنجلفنج": 0,
+    "انغلفنغ": 0,
+    "انجلفينج": 0,
+    "انجلفنق": 0
+   },
+   "بن بار": {
+    "بن بار": 0,
+    "بينبار": 3,
+    "بنبار": 12
+   }
+  },
+  "paragraphs_over_6000_chars_without_breaks": 12,
+  "sentence_punctuation_density_per_1000_chars": 33.1
+ }
+}

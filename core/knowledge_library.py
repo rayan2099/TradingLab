@@ -315,6 +315,21 @@ class Library:
         for uid, u in self.units.items():                       # a linked rule id is a strong, explicit signal
             if concept_ids and set(u.get("rule_ids", ())) & set(concept_ids) and (not allowed or u["authority"] in allowed):
                 scores[uid] += 6.0
+        # phrase evidence: among the strongest candidates, reward the longest run of the query's own consecutive words
+        raw = tokens(query)
+        if len(raw) >= 2:
+            for uid in [u for u, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))[:80]]:
+                ut = tokens(self.units[uid]["heading"] + " " + self.units[uid]["text"])
+                best = 0
+                for i in range(len(raw)):
+                    for j in range(len(ut)):
+                        if ut[j] == raw[i]:
+                            n = 1
+                            while i + n < len(raw) and j + n < len(ut) and ut[j + n] == raw[i + n]:
+                                n += 1
+                            best = max(best, n)
+                if best >= 2:
+                    scores[uid] += 2.5 * (best - 1)
         ranked, per_src, per_grp = [], Counter(), Counter()
         for uid, s in sorted(scores.items(), key=lambda x: (-x[1], x[0])):
             u = self.units[uid]
