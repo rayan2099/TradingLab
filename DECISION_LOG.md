@@ -1218,3 +1218,8 @@
 - Owner consolidated amendments to H1-H3, the volume, auction, gap, confirmation, zone, outcome, matching and statistics rules, approved for research and specification freeze. Not teacher-certified.
 - Done: `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md` rewritten (choices left open by the amendments listed in section 11); `core/volume_study.py`, `core/volume_study_run.py` with 38 synthetic tests; no hypothesis run on market data, no event counts taken.
 - Still requires separate authorization: counts step, then the 2021 event study.
+
+### D-134 · Outcome-blind 2021 feasibility for H1-H3; supplemental rulings applied (2026-12-09, `$0.00`)
+- Owner: eight D-133 choices accepted for feasibility; extra reporting on attribution, matching, uncertainty, corporate actions and universe integrity; counts and matching only, no outcomes, no 2022 or 2023 reads.
+- Done: blind assembly (no outcome code path, tested); attribution classes kept per event; matching diagnostics; corporate-action review (`core/corporate_actions_check.py`) that applies a split only when prices show it; universe leakage and identity checks; uncertainty estimator changed to resample events and controls together and let the wider of session/block and stock intervals decide (specification section 6.3). Matching tolerances and effect thresholds unchanged.
+- Result: H1 matched 43%, H2 40% to 47%, H3 55%, all under the 70% rule; volume candles are larger than ordinary ones; 58% of ordinary events sit at a buyer zone. See [feasibility report](docs/VOLUME_FEASIBILITY_2021_2026-12-09.md). Decisions on matching, zone definition and sample are the owner's.

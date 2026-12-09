@@ -206,6 +206,21 @@ class MatchingAndStatistics(unittest.TestCase):
         self.assertEqual(one, S.cluster_bootstrap(rows, "session", True, n=500))
         self.assertTrue(one["low"] <= 1.0 <= one["high"] and one["p"] < 0.05)
 
+    def test_weighted_bootstrap_matches_the_paired_mean_and_sees_reused_controls(self):
+        events = [self.obs(f"s{i}", outcome=1.0 + (i % 2), symbol=f"E{i}") for i in range(40)]
+        controls = [self.obs(f"c{i}", outcome=float(i % 3), symbol=f"C{i}") for i in range(40)]
+        pairs = lambda picks: [{"event": e, "controls": [controls[j] for j in p], "relaxation_step": 0}
+                               for e, p in zip(events, picks)]
+        spread = pairs([[i] for i in range(40)])
+        reused = pairs([[i % 3] for i in range(40)])
+        for m in (spread, reused):
+            got = S.bootstrap_effect(m, False, lambda o: o["session"], n=500)
+            self.assertAlmostEqual(got["estimate"], S.effect(S.paired_differences(m)))
+        wide = S.bootstrap_effect(reused, False, lambda o: o["session"], n=500)
+        narrow = S.bootstrap_effect(spread, False, lambda o: o["session"], n=500)
+        self.assertGreater(wide["high"] - wide["low"], narrow["high"] - narrow["low"])
+        self.assertEqual(wide, S.bootstrap_effect(reused, False, lambda o: o["session"], n=500))
+
     def test_holm_and_verdicts(self):
         self.assertEqual(S.holm({"H1": 0.01, "H2": 0.04, "H3": 0.03}), {"H1": 0.03, "H3": 0.06, "H2": 0.06})
         self.assertEqual(S.verdict("H1", 0.01, -0.2, 0.2, 0.9, True, True), "INCONCLUSIVE")

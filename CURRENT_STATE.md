@@ -312,3 +312,5 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 - `D-131` (2026-12-08): Alpaca consolidated history VERIFIED reachable on the free tier (minimal probes only). Downloader IMPLEMENTED and TESTED offline. Bulk acquisition BLOCKED on free disk space; survivorship UNRESOLVED. No experiment run.
 
 - `D-132`/`D-133` (2026-12-09): 2020-2023 consolidated data acquired and VERIFIED (integrity, hashes, partitions); survivorship limits disclosed. Volume study specification FROZEN; implementation TESTED on synthetic data only. No hypothesis executed. BLOCKED on owner authorization for the counts step.
+
+- `D-134` (2026-12-09): outcome-blind 2021 enumeration and matching feasibility DONE (counts only). H1-H3 NOT adequately sized under frozen thresholds (match rates 40-55% vs 70%). Corporate-action and universe integrity checks passed with disclosed limits. No outcome computed; 2022/2023 untouched. BLOCKED on owner decisions.

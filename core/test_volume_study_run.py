@@ -99,6 +99,44 @@ class Assembly(unittest.TestCase):
                 self.assertLess(z["known_at_close_of"], o["session"])
                 self.assertLess(z["origin"], o["session"])
 
+    def test_blind_mode_reads_no_outcome_and_matches_the_full_run(self):
+        market = self.market
+        calls = []
+        real = (S.horizon_15m, S.horizon_daily, S.outcome)
+        S.horizon_15m = S.horizon_daily = S.outcome = lambda *a, **k: calls.append(1) or (_ for _ in ()).throw(AssertionError)
+        try:
+            blind, blind_counts = R.intraday_observations(self.stocks[0], market, QUARTERS, DAYS[135], DAYS[-1], blind=True)
+            blind_daily, _ = R.daily_observations(self.stocks[0], market, QUARTERS, DAYS[135], DAYS[-1], blind=True)
+        finally:
+            S.horizon_15m, S.horizon_daily, S.outcome = real
+        self.assertEqual(calls, [])
+        self.assertFalse({"outcome", "ret", "best", "worst"} & set().union(*(o.keys() for o in blind + blind_daily)))
+        full, full_counts = self.intraday[0]
+        def strip(rows):
+            out = [{k: v for k, v in o.items() if k not in ("outcome", "ret", "best", "worst")} for o in rows]
+            for o in out:
+                if o["status"] == "ORDINARY":
+                    o["zones"], o["volume"] = len(o["zones"]) if isinstance(o["zones"], list) else o["zones"], {"status": "ORDINARY"}
+            return out
+        self.assertEqual((strip(full), full_counts), (blind, blind_counts))
+        with self.assertRaises(ValueError):
+            R.evaluate(blind, blind_daily, resamples=10)
+
+    def test_every_reference_of_an_event_is_kept_as_attribution(self):
+        rows, _ = self.intraday[0]
+        classes = {o["attribution"]["class"] for o in rows}
+        self.assertTrue(classes <= {"HIGH_ONLY", "ORDINARY_ONLY", "MIXED"})
+        for o in rows:
+            a = o["attribution"]
+            self.assertEqual(a["references"], a["high"] + a["ordinary"] + (a["references"] - a["high"] - a["ordinary"]))
+            self.assertEqual(o["status"] == "HIGH", a["high"] > 0)
+
+    def test_fast_volume_series_equals_the_per_candle_rule(self):
+        for s in self.stocks[:2]:
+            fast = s.status
+            slow = [S.volume_status_15m(s.flat, i) for i in range(len(s.flat))]
+            self.assertEqual(fast, slow)
+
     def test_evaluate_runs_and_is_deterministic(self):
         intraday = [o for rows, _ in self.intraday for o in rows]
         daily = [o for rows, _ in self.daily for o in rows]

@@ -27,6 +27,10 @@ BOOTSTRAP_N, SEED, H3_BLOCK = 10_000, 20261208, 10
 MIN_EFFECT = {"H1": 0.05, "H2": 0.05, "H3": 0.15}  # ATR units
 
 
+def _rel(a, b):
+    return a / b if b else float("inf")
+
+
 # ------------------------------------------------------------------ corporate actions
 
 def adjust(bars, splits, asof):
@@ -90,8 +94,33 @@ def volume_status_15m(candles, i):
         return {"status": "INSUFFICIENT"}
     a, b_ = x["v"] > max(previous), x["v"] > max(same_slot)
     return {"status": "HIGH" if a and b_ else "ORDINARY", "above_previous_20": a, "above_same_slot_20": b_,
-            "rel_max_previous": x["v"] / max(previous), "rel_median_previous": x["v"] / statistics.median(previous),
-            "rel_max_slot": x["v"] / max(same_slot), "rel_median_slot": x["v"] / statistics.median(same_slot)}
+            "rel_max_previous": _rel(x["v"], max(previous)), "rel_median_previous": _rel(x["v"], statistics.median(previous)),
+            "rel_max_slot": _rel(x["v"], max(same_slot)), "rel_median_slot": _rel(x["v"], statistics.median(same_slot))}
+
+
+def volume_status_series(candles):
+    """Same answer as `volume_status_15m` for every candle, in one pass (tested for equality)."""
+    from collections import deque
+    out, recent, slots = [], deque(maxlen=LOOKBACK_15M), {}
+    ordinal, last_day = 0, None
+    for x in candles:
+        if not x["half"] and x["d"] != last_day:
+            ordinal, last_day = ordinal + 1, x["d"]
+        if not x["eligible"]:
+            out.append({"status": "NOT_ELIGIBLE"})
+            continue
+        previous = [v for o, v in recent if o >= ordinal - MAX_REACH]
+        same = [v for o, v in slots.get(x["slot"], ()) if o >= ordinal - MAX_REACH]
+        if len(previous) < LOOKBACK_15M or len(same) < LOOKBACK_SLOT:
+            out.append({"status": "INSUFFICIENT"})
+        else:
+            a, b = x["v"] > max(previous), x["v"] > max(same)
+            out.append({"status": "HIGH" if a and b else "ORDINARY", "above_previous_20": a, "above_same_slot_20": b,
+                        "rel_max_previous": _rel(x["v"], max(previous)), "rel_median_previous": _rel(x["v"], statistics.median(previous)),
+                        "rel_max_slot": _rel(x["v"], max(same)), "rel_median_slot": _rel(x["v"], statistics.median(same))})
+        recent.append((ordinal, x["v"]))
+        slots.setdefault(x["slot"], deque(maxlen=LOOKBACK_SLOT)).append((ordinal, x["v"]))
+    return out
 
 
 def volume_status_daily(days, i):
@@ -99,8 +128,8 @@ def volume_status_daily(days, i):
         return {"status": "INSUFFICIENT"}
     previous = [b["v"] for b in days[i - LOOKBACK_DAILY:i]]
     return {"status": "HIGH" if days[i]["v"] > max(previous) else "ORDINARY",
-            "rel_max_previous": days[i]["v"] / max(previous),
-            "rel_median_previous": days[i]["v"] / statistics.median(previous)}
+            "rel_max_previous": _rel(days[i]["v"], max(previous)),
+            "rel_median_previous": _rel(days[i]["v"], statistics.median(previous))}
 
 
 def gap_range(bar, previous_close):
@@ -187,6 +216,34 @@ def horizon_daily(days, j):
             "best": max(x["h"] for x in window) / entry - 1, "worst": min(x["l"] for x in window) / entry - 1}
 
 
+def horizon_state_15m(session, k):
+    """Outcome-blind: whether the primary window exists and is complete. Reads no price."""
+    window = session[k + 1:k + 1 + HORIZON_15M]
+    if len(window) < HORIZON_15M:
+        return "TOO_LATE"
+    return "OK" if all(x["complete"] for x in window) else "MISSING"
+
+
+def horizon_state_daily(days, j):
+    return "OK" if len(days[j + 1:j + 1 + HORIZON_DAILY]) == HORIZON_DAILY else "MISSING"
+
+
+def attribute(candidates):
+    """Per confirming (or return) candle: which kinds of reference it confirmed. Keeps every reference."""
+    groups = {}
+    for c in candidates:
+        groups.setdefault(c["trigger"], []).append(c)
+    out = {}
+    for trigger, group in groups.items():
+        high = [c for c in group if c["status"] == "HIGH"]
+        ordinary = [c for c in group if c["status"] == "ORDINARY"]
+        kind = "MIXED" if high and ordinary else "HIGH_ONLY" if high else "ORDINARY_ONLY" if ordinary else "NONE"
+        out[trigger] = {"class": kind, "references": len(group), "high": len(high), "ordinary": len(ordinary),
+                        "high_at_zone": sum(bool(c.get("at_zone")) for c in high),
+                        "ordinary_at_zone": sum(bool(c.get("at_zone")) for c in ordinary)}
+    return out
+
+
 def outcome(stock_return, market_return, atr_price, reference_close):
     """Primary measure: return minus SPY's over the same candles, in units of the stock's prior 14-day ATR."""
     return (stock_return - market_return) / (atr_price / reference_close)
@@ -207,8 +264,8 @@ def zones(days_before, side=1):
     side +1 buyer zones, -1 seller zones. Types (teacher's ideas): prior bottom/top, broken top/bottom,
     buying/selling candle of 3%, breached selling/buying candle. Volume-candle zones are excluded on purpose.
     Each needs a 3% departure close beyond the zone (engineering) and dies on a close through its far edge."""
-    n, out = len(days_before), []
-    d = days_before
+    d = days_before[-(ZONE_LOOKBACK + SWING_K + 1):]        # older candles cannot matter
+    n, out = len(d), []
     beyond = (lambda close, level: close > level) if side > 0 else (lambda close, level: close < level)
     for i in range(max(1, n - ZONE_LOOKBACK), n):
         r = gap_range(d[i], d[i - 1]["c"])
@@ -220,7 +277,9 @@ def zones(days_before, side=1):
             made.append(("prior_low" if side > 0 else "prior_high", near, i + SWING_K))
         if side * change >= TEACHER_CANDLE:
             made.append(("buying_candle" if side > 0 else "selling_candle", d[i]["c"], i))
-        through = next((j for j in range(i + 1, n) if beyond(d[j]["c"], near)), None)
+        through = None
+        if _swing(d, i, -side) or -side * change >= TEACHER_CANDLE:
+            through = next((j for j in range(i + 1, n) if beyond(d[j]["c"], near)), None)
         if through is not None:
             if _swing(d, i, -side):
                 made.append(("broken_high" if side > 0 else "broken_low", near, max(through, i + SWING_K)))
@@ -320,10 +379,10 @@ def match(events, controls, frame):
     """Up to five nearest ORDINARY controls per HIGH event, from other sessions. Uses only listed covariates."""
     index = {}
     for c in controls:
-        index.setdefault(tuple(c[k] for k in EXACT[frame]), []).append(c)
+        index.setdefault(tuple(c[k] for k in EXACT[frame]), {}).setdefault(c.get("slot", 0), []).append(c)
     results = []
     for e in events:
-        pool = index.get(tuple(e[k] for k in EXACT[frame]), [])
+        buckets = index.get(tuple(e[k] for k in EXACT[frame]), {})
         calipers, chosen, step = dict(CALIPERS[frame]), [], 0
         for step, change in enumerate(RELAX[frame]):
             same = change.get("_same", ())
@@ -333,6 +392,9 @@ def match(events, controls, frame):
                         calipers.pop(name, None)
                     else:
                         calipers[name] = rule
+            reach = calipers["slot"][1] if "slot" in calipers else 0
+            pool = [c for slot in range(e.get("slot", 0) - reach, e.get("slot", 0) + reach + 1)
+                    for c in buckets.get(slot, ())]
             scored = []
             for c in pool:
                 if c["session"] == e["session"] or any(c[k] != e[k] for k in same):
@@ -378,6 +440,61 @@ def effect(rows, interaction=False):
     inside = [r["diff"] for r in rows if r["at_zone"]]
     outside = [r["diff"] for r in rows if not r["at_zone"]]
     return statistics.fmean(inside) - statistics.fmean(outside) if inside and outside else None
+
+
+def matched_cells(matched, interaction, cluster):
+    """Per cluster: [event outcome sum, events, weighted control outcome sum, control weight] for each stratum
+    (inside zones, then outside). Each event gives its controls weight 1/k each, so a control used often counts often."""
+    cells = {}
+    for m in matched:
+        if not m["controls"]:
+            continue
+        e, k = m["event"], len(m["controls"])
+        base = 0 if not interaction or e["at_zone"] else 4
+        c = cells.setdefault(cluster(e), [0.0] * 8)
+        c[base] += clip(e["outcome"])
+        c[base + 1] += 1
+        for ctrl in m["controls"]:
+            c = cells.setdefault(cluster(ctrl), [0.0] * 8)
+            c[base + 2] += clip(ctrl["outcome"]) / k
+            c[base + 3] += 1 / k
+    return [cells[k] for k in sorted(cells, key=str)]
+
+
+def _estimate(sums, interaction):
+    def one(o):
+        return sums[o] / sums[o + 1] - sums[o + 2] / sums[o + 3] if sums[o + 1] and sums[o + 3] else None
+    inside, outside = one(0), one(4) if interaction else 0.0
+    return None if inside is None or outside is None else float(inside - outside)
+
+
+def bootstrap_effect(matched, interaction, cluster, n=BOOTSTRAP_N, seed=SEED):
+    """Clusters (sessions, 10-session blocks, or stocks) are resampled for events AND controls together, so a control
+    that is reused, a market session shared by many events, and overlapping windows all widen the interval."""
+    import numpy as np
+    cells = matched_cells(matched, interaction, cluster)
+    if not cells:
+        return None
+    matrix = np.array(cells)
+    total = matrix.sum(axis=0)
+    point = _estimate(list(total), interaction)
+    if point is None:
+        return None
+    rng = np.random.default_rng(seed)
+    draws = []
+    for start in range(0, n, 1000):
+        picks = rng.integers(0, len(cells), size=(min(1000, n - start), len(cells)))
+        for row in picks:
+            s = np.bincount(row, minlength=len(cells)) @ matrix
+            e = _estimate(list(s), interaction)
+            if e is not None:
+                draws.append(e)
+    draws = np.sort(np.array(draws))
+    q = lambda p: float(draws[min(len(draws) - 1, max(0, int(round(p * (len(draws) - 1)))))])
+    below, above = int((draws <= 0).sum()), int((draws >= 0).sum())
+    return {"estimate": point, "clusters": len(cells), "resamples": len(draws),
+            "low": q(0.025), "high": q(0.975), "low_holm3": q(0.025 / 3), "high_holm3": q(1 - 0.025 / 3),
+            "p": min(1.0, max(2 * min(below, above) / len(draws), 1 / len(draws)))}
 
 
 def cluster_bootstrap(rows, cluster, interaction=False, n=BOOTSTRAP_N, seed=SEED):

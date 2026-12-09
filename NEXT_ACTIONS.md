@@ -282,3 +282,7 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 ## 2026-12-09 — Volume study ready for experimental authorization (`D-132`, `D-133`)
 - Owner: read section 11 of the specification (eight choices I made), then authorize the counts step on 2021 (groups, match rates, adequacy; no outcomes), and later the event study.
 - Then: counts only, freeze data hashes and code in a commit, run once, report all results.
+
+## 2026-12-09 — Owner decisions after the 2021 feasibility report (`D-134`)
+- Decide: keep frozen matching and accept inadequacy, or approve a change (delay matching, range band, regression adjustment); whether "at a zone" (58% of ordinary events) is acceptable; whether 2022 may join development.
+- Outcome analysis remains unauthorized.

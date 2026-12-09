@@ -11,6 +11,7 @@ from collections import Counter
 from datetime import datetime
 from pathlib import Path
 
+from core import corporate_actions_check as CA
 from core import volume_study as S
 
 PARTITIONS = {"2021": ("warmup2020", "2021"), "2022": ("warmup2020", "2021", "2022"),
@@ -35,7 +36,7 @@ class Stock:
 
     def __init__(self, symbol, daily, five, calendar, splits=(), resets=()):
         end = daily[-1]["d"] if daily else "0000"
-        self.symbol, self.resets = symbol, list(resets)
+        self.symbol, self.resets, self.audit = symbol, list(resets), {}
         self.daily = S.adjust(daily, list(splits), end)
         self.index = {b["d"]: i for i, b in enumerate(self.daily)}
         self.sessions, self.flat, self.at = {}, [], {}
@@ -45,6 +46,7 @@ class Stock:
             for c in candles:
                 self.at[(d, c["slot"])] = len(self.flat)
                 self.flat.append(c)
+        self.status = S.volume_status_series(self.flat)
 
     def liquidity(self, i):
         return statistics.median(b["c"] * b["v"] for b in self.daily[max(0, i - 20):i])
@@ -53,16 +55,20 @@ class Stock:
         return S.crosses_reset(self.resets, self.daily[max(0, i - S.ZONE_LOOKBACK)]["d"], end_day)
 
 
-def intraday_observations(stock, market, member_quarters, first, last):
-    """H1/H2 observations: one per confirming candle, with covariates known by then and the outcome after it."""
+def intraday_observations(stock, market, member_quarters, first, last, blind=False):
+    """H1/H2 observations: one per confirming candle, with covariates known by then.
+    blind=True computes NO return, excursion or outcome: only whether the primary window exists (completeness)."""
     out, counts = [], Counter()
     for d, session in stock.sessions.items():
         i = stock.index.get(d)
         if not first <= d <= last or quarter(d) not in member_quarters or d not in market.sessions or i is None:
             continue
         atr = S.atr(stock.daily, i)
-        if atr is None or stock.spans_reset(i, d):
-            counts["excluded_no_history_or_reset"] += 1
+        if atr is None:
+            counts["session_excluded_no_history"] += 1
+            continue
+        if stock.spans_reset(i, d):
+            counts["session_excluded_corporate_action_reset"] += 1
             continue
         zones = S.zones(stock.daily[:i])                       # completed days before this session only
         previous_daily = stock.daily[i - 1]["c"]
@@ -70,56 +76,61 @@ def intraday_observations(stock, market, member_quarters, first, last):
         candidates = []
         for r in range(1, len(session)):
             pos = stock.at[(d, r)]
-            volume = S.volume_status_15m(stock.flat, pos)
-            if volume["status"] not in ("HIGH", "ORDINARY"):
-                counts[f"reference_{volume['status']}"] += 1
+            volume = stock.status[pos]
+            counts[f"reference_{volume['status']}"] += 1
+            if volume["status"] not in ("HIGH", "ORDINARY", "INSUFFICIENT") or "c" not in session[r]:
                 continue
             result = S.confirmation(session, r)
             counts[f"{volume['status']}_{result['state']}"] += 1
             if result["state"] == "CONFIRMED":
-                candidates.append({"trigger": result["slot"], "ref_time": r, "status": volume["status"],
-                                   "volume": volume, "result": result, "pos": pos})
+                previous = next(session[j]["c"] for j in range(r - 1, -1, -1) if "c" in session[j])
+                shape = S.gap_range(session[r], previous)
+                hits = S.location(shape["lo"], shape["hi"], zones)
+                candidates.append({"trigger": result["slot"], "ref_time": r, "status": volume["status"], "volume": volume,
+                                   "result": result, "pos": pos, "shape": shape, "zones": hits, "at_zone": bool(hits),
+                                   "previous": previous})
+        groups = S.attribute(candidates)
         for c in S.one_event_per_trigger(candidates):
-            r, k = c["ref_time"], c["trigger"]
+            r, k, shape = c["ref_time"], c["trigger"], c["shape"]
             ref = session[r]
-            previous = next(session[j]["c"] for j in range(r - 1, -1, -1) if "c" in session[j])
-            shape = S.gap_range(ref, previous)
-            horizon = S.horizon_15m(session, k)
-            spy_horizon = S.horizon_15m(spy, k)
-            if horizon["state"] != "OK" or spy_horizon["state"] != "OK":
-                state = horizon["state"] if horizon["state"] != "OK" else "MARKET_MISSING"
-                counts[f"{c['status']}_outcome_{state}"] += 1
-                continue
+            state, spy_state = S.horizon_state_15m(session, k), S.horizon_state_15m(spy, k)
             back = stock.flat[c["pos"] - S.RISE_15M] if c["pos"] >= S.RISE_15M else None
-            if back is None or "c" not in back or "o" not in spy[0] or "c" not in spy[k]:
+            if state != "OK" or spy_state != "OK":
+                counts[f"{c['status']}_outcome_{state if state != 'OK' else 'MARKET_' + spy_state}"] += 1
+                continue
+            if back is None or "c" not in back or "c" not in spy[k]:
                 counts["excluded_missing_context"] += 1
                 continue
-            hits = S.location(shape["lo"], shape["hi"], zones)
-            out.append({
-                "symbol": stock.symbol, "session": d, "session_index": i, "quarter": quarter(d), "slot": r,
-                "status": c["status"], "direction": _sign(ref["c"] - previous), "at_zone": bool(hits),
+            row = {
+                "id": (stock.symbol, d, r), "symbol": stock.symbol, "session": d, "session_index": i,
+                "quarter": quarter(d), "slot": r, "status": c["status"], "attribution": groups[k],
+                "direction": _sign(ref["c"] - c["previous"]), "at_zone": c["at_zone"],
                 "range_atr": (shape["hi"] - shape["lo"]) / atr, "body_share": _ratio_of_body(ref),
                 "atr_pct": atr / previous_daily, "prior_move_atr": (ref["c"] - back["c"]) / atr,
                 "market_from_open": spy[k]["c"] / spy[0]["o"] - 1, "liquidity": stock.liquidity(i),
-                "delay": k - r, "outcome": S.outcome(horizon["ret"], spy_horizon["ret"], atr, previous_daily),
-                "ret": horizon["ret"], "best": horizon["best"], "worst": horizon["worst"],
-                "wick_below": c["result"]["wick_below"], "volume": c["volume"], "zones": hits,
-                "large_gap": shape["gap_size"] >= S.GAP_FLAG_CANDLE_ATR * atr})
+                "delay": k - r, "wick_below": c["result"]["wick_below"], "volume": c["volume"], "zones": c["zones"],
+                "history_days": i, "large_gap": shape["gap_size"] >= S.GAP_FLAG_CANDLE_ATR * atr}
+            if blind and c["status"] == "ORDINARY":
+                row.update(zones=len(c["zones"]), volume={"status": "ORDINARY"})      # keeps memory small for controls
+            if not blind:
+                horizon, spy_horizon = S.horizon_15m(session, k), S.horizon_15m(spy, k)
+                row.update(outcome=S.outcome(horizon["ret"], spy_horizon["ret"], atr, previous_daily),
+                           ret=horizon["ret"], best=horizon["best"], worst=horizon["worst"])
+            out.append(row)
     return out, counts
 
 
-def daily_observations(stock, market, member_quarters, first, last):
+def daily_observations(stock, market, member_quarters, first, last, blind=False):
     """H3 observations: the first return to a reference candle, one per return day."""
     days, candidates, counts = stock.daily, [], Counter()
     for r in range(1, len(days)):
         volume = S.volume_status_daily(days, r)
-        if volume["status"] == "INSUFFICIENT":
-            continue
         for found in S.returns_to(days, r):
-            counts["repeat_returns" if found["rank"] > 1 else "first_returns"] += 1
+            counts["repeat_returns" if found["rank"] > 1 else f"first_returns_{volume['status']}"] += 1
             if found["rank"] == 1:
                 candidates.append({"trigger": found["index"], "ref_time": r, "status": volume["status"],
                                    "volume": volume, "found": found})
+    groups = S.attribute(candidates)
     out = []
     for c in S.one_event_per_trigger(candidates):
         j, r = c["trigger"], c["ref_time"]
@@ -128,46 +139,60 @@ def daily_observations(stock, market, member_quarters, first, last):
             continue
         atr_ref, atr_now = S.atr(days, r), S.atr(days, j)
         m = market.index.get(d)
-        if atr_ref is None or atr_now is None or m is None or r < S.RISE_DAILY or m < 10 or stock.spans_reset(r, d):
-            counts["excluded_no_history_or_reset"] += 1
+        if atr_ref is None or atr_now is None or m is None or r < S.RISE_DAILY or m < 10:
+            counts["excluded_no_history"] += 1
             continue
-        horizon = S.horizon_daily(days, j)
-        spy = S.horizon_daily(market.daily, m)
-        if horizon["state"] != "OK" or spy["state"] != "OK" or stock.spans_reset(r, days[j + S.HORIZON_DAILY]["d"]):
+        if stock.spans_reset(r, d):
+            counts["excluded_corporate_action_reset"] += 1
+            continue
+        state, spy_state = S.horizon_state_daily(days, j), S.horizon_state_daily(market.daily, m)
+        if state != "OK" or spy_state != "OK" or stock.spans_reset(r, days[j + S.HORIZON_DAILY]["d"]):
             counts[f"{c['status']}_outcome_MISSING"] += 1
             continue
         ref = days[r]
         shape = S.gap_range(ref, days[r - 1]["c"])
         found = c["found"]
-        out.append({
-            "symbol": stock.symbol, "session": d, "session_index": m, "quarter": quarter(d), "year": d[:4],
-            "status": c["status"], "direction": _sign(ref["c"] - days[r - 1]["c"]),
+        row = {
+            "id": (stock.symbol, d), "symbol": stock.symbol, "session": d, "session_index": m, "quarter": quarter(d),
+            "year": d[:4], "status": c["status"], "attribution": groups[j],
+            "direction": _sign(ref["c"] - days[r - 1]["c"]),
             "range_atr": (shape["hi"] - shape["lo"]) / atr_ref, "body_share": _ratio_of_body(ref),
             "atr_pct": atr_now / days[j - 1]["c"], "prior_move_atr": (ref["c"] - days[r - S.RISE_DAILY]["c"]) / atr_ref,
             "market_prior_10": market.daily[m]["c"] / market.daily[m - 10]["c"] - 1, "liquidity": stock.liquidity(j),
-            "departure_pct": found["departure_pct"], "age": found["age"],
-            "outcome": S.outcome(horizon["ret"], spy["ret"], atr_now, days[j - 1]["c"]),
-            "ret": horizon["ret"], "regular_log": horizon["regular_log"], "overnight_log": horizon["overnight_log"],
-            "closed_below_on_return": found["closed_below_on_return"], "volume": c["volume"]})
+            "departure_pct": found["departure_pct"], "age": found["age"], "reference_date": ref["d"],
+            "departure_date": days[found["departure_index"]]["d"], "closed_below_on_return": found["closed_below_on_return"],
+            "volume": c["volume"], "history_days": r}
+        if not blind:
+            horizon, spy = S.horizon_daily(days, j), S.horizon_daily(market.daily, m)
+            row.update(outcome=S.outcome(horizon["ret"], spy["ret"], atr_now, days[j - 1]["c"]), ret=horizon["ret"],
+                       regular_log=horizon["regular_log"], overnight_log=horizon["overnight_log"])
+        out.append(row)
     return out, counts
 
 
-def robust(rows, estimate, by_symbol):
-    """Same sign without the 5% of sessions that help most, in 3 of 4 quarters, and (not H2) in 60% of stocks."""
-    interaction = not by_symbol
+def _cluster(name):
+    return {"session": lambda o: o["session"], "block": lambda o: o["session_index"] // S.H3_BLOCK,
+            "symbol": lambda o: o["symbol"]}[name]
+
+
+def robust(matched, estimate, interaction, cluster):
+    """Same sign without the 5% of clusters that help most, in all quarters but one, and (H1, H3) in 60% of stocks."""
     sign = _sign(estimate)
-    totals = Counter()
-    for r in rows:
-        weight = 1 if (r["at_zone"] or not interaction) else -1
-        totals[r["session"]] += sign * weight * r["diff"]
-    best = {s for s, _ in totals.most_common(max(1, len(totals) // 20))}
-    checks = {"without_best_sessions": S.effect([r for r in rows if r["session"] not in best], interaction)}
-    quarters = sorted({quarter(r["session"]) for r in rows})
-    per_quarter = [S.effect([r for r in rows if quarter(r["session"]) == q], interaction) for q in quarters]
-    checks["quarters_same_sign"] = sum(1 for x in per_quarter if x is not None and _sign(x) == sign)
-    ok = (checks["without_best_sessions"] is not None and _sign(checks["without_best_sessions"]) == sign
-          and checks["quarters_same_sign"] >= len(quarters) - 1)
-    if by_symbol:
+    cells = S.matched_cells(matched, interaction, cluster)
+    contribution = sorted(range(len(cells)), key=lambda c: -sign * (cells[c][0] - cells[c][2]
+                                                                    - (cells[c][4] - cells[c][6] if interaction else 0)))
+    drop = set(contribution[:max(1, len(cells) // 20)])
+    kept = [c for k, c in enumerate(cells) if k not in drop]
+    import numpy as np
+    without = S._estimate(list(np.array(kept).sum(axis=0)), interaction) if kept else None
+    quarters = sorted({m["event"]["quarter"] for m in matched})
+    per_quarter = [S.bootstrap_effect([m for m in matched if m["event"]["quarter"] == q], interaction, cluster, n=1)
+                   for q in quarters]
+    same = sum(1 for r in per_quarter if r and _sign(r["estimate"]) == sign)
+    checks = {"without_best_clusters": without, "quarters_same_sign": same, "quarters": len(quarters)}
+    ok = without is not None and _sign(without) == sign and same >= len(quarters) - 1
+    if not interaction:
+        rows = S.paired_differences(matched)
         groups = {}
         for r in rows:
             groups.setdefault(r["symbol"], []).append(r["diff"])
@@ -178,36 +203,40 @@ def robust(rows, estimate, by_symbol):
 
 
 def evaluate(intraday, daily, resamples=S.BOOTSTRAP_N):
-    results = {}
-    matched = {"H1": S.match([o for o in intraday if o["status"] == "HIGH"],
-                             [o for o in intraday if o["status"] == "ORDINARY"], "intraday")}
+    """Needs outcomes: refuses blind observations."""
+    if any("outcome" not in o for o in intraday + daily):
+        raise ValueError("observations are outcome-blind")
+    high = lambda rows: [o for o in rows if o["status"] == "HIGH"]
+    low = lambda rows: [o for o in rows if o["status"] == "ORDINARY"]
+    matched = {"H1": S.match(high(intraday), low(intraday), "intraday")}
     matched["H2"] = matched["H1"]
-    matched["H3"] = S.match([o for o in daily if o["status"] == "HIGH"],
-                            [o for o in daily if o["status"] == "ORDINARY"], "daily")
+    matched["H3"] = S.match(high(daily), low(daily), "daily")
+    results = {}
     for name in ("H1", "H2", "H3"):
-        interaction = name == "H2"
+        interaction, cluster = name == "H2", "block" if name == "H3" else "session"
         rows = S.paired_differences(matched[name])
-        estimate = S.effect(rows, interaction)
         source = daily if name == "H3" else intraday
         cells = Counter((o["status"], o["at_zone"] if interaction else None) for o in source)
         expected = 4 if interaction else 2
-        entry = {"events": len(matched[name]), "matched": len(rows), "estimate": estimate,
-                 "cells": {f"{k[0]}|{k[1]}": v for k, v in sorted(cells.items(), key=str)}}
+        entry = {"events": len(matched[name]), "matched": len(rows), "cells": {f"{k[0]}|{k[1]}": v
+                                                                              for k, v in sorted(cells.items(), key=str)}}
         entry["sized"] = S.adequate(name, len(rows), len(matched[name]), len({r["session"] for r in rows}),
                                     len({r["symbol"] for r in rows}), min(cells.values()) if len(cells) == expected else 0)
-        if estimate is not None:
-            entry["interval"] = S.cluster_bootstrap(rows, "block" if name == "H3" else "session", interaction, n=resamples)
-            entry["symbol_check"] = S.cluster_bootstrap(rows, "symbol", interaction, n=resamples)
-            entry["robust"], entry["robustness"] = robust(rows, estimate, by_symbol=not interaction)
+        main = S.bootstrap_effect(matched[name], interaction, _cluster(cluster), n=resamples)
+        entry["estimate"], entry["interval"] = (main["estimate"], main) if main else (None, None)
+        if main:
+            entry["symbol_check"] = S.bootstrap_effect(matched[name], interaction, _cluster("symbol"), n=resamples)
+            entry["robust"], entry["robustness"] = robust(matched[name], main["estimate"], interaction, _cluster(cluster))
         results[name] = entry
-    adjusted = S.holm({k: v["interval"]["p"] if "interval" in v else 1.0 for k, v in results.items()})
+    adjusted = S.holm({k: v["interval"]["p"] if v["interval"] else 1.0 for k, v in results.items()})
     for name, entry in results.items():
         entry["adjusted_p"] = adjusted[name]
         if entry["estimate"] is None:
             entry["verdict"] = "INCONCLUSIVE (no matched events)"
-        else:
-            entry["verdict"] = S.verdict(name, entry["estimate"], entry["interval"]["low"], entry["interval"]["high"],
-                                         adjusted[name], entry["sized"], entry["robust"])
+            continue
+        wide = max(entry["interval"]["high"], entry["symbol_check"]["high"] if entry["symbol_check"] else -9), \
+            min(entry["interval"]["low"], entry["symbol_check"]["low"] if entry["symbol_check"] else 9)
+        entry["verdict"] = S.verdict(name, entry["estimate"], wide[1], wide[0], adjusted[name], entry["sized"], entry["robust"])
     return results
 
 
@@ -280,11 +309,19 @@ def load(root, partition):
             days.update({d: b for d, b in daily.get(ticker, {}).items() if start <= d < until})
             bars.update({d: list(m.values()) for d, m in five.get(ticker, {}).items()
                          if start <= d < until and d in calendar})
-        splits = [(a["ex_date"], float(a["new_rate"]) / float(a["old_rate"]))
-                  for k in ("forward_splits", "reverse_splits") for a in actions.get(k, []) if a["symbol"] in tickers]
-        splits += [(a["ex_date"], 1 + float(a["rate"])) for a in actions.get("stock_dividends", []) if a["symbol"] in tickers]
-        resets = [a["ex_date"] for a in actions.get("spin_offs", []) if a.get("source_symbol") in tickers]
-        resets += [a["effective_date"] for a in actions.get("unit_splits", []) if a.get("old_symbol") in tickers]
-        return Stock(symbol, [days[d] for d in sorted(days)], bars, calendar, splits, resets)
+        records = [("split", a["ex_date"], float(a["new_rate"]) / float(a["old_rate"]))
+                   for k in ("forward_splits", "reverse_splits") for a in actions.get(k, []) if a["symbol"] in tickers]
+        records += [("split", a["ex_date"], 1 + float(a["rate"])) for a in actions.get("stock_dividends", [])
+                    if a["symbol"] in tickers]
+        records += [("reset", a["ex_date"], None) for a in actions.get("spin_offs", []) if a.get("source_symbol") in tickers]
+        records += [("reset", a["effective_date"], None) for a in actions.get("unit_splits", [])
+                    if a.get("old_symbol") in tickers]
+        series = [days[d] for d in sorted(days)]
+        # a renamed company is one series: its junction must be continuous, or it is treated as a reset
+        reviewed = CA.review(series, records, junctions=[start for _, start, _ in pieces if start != "0000"])
+        stock = Stock(symbol, series, bars, calendar, reviewed["splits"], reviewed["resets"])
+        stock.audit = dict(reviewed["counts"], pieces=len(pieces))
+        stock.root, stock.tickers = pieces[0][0], tickers
+        return stock
 
     return {s: build(s) for s in sorted(members)}, build("SPY"), members

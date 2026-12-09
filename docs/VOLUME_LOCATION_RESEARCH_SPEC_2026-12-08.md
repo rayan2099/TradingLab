@@ -10,6 +10,7 @@ status: SPECIFICATION FROZEN (D-133); implemented and tested on synthetic data o
 - **Nothing here is teacher-certified.** The teacher gives no volume number and judges by eye. The only teacher number used is the 3% daily buying or selling candle.
 - Code: `core/volume_study.py` (definitions), `core/volume_study_run.py` (assembly and evaluation). Synthetic tests only. **No hypothesis has been run on market data**, not even event counts.
 - Data status and checks: `registries/volume_study_data_manifest.json`.
+- Outcome-blind 2021 feasibility (`D-134`): [[VOLUME_FEASIBILITY_2021_2026-12-09]]. It finds H1 to H3 not adequately sized under the frozen thresholds. Nothing has been measured.
 - §11 lists the choices I made where your text left room. Please read those before authorizing a run.
 
 ## ملخص بالعربية
@@ -173,8 +174,9 @@ If none fit, relax in order. 15m: drop liquidity; slot ±2; drop market; drop vo
 - **Estimate:** mean matched difference (H1, H3); H2 = that mean at buyer zones minus the mean outside.
 - **Extremes:** outcomes capped at ±5 ATR units for the estimate; uncapped values and medians reported.
 - **Missing:** an event or control without a complete outcome is excluded and counted by group.
-- **Intervals:** 10,000 resamples with a fixed seed, of whole sessions (H1, H2) or 10-session blocks (H3), 95% percentile; resampling stocks reported as a check.
-- **Multiple testing:** Holm over H1, H2, H3.
+- **Estimator (changed in `D-134` to account for reused controls):** each HIGH event gives its controls weight 1/k each; a control used by many events carries a large total weight. The estimate is the mean event outcome minus the weighted mean control outcome. It equals the mean of the matched differences. H2 is that estimate at buyer zones minus the same outside them.
+- **Uncertainty:** 10,000 resamples with a fixed seed. **Events and controls are resampled together in clusters**, so a control that is reused, an event day shared by many events, and a control day all enter the spread. Clusters: whole sessions for H1 and H2 (every stock on a day moves with the market, and 60-minute windows inside a session overlap); blocks of 10 sessions for H3 (five-day windows overlap, and stocks move together). Resampling by stock is run as well, for dependence within a stock. **The wider of the two intervals decides the verdict.** Same-stock daily controls within 5 sessions of an event are never used, so an event and its control never share an outcome window. The effective control sample size and the largest reuse are reported with every result.
+- **Multiple testing and the verdict:** two-sided resampling p-values for H1, H2, H3 go through Holm. A hypothesis is SUPPORTED IN THIS SAMPLE only if all hold: Holm-adjusted p below 0.05; the estimate is at least the smallest meaningful effect; the sample is adequate; the robustness checks pass. The 95% interval is reported with it, together with the interval at 1 - 0.05/3 (what a Bonferroni correction over three tests would require); if Holm accepts but that wider interval includes zero, the result is flagged borderline. NO MEANINGFUL DIFFERENCE DETECTED needs the whole 95% interval inside plus or minus the smallest meaningful effect. Everything else is INCONCLUSIVE or DIFFERENCE BELOW MEANINGFUL SIZE, and neither is evidence against a hypothesis. Meeting the sample thresholds is necessary, not proof of power.
 - **Smallest meaningful effect:** 0.05 ATR units (H1, H2), 0.15 (H3).
 - **Adequate sample:** at least 70% of events matched, and for H1 and H2 at least 1,000 events in every compared cell and 100 sessions; for H3 at least 300 matched events and 60 stocks.
 - **Robust:** same sign without the 5% of sessions that help most, in all quarters but one, and (H1, H3) in 60% of stocks with 10 or more events.

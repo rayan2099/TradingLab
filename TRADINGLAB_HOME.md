@@ -111,4 +111,4 @@ Never infer readiness from software test counts. Never expose held-out reference
 - Robustness audit of those results: [[V2_01_ROBUSTNESS_AUDIT_2026-12-08]] (`D-127`).
 - **Final report, research closed:** [[V2_01_FINAL_REPORT_2026-12-08]] (`D-128`); earnings rule: [[V2_01_EARNINGS_METHOD_D128]].
 - **Method coverage and proposed roadmap:** [[METHODOLOGY_COVERAGE_AUDIT_2026-12-08]] (`D-129`).
-- **Volume and location research specification (frozen, not authorized to run):** [[VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08]] (`D-130`, `D-131`, `D-133`); data manifest `registries/volume_study_data_manifest.json` (`D-132`).
+- **Volume and location research specification (frozen, not authorized to run):** [[VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08]] (`D-130`, `D-131`, `D-133`); data manifest `registries/volume_study_data_manifest.json` (`D-132`); outcome-blind 2021 feasibility [[VOLUME_FEASIBILITY_2021_2026-12-09]] (`D-134`).

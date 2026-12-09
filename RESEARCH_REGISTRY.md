@@ -80,3 +80,4 @@
 - `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md` (`D-130`): **H1** close above a volume candle vs matched ordinary candle; **H2** interaction with buyer-zone location; **H3** return to a daily volume-candle zone vs matched candle zone. SPECIFIED, UNTESTED, not approved.
 - `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md` revised (`D-131`): partitions 2021/2022/2023; H3 likely underpowered with one development year. Still UNTESTED.
 - `D-133`: H1, H2, H3 (volume candle confirmation; volume x daily buyer zone; volume candle return). Frozen, UNTESTED on market data. Data: `registries/volume_study_data_manifest.json`.
+- `D-134`: outcome-blind 2021 feasibility of H1-H3: UNTESTED for effects; sample adequacy FAILED the frozen match-rate rule. `docs/VOLUME_FEASIBILITY_2021_2026-12-09.md`.
