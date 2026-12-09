@@ -1,0 +1,885 @@
+{
+ "schema": "tradinglab.perception_coverage_matrix.v1",
+ "rows": [
+  {
+   "id": "P01",
+   "item": "الفاصل الأسبوعي / weekly timeframe",
+   "cls": "price_fact",
+   "defined_by_teacher": "taught as a timeframe; no weekly threshold beyond the 10% candle class in terms_v53",
+   "ops": [
+    "weekly",
+    "candles(frame=10080)",
+    "structure(frame=10080)",
+    "pivots(frame=10080)"
+   ],
+   "sections": [],
+   "reuse": "practice.engine.weekly_from_daily",
+   "status": "PROVIDED",
+   "gap": "the partial current week is listed apart, never as a closed candle. Runtime sample data (3 days) has no complete week: DATA_PATH_GAP there.",
+   "probe_on_real_data": {
+    "op": "weekly",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "TW.2040382247849627929",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.2093676404814594312",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.2040385039674851351",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P02",
+   "item": "الفواصل اللحظية 5/15/60 دقيقة / intraday timeframes",
+   "cls": "price_fact",
+   "defined_by_teacher": "taught; per-frame candle thresholds in terms_v53",
+   "ops": [
+    "candles",
+    "gaps",
+    "volume",
+    "patterns"
+   ],
+   "sections": [
+    "lower.15m.*",
+    "lower.5m.*",
+    "higher.60m.*"
+   ],
+   "reuse": "core.perception, runtime.terms_v53",
+   "status": "PARTIAL",
+   "gap": "V1 decision path builds frames {15, 60, 1440} (ltf_frame=15): 5m exists in the data files but is not supplied to the provider path (DATA_PATH_GAP, an owner or engineering switch, not a function gap). The live agent supplies 5m.",
+   "probe_on_real_data": {
+    "op": "candles",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "TW.1821588283425698271",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1821589398477209997",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1821590070526112200",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P03",
+   "item": "مناطق المشتري: القاع السابق / prior low",
+   "cls": "candidate",
+   "defined_by_teacher": "zone.prior_low: rise then return",
+   "ops": [
+    "areas",
+    "pivots"
+   ],
+   "sections": [
+    "higher.1d.candidate_areas",
+    "higher.60m.candidate_areas"
+   ],
+   "reuse": "core.perception.candidate_areas (origin swing_low_k)",
+   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
+   "gap": "swing width is a requester choice (the teacher gave none); relevance of a low is interpretation",
+   "probe_on_real_data": {
+    "op": "areas",
+    "ok": true,
+    "kind": "candidate",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.20463",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "AAL.L1.004.02",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "MSG.1225",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P04",
+   "item": "شمعة الكميات كمنطقة / volume candle zone",
+   "cls": "candidate",
+   "defined_by_teacher": "volume.high/above/below/range: judged by eye against the previous bars",
+   "ops": [
+    "areas(volume_lookback)",
+    "volume"
+   ],
+   "sections": [
+    "higher.*.candidate_areas (origin volume_above_previous_N)"
+   ],
+   "reuse": "core.perception.candidate_areas, runtime.chart_v53.volume_rank",
+   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
+   "gap": "'high' and 'very high' have no number: no class is assigned, only rank among the previous N candles with N supplied",
+   "probe_on_real_data": {
+    "op": "volume",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.2225",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1793197931077472565",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "AAL.L4.015.00",
+     "source": "aa_lessons_1_5_raw"
+    }
+   ]
+  },
+  {
+   "id": "P05",
+   "item": "الشمعة الشرائية البارزة / prominent buying candle",
+   "cls": "candidate",
+   "defined_by_teacher": "candle.prominent_buy; 3% daily context (terms_v53 THRESHOLD)",
+   "ops": [
+    "areas",
+    "gaps(teacher_classes)"
+   ],
+   "sections": [
+    "higher.*.candidate_areas (origin close_change_up_ge_threshold)"
+   ],
+   "reuse": "runtime.chart_v53.classify, runtime.terms_v53.THRESHOLD",
+   "status": "PROVIDED",
+   "gap": "threshold is the teacher's stated per-frame figure; 'prominent' beyond it is interpretation",
+   "probe_on_real_data": {
+    "op": "gaps",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "AAL.L1.004.04",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "AAL.L2.005.06",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "AAL.L1.004.03",
+     "source": "aa_lessons_1_5_raw"
+    }
+   ]
+  },
+  {
+   "id": "P06",
+   "item": "القمة المخترقة وإعادة الاختبار / broken top retested",
+   "cls": "price_fact",
+   "defined_by_teacher": "zone.broken_high; V1 detects it in its narrow form",
+   "ops": [
+    "breaks",
+    "candle_history",
+    "areas"
+   ],
+   "sections": [
+    "higher.*.swing_points (first_later_close_above)"
+   ],
+   "reuse": "core.perception.pivot_candidates, V1 detect_broken_high_buyer_zones (already in the V1 payload)",
+   "status": "PROVIDED",
+   "gap": "what counts as a significant top is not defined; facts are given for any level the requester names",
+   "probe_on_real_data": {
+    "op": "breaks",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.968",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.14484",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "AAL.L1.004.05",
+     "source": "aa_lessons_1_5_raw"
+    }
+   ]
+  },
+  {
+   "id": "P07",
+   "item": "الشمعة البيعية المخترقة (مصيدة سعرية) / breached selling candle",
+   "cls": "candidate",
+   "defined_by_teacher": "zone.broken_low / انتفاء السلبية",
+   "ops": [
+    "candle_history",
+    "patterns",
+    "areas"
+   ],
+   "sections": [
+    "higher.*.candidate_areas (first_close_above_after_that)"
+   ],
+   "reuse": "core.perception._history, runtime.reasoning.detect_candle_patterns",
+   "status": "PROVIDED",
+   "gap": "'long' selling candle uses the 3% teacher threshold only",
+   "probe_on_real_data": {
+    "op": "candle_history",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.2795",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.2116",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1955544054059688099",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P08",
+   "item": "خط الاتجاه الصاعد كمنطقة / uptrend line as a zone",
+   "cls": "methodological_interpretation",
+   "defined_by_teacher": "zone.uptrend taught; no rule for choosing the line's anchors",
+   "ops": [
+    "structure",
+    "pivots"
+   ],
+   "sections": [
+    "structure.*"
+   ],
+   "reuse": "core.structural_trend (D-116)",
+   "status": "NEEDS_OWNER_DEFINITION",
+   "gap": "sloping lines are listed in NOT_COMPUTED: which two swings anchor the line is not defined",
+   "probe_on_real_data": {
+    "op": "structure",
+    "ok": true,
+    "kind": "operational_definition",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.14482",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1985761257639514403",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "MSG.2994",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P09",
+   "item": "مناطق البائع (قمم سابقة، شمعة بيعية، شمعة كميات) / seller zones",
+   "cls": "candidate",
+   "defined_by_teacher": "zone.seller, zone.prior_high; seller zone types are not all defined (audit: 2 not implemented)",
+   "ops": [
+    "areas",
+    "nearby"
+   ],
+   "sections": [
+    "higher.*.candidate_areas (candidate_side=seller above price)"
+   ],
+   "reuse": "core.perception.candidate_areas",
+   "status": "PARTIAL",
+   "gap": "mirror origins are provided above price; which candidates are seller zones in his sense is interpretation; undefined seller types stay undefined",
+   "probe_on_real_data": {
+    "op": "nearby",
+    "ok": true,
+    "kind": "candidate",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.1509",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.595",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.1167",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P10",
+   "item": "القمم والقيعان / swing highs and lows",
+   "cls": "price_fact",
+   "defined_by_teacher": "used throughout; no width or significance rule",
+   "ops": [
+    "pivots(width)",
+    "structure"
+   ],
+   "sections": [
+    "higher.*.swing_points",
+    "structure.*"
+   ],
+   "reuse": "practice.engine.swings, core.deterministic_engine.causal_pivots_k1",
+   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
+   "gap": "width is a requester parameter (default 1, the owner's D-116 pivot)",
+   "probe_on_real_data": {
+    "op": "pivots",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "TW.1938640473624576479",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "MSG.8363",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.5646",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P11",
+   "item": "القمم والقيعان البنيوية مقابل الداخلية / structural vs internal",
+   "cls": "methodological_interpretation",
+   "defined_by_teacher": "no definition found",
+   "ops": [],
+   "sections": [],
+   "reuse": "none",
+   "status": "NEEDS_OWNER_DEFINITION",
+   "gap": "not computed and not invented: needs the teacher's or the owner's definition of 'structural' and 'internal'",
+   "probe_on_real_data": null,
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.3287",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.1493",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "AAL.L2.006.04",
+     "source": "aa_lessons_1_5_raw"
+    }
+   ]
+  },
+  {
+   "id": "P12",
+   "item": "اتجاه السوق / structural trend",
+   "cls": "operational_definition",
+   "defined_by_teacher": "owner V1 operational definition D-116 (not teacher-certified)",
+   "ops": [
+    "structure"
+   ],
+   "sections": [
+    "structure.1d",
+    "structure.60m",
+    "structure.15m",
+    "structure.5m",
+    "structure.1w (op)"
+   ],
+   "reuse": "core.structural_trend.classify_structure",
+   "status": "PROVIDED",
+   "gap": "verified against an independent re-implementation (scripts/perception_acceptance.py, test 3); not validated against teacher labels",
+   "probe_on_real_data": {
+    "op": "structure",
+    "ok": true,
+    "kind": "operational_definition",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "TW.1985761257639514403",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1928036426009981208",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1909470870474457438",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P13",
+   "item": "النموذج اللحظي: الفيكي / fakey (mother, inside, sweep, close)",
+   "cls": "candidate",
+   "defined_by_teacher": "pattern.fakey; V1 detects the strict form",
+   "ops": [
+    "observations(lower.*.mother_sequences)",
+    "patterns"
+   ],
+   "sections": [
+    "lower.15m.mother_sequences",
+    "lower.5m.mother_sequences"
+   ],
+   "reuse": "methodology_v12.mother_sequence via core.perception",
+   "status": "PROVIDED",
+   "gap": "no length, session or freshness filter is applied; the model judges",
+   "probe_on_real_data": {
+    "op": "patterns",
+    "ok": true,
+    "kind": "candidate",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.1662",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.2214",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1918399702221111730",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P14",
+   "item": "نماذج الشموع: ابتلاعي، دوجي، بن، شوتنج / candle patterns",
+   "cls": "candidate",
+   "defined_by_teacher": "pattern.engulf_*, doji_*, pin, shooting",
+   "ops": [
+    "patterns",
+    "observations(lower.*.candle_relations)"
+   ],
+   "sections": [
+    "lower.15m.candle_relations"
+   ],
+   "reuse": "methodology_v12.engulf, runtime.reasoning.detect_candle_patterns/detect_false_breaks",
+   "status": "PARTIAL",
+   "gap": "engulfing, above-sell, below-buy, broken-buy and false breaks are detected; doji, pin and shooting star have no detector in any engine (FUNCTION_MISSING) and need no new numbers only if the teacher's geometry is supplied",
+   "probe_on_real_data": {
+    "op": "patterns",
+    "ok": true,
+    "kind": "candidate",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.1093",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1997738250258260114",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.2074401510083928269",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P15",
+   "item": "الاختراقات والكسور الكاذبة وإعادة الاختبار / breakouts, false breaks, retests",
+   "cls": "price_fact",
+   "defined_by_teacher": "pattern.false_break, false_breakout, broken_buy",
+   "ops": [
+    "breaks",
+    "patterns",
+    "candle_history"
+   ],
+   "sections": [
+    "higher.*.swing_points"
+   ],
+   "reuse": "runtime.reasoning.detect_false_breaks, core.perception._history",
+   "status": "PROVIDED",
+   "gap": "levels are named by the requester; no rule says which level matters",
+   "probe_on_real_data": {
+    "op": "breaks",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.9165",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1801173054510223450",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1865704632720220426",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P16",
+   "item": "الفجوات السعرية / price gaps",
+   "cls": "price_fact",
+   "defined_by_teacher": "candle.gap_up_sell, gap_down_buy (open-to-close measured), method.gap_shape, method.news_gap",
+   "ops": [
+    "gaps"
+   ],
+   "sections": [
+    "lower.*.candle_relations (open_gap_pct)"
+   ],
+   "reuse": "core.volume_study.gap_range, runtime.chart_v53.classify",
+   "status": "PROVIDED",
+   "gap": "news cause of a gap needs data we do not hold (DATA_MISSING)",
+   "probe_on_real_data": {
+    "op": "gaps",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.5241",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.3610",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.25125",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P17",
+   "item": "الكميات وتصنيفها / volume and its classes",
+   "cls": "price_fact",
+   "defined_by_teacher": "volume.* judged by eye ('high', 'very high'); no numbers",
+   "ops": [
+    "volume",
+    "areas(volume_lookback)"
+   ],
+   "sections": [
+    "higher.*.candidate_areas (volume origin)"
+   ],
+   "reuse": "runtime.chart_v53.volume_rank",
+   "status": "NEEDS_OWNER_DEFINITION",
+   "gap": "rank among the previous N candles is provided with N supplied; a HIGH or VERY HIGH class needs a definition the teacher did not give and is not invented",
+   "probe_on_real_data": {
+    "op": "volume",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "AAL.L4.014.03",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "AAL.L4.014.04",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "MSG.5684",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P18",
+   "item": "الفيبوناتشي / Fibonacci",
+   "cls": "price_fact",
+   "defined_by_teacher": "zone.fib: 0 at the top, 100 at the bottom, 50 or 61.8",
+   "ops": [
+    "fib"
+   ],
+   "sections": [],
+   "reuse": "arithmetic only (practice 'fib' uses an 8% engineering minimum and is not reused)",
+   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
+   "gap": "anchor swings are named by the requester; no anchor-selection rule exists",
+   "probe_on_real_data": {
+    "op": "fib",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.23945",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.15647",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.4786",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P19",
+   "item": "المتوسطات المتحركة / moving averages",
+   "cls": "price_fact",
+   "defined_by_teacher": "no period given in the lessons located",
+   "ops": [
+    "sma"
+   ],
+   "sections": [],
+   "reuse": "practice.forward.sma",
+   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
+   "gap": "period is required from the requester; there is no default",
+   "probe_on_real_data": {
+    "op": "sma",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.18608",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.4630",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "AAL.L5.016.06",
+     "source": "aa_lessons_1_5_raw"
+    }
+   ]
+  },
+  {
+   "id": "P20",
+   "item": "الدايفرجنس / divergence",
+   "cls": "price_fact",
+   "defined_by_teacher": "pattern.div_bear / div_bull (source_interpretation)",
+   "ops": [
+    "divergence_inputs",
+    "rsi"
+   ],
+   "sections": [],
+   "reuse": "practice.engine.rsi",
+   "status": "PROVIDED_PARAMETER_BY_REQUESTER",
+   "gap": "price and RSI at the swing candles are provided; the divergence itself is not computed; RSI period is required from the requester",
+   "probe_on_real_data": {
+    "op": "divergence_inputs",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "AAL.L2.006.04",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "AAL.L2D.009.00",
+     "source": "aa_lessons_1_5_raw"
+    },
+    {
+     "unit_id": "AAL.L3.011.10",
+     "source": "aa_lessons_1_5_raw"
+    }
+   ]
+  },
+  {
+   "id": "P21",
+   "item": "العوائق والمناطق المقابلة للسعر / obstacles and opposing zones",
+   "cls": "candidate",
+   "defined_by_teacher": "zone.opposite, zone.current; V1 reads opposing seller zones in its narrow form",
+   "ops": [
+    "nearby",
+    "areas"
+   ],
+   "sections": [
+    "higher.*.candidate_areas"
+   ],
+   "reuse": "core.perception.candidate_areas, V1 opposing_facts (already in the V1 payload)",
+   "status": "PROVIDED",
+   "gap": "which candidate is an obstacle is interpretation",
+   "probe_on_real_data": {
+    "op": "nearby",
+    "ok": true,
+    "kind": "candidate",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.924",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.754",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.922",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P22",
+   "item": "سياق تاريخي للمنطقة / what price did after an origin",
+   "cls": "price_fact",
+   "defined_by_teacher": "النظرة الشمولية",
+   "ops": [
+    "candle_history",
+    "areas"
+   ],
+   "sections": [
+    "higher.*.candidate_areas (close history columns)"
+   ],
+   "reuse": "core.perception._history",
+   "status": "PROVIDED",
+   "gap": "none beyond relevance",
+   "probe_on_real_data": {
+    "op": "candle_history",
+    "ok": true,
+    "kind": "fact",
+    "data_missing": false
+   },
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.5661",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.8369",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.2500",
+     "source": "telegram_aa"
+    }
+   ]
+  },
+  {
+   "id": "P23",
+   "item": "سياق الأخبار والأرباح / news and earnings",
+   "cls": "price_fact",
+   "defined_by_teacher": "method.news_gap",
+   "ops": [],
+   "sections": [],
+   "reuse": "core.v2_earnings exists for research",
+   "status": "DATA_PATH_GAP",
+   "gap": "no news or earnings feed reaches the agent; audit class O3 (needs data we do not hold)",
+   "probe_on_real_data": null,
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "TW.1832463500234408442",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1959925255415165249",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.1797710553986797712",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P24",
+   "item": "خطوط المقاومة والدعم المائلة / sloping lines",
+   "cls": "methodological_interpretation",
+   "defined_by_teacher": "no rule for line anchors",
+   "ops": [],
+   "sections": [],
+   "reuse": "none",
+   "status": "NEEDS_OWNER_DEFINITION",
+   "gap": "listed in NOT_COMPUTED; no definition to implement",
+   "probe_on_real_data": null,
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.5425",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "TW.1797559621705412991",
+     "source": "x_aa"
+    },
+    {
+     "unit_id": "TW.2018296560858067181",
+     "source": "x_aa"
+    }
+   ]
+  },
+  {
+   "id": "P25",
+   "item": "تدريج المناطق (طازجة، خروج مرتين، أقل من 6 شموع) / zone grading",
+   "cls": "methodological_interpretation",
+   "defined_by_teacher": "course B (a different teacher), not Abu Abdullah",
+   "ops": [],
+   "sections": [],
+   "reuse": "none",
+   "status": "NEEDS_OWNER_DEFINITION",
+   "gap": "excluded: attributed to course B, not to Abu Abdullah (CVR section 2.3-2.5)",
+   "probe_on_real_data": null,
+   "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.924",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.754",
+     "source": "telegram_aa"
+    },
+    {
+     "unit_id": "MSG.1006",
+     "source": "telegram_aa"
+    }
+   ]
+  }
+ ],
+ "status_counts": {
+  "PROVIDED": 10,
+  "PARTIAL": 3,
+  "PROVIDED_PARAMETER_BY_REQUESTER": 6,
+  "NEEDS_OWNER_DEFINITION": 5,
+  "DATA_PATH_GAP": 1
+ },
+ "rows_total": 25,
+ "legend": "status words are defined at the top of scripts/perception_matrix.py; FUNCTION_MISSING detail is inside `gap`",
+ "owner_decisions_needed": [
+  "P08 خط الاتجاه الصاعد كمنطقة / uptrend line as a zone",
+  "P11 القمم والقيعان البنيوية مقابل الداخلية / structural vs internal",
+  "P17 الكميات وتصنيفها / volume and its classes",
+  "P24 خطوط المقاومة والدعم المائلة / sloping lines",
+  "P25 تدريج المناطق (طازجة، خروج مرتين، أقل من 6 شموع) / zone grading"
+ ]
+}

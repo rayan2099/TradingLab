@@ -300,3 +300,7 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 1. DeepSeek independent verification of the wiring on a wider sample.
 2. Owner decisions: V1 input-token bound vs a request channel (schema change); X posts; attribution of CVR sections 8.4-8.7; the missing 23 lessons.
 - TL-ISSUE-001 round 2 owner inputs: tweet exposed-id list; OK for local transcription (model download); the extra-lessons file in `sources/extra_compiled/`; authorization for the option B pilot; then DeepSeek verification per `docs/DEEPSEEK_VERIFICATION_BRIEF_TL_ISSUE_001.md`.
+
+## TL-ISSUE-002 follow-ups
+1. DeepSeek independent verification (`docs/DEEPSEEK_VERIFICATION_BRIEF_TL_ISSUE_002.md`).
+2. Owner decisions: the input-token bound (about 24,000 or 28,000) or paid rounds; definitions the teacher did not give (volume classes, structural versus internal pivots, uptrend-line anchors, sloping lines); 5m to the V1 provider path; a pilot of about 20 live decisions (worst case under 0.20 USD, not authorized).

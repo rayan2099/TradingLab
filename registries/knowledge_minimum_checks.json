@@ -44,7 +44,7 @@
   },
   "C5_live_agent": {
    "pass": true,
-   "default_on_events": 69,
+   "default_on_events": 97,
    "frozen_events": 57,
    "aa_original_hits_default_on": 24,
    "decisions_identical": true

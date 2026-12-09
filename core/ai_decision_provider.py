@@ -968,7 +968,8 @@ def _completeness_v2(
     return "ok", "polarity-aware mandatory rules complete and consistent"
 
 
-def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[str, Any]] = None) -> str:
+def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[str, Any]] = None,
+                    observations: Optional[Dict[str, Any]] = None) -> str:
     """Build the blinded V1 methodological prompt (contains zero verdict/label leakage).
 
     `knowledge` (TL-ISSUE-001) is an optional retrieved-knowledge block from `core.knowledge_library.knowledge_context`.
@@ -994,8 +995,22 @@ def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[st
         f"{format_ai_output_contract()}\n\n"
         f"VERIFIED_OBSERVATIONS_JSON:\n{json.dumps(prompt_body, ensure_ascii=False)}"
     )
-    if knowledge is None:
+    if knowledge is None and observations is None:
         return base
+    if knowledge is not None:
+        base = _with_knowledge(base, knowledge)
+    if observations is not None:
+        base += (
+            "\n\nPERCEPTION_JSON (TL-ISSUE-002: computed from the same closed candles. 'fact' items are arithmetic on printed prices; "
+            "'candidate' items come from a stated construction and are not validated zones; 'structure' sections are the owner's V1 operational "
+            "definition, not a teacher rule. Treat them as supplied causal observations (cite MKT-OBS); they are not a verdict and you may dispute "
+            "them against the candles. section_manifest lists every computed section and whether it is included here.)\n"
+            + json.dumps(observations, ensure_ascii=False, separators=(",", ":"))
+        )
+    return base
+
+
+def _with_knowledge(base: str, knowledge: Dict[str, Any]) -> str:
     return (
         base
         + "\n\nRETRIEVED_KNOWLEDGE_JSON (exact passages from the methodology library, grouped by authority; AA_ORIGINAL is Abu Abdullah's own "
@@ -1467,7 +1482,11 @@ class AIDecisionProvider:
         phase: str = "scored_exam",
         knowledge_library: Optional[Any] = None,
         knowledge_budget_tokens: int = 3000,
+        perception: bool = False,
+        observation_budget_tokens: Optional[int] = None,
     ) -> None:
+        self.perception = bool(perception)
+        self.observation_budget_tokens = observation_budget_tokens
         self.knowledge_library = knowledge_library
         self.knowledge_budget_tokens = int(knowledge_budget_tokens)
         self.allow_network = allow_network
@@ -1501,16 +1520,25 @@ class AIDecisionProvider:
 
         blinded = build_blinded_ai_payload(obs.symbol, frames, obs.cutoff_ms, ltf_frame=obs.ltf_frame)
         knowledge = None
+        view = None
+        reserve = 0
+        if self.perception:
+            # The manifest of every computed section is the guarantee against silent loss, so its (small) cost is reserved first.
+            # When the bound is roomy the knowledge budget is unchanged; at a tight bound the reserve comes out of knowledge, and the
+            # audit log says so.
+            from core.market_tools import MarketView, pack_observations
+            view = MarketView(frames, obs.symbol, obs.cutoff_ms)
+            reserve = pack_observations(view, 0, estimate_tokens)["tokens"] + 150
         if self.knowledge_library is not None:
             from core.knowledge_library import knowledge_context
             # The input-token bound is the owner's cost envelope and is NOT raised here: knowledge gets what is left of it.
-            budget = min(self.max_input_tokens - estimate_tokens(build_ai_prompt(blinded)), self.knowledge_budget_tokens)
+            budget = min(self.max_input_tokens - reserve - estimate_tokens(build_ai_prompt(blinded)), self.knowledge_budget_tokens)
             for _ in range(8):
                 if budget <= 200:
                     knowledge = None
                     break
                 knowledge = knowledge_context(self.knowledge_library, blinded, budget_tokens=budget, token_fn=estimate_tokens)
-                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge)) - self.max_input_tokens
+                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge)) + reserve - self.max_input_tokens
                 if over <= 0:
                     break
                 budget -= over + 60
@@ -1518,7 +1546,29 @@ class AIDecisionProvider:
                 knowledge = None
             if knowledge is None:
                 self.knowledge_skipped_no_room = getattr(self, "knowledge_skipped_no_room", 0) + 1
-        prompt = build_ai_prompt(blinded, knowledge=knowledge)
+        packed = None
+        perception_skipped = False
+        if self.perception:
+            # Order of claims on the input-token bound: V1 prompt, then knowledge (exactly as without perception), then perception
+            # sections that fit WHOLE. The manifest of all sections is always sent; omitted sections are named, never silently cut.
+            bind = getattr(self.transport, "bind_market", None)
+            if callable(bind):
+                bind(view)
+            room = self.max_input_tokens - estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge))
+            if self.observation_budget_tokens is not None:
+                room = min(room, int(self.observation_budget_tokens))
+            budget = room
+            for _ in range(8):
+                packed = pack_observations(view, max(budget, 0), estimate_tokens, with_ops_hint=callable(bind))
+                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"])) - self.max_input_tokens
+                if over <= 0:
+                    break
+                budget -= over + 60
+            else:
+                packed = None
+                self.perception_skipped_no_room = getattr(self, "perception_skipped_no_room", 0) + 1
+                perception_skipped = True
+        prompt = build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"] if packed else None)
         eff_case_key = case_key or f"{obs.symbol}:{obs.cutoff_ms}"
         eff_phase = phase or self.phase
         est_in_tokens = estimate_tokens(prompt)
@@ -1594,6 +1644,15 @@ class AIDecisionProvider:
         if knowledge is not None:
             audit_entry["knowledge_unit_ids"] = [u["unit_id"] for u in knowledge["units"]]
             audit_entry["knowledge_omitted_unit_ids"] = list(knowledge["omitted_unit_ids"])
+        if self.perception and perception_skipped:
+            audit_entry["perception_skipped_no_room"] = True      # never silent: the audit log says the block did not fit at all
+        if packed is not None:
+            audit_entry["perception_sections_delivered"] = list(packed["delivered"])
+            audit_entry["perception_sections_omitted"] = list(packed["omitted"])
+            audit_entry["perception_full_sha256"] = packed["full_sha256"]
+            audit_entry["perception_tokens_delivered"] = packed["tokens"]
+            audit_entry["perception_tokens_full"] = packed["full_tokens"]
+            audit_entry["perception_manifest_reserve_tokens"] = reserve
         self.audit_log.append(audit_entry)
         return decision
 

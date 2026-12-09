@@ -115,11 +115,13 @@ def candle_relations(bars: Sequence[Dict[str, Any]], frame: int) -> List[Dict[st
     return out
 
 
-def pivot_candidates(bars: Sequence[Dict[str, Any]], frame: int) -> List[Dict[str, Any]]:
-    """Causal swing points: confirmed only by candles that have closed. Widest confirmed width is reported."""
-    bars = list(bars)[-PARAMS["area_lookback_candles"]:]
+def pivot_candidates(bars: Sequence[Dict[str, Any]], frame: int, widths: Sequence[int] = None,
+                     lookback: int = None) -> List[Dict[str, Any]]:
+    """Causal swing points: confirmed only by candles that have closed. Widest confirmed width is reported.
+    `widths` and `lookback` default to PARAMS (unchanged behaviour); a caller may supply its own (TL-ISSUE-002)."""
+    bars = list(bars)[-(lookback or PARAMS["area_lookback_candles"]):]
     found: Dict[Any, Dict[str, Any]] = {}
-    for k in PARAMS["pivot_widths"]:
+    for k in (widths or PARAMS["pivot_widths"]):
         highs, lows = swings(bars, k)
         for side, idx in (("high", highs), ("low", lows)):
             for i in idx:
@@ -160,14 +162,17 @@ def _history(bars, i, frame) -> Dict[str, Any]:
 
 
 def candidate_areas(bars: Sequence[Dict[str, Any]], frame: int, last_close: float,
-                    pivots: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
-    """Origin candles from stated constructions, with their full close history. Nothing is dropped for being broken."""
-    bars = list(bars)[-PARAMS["area_lookback_candles"]:]
+                    pivots: Sequence[Dict[str, Any]], lookback: int = None, max_distance_pct: float = None,
+                    volume_lookback: int = None) -> Dict[str, Any]:
+    """Origin candles from stated constructions, with their full close history. Nothing is dropped for being broken.
+    The three optional arguments default to PARAMS (unchanged behaviour); a caller may supply its own (TL-ISSUE-002)."""
+    bars = list(bars)[-(lookback or PARAMS["area_lookback_candles"]):]
+    max_distance_pct = PARAMS["area_max_distance_pct"] if max_distance_pct is None else max_distance_pct
     index = {candle_id(b, frame): i for i, b in enumerate(bars)}
     origins: Dict[int, List[str]] = {}
     for p in pivots:
         origins.setdefault(index[p["candle"]], []).append(f"swing_{p['side']}_k{p['widest_k']}")
-    threshold, look = THRESHOLD[frame], PARAMS["volume_lookback_candles"]
+    threshold, look = THRESHOLD[frame], (volume_lookback or PARAMS["volume_lookback_candles"])
     for i in range(1, len(bars)):
         change = (bars[i]["c"] - bars[i - 1]["c"]) / bars[i - 1]["c"] * 100.0
         if abs(change) >= threshold:
@@ -178,7 +183,7 @@ def candidate_areas(bars: Sequence[Dict[str, Any]], frame: int, last_close: floa
     for i in sorted(origins):
         b = bars[i]
         distance = 0.0 if b["l"] <= last_close <= b["h"] else min(abs(last_close - b["l"]), abs(last_close - b["h"]))
-        if distance / last_close * 100.0 > PARAMS["area_max_distance_pct"]:
+        if distance / last_close * 100.0 > max_distance_pct:
             omitted += 1
             continue
         position = "below_price" if b["h"] < last_close else "above_price" if b["l"] > last_close else "contains_price"

@@ -1261,3 +1261,10 @@
 ### D-142 · TL-ISSUE-001 owner final rulings; extra lessons linked; minimum gate (2026-12-09, `$0.00`)
 - Owner: no voice or video transcription; account ahmed_0562 is Abu Abdullah's; keep the 2,408 withheld tweets withheld; add the 23 lessons and 252 units as a source independent of his methodology; no PDFs needed; no paid image analysis; define the minimum tests; keep unattributed material separate; stop gathering knowledge; send to DeepSeek.
 - Done: compiled lessons linked as EXTERNAL_COMPILED (605 units, never default); minimum gate of 7 offline checks passes; DeepSeek brief finalized. Not done: live-model proof (needs authorization); DeepSeek dispatch (a paid call, relayed by the owner).
+
+### D-143 · TL-ISSUE-002 market perception wired to the agent (2026-12-09, `$0.00`, no model call)
+- Owner order: verify DeepSeek's diagnosis; wire `core/perception.py` and `observations.v1` into the real agent path; expose the structural classifier; let the agent ask for more market information; no new gap from token limits; list missing perception capabilities; reuse old functions; invent no numbers (volume classes, structural pivots); keep TL-ISSUE-001 and frozen V1.
+- Diagnosis confirmed: no caller of `core/perception.py` on the model or agent path.
+- Done (IMPLEMENTED, TESTED offline): `core/market_tools.py` (17 on-demand ops, whole-section packing, manifest), opt-in provider and loop wiring, default-on live-agent events and `agent.market`, additive parameters in `core/perception.py`, 25-row coverage matrix, one-command gate (8 of 8 pass on 12 development symbols).
+- Reversal recorded: D-116 said the structural trend is host-only and never model-visible. At the owner's direction (item 3) it is now offered to the model in its own sections, labelled as the owner's operational definition, not teacher-certified. The V1 validator and gates are unchanged.
+- Open: the frozen 9,000-token bound cannot carry the observations (about 24,000 needed, 28,000 with knowledge); paid rounds are not authorized. DeepSeek verification pending. Status: NOT CLOSED.

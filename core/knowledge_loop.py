@@ -63,6 +63,23 @@ class KnowledgeLoopTransport:
         self.tools = tools or KnowledgeTools(library)
         self.before_round, self.allow_unmetered = before_round, allow_unmetered_rounds
         self.rounds_log: List[Dict[str, Any]] = []
+        self.market = None   # TL-ISSUE-002: a core.market_tools.MarketView, bound per decision by the provider
+
+    def bind_market(self, view) -> None:
+        self.market = view
+
+    def _execute(self, asked):
+        """Knowledge ops go to the library, market ops to the bound MarketView; order is preserved and the per-round cap is shared."""
+        from core.market_tools import OPS as MARKET_OPS
+        asked = list(asked)[: self.tools.max_req]
+        out: List[Any] = [None] * len(asked)
+        k_idx = [i for i, a in enumerate(asked) if str(a.get("op", "")) not in MARKET_OPS or self.market is None]
+        m_idx = [i for i in range(len(asked)) if i not in k_idx]
+        for i, r in zip(k_idx, self.tools.execute([asked[i] for i in k_idx]) if k_idx else []):
+            out[i] = r
+        for i, r in zip(m_idx, self.market.execute([asked[i] for i in m_idx]) if m_idx else []):
+            out[i] = r
+        return out
 
     @staticmethod
     def _content(raw: str) -> str:
@@ -85,6 +102,9 @@ class KnowledgeLoopTransport:
         req = copy.deepcopy(request_payload)
         msgs = req["messages"]
         msgs[0]["content"] = msgs[0]["content"] + PROTOCOL.replace("{maxreq}", str(self.tools.max_req))
+        if self.market is not None:
+            from core.market_tools import protocol_text
+            msgs[0]["content"] += protocol_text(self.tools.max_req)
         log = {"case_key": req.get("case_key"), "rounds": []}
         self.rounds_log.append(log)
         for rnd in range(self.max_rounds + 1):
@@ -109,7 +129,7 @@ class KnowledgeLoopTransport:
                         raise InferenceAuthorizationError("Extra knowledge round refused: no budget hook.")
                     return self.inner.complete(req)
                 return raw
-            results = self.tools.execute(asked)
+            results = self._execute(asked)
             log["rounds"].append({"round": rnd, "requests": [a.get("op") for a in asked], "result_unit_ids": [r.get("unit_id") for x in results for r in x["results"] if isinstance(r, dict) and r.get("unit_id")]})
             msgs.append({"role": "assistant", "content": self._content(raw)})
             msgs.append({"role": "user", "content": "KNOWLEDGE_RESULTS_JSON:\n" + json.dumps(results, ensure_ascii=False)})

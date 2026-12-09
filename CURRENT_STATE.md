@@ -321,3 +321,7 @@ IMPLEMENTED initial local multi-instrument replay shell in `terminal/`; 20-symbo
 
 ## TL-ISSUE-001 (2026-12-09)
 Knowledge library wired opt-in into the V1 prompt path and the runtime agent on branch `tl-issue-001/knowledge-wiring`; default behavior unchanged. IMPLEMENTED and own-TESTED; not independently validated; not closed. See `docs/KNOWLEDGE_WIRING_TL_ISSUE_001_2026-12-09.md`. Note: the lesson 1-5 transcripts are located (private copy in the knowledge directory), contradicting the older "not located" claim.
+
+## TL-ISSUE-002 market perception (2026-12-09, branch `tl-issue-002/perception-wiring`, local)
+- IMPLEMENTED and TESTED: `observations.v1`, the D-116 structure and 17 on-demand market ops reach the model prompt (opt-in `perception=True`), the request loop and the live agent (default-on, `--frozen` off). Gate `scripts/perception_acceptance.py`: 8 of 8 pass on 12 development symbols. Report `docs/PERCEPTION_WIRING_TL_ISSUE_002_2026-12-09.md`; matrix `registries/perception_coverage_matrix.json`.
+- NOT CLOSED: the frozen 9,000-token bound cannot carry the observations (about 24,000 needed, 28,000 with knowledge); live-model use UNVERIFIED; DeepSeek verification pending. Frozen V1 files byte-identical to `a8662c3`.

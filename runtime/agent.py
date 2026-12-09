@@ -59,9 +59,9 @@ class Platform:
         return {'symbol':'US:AAPL','dataset_sha256':self.sha,'cut':self.cut,'cutoff':self.cutoff,'total':self.total,'frame':self.frame,'bars':view,'available_bars':len(a),'selected':self.selected,'marks':self.marks,'window':self.window,'approved_for_trading':False}
 
 class Agent:
-    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False,knowledge=None):
+    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False,knowledge=None,perception=False):
         if type(max_advances)!=int or not 0<=max_advances<=234: raise ValueError('invalid advance budget')
-        self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock();self.extended_scan=bool(extended_scan);self.knowledge=knowledge
+        self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock();self.extended_scan=bool(extended_scan);self.knowledge=knowledge;self.perception=bool(perception)
         self.rules={r['id']:r for r in json.loads((HERE/'COURSE_RULE_REGISTRY_V08.json').read_text())['rules']}
         self.emit('RECALL_KNOWLEDGE','Review prior correction proposals; never treat them as validated rules.',{'corrections':self.memory,'registry_sha256':digest(self.rules)})
     def emit(self,action,reason,evidence):
@@ -98,6 +98,7 @@ class Agent:
         self.phase='investigate'
         event=self.emit('SEARCH_PATTERNS','Search recent closed candles across 60m, 15m and 5m; inspect the latest candidate first, not a known profitable setup.',{'candidates':candidates,'selected':candidates[0] if candidates else None,'scope':'engulf only; other patterns not implemented in this policy'})
         self.recall_knowledge(candidates[0] if candidates else None)
+        self.recall_perception(candidates[0] if candidates else None)
         return event
     def recall_knowledge(self,c):
         """TL-ISSUE-001: search the whole methodology library for the selected candidate and fetch the top passage with its
@@ -118,6 +119,35 @@ class Agent:
         if top:
             ctx=lib.fetch(top,before=1,after=1)
             self.emit('KNOWLEDGE_FETCH','Fetch the top Abu Abdullah passage with its neighbouring text to read its conditions and exceptions.',{'unit_id':top,'context':[view(u) for u in ctx]})
+    def market_view(self):
+        """TL-ISSUE-002: the closed candles at the current cutoff on every timeframe, as the on-demand market tools see them."""
+        import sys;sys.path.insert(0,str(HERE.parent))
+        from core.market_tools import MarketView
+        rows=getattr(self.p,'_rows',None)
+        if rows is None:return None
+        return MarketView({f:group(rows,self.p.cut,f) for f in (5,15,60,1440)},'US:AAPL',self.p.cutoff)
+    def market(self,op,**params):
+        """Ask for more of the market (closed candles only). Logged as MARKET_REQUEST with the exact answer; never changes a decision."""
+        with self.lock:
+            v=self.market_view()
+            if v is None:raise ValueError('platform has no candle store')
+            res=v.execute([dict(params,op=op)])[0]['results'][0]
+            self.emit('MARKET_REQUEST','On-demand market information requested by the agent; closed candles at the cutoff only.',res);return res
+    def recall_perception(self,c):
+        """TL-ISSUE-002: read EVERY computed observation (observations.v1 plus the D-116 structure) and make the on-demand market requests
+        that the selected candidate calls for. Context only: it never changes the decision. Off under --frozen (events then identical to before)."""
+        if not self.perception:return
+        v=self.market_view()
+        if v is None:return
+        import sys;sys.path.insert(0,str(HERE.parent))
+        from core.market_tools import section_manifest,digest
+        secs=v.sections();desc=v.execute([{'op':'describe'}])[0]['results'][0]
+        self.emit('PERCEPTION_OBSERVE','Read all computed perception observations (facts, candidates, operational structure) for every timeframe the data supports; none are verdicts.',{'schema':'tradinglab.observations.v1','full_observation_sha256':digest({'symbol':v.symbol,'cutoff_ms':v.cutoff,'sections':secs}),'section_manifest':section_manifest(secs),'data_gaps':desc['data_gaps'],'partial_current_week':desc['partial_current_week'],'sections':secs})
+        if c is None:return
+        f=c['frame'];ref=c.get('reference')
+        reqs=[{'op':'gaps','frame':f,'n':10},{'op':'volume','frame':f,'n':10},{'op':'nearby','frame':f},{'op':'structure','frame':f},{'op':'weekly','n':8}]
+        if isinstance(ref,(int,float)) and ref>0:reqs.append({'op':'breaks','frame':f,'level':ref})
+        for r in reqs:self.market(r['op'],**{k:x for k,x in r.items() if k!='op'})
     def investigate(self,op,c):
         if op=='switch':self.p.switch(c['frame']);return self.emit('SWITCH_TIMEFRAME','Investigate the most recent candidate on its own timeframe.',c)
         if op=='zoom':self.p.zoom(12);return self.emit('ZOOM','Narrow the viewport to inspect the candle pair.',{'window':12})
@@ -175,13 +205,18 @@ def handler(agent):
             return self.send(b'{}',status=404)
         def do_POST(self):
             if self.headers.get('Origin') not in (None,'http://'+self.headers.get('Host','')):return self.send(b'{}',status=403)
+            if self.path=='/agent/market':
+                try:
+                    body=json.loads(self.rfile.read(min(int(self.headers.get('Content-Length',0)),4096)) or b'{}');op=str(body.pop('op',''))
+                    return self.send(json.dumps(agent.market(op,**body),ensure_ascii=False).encode())
+                except Exception as e:return self.send(json.dumps({'error':str(e)}).encode(),status=400)
             if self.path!='/agent/step':return self.send(b'{}',status=404)
             try:agent.step();self.send(json.dumps(agent.state(),ensure_ascii=False).encode())
             except Exception as e:self.send(json.dumps({'error':str(e)}).encode(),status=400)
     return H
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory; default: $TRADINGLAB_KNOWLEDGE_DIR or ~/TradingLab_Data/knowledge_library when it exists');p.add_argument('--frozen',action='store_true',help='run without the knowledge library (frozen baseline for comparison and verification)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=None if a.frozen else load_knowledge(a.knowledge))
+    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory; default: $TRADINGLAB_KNOWLEDGE_DIR or ~/TradingLab_Data/knowledge_library when it exists');p.add_argument('--frozen',action='store_true',help='run without the knowledge library and without the perception observations (frozen baseline for comparison and verification)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=None if a.frozen else load_knowledge(a.knowledge),perception=not a.frozen)
     if a.headless:
         while not agent.done:agent.step()
         print((a.out/'report.json').read_text());return
