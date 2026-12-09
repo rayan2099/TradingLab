@@ -1,0 +1,367 @@
+{
+ "decision": "D-132",
+ "generated_utc": "2026-12-09T04:40:30+00:00",
+ "source": "Alpaca market data, feed=sip, adjustment=raw, asof=- (ticker as traded); free Basic plan",
+ "roles": {
+  "warmup2020": "warm-up",
+  "2021": "development",
+  "2022": "validation",
+  "2023": "historical reserve"
+ },
+ "universe_rule": "Point-in-time pick from the previous quarter only. series: symbol -> [(day, close, volume)] sorted. Top 150 by median absolute daily change; median close >= 5.0, median traded value >= 20000000, >= 55 bars.",
+ "partitions": {
+  "daily/2021": {
+   "files": 438,
+   "rows": 2404957,
+   "bytes": 72944208,
+   "first": "2021-01-04",
+   "last": "2021-12-31",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 11112,
+   "combined_sha256": "7d27cf333affec0dd7fac762e9058d7f43d3ff6a976fb5174f79121e28267e5d"
+  },
+  "daily/2022": {
+   "files": 438,
+   "rows": 2617312,
+   "bytes": 79115368,
+   "first": "2022-01-03",
+   "last": "2022-12-30",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 11381,
+   "combined_sha256": "cb329d3090ee6e32880276658e14474cebff10dc0b741f2098ed7bcfdbcc593b"
+  },
+  "daily/2023": {
+   "files": 438,
+   "rows": 2621326,
+   "bytes": 78985580,
+   "first": "2023-01-03",
+   "last": "2023-12-29",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 11585,
+   "combined_sha256": "811520a6e1a30697c7328fe5ce7f0f6e0b2b80499d27dcfc558da7a56ac49643"
+  },
+  "daily/warmup2020": {
+   "files": 438,
+   "rows": 1284570,
+   "bytes": 39845323,
+   "first": "2020-06-01",
+   "last": "2020-12-31",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 9274,
+   "combined_sha256": "e1213d10c299cc00f8dabcb1b604ad7c5f396013f90c46f45eebffaf822b3318"
+  },
+  "intraday/2021": {
+   "files": 519,
+   "rows": 7234703,
+   "bytes": 204273447,
+   "first": "2021-01-04",
+   "last": "2021-12-31",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 517,
+   "combined_sha256": "5888ea224b06cc7ad4e05c34bf15f012eb5f7f3e9da9dfad825f0c2abe776c34"
+  },
+  "intraday/2022": {
+   "files": 460,
+   "rows": 7008389,
+   "bytes": 192580911,
+   "first": "2022-01-03",
+   "last": "2022-12-30",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 454,
+   "combined_sha256": "adf2b5ce9ef51a7c043c6896e9b1d2e8d059dc3d155c38167d7ad58128da20f3"
+  },
+  "intraday/2023": {
+   "files": 309,
+   "rows": 5947343,
+   "bytes": 160262514,
+   "first": "2023-01-03",
+   "last": "2023-12-29",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 309,
+   "combined_sha256": "59dcc5bb95122e16433cdbb38ad7ab7ae4dcafe3636479971d862c163ba7e0b1"
+  },
+  "intraday/warmup2020": {
+   "files": 354,
+   "rows": 1380916,
+   "bytes": 41546361,
+   "first": "2020-10-01",
+   "last": "2020-12-31",
+   "outside_partition": 0,
+   "non_session_rows": 0,
+   "invalid_bars": 0,
+   "duplicate_rows": 0,
+   "symbols": 303,
+   "combined_sha256": "f0e05412cfde2aa4d6e9487c816f05d7b7218ce368dbd00fcf0d79ae8ed5fbcf"
+  }
+ },
+ "universe": {
+  "2021Q1": {
+   "picked": 150,
+   "passing_filters": 1569,
+   "not_in_asset_lists": 39
+  },
+  "2021Q2": {
+   "picked": 150,
+   "passing_filters": 1888,
+   "not_in_asset_lists": 39
+  },
+  "2021Q3": {
+   "picked": 150,
+   "passing_filters": 1777,
+   "not_in_asset_lists": 29
+  },
+  "2021Q4": {
+   "picked": 150,
+   "passing_filters": 1664,
+   "not_in_asset_lists": 31
+  },
+  "2022Q1": {
+   "picked": 150,
+   "passing_filters": 1745,
+   "not_in_asset_lists": 29
+  },
+  "2022Q2": {
+   "picked": 150,
+   "passing_filters": 1765,
+   "not_in_asset_lists": 22
+  },
+  "2022Q3": {
+   "picked": 150,
+   "passing_filters": 1720,
+   "not_in_asset_lists": 24
+  },
+  "2022Q4": {
+   "picked": 150,
+   "passing_filters": 1576,
+   "not_in_asset_lists": 28
+  },
+  "2023Q1": {
+   "picked": 150,
+   "passing_filters": 1550,
+   "not_in_asset_lists": 17
+  },
+  "2023Q2": {
+   "picked": 150,
+   "passing_filters": 1579,
+   "not_in_asset_lists": 16
+  },
+  "2023Q3": {
+   "picked": 150,
+   "passing_filters": 1518,
+   "not_in_asset_lists": 24
+  },
+  "2023Q4": {
+   "picked": 150,
+   "passing_filters": 1500,
+   "not_in_asset_lists": 15
+  }
+ },
+ "corporate_action_records_2020_06_to_2023": {
+  "cash_dividends": 128392,
+  "cash_mergers": 797,
+  "forward_splits": 395,
+  "name_changes": 1656,
+  "redemptions": 16,
+  "reverse_splits": 2303,
+  "rights_distributions": 36,
+  "spin_offs": 70,
+  "stock_and_cash_mergers": 87,
+  "stock_dividends": 175,
+  "stock_mergers": 2209,
+  "unit_splits": 296,
+  "worthless_removals": 10
+ },
+ "tickers_named_after_2023": 8675,
+ "completeness_by_quarter": {
+  "2021Q1": {
+   "member_sessions_expected": 9211,
+   "with_daily_bar": 9034,
+   "no_intraday_despite_daily": 62,
+   "full": 8697,
+   "short_1_to_3_bars": 226,
+   "short_more": 49,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2021Q2": {
+   "member_sessions_expected": 9513,
+   "with_daily_bar": 9173,
+   "no_intraday_despite_daily": 0,
+   "full": 8303,
+   "short_1_to_3_bars": 636,
+   "short_more": 234,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 1
+  },
+  "2021Q3": {
+   "member_sessions_expected": 9664,
+   "with_daily_bar": 9616,
+   "no_intraday_despite_daily": 0,
+   "full": 8970,
+   "short_1_to_3_bars": 459,
+   "short_more": 187,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2021Q4": {
+   "member_sessions_expected": 9664,
+   "with_daily_bar": 9664,
+   "no_intraday_despite_daily": 0,
+   "full": 8902,
+   "short_1_to_3_bars": 519,
+   "short_more": 243,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2022Q1": {
+   "member_sessions_expected": 9362,
+   "with_daily_bar": 9362,
+   "no_intraday_despite_daily": 1,
+   "full": 8950,
+   "short_1_to_3_bars": 312,
+   "short_more": 99,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2022Q2": {
+   "member_sessions_expected": 9362,
+   "with_daily_bar": 9362,
+   "no_intraday_despite_daily": 1,
+   "full": 8924,
+   "short_1_to_3_bars": 291,
+   "short_more": 146,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2022Q3": {
+   "member_sessions_expected": 9664,
+   "with_daily_bar": 9628,
+   "no_intraday_despite_daily": 0,
+   "full": 9193,
+   "short_1_to_3_bars": 314,
+   "short_more": 121,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2022Q4": {
+   "member_sessions_expected": 9513,
+   "with_daily_bar": 9513,
+   "no_intraday_despite_daily": 1,
+   "full": 9057,
+   "short_1_to_3_bars": 323,
+   "short_more": 132,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2023Q1": {
+   "member_sessions_expected": 9362,
+   "with_daily_bar": 9362,
+   "no_intraday_despite_daily": 0,
+   "full": 8830,
+   "short_1_to_3_bars": 293,
+   "short_more": 239,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2023Q2": {
+   "member_sessions_expected": 9362,
+   "with_daily_bar": 9327,
+   "no_intraday_despite_daily": 0,
+   "full": 8860,
+   "short_1_to_3_bars": 272,
+   "short_more": 195,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2023Q3": {
+   "member_sessions_expected": 9513,
+   "with_daily_bar": 9513,
+   "no_intraday_despite_daily": 0,
+   "full": 8913,
+   "short_1_to_3_bars": 362,
+   "short_more": 238,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  },
+  "2023Q4": {
+   "member_sessions_expected": 9513,
+   "with_daily_bar": 9475,
+   "no_intraday_despite_daily": 0,
+   "full": 8965,
+   "short_1_to_3_bars": 309,
+   "short_more": 201,
+   "over_full": 0,
+   "members_with_no_daily_bar_all_quarter": 0
+  }
+ },
+ "intraday_vs_daily_volume": {
+  "stock_days": 276279,
+  "no_daily_bar": 0,
+  "regular_to_daily_ratio_p01_p50_p99": [
+   0.428,
+   0.901,
+   0.985
+  ],
+  "above_1_01": 0
+ },
+ "splits": {
+  "checked": 92,
+  "visible_in_unadjusted_prices": 88,
+  "not_visible": 4
+ },
+ "closing_bars": {
+  "bars_at_close_time": 274716,
+  "bars_after_it": 19226,
+  "share_of_stock_days_close_bar_exceeds_every_other_regular_bar": 0.5156,
+  "share_of_stock_days_0930_bar_exceeds_every_other_regular_bar": 0.2335
+ },
+ "identical_daily_series_groups": 0,
+ "survivorship": {
+  "distinct_universe_symbols": 631,
+  "not_in_provider_asset_lists": 149,
+  "inactive_in_asset_lists": 11,
+  "with_merger_or_removal_record_in_period": 34,
+  "with_no_daily_bar_after_2023_09": 50,
+  "known_delisted_probe_in_candidates": {
+   "TWTR": true,
+   "SIVB": true,
+   "ATVI": true
+  },
+  "known_delisted_probe_has_daily_data": {
+   "TWTR": true,
+   "SIVB": true,
+   "ATVI": true
+  },
+  "limit": "A company missing from both asset lists and every corporate-action record cannot be found."
+ },
+ "file_problems": {
+  "missing_files": 0,
+  "hash_mismatch": 0,
+  "unreadable": 0,
+  "unplanned_files": 0
+ },
+ "private_file_hash_list_sha256": "9b9644969be8d6da70845b90c8a0d3461d0cb4ab94faad242b54d7684b6642f3",
+ "total_bytes": 876857427,
+ "free_disk_gb_after": 12.82
+}

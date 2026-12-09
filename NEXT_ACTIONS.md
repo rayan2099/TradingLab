@@ -278,3 +278,7 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 ## 2026-12-08 — Data acquisition blocked on disk space (`D-131`)
 - Owner: free the disk to at least 6 GB (7.5 GB for all three years); review spec §3 and §4; choose the survivorship method; decide on 2020 warm-up.
 - Then: write the quarterly universe screen, download 2021 first (`scripts/acquire_volume_study.py`), run integrity checks, and stop before counts.
+
+## 2026-12-09 — Volume study ready for experimental authorization (`D-132`, `D-133`)
+- Owner: read section 11 of the specification (eight choices I made), then authorize the counts step on 2021 (groups, match rates, adequacy; no outcomes), and later the event study.
+- Then: counts only, freeze data hashes and code in a commit, run once, report all results.

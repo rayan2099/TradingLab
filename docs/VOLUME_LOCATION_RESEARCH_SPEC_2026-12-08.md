@@ -205,6 +205,8 @@ With one development year H1 is likely to be adequately sized, H2 marginal and H
 4. The universe leans toward survivors where a company is missing from every list and record.
 5. A ticker that changed through a reverse split without a name-change record would appear as two companies.
 6. Auction placement is the provider's convention, not documented per trade in bars.
+7. Of 92 large split records for universe stocks, 88 show the price change on the recorded ex-date. Two moved by more than expected on that day, and **two show no price change on the ex-date** (a recorded 20-for-1 reverse split in 2020 and one in 2022), so a split may be dated off by a day or more. A real unadjusted jump could slip into the study; the counts step will look for jumps beyond a factor of 3 without a record.
+8. About 3% of member stock-sessions lack one to three 5-minute bars, and 1% to 2.5% lack more. Incomplete 15m candles are not eligible, which removes quieter names' candles disproportionately.
 
 ## 11. Choices I made where your text left room (please check)
 1. **One event per confirming candle:** HIGH if any reference it confirms is HIGH (latest such), else the latest ORDINARY one. So ordinary events never share an outcome with high ones.

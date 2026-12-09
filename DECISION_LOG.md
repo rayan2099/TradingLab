@@ -1207,3 +1207,14 @@
 - Owner: direction approved, §3 and §4 still under review; acquire 2021-2023 only if free, within the universe and partitions (2021 development, 2022 validation, 2023 reserve), as compressed Parquet with checkpoints, keeping 5 GB free; stop before any predictive experiment.
 - Done: spec revised with teacher/engineering labels and verification results; guarded downloader `scripts/acquire_volume_study.py` (5 offline tests); Desktop copy of the `b9f0e4e` version.
 - Stopped: about 1.8 GB free, below the floor. No bulk data. Open: survivorship method, 2020 warm-up, definitions.
+
+### D-132 · 2020-2023 consolidated market data acquired and verified (2026-12-09, `$0.00`)
+- Owner authorized (2026-12-08T21:03Z): universe reconstruction from merger and delisting records; late-2020 warm-up; proceed if at least 7.5 GB free (13.1 GB was). Partitions: 2020 warm-up, 2021 development, 2022 validation, 2023 reserve.
+- Done: 4 daily partitions (all 43,705 candidate tickers) and 4 intraday partitions for 12 quarterly top-150 lists, free Basic plan, `sip`, raw prices, ticker as traded. 877 MB; 12.8 GB free after. Hashes, partition bounds, duplicates, invalid bars and file lists all clean. Manifest: `registries/volume_study_data_manifest.json`; per-file hashes private beside the data.
+- Warm-up: daily from 2020-06-01 (120-candle zone history plus 10-day volume window need about 130 sessions); 5-minute from 2020-10-01. Bars through the 16:00 bar are kept (auction bars preserved, per D-133).
+- Survivorship: delisted names found through asset lists, merger and removal records and names after 2023 (8,675 tickers, names only). 149 of 631 member tickers are in no asset list. Companies in no list and no record remain invisible.
+
+### D-133 · Final volume research amendments applied; specification frozen; implementation tested on synthetic data (2026-12-09, `$0.00`)
+- Owner consolidated amendments to H1-H3, the volume, auction, gap, confirmation, zone, outcome, matching and statistics rules, approved for research and specification freeze. Not teacher-certified.
+- Done: `docs/VOLUME_LOCATION_RESEARCH_SPEC_2026-12-08.md` rewritten (choices left open by the amendments listed in section 11); `core/volume_study.py`, `core/volume_study_run.py` with 38 synthetic tests; no hypothesis run on market data, no event counts taken.
+- Still requires separate authorization: counts step, then the 2021 event study.
