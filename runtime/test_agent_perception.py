@@ -13,7 +13,7 @@ DATA = ROOT / 'market_data/AAPL_5m_20261123_20261125.json'
 def run(perception, advances=2):
     rows, sha = load(DATA)
     out = Path(tempfile.mkdtemp()) / 'r'
-    a = Agent(Platform(rows, sha, 78), out, (), advances, perception=perception)
+    a = Agent(Platform(rows, sha, 78), out, (), advances, perception=perception, legacy_perception_ack=None if perception else 'frozen baseline for comparison')
     while not a.done:
         a.step()
     return a

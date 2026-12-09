@@ -235,8 +235,11 @@ class ProviderDelivery(unittest.TestCase):
         p = build_blinded_ai_payload("SYN_P", frames, cutoff, ltf_frame=15)
         self.assertEqual(build_ai_prompt(p), build_ai_prompt(p, knowledge=None, observations=None))
         t = Seq([_envelope(_valid_ai_payload("NO_TRADE"))])
-        AIDecisionProvider(transport=t, allow_network=True, max_budget_usd=1.0).decide_with_frames(obs, frames, case_key="k1")
+        AIDecisionProvider(transport=t, allow_network=True, max_budget_usd=1.0, perception=False, legacy_perception_ack="frozen V1 reference test").decide_with_frames(obs, frames, case_key="k1")
         self.assertNotIn("PERCEPTION_JSON", t.calls[0]["messages"][0]["content"])
+        t2 = Seq([_envelope(_valid_ai_payload("NO_TRADE"))])
+        AIDecisionProvider(transport=t2, allow_network=True, max_budget_usd=1.0).decide_with_frames(obs, frames, case_key="k1")
+        self.assertIn("PERCEPTION_JSON", t2.calls[0]["messages"][0]["content"])      # the developed default includes the observations
 
     def test_perception_on_delivers_whole_sections_with_manifest_within_bound(self):
         frames, cutoff, obs = _provider_case()
@@ -277,7 +280,7 @@ class ProviderDelivery(unittest.TestCase):
         for bound in (9000, 20000):
             for perception in (False, True):
                 prov = AIDecisionProvider(transport=Seq([_envelope(_valid_ai_payload("NO_TRADE"))]), allow_network=True, max_budget_usd=1.0,
-                                          knowledge_library=lib, perception=perception, max_input_tokens=bound)
+                                          knowledge_library=lib, perception=perception, legacy_perception_ack=None if perception else "reference run for knowledge identity", max_input_tokens=bound)
                 prov.decide_with_frames(obs, frames, case_key="kn")
                 out[(bound, perception)] = prov.audit_log[-1]["knowledge_unit_ids"]
         self.assertEqual(out[(20000, False)], out[(20000, True)])          # roomy bound: knowledge is exactly what it was
@@ -345,7 +348,11 @@ class TestBoundDefaults(unittest.TestCase):
         from core.ai_decision_provider import AIDecisionProvider, PERCEPTION_MAX_INPUT_TOKENS, PROPOSED_INFERENCE_SPEC
         self.assertEqual(PERCEPTION_MAX_INPUT_TOKENS, 28000)
         self.assertEqual(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"], 9000)
-        self.assertEqual(AIDecisionProvider(allow_network=False).max_input_tokens, 9000)
+        self.assertEqual(AIDecisionProvider(allow_network=False, perception=False, legacy_perception_ack="frozen reference").max_input_tokens, 9000)
+        self.assertEqual(AIDecisionProvider(allow_network=False).max_input_tokens, 28000)          # developed default
+        self.assertTrue(AIDecisionProvider(allow_network=False).perception)
+        with self.assertRaises(ValueError):                                                         # an unexplained opt-out is refused
+            AIDecisionProvider(allow_network=False, perception=False)   # guard-exempt: this call tests the refusal
         self.assertEqual(AIDecisionProvider(allow_network=False, perception=True).max_input_tokens, 28000)
         self.assertEqual(AIDecisionProvider(allow_network=False, perception=True, max_input_tokens=9000).max_input_tokens, 9000)
 
@@ -392,7 +399,10 @@ class TestRealFiveAndSma200(unittest.TestCase):
         self.assertIn("AAL.L5.016.06", json.dumps(sec["source"]))
 
     def test_seventeen_tools_kept(self):
-        self.assertEqual(len(OPS), 17)
+        original = {"describe", "observations", "candles", "structure", "pivots", "areas", "gaps", "volume", "breaks", "candle_history", "nearby", "sma", "rsi",
+                    "divergence_inputs", "fib", "patterns", "weekly"}
+        self.assertTrue(original <= set(OPS))                      # the original 17 are all still there
+        self.assertEqual(set(OPS) - original, {"shapes", "swings"})   # additions of the final remediation, named
 
 
 class TestPilotScorer(unittest.TestCase):

@@ -21,15 +21,15 @@
  },
  "retrieval_6word_fragments": {
   "trials": 390,
-  "hit@1": 327,
-  "hit@5": 374,
-  "recall@1_pct": 83.8,
-  "recall@5_pct": 95.9,
+  "hit@1": 335,
+  "hit@5": 378,
+  "recall@1_pct": 85.9,
+  "recall@5_pct": 96.9,
   "neighbour_context_exact_in_owner_file": 390
  },
  "request_tool_search": {
   "trials": 57,
-  "gold_served_with_exact_text": 56
+  "gold_served_with_exact_text": 57
  },
  "real_run_path": {
   "provider_request_loop": {

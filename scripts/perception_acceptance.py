@@ -121,7 +121,7 @@ def t1_t6_reach_and_limits(mk, lib):
     cost = lambda tin: round(tin / 1e6 * pin + spec["max_output_tokens_per_request"] / 1e6 * pout, 5)
     # delivery at the frozen bound and at the recommended bound
     out = {}
-    for label, bound in (("frozen_9000", 9000), (f"owner_approved_{PERCEPTION_MAX_INPUT_TOKENS}", PERCEPTION_MAX_INPUT_TOKENS), (f"recommended_{rec}", rec)):
+    for label, bound in (("frozen_9000", 9000), (f"owner_approved_{PERCEPTION_MAX_INPUT_TOKENS}", PERCEPTION_MAX_INPUT_TOKENS), ("proposed_31000_awaiting_owner_confirmation", 31000), (f"recommended_{rec}", rec)):
         delivered_all = ids_same = manifest_ok = whole_ok = within = direct_ok = 0
         omitted_counts, kn_ids, omitted_names = [], [], {}
         for s, m, cut in sample:
@@ -143,7 +143,7 @@ def t1_t6_reach_and_limits(mk, lib):
             for _n in a["perception_sections_omitted"]:
                 omitted_names[_n] = omitted_names.get(_n, 0) + 1
             # knowledge identical to the no-perception run
-            base = AIDecisionProvider(transport=Seq([_envelope(_valid_ai_payload("NO_TRADE"))]), allow_network=True, max_budget_usd=1.0, knowledge_library=lib, max_input_tokens=bound)
+            base = AIDecisionProvider(transport=Seq([_envelope(_valid_ai_payload("NO_TRADE"))]), allow_network=True, max_budget_usd=1.0, knowledge_library=lib, perception=False, legacy_perception_ack="reference run without perception, to prove knowledge identity", max_input_tokens=bound)
             decide(base, s, m, cut)
             kn_ids.append((base.audit_log[-1].get("knowledge_unit_ids"), a.get("knowledge_unit_ids")))
             ids_same += kn_ids[-1][0] == kn_ids[-1][1]
@@ -221,7 +221,7 @@ def t2_on_demand(mk, lib, rec):
             {"op": "breaks", "frame": 1440, "level": last["c"]}, {"op": "candle_history", "frame": 1440, "candle_id": v.cid(last, 1440)}, {"op": "nearby", "frame": 60},
             {"op": "sma", "frame": 1440, "period": 20}, {"op": "rsi", "frame": 1440, "period": 14}, {"op": "divergence_inputs", "frame": 1440, "period": 14},
             {"op": "fib", "frame": 1440, "high_candle": v.cid(v.bars(1440)[-30], 1440), "low_candle": v.cid(v.bars(1440)[-10], 1440)}, {"op": "patterns", "frame": 15, "n": 80},
-            {"op": "weekly", "n": 8}, {"op": "search", "query": "الفيكي"}]
+            {"op": "weekly", "n": 8}, {"op": "shapes", "frame": 60, "n": 40, "limit": 3}, {"op": "swings", "frame": 1440, "per_side": 2}, {"op": "search", "query": "الفيكي"}]
     ask = _envelope({"knowledge_requests": reqs})
     inner = Seq([ask, _envelope(_valid_ai_payload("NO_TRADE"))])
     tools = KnowledgeTools(lib, max_requests_per_round=len(reqs))
@@ -447,6 +447,129 @@ def t5_causality(mk):
            cases=n, differences=bad, bars_after_cutoff=leaked_ids, real_5m_bars_checked=five_n, real_5m_not_vendor_rows_or_after_cutoff=five_bad)
 
 
+# ---------------------------------------------------------------------------------------------------------------- 9, 10
+def t9_paths():
+    """Developed paths receive the perception observations by default; opting out needs a written acknowledgement; frozen V1 stays as it was."""
+    r = subprocess.run([sys.executable, "-m", "unittest", "core.test_perception_path_guard", "core.test_market_tools.TestBoundDefaults"], capture_output=True, text=True, cwd=str(ROOT),
+                       env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    prov = AIDecisionProvider(allow_network=False)
+    ag_default = "perception=True,legacy_perception_ack=None" in (ROOT / "runtime/agent.py").read_text()
+    record("T9_all_developed_paths_receive_perception", r.returncode == 0 and prov.perception and prov.max_input_tokens == PERCEPTION_MAX_INPUT_TOKENS and ag_default,
+           detail="AST scan of every AIDecisionProvider(...) and Agent(...) construction in the repository: perception omitted (default on), True, or False with a written legacy_perception_ack; the frozen V1 exam runner opts out explicitly and keeps its 9,000 bound; the developed provider default is on",
+           provider_default_perception=prov.perception, provider_default_bound=prov.max_input_tokens, agent_default_on=ag_default, unittest_tail=(r.stderr.strip().splitlines() or [""])[-1])
+
+
+def naive_state_width(bars, k):
+    """Brute-force D-116 text for pivots of width k, written without practice.engine or core.structural_trend."""
+    w = bars[-80:]
+    hi = [i for i in range(k, len(w) - k) if all(w[i]["h"] >= w[j]["h"] for j in range(i - k, i + k + 1))]
+    lo = [i for i in range(k, len(w) - k) if all(w[i]["l"] <= w[j]["l"] for j in range(i - k, i + k + 1))]
+    if len(hi) < 2 or len(lo) < 2:
+        return "INSUFFICIENT"
+    h1, h2, l1, l2, lc = w[hi[-2]]["h"], w[hi[-1]]["h"], w[lo[-2]]["l"], w[lo[-1]]["l"], w[-1]["c"]
+    if h2 < h1 and l2 < l1:
+        return "ESTABLISHED_DOWN"
+    if h2 > h1 and l2 > l1:
+        return "UNDETERMINED" if lc < l2 else "CORRECTIVE_IN_UPTREND" if (hi[-1] > lo[-1] and lc < h2) else "ESTABLISHED_UP"
+    return "UNDETERMINED"
+
+
+def t10_added_capabilities(mk):
+    """Independent test of the capabilities added in the final remediation, on real data: shapes (geometry, flags, completion), swings (all widths, relations, state) and
+    volume measurements are recomputed by brute-force code that shares nothing with the module under test; plus the constructed reference suites."""
+    P_ = {"pin_lower_wick_to_body_min": 2.0, "pin_upper_wick_share_max": 0.15, "doji_body_share_max": 0.10, "spin_body_share_max": 0.30, "spin_wick_share_min": 0.25, "spin_wick_diff_share_max": 0.25}
+    bad = {"geometry": 0, "flags": 0, "completion": 0, "swing_lists": 0, "swing_relations": 0, "state": 0, "volume": 0}
+    n = {"shape_rows": 0, "swing_sets": 0, "volume_rows": 0, "state_cases": 0}
+    five_rows = 0
+    for s, m, cut in cases(mk, (0.3, 0.6, 0.9)):
+        v = MarketView(m.causal_frames(cut), s, cut)
+        for f in (5, 15, 60, 1440):
+            bars = v.bars(f)
+            if len(bars) < 30:
+                continue
+            idx = v.index(f)
+            r = v.execute([{"op": "shapes", "frame": f, "n": 60, "limit": 100}])[0]["results"][0]
+            five_rows += (f == 5) * len(r["candles"])
+            for c in r["candles"]:
+                i = idx[c["candle"]]
+                b = bars[i]
+                rng, body = b["h"] - b["l"], abs(b["c"] - b["o"])
+                up, lo = b["h"] - max(b["o"], b["c"]), min(b["o"], b["c"]) - b["l"]
+                g = c["geometry"]
+                n["shape_rows"] += 1
+                if rng > 0 and (abs(g["body_share"] - body / rng) > 1e-3 or abs(g["upper_wick_share"] - up / rng) > 1e-3 or abs(g["lower_wick_share"] - lo / rng) > 1e-3):
+                    bad["geometry"] += 1
+                bsh, ush, lsh, mid = body / rng, up / rng, lo / rng, ((b["o"] + b["c"]) / 2 - b["l"]) / rng
+                want = set()
+                if lo >= P_["pin_lower_wick_to_body_min"] * body and ush <= P_["pin_upper_wick_share_max"] and mid >= 0.5 and lo > up:
+                    want.add("pin_bar")
+                if up >= P_["pin_lower_wick_to_body_min"] * body and lsh <= P_["pin_upper_wick_share_max"] and mid <= 0.5 and up > lo:
+                    want.add("shooting_star")
+                if bsh <= P_["doji_body_share_max"]:
+                    want.add("doji")
+                if bsh <= P_["spin_body_share_max"] and ush >= P_["spin_wick_share_min"] and lsh >= P_["spin_wick_share_min"] and abs(ush - lsh) <= P_["spin_wick_diff_share_max"]:
+                    want.add("spinning_top")
+                if body <= up and body <= lo:
+                    want.add("base_candle")
+                if up == 0 and lo == 0:
+                    want.add("marubozu")
+                got = {x["kind"] for x in c["shapes"] if x["kind"] not in ("engulf_bull", "engulf_bear")}
+                bad["flags"] += got != want
+                # completion by brute force: consecutive in-session closes after the candle
+                for x in c["shapes"]:
+                    if x["kind"] not in ("pin_bar", "shooting_star", "spinning_top"):
+                        continue
+                    first_up = first_dn = None
+                    for j in range(i + 1, len(bars)):
+                        a_, b_ = bars[j - 1], bars[j]
+                        if f != 1440 and not (a_["end"] == b_["t"] and a_["et_date"] == b_["et_date"] and not a_.get("short_session_bar") and not b_.get("short_session_bar")):
+                            break
+                        if first_up is None and b_["c"] > b["h"]:
+                            first_up = j
+                        if first_dn is None and b_["c"] < b["l"]:
+                            first_dn = j
+                    conf, neg = (first_dn, first_up) if x["kind"] == "shooting_star" else (first_up, first_dn)
+                    st = "confirmed" if conf is not None and (neg is None or conf < neg) else "negated" if neg is not None and (conf is None or neg < conf) else "pending"
+                    bad["completion"] += st != x["completion"]["state"]
+            # swings
+            sw = v.execute([{"op": "swings", "frame": f, "widths": [1, 2, 3], "lookback": 120, "per_side": 50}])[0]["results"][0]
+            w120 = bars[-120:]
+            for k in (1, 2, 3):
+                lv = sw["levels"][f"width_{k}"]
+                n["swing_sets"] += 1
+                for side, key, cmp_hi in (("highs", "h", True), ("lows", "l", False)):
+                    idxs = [i for i in range(k, len(w120) - k) if all((w120[i][key] >= w120[j][key]) if cmp_hi else (w120[i][key] <= w120[j][key]) for j in range(i - k, i + k + 1))]
+                    ids = [v.cid(w120[i], f) for i in idxs][-50:]
+                    bad["swing_lists"] += ids != [x["candle"] for x in lv[side]]
+                    for a, b2 in zip(idxs[-50:][:-1], idxs[-50:][1:]):
+                        pass
+                    rel = []
+                    for p, i in enumerate(idxs):
+                        if p:
+                            prev = w120[idxs[p - 1]][key]
+                            cur = w120[i][key]
+                            rel.append(("higher_" if cur > prev else "lower_" if cur < prev else "equal_") + ("high" if cmp_hi else "low"))
+                    got_rel = [x["relation_to_previous_same_side"] for x in lv[side] if "relation_to_previous_same_side" in x]
+                    bad["swing_relations"] += got_rel != rel[-len(got_rel):] if got_rel else 0
+                n["state_cases"] += 1
+                bad["state"] += lv["d116_rule_state_on_last_80_bars"]["state"] != naive_state_width(bars, k)
+            # volume
+            vr = v.execute([{"op": "volume", "frame": f, "lookback": 10, "lookbacks": [5, 20], "n": 15}])[0]["results"][0]
+            for row in (dict(zip(vr["candles"]["columns"], x)) for x in vr["candles"]["rows"]):
+                i = idx[row["candle"]]
+                prior10 = [bars[j]["v"] for j in range(max(0, i - 10), i)]
+                n["volume_rows"] += 1
+                ok = row["rank"] == 1 + sum(x > bars[i]["v"] for x in prior10) and row["of"] == len(prior10) + 1 and abs(row["share_of_prior_below"] - sum(x < bars[i]["v"] for x in prior10) / len(prior10)) < 1e-3
+                for L in (5, 20):
+                    pr = [bars[j]["v"] for j in range(max(0, i - L), i)]
+                    ok &= row["rank_by_lookback"][str(L)] == [1 + sum(x > bars[i]["v"] for x in pr), len(pr) + 1]
+                bad["volume"] += not ok
+    suites = subprocess.run([sys.executable, "-m", "unittest", "core.test_candle_shapes", "core.test_structure_reference"], capture_output=True, text=True, cwd=str(ROOT), env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+    record("T10_added_perception_capabilities_independent", all(v == 0 for v in bad.values()) and suites.returncode == 0 and five_rows > 0 and n["shape_rows"] > 0,
+           detail="shape geometry, flags and completion, every swing list, relation and per-width state, and volume ranks were recomputed by brute-force code sharing nothing with the modules; the constructed reference suites (candle shapes with hand-computed values, structure classifier three-way agreement on 7 constructed cases, volume hand cases) pass",
+           mismatches=bad, checked=n, shape_rows_on_real_5m_frame=five_rows, reference_suites_tail=(suites.stderr.strip().splitlines() or [""])[-1])
+
+
 # ---------------------------------------------------------------------------------------------------------------- 7, 8
 def t7_regression():
     r = subprocess.run([sys.executable, str(ROOT / "scripts/knowledge_minimum_checks.py")], capture_output=True, text=True, cwd=str(ROOT), env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
@@ -514,6 +637,8 @@ def main():
     t3_against_raw_and_references(mk)
     t4_matrix(mk, lib)
     t5_causality(mk)
+    t9_paths()
+    t10_added_capabilities(mk)
     t8_frozen(mk)
     t7_regression()
     ok = all(v["pass"] for v in RES.values())

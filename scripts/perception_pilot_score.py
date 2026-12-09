@@ -75,3 +75,42 @@ def summarize(scored: List[Dict[str, Any]]) -> Dict[str, Any]:
             "decisions_requesting_market_ops": sum(bool(s["market_ops_requested"]) for s in scored),
             "numbers_matching": sum(s["numbers_in_cited_sentences_matching_a_cited_candle"] for s in scored),
             "numbers_not_matching": sum(s["numbers_in_cited_sentences_not_matching"] for s in scored)}
+
+
+# ---- truth-based measures (TL-ISSUE-002 pilot design) -------------------------------------------------------------------------------------------------
+def score_against_truth(view: MarketView, decision: Dict[str, Any], truth: Dict[str, Any], stratum: str, request_log: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Deterministic comparison of what the decision SAYS with the engine facts at the cutoff. Interpretation quality stays with the independent verifier.
+    structure_claim_correct: the decision text names a D-116 state that equals the engine state (only states it names are checked).
+    pattern_claims: pattern kinds named in the text, split into those present among the engine's candidates and those absent (unsupported).
+    abstained: the decision text states NO_TRADE or no explicit direction; unsupported_conclusion: a bullish/bearish/long/short conclusion on a negative-stratum case."""
+    text = " \n".join(texts(decision))
+    states = ("ESTABLISHED_UP", "ESTABLISHED_DOWN", "CORRECTIVE_IN_UPTREND", "UNDETERMINED", "INSUFFICIENT")
+    named = [x for x in states if x in text]
+    engine = set((truth.get("structure") or {}).values())
+    kinds_present = {k[1] for k in truth.get("shapes_60m_last12", [])}
+    kind_words = {"pin_bar": ("pin bar", "pin_bar", "بن بار"), "shooting_star": ("shooting star", "shooting_star", "شوتنج"), "doji": ("doji", "دوجي"),
+                  "engulf_bull": ("bullish engulf", "engulf_bull", "ابتلاع"), "engulf_bear": ("bearish engulf", "engulf_bear")}
+    claimed = {k for k, ws in kind_words.items() if any(w in text.lower() for w in ws)}
+    action = str(decision.get("action") or decision.get("decision") or "").upper()
+    directional = bool(re.search(r"\b(LONG|SHORT|BUY|SELL|BULLISH|BEARISH)\b", text.upper())) or action in ("BUY", "SELL", "LONG", "SHORT", "OPEN_LONG")
+    return {"stratum": stratum, "structure_states_named": named, "structure_named_matches_engine": (bool(set(named) & engine) if named else None),
+            "pattern_kinds_claimed": sorted(claimed), "pattern_claims_supported": sorted(claimed & kinds_present), "pattern_claims_unsupported": sorted(claimed - kinds_present),
+            "pattern_candidates_missed_by_text": sorted(kinds_present - claimed) if stratum == "positive" else [],
+            "used_market_tools": bool(request_log), "directional_conclusion": directional,
+            "unsupported_conclusion": bool(directional and stratum == "negative"), "abstained_appropriately": bool((not directional) and stratum in ("negative", "ambiguous"))}
+
+
+def summarize_truth(rows: List[Dict[str, Any]]) -> Dict[str, Any]:
+    by = {}
+    for r in rows:
+        d = by.setdefault(r["stratum"], {"n": 0, "structure_checked": 0, "structure_correct": 0, "unsupported_pattern_claims": 0, "supported_pattern_claims": 0, "tool_use": 0, "abstained": 0, "unsupported_conclusions": 0})
+        d["n"] += 1
+        if r["structure_named_matches_engine"] is not None:
+            d["structure_checked"] += 1
+            d["structure_correct"] += bool(r["structure_named_matches_engine"])
+        d["unsupported_pattern_claims"] += len(r["pattern_claims_unsupported"])
+        d["supported_pattern_claims"] += len(r["pattern_claims_supported"])
+        d["tool_use"] += bool(r["used_market_tools"])
+        d["abstained"] += bool(r["abstained_appropriately"])
+        d["unsupported_conclusions"] += bool(r["unsupported_conclusion"])
+    return by

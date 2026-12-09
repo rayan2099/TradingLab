@@ -1485,9 +1485,17 @@ class AIDecisionProvider:
         phase: str = "scored_exam",
         knowledge_library: Optional[Any] = None,
         knowledge_budget_tokens: int = 3000,
-        perception: bool = False,
+        perception: Optional[bool] = None,
         observation_budget_tokens: Optional[int] = None,
+        legacy_perception_ack: Optional[str] = None,
     ) -> None:
+        # TL-ISSUE-002 final remediation: the developed path receives the perception observations by default. Running WITHOUT them (the
+        # frozen V1 reference, or a regression comparison) must be asked for explicitly and say why; an unexplained opt-out is refused.
+        if perception is None:
+            perception = True
+        if not perception and not (legacy_perception_ack and str(legacy_perception_ack).strip()):
+            raise ValueError("perception=False (the old, observation-free prompt) needs legacy_perception_ack='<why>'; the developed path uses perception by default")
+        self.legacy_perception_ack = legacy_perception_ack if not perception else None
         self.perception = bool(perception)
         self.observation_budget_tokens = observation_budget_tokens
         self.knowledge_library = knowledge_library
@@ -1657,6 +1665,8 @@ class AIDecisionProvider:
         if knowledge is not None:
             audit_entry["knowledge_unit_ids"] = [u["unit_id"] for u in knowledge["units"]]
             audit_entry["knowledge_omitted_unit_ids"] = list(knowledge["omitted_unit_ids"])
+        if not self.perception:
+            audit_entry["legacy_perception_ack"] = self.legacy_perception_ack      # the observation-free prompt was explicitly requested
         if self.perception and perception_skipped:
             audit_entry["perception_skipped_no_room"] = True      # never silent: the audit log says the block did not fit at all
         if packed is not None:

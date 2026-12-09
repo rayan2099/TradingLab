@@ -23,11 +23,48 @@ import perception_pilot_score as S  # noqa: E402
 N_DECISIONS, CAP_USD, SEED = 20, 0.25, 20261209
 
 
+STRATA = (("positive", 7), ("negative", 7), ("ambiguous", 6))      # 20 cases
+
+
+def features(view):
+    """Deterministic ground truth at the cutoff, computed from the engine and the shapes op (never from a model)."""
+    st = {FR: view.op_structure({"frame": f})["result"].get("state") for FR, f in (("1d", 1440), ("60m", 60)) if len(view.bars(f)) >= 3}
+    sh = view.op_shapes({"frame": 60, "n": 12, "limit": 12, "lookahead": 3}) if len(view.bars(60)) >= 10 else {"candles": []}
+    kinds = [(c["candle"], x["kind"], x["completion"].get("state")) for c in sh["candles"] for x in c["shapes"] if x["kind"] in ("pin_bar", "shooting_star", "engulf_bull", "engulf_bear", "doji")]
+    near = view.op_nearby({"frame": 60}) if len(view.bars(60)) >= 10 else {}
+    return {"structure": st, "shapes_60m_last12": kinds, "has_decisive_pattern": any(k[2] in ("confirmed",) for k in kinds),
+            "has_pending_pattern": any(k[2] in ("pending", "pending_or_holding") for k in kinds), "has_any_pattern": any(k[2] in ("confirmed", "pending", "pending_or_holding") for k in kinds)}
+
+
+def stratum(f):
+    s1d, s60 = f["structure"].get("1d"), f["structure"].get("60m")
+    if f["has_decisive_pattern"] and s60 in ("ESTABLISHED_UP", "ESTABLISHED_DOWN", "CORRECTIVE_IN_UPTREND"):
+        return "positive"
+    if not f["has_any_pattern"] and s60 != "ESTABLISHED_UP" and s60 != "ESTABLISHED_DOWN":      # no confirmed or pending pattern and no established 60m trend: nothing supports a call
+        return "negative"
+    if f["has_pending_pattern"] or (s60 and s1d and s60 != s1d and "UNDETERMINED" not in (s60, s1d)):
+        return "ambiguous"
+    return None
+
+
 def preselect():
+    """Candidate cutoffs over all symbols at 8 fractions; each is labelled positive, negative or ambiguous from engine facts; the seed picks 7/7/6 (fewer if a stratum is short)."""
     mk = A.markets(23)
-    pool = [(s, f) for s in sorted(mk) for f in (0.3, 0.55, 0.8)]
-    random.Random(SEED).shuffle(pool)
-    return mk, sorted(pool[:N_DECISIONS])
+    pools = {name: [] for name, _ in STRATA}
+    for s in sorted(mk):
+        m = mk[s]
+        for fr in (0.22, 0.27, 0.31, 0.36, 0.41, 0.46, 0.51, 0.56, 0.61, 0.66, 0.71, 0.76, 0.81, 0.86, 0.9, 0.94):
+            cut = m.ltf_bars[int(len(m.ltf_bars) * fr)]["end"]
+            f = features(MarketView(m.causal_frames(cut), s, cut))
+            name = stratum(f)
+            if name:
+                pools[name].append((s, fr, f))
+    picks = []
+    for name, k in STRATA:
+        pool = sorted(pools[name], key=lambda x: (x[0], x[1]))
+        random.Random(SEED).shuffle(pool)
+        picks += [dict(symbol=s, fraction=fr, stratum=name, truth=f) for s, fr, f in pool[:k]]
+    return mk, picks
 
 
 def plan(extra=None):
@@ -43,7 +80,8 @@ def dry_run():
     mk, picks = preselect()
     lib = load_library(A.LIB)
     scored = []
-    for s, f in picks:
+    for pk in picks:
+        s, f = pk["symbol"], pk["fraction"]
         m = mk[s]
         cut = m.ltf_bars[int(len(m.ltf_bars) * f)]["end"]
         fr = m.causal_frames(cut)
@@ -53,7 +91,7 @@ def dry_run():
         A.decide(prov, s, m, cut)
         v = MarketView(fr, s, cut)
         scored.append(S.score_decision(v, _valid_ai_payload("NO_TRADE"), []))
-    return {"mode": "dry-run (scripted transport, no network, 0 USD)", "plan": plan(), "cases": [{"symbol": s, "fraction": f} for s, f in picks], "scored_summary_of_scripted_answers": S.summarize(scored)}
+    return {"mode": "dry-run (scripted transport, no network, 0 USD)", "plan": plan(), "cases": [{"symbol": p["symbol"], "fraction": p["fraction"], "stratum": p["stratum"], "truth": p["truth"]} for p in picks], "strata_counts": {n: sum(p["stratum"] == n for p in picks) for n, _ in STRATA}, "scored_summary_of_scripted_answers": S.summarize(scored)}
 
 
 if __name__ == "__main__":

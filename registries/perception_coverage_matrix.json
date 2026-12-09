@@ -338,20 +338,21 @@
    "cls": "price_fact",
    "defined_by_teacher": "used throughout; no width or significance rule",
    "ops": [
+    "swings (widths, relations, evidence)",
     "pivots(width)",
     "structure"
    ],
    "sections": [
-    "higher.*.swing_points",
-    "structure.*"
+    "swings.1d",
+    "swings.60m"
    ],
    "reuse": "practice.engine.swings, core.deterministic_engine.causal_pivots_k1",
    "status": "PROVIDED_PARAMETER_BY_REQUESTER",
-   "gap": "width is a requester parameter (default 1, the owner's D-116 pivot)",
+   "gap": "multi-width candidate swing highs and lows with relations (higher, lower, equal), confirming candle and what later closes did to them; the widths are the requester's choice (engineering default 1, 2, 3)",
    "probe_on_real_data": {
-    "op": "pivots",
+    "op": "swings",
     "ok": true,
-    "kind": "fact",
+    "kind": "candidate",
     "data_missing": false
    },
    "source_unit_ids_for_owner_review": [
@@ -374,12 +375,22 @@
    "item": "القمم والقيعان البنيوية مقابل الداخلية / structural vs internal",
    "cls": "methodological_interpretation",
    "defined_by_teacher": "searched; 'internal bottoms' (القيعان الداخلية) appear in his words (MSG.3287: used to look for supporting patterns) with no definition; 'structural' not found in his words; RAY-181 in the owner-supplied compiled file (EXTERNAL, not his) discusses internal swings",
-   "ops": [],
-   "sections": [],
+   "ops": [
+    "swings"
+   ],
+   "sections": [
+    "swings.1d",
+    "swings.60m"
+   ],
    "reuse": "none",
-   "status": "NEEDS_OWNER_DEFINITION",
-   "gap": "not computed and not invented: needs the teacher's or the owner's definition of 'structural' and 'internal'",
-   "probe_on_real_data": null,
+   "status": "PARTIAL",
+   "gap": "his words use 'internal bottoms' without a definition and 'structural' was not found; swing candidates at several widths are provided and NONE is labelled structural or internal (the widest confirmed width is reported)",
+   "probe_on_real_data": {
+    "op": "swings",
+    "ok": true,
+    "kind": "candidate",
+    "data_missing": false
+   },
    "source_unit_ids_for_owner_review": [
     {
      "unit_id": "MSG.3287",
@@ -401,7 +412,8 @@
    "cls": "operational_definition",
    "defined_by_teacher": "owner V1 operational definition D-116 (not teacher-certified)",
    "ops": [
-    "structure"
+    "structure",
+    "swings"
    ],
    "sections": [
     "structure.1d",
@@ -412,7 +424,7 @@
    ],
    "reuse": "core.structural_trend.classify_structure",
    "status": "PROVIDED",
-   "gap": "verified against an independent re-implementation (scripts/perception_acceptance.py, test 3); not validated against teacher labels",
+   "gap": "D-116 operational definition (owner approved for width 1 on daily and 60m); reviewed against 7 constructed reference cases with a three-way agreement (classifier, independent re-derivation from the D-116 text, stated truth); not decided by a 40-candle close change; the same rule per width is reported by swings and labelled an extension",
    "probe_on_real_data": {
     "op": "structure",
     "ok": true,
@@ -477,17 +489,20 @@
    "cls": "candidate",
    "defined_by_teacher": "pattern.engulf_*, doji_*, pin, shooting",
    "ops": [
+    "shapes",
     "patterns",
     "observations(lower.*.candle_relations)"
    ],
    "sections": [
-    "lower.15m.candle_relations"
+    "shapes.1d",
+    "shapes.60m",
+    "shapes.15m"
    ],
    "reuse": "methodology_v12.engulf, runtime.reasoning.detect_candle_patterns/detect_false_breaks",
    "status": "PARTIAL",
-   "gap": "engulfing, above-sell, below-buy, broken-buy and false breaks are detected; doji, pin and shooting star have no detector in any engine (FUNCTION_MISSING) and need no new numbers only if the teacher's geometry is supplied",
+   "gap": "pin bar, shooting star, doji, spinning top, base candle, marubozu, engulfing and the failed bearish engulfing are listed with geometry, price context, completion rule and confirming or negating close; numeric shape flags are engineering candidates, not his numbers",
    "probe_on_real_data": {
-    "op": "patterns",
+    "op": "shapes",
     "ok": true,
     "kind": "candidate",
     "data_missing": false
@@ -585,15 +600,15 @@
    "cls": "price_fact",
    "defined_by_teacher": "five named levels (very high, high, medium, low, very low), judged by eye against the previous candles only (AAL.L4.014.04; cvr:L262 AA_DERIVED: no exact multiplier is given, to be confirmed in the audio pass; REG.volume.definition: no fixed numeric limit)",
    "ops": [
-    "volume",
+    "volume (lookbacks, same_slot_days, distribution)",
     "areas(volume_lookback)"
    ],
    "sections": [
     "higher.*.candidate_areas (volume origin)"
    ],
    "reuse": "runtime.chart_v53.volume_rank",
-   "status": "NEEDS_OWNER_DEFINITION",
-   "gap": "rank among the previous N candles is provided with N supplied; a HIGH or VERY HIGH class needs a definition the teacher did not give and is not invented",
+   "status": "PARTIAL",
+   "gap": "measurements for his visual, contextual comparison with earlier candles: rank and ratio for chosen lookbacks, share of prior candles below, the distribution of the prior candles, same-time-of-day rank and ratio to median; no multiplier or class is applied or implied",
    "probe_on_real_data": {
     "op": "volume",
     "ok": true,
@@ -890,29 +905,34 @@
    "cls": "price_fact",
    "defined_by_teacher": "shapes are named (pattern.pin, doji_*, shooting); no numeric geometry found",
    "ops": [
+    "shapes",
     "candles (body and wick shares of the range)"
    ],
-   "sections": [],
+   "sections": [
+    "shapes.1d",
+    "shapes.60m",
+    "shapes.15m"
+   ],
    "reuse": "arithmetic only",
    "status": "PARTIAL",
-   "gap": "body, upper-wick and lower-wick shares of the range are provided as arithmetic facts; classifying a candle as pin, doji, spinning top or shooting star needs a geometry the sources do not give (FUNCTION_MISSING, not invented)",
+   "gap": "geometry, descriptors that his words state without numbers (lower wick longer than body, body no larger than wicks, exact zero wicks) and engineering candidate flags for pin bar, shooting star, doji and spinning top; the numbers are labelled engineering and overridable",
    "probe_on_real_data": {
-    "op": "candles",
+    "op": "shapes",
     "ok": true,
-    "kind": "fact",
+    "kind": "candidate",
     "data_missing": false
    },
    "source_unit_ids_for_owner_review": [
+    {
+     "unit_id": "MSG.2569",
+     "source": "telegram_aa"
+    },
     {
      "unit_id": "MSG.4272",
      "source": "telegram_aa"
     },
     {
-     "unit_id": "MSG.5507",
-     "source": "telegram_aa"
-    },
-    {
-     "unit_id": "MSG.1747",
+     "unit_id": "MSG.3921",
      "source": "telegram_aa"
     }
    ]
@@ -1214,17 +1234,15 @@
  },
  "status_counts": {
   "PROVIDED": 12,
-  "PARTIAL": 4,
+  "PARTIAL": 6,
   "PROVIDED_PARAMETER_BY_REQUESTER": 5,
-  "NEEDS_OWNER_DEFINITION": 6,
+  "NEEDS_OWNER_DEFINITION": 4,
   "DATA_PATH_GAP": 2
  },
  "rows_total": 29,
  "legend": "status words are defined at the top of scripts/perception_matrix.py; FUNCTION_MISSING detail is inside `gap`",
  "owner_decisions_needed": [
   "P08 خط الاتجاه الصاعد كمنطقة / uptrend line as a zone",
-  "P11 القمم والقيعان البنيوية مقابل الداخلية / structural vs internal",
-  "P17 الكميات وتصنيفها / volume and its classes",
   "P24 خطوط المقاومة والدعم المائلة / sloping lines",
   "P27 القيمة المتداولة وجودة السوق / traded value and market quality",
   "P25 تدريج المناطق (طازجة، خروج مرتين، أقل من 6 شموع) / zone grading"

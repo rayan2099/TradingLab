@@ -3527,24 +3527,24 @@
   "all_queries_have_3plus_sources": true
  },
  "prompt_delivery": {
-  "units_in_model_request": 5,
-  "request_prompt_chars": 20542,
-  "units_outside_the_47_rule_registry": 4,
+  "units_in_model_request": 7,
+  "request_prompt_chars": 42249,
+  "units_outside_the_47_rule_registry": 7,
   "by_source": {
-   "cvr": 3,
-   "course_rule_registry_v08": 1,
+   "cvr": 5,
+   "teacher_kb": 1,
    "trading_rules_master": 1
   },
   "by_authority": {
-   "AA_DERIVED": 5
+   "AA_DERIVED": 7
   },
-  "units_whose_exact_text_is_in_the_request": 5,
+  "units_whose_exact_text_is_in_the_request": 7,
   "all_units_exact": true,
   "prompt_chars_default": 13924,
-  "request_chars_with_knowledge": 20542,
-  "estimated_input_tokens_with_knowledge": 8756,
+  "request_chars_with_knowledge": 42249,
+  "estimated_input_tokens_with_knowledge": 17444,
   "max_input_tokens": 9000,
-  "omitted_unit_ids_count": 12,
+  "omitted_unit_ids_count": 10,
   "v1_fixed_bundle_rules_before": 11,
   "base_prompt_estimated_tokens": 5966,
   "knowledge_token_budget": 3000
@@ -3678,12 +3678,12 @@
   "agent_decisions_identical_with_and_without_library": true,
   "agent_events": {
    "without_library": {
-    "events": 57,
+    "events": 85,
     "knowledge_events": 0,
     "aa_hits_in_first_search": null
    },
    "with_library": {
-    "events": 69,
+    "events": 97,
     "knowledge_events": 12,
     "aa_hits_in_first_search": [
      "AA_DERIVED",

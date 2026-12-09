@@ -59,7 +59,8 @@ class Platform:
         return {'symbol':'US:AAPL','dataset_sha256':self.sha,'cut':self.cut,'cutoff':self.cutoff,'total':self.total,'frame':self.frame,'bars':view,'available_bars':len(a),'selected':self.selected,'marks':self.marks,'window':self.window,'approved_for_trading':False}
 
 class Agent:
-    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False,knowledge=None,perception=False):
+    def __init__(self,platform,out,memory=(),max_advances=12,extended_scan=False,knowledge=None,perception=True,legacy_perception_ack=None):
+        if not perception and not (legacy_perception_ack and str(legacy_perception_ack).strip()): raise ValueError("perception=False needs legacy_perception_ack='<why>'; the developed agent reads the perception observations by default")
         if type(max_advances)!=int or not 0<=max_advances<=234: raise ValueError('invalid advance budget')
         self.p=platform;self.out=Path(out);self.out.mkdir(parents=True,exist_ok=False);self.memory=list(memory);self.budget=max_advances;self.advanced=0;self.phase='context';self.pending=list(FRAMES);self.events=[];self.context={};self.candidates=[];self.queue=[];self.decisions=[];self.done=False;self.lock=threading.RLock();self.extended_scan=bool(extended_scan);self.knowledge=knowledge;self.perception=bool(perception)
         self.rules={r['id']:r for r in json.loads((HERE/'COURSE_RULE_REGISTRY_V08.json').read_text())['rules']}
@@ -216,7 +217,7 @@ def handler(agent):
     return H
 
 def main():
-    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory; default: $TRADINGLAB_KNOWLEDGE_DIR or ~/TradingLab_Data/knowledge_library when it exists');p.add_argument('--frozen',action='store_true',help='run without the knowledge library and without the perception observations (frozen baseline for comparison and verification)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=None if a.frozen else load_knowledge(a.knowledge),perception=not a.frozen)
+    p=argparse.ArgumentParser();p.add_argument('--data',type=Path,default=ROOT/'market_data/AAPL_5m_20261123_20261125.json');p.add_argument('--memory',type=Path,default=ROOT/'learning/active_v21_8_6.sqlite');p.add_argument('--out',type=Path,required=True);p.add_argument('--start',type=int,default=78);p.add_argument('--advances',type=int,default=12);p.add_argument('--port',type=int,default=8768);p.add_argument('--knowledge',type=Path,default=None,help='knowledge library directory; default: $TRADINGLAB_KNOWLEDGE_DIR or ~/TradingLab_Data/knowledge_library when it exists');p.add_argument('--frozen',action='store_true',help='run without the knowledge library and without the perception observations (frozen baseline for comparison and verification)');p.add_argument('--headless',action='store_true');a=p.parse_args();rows,sha=load(a.data);agent=Agent(Platform(rows,sha,a.start),a.out,read_memory(a.memory),a.advances,knowledge=None if a.frozen else load_knowledge(a.knowledge),perception=not a.frozen,legacy_perception_ack='--frozen baseline requested on the command line' if a.frozen else None)
     if a.headless:
         while not agent.done:agent.step()
         print((a.out/'report.json').read_text());return

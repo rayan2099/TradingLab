@@ -217,6 +217,8 @@ def main() -> int:
         max_budget_usd=args.max_budget_usd,
         max_requests=args.max_requests,
         max_input_tokens=int(PROPOSED_INFERENCE_SPEC["max_input_tokens_per_request"]),
+        perception=False,
+        legacy_perception_ack="frozen V1 exam reference: kept without observations on purpose for comparison (TL-ISSUE-002 owner order)",
         model_id=args.model_id,
         ledger=ledger,
         authorization_id=auth_id,

@@ -1,0 +1,86 @@
+{
+ "id": "perception_capability_register",
+ "date": "2026-12-09",
+ "issue": "TL-ISSUE-002",
+ "status_vocabulary": [
+  "IMPLEMENTED",
+  "TESTED",
+  "INDEPENDENTLY VALIDATED",
+  "FAILED",
+  "UNVERIFIED",
+  "BLOCKED"
+ ],
+ "capabilities": [
+  {
+   "name": "perception default on in every developed path (provider, agent)",
+   "status": "TESTED",
+   "evidence": "core/test_perception_path_guard.py (AST scan), T9",
+   "not_proven": "no live-model run"
+  },
+  {
+   "name": "frozen V1 comparison reference unchanged (9,000 bound, no observations, explicit ack)",
+   "status": "TESTED",
+   "evidence": "T8 byte identity with a8662c3, run_deepseek_v1_exam opt-out"
+  },
+  {
+   "name": "real 5m frame in the developed path (vendor rows, no synthetic candles)",
+   "status": "TESTED",
+   "evidence": "T5 vs vendor rows, frame_history_audit",
+   "not_proven": "daily history is 359 days vs his one year; weekly 52 vs five years (reported, not filled)"
+  },
+  {
+   "name": "candle shapes: geometry, relations, pin bar, shooting star, doji, spinning top, base, marubozu, engulfing and its failure, completion/confirm/negate",
+   "status": "TESTED",
+   "evidence": "core/test_candle_shapes.py hand-computed, T10 brute-force recomputation on real data (3,698 rows)",
+   "not_proven": "numeric flags are engineering candidates, not the teacher's numbers; correct use by a model is unproven"
+  },
+  {
+   "name": "multi-width swing highs and lows with relations and evidence",
+   "status": "TESTED",
+   "evidence": "T10 vs naive pivots (432 sets), core/test_structure_reference.py",
+   "not_proven": "which swings are structural or internal is not defined by the teacher and is not decided"
+  },
+  {
+   "name": "structural classifier D-116 reviewed against independent reference cases",
+   "status": "TESTED",
+   "evidence": "7 constructed cases with three-way agreement; 96/96 real-data agreement with the independent re-derivation; 40-bar change shown to not decide",
+   "not_proven": "D-116 is the owner's operational definition, not certified as the teacher's reading; no independent reference of the teacher's labelled trends exists"
+  },
+  {
+   "name": "volume measurements (rank, ratio, share below, distribution, same-time-of-day)",
+   "status": "TESTED",
+   "evidence": "hand cases and T10 (2,160 rows)",
+   "not_proven": "no class or multiplier exists in his words; none applied"
+  },
+  {
+   "name": "15m simple 200 average preset from lesson 5",
+   "status": "TESTED",
+   "evidence": "AAL.L5.016.06"
+  },
+  {
+   "name": "knowledge and perception arrive together, no silent loss at the cap",
+   "status": "TESTED",
+   "evidence": "T1, T6: at 28,000 all knowledge identical 10/10; sections omitted are named in a manifest",
+   "not_proven": "at 28,000, 4 of 10 cases omit some sections whole (named); about 35,000 holds all with the new sections; 31,000 awaits the owner"
+  },
+  {
+   "name": "no future information",
+   "status": "TESTED",
+   "evidence": "T5 includes the new ops, causality tests"
+  },
+  {
+   "name": "model uses the perception correctly",
+   "status": "UNVERIFIED",
+   "evidence": "none; needs the 20-case pilot, DeepSeek verification and the owner's authorization"
+  },
+  {
+   "name": "DeepSeek independent verification of the final state",
+   "status": "BLOCKED",
+   "evidence": "brief prepared; dispatch needs the owner or the coordinator"
+  },
+  {
+   "name": "live billing rate and real token counts",
+   "status": "UNVERIFIED"
+  }
+ ]
+}

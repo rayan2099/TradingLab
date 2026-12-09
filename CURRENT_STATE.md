@@ -325,3 +325,6 @@ Knowledge library wired opt-in into the V1 prompt path and the runtime agent on 
 ## TL-ISSUE-002 market perception (2026-12-09, branch `tl-issue-002/perception-wiring`, local)
 - IMPLEMENTED and TESTED: `observations.v1`, the D-116 structure and 17 on-demand market ops reach the model prompt (opt-in `perception=True`), the request loop and the live agent (default-on, `--frozen` off). Gate `scripts/perception_acceptance.py`: 8 of 8 pass on 12 development symbols. Report `docs/PERCEPTION_WIRING_TL_ISSUE_002_2026-12-09.md`; matrix `registries/perception_coverage_matrix.json`.
 - NOT CLOSED: the frozen 9,000-token bound cannot carry the observations (about 24,000 needed, 28,000 with knowledge); live-model use UNVERIFIED; DeepSeek verification pending. Frozen V1 files byte-identical to `a8662c3`.
+
+## TL-ISSUE-002 final remediation (2026-12-09)
+IMPLEMENTED and TESTED offline: perception default on, shapes, swings, volume measurements, real 5m, path guard, gate T1-T10 ALL PASS, 20-case stratified pilot design (dry-run only). UNVERIFIED: model use of perception. BLOCKED: DeepSeek final verification (brief ready), owner authorization for any paid run, owner confirmation of the 31,000 bound (28,000 applies). See D-146 and registries/perception_capability_register.json. Not closed.

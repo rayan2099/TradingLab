@@ -109,3 +109,25 @@ DEFINITION_SEARCHES = {
     "structural_vs_internal_pivots": {"queries": ["القمة البنيوية", "القمم والقيعان الداخلية", "structural high internal high swing"], "read": "top 4 hits per query, both filters",
                                       "finding": "'internal bottoms' used to look for supporting patterns (MSG.3287) without a definition; 'structural' not found in his words; RAY-181 (EXTERNAL compiled file) is not his"},
 }
+
+# ---- TL-ISSUE-002 final remediation updates (applied over the rows above) -------------------------------------------------------------------------
+_PATCH = {
+    "P10": dict(ops=["swings (widths, relations, evidence)", "pivots(width)", "structure"], sections=["swings.1d", "swings.60m"],
+                gap="multi-width candidate swing highs and lows with relations (higher, lower, equal), confirming candle and what later closes did to them; the widths are the requester's choice (engineering default 1, 2, 3)",
+                probe=dict(op="swings", frame=1440, per_side=2)),
+    "P11": dict(status="PARTIAL", ops=["swings"], sections=["swings.1d", "swings.60m"],
+                gap="his words use 'internal bottoms' without a definition and 'structural' was not found; swing candidates at several widths are provided and NONE is labelled structural or internal (the widest confirmed width is reported)",
+                probe=dict(op="swings", frame=60, per_side=2, widths=[1, 3])),
+    "P12": dict(ops=["structure", "swings"], gap="D-116 operational definition (owner approved for width 1 on daily and 60m); reviewed against 7 constructed reference cases with a three-way agreement (classifier, independent re-derivation from the D-116 text, stated truth); not decided by a 40-candle close change; the same rule per width is reported by swings and labelled an extension"),
+    "P14": dict(ops=["shapes", "patterns", "observations(lower.*.candle_relations)"], sections=["shapes.1d", "shapes.60m", "shapes.15m"],
+                gap="pin bar, shooting star, doji, spinning top, base candle, marubozu, engulfing and the failed bearish engulfing are listed with geometry, price context, completion rule and confirming or negating close; numeric shape flags are engineering candidates, not his numbers",
+                probe=dict(op="shapes", frame=60, n=60, limit=5)),
+    "P17": dict(status="PARTIAL", ops=["volume (lookbacks, same_slot_days, distribution)", "areas(volume_lookback)"],
+                gap="measurements for his visual, contextual comparison with earlier candles: rank and ratio for chosen lookbacks, share of prior candles below, the distribution of the prior candles, same-time-of-day rank and ratio to median; no multiplier or class is applied or implied",
+                probe=dict(op="volume", frame=60, n=5, lookbacks=[10, 20], same_slot_days=10)),
+    "P26": dict(status="PARTIAL", ops=["shapes", "candles (body and wick shares of the range)"], sections=["shapes.1d", "shapes.60m", "shapes.15m"],
+                gap="geometry, descriptors that his words state without numbers (lower wick longer than body, body no larger than wicks, exact zero wicks) and engineering candidate flags for pin bar, shooting star, doji and spinning top; the numbers are labelled engineering and overridable",
+                probe=dict(op="shapes", frame=15, n=40, limit=3), query="البين بار الشهاب الدوجي المغزل"),
+}
+for _r in ROWS:
+    _r.update(_PATCH.get(_r["id"], {}))

@@ -54,10 +54,14 @@ OPS: Dict[str, Dict[str, Any]] = {
     "pivots": {"params": {"frame": "any", "width": "candles each side (1)", "lookback": "candles (120)", "offset": "0", "limit": "60"}, "what": "causal swing highs/lows and what price did after them"},
     "areas": {"params": {"frame": "any", "lookback": "120", "max_distance_pct": "10", "pivot_widths": "[1,2,3]", "volume_lookback": "10", "offset": "0", "limit": "40"}, "what": "candidate origin candles with their full close history"},
     "gaps": {"params": {"frame": "any", "n": "20", "offset": "0"}, "what": "open gaps, range gaps and the candle classes recorded in the CVR compilation, per candle"},
-    "volume": {"params": {"frame": "any", "lookback": f"candles before (engineering default {TEACHER_VIEW_VOLUME_LOOKBACK})", "n": "20", "offset": "0"}, "what": "volume rank among the previous candles; no class is assigned"},
+    "volume": {"params": {"frame": "any", "lookbacks": "optional list", "same_slot_days": "optional", "lookback": f"candles before (engineering default {TEACHER_VIEW_VOLUME_LOOKBACK})", "n": "20", "offset": "0"}, "what": "volume rank among the previous candles; no class is assigned"},
     "breaks": {"params": {"frame": "any", "level": "price (required)", "lookback": "120"}, "what": "closes across a price, failed breaks (wick across, close back) and later touches"},
     "candle_history": {"params": {"frame": "any", "candle_id": "required"}, "what": "what price did after one candle's range: closes above/below, return touches"},
     "nearby": {"params": {"frame": "any", "width": "1", "n": "3"}, "what": "nearest swing points and candidate areas above and below the last close"},
+    "shapes": {"params": {"frame": "required (5, 15, 60, 1440)", "n": "40", "kinds": "optional", "params": "engineering overrides", "lookahead": "3", "prior_n": "5", "position_n": "20", "volume_lookback": "20"},
+               "what": "candle shapes from his wording (pin bar, shooting star, doji, spinning top, base candle, marubozu, engulfing and its failure): geometry, price context, completion rule, confirming or negating close at the cutoff; numeric shape flags are engineering candidates, labelled as such"},
+    "swings": {"params": {"frame": "required (any)", "widths": "[1,2,3] engineering default", "lookback": "120", "per_side": "6"},
+               "what": "candidate swing highs and lows at several widths with their relations (higher, lower, equal), evidence (candle, price, confirming candle, later closes beyond them) and the D-116 rule state per width; no swing is called structural or internal"},
     "sma": {"params": {"frame": "any", "period": "required unless preset", "preset": "AAL.L5.016.06", "n": "5"}, "what": "simple moving average of closes; period is yours, or preset='AAL.L5.016.06' for his stated 15m simple 200"},
     "rsi": {"params": {"frame": "any", "period": "required", "n": "5"}, "what": "RSI of closes (period not defined by the teacher)"},
     "divergence_inputs": {"params": {"frame": "any", "period": "required", "width": "1", "n_pivots": "4"}, "what": "price and RSI at the latest swing points; divergence itself is not computed"},
@@ -66,7 +70,7 @@ OPS: Dict[str, Dict[str, Any]] = {
     "weekly": {"params": {"n": "12"}, "what": "completed weekly candles derived from closed daily candles; the partial current week is listed apart"},
 }
 # Ops whose numbers the teacher did not define: the caller must supply them.
-REQUIRED = {"breaks": ["level"], "candle_history": ["candle_id"], "sma": ["period"], "rsi": ["period"], "divergence_inputs": ["period"],
+REQUIRED = {"shapes": ["frame"], "swings": ["frame"], "breaks": ["level"], "candle_history": ["candle_id"], "sma": ["period"], "rsi": ["period"], "divergence_inputs": ["period"],
             "fib": ["high_candle", "low_candle"]}
 
 
@@ -291,19 +295,48 @@ class MarketView:
         if gap:
             return self._answer("volume", {"frame": f}, "fact", gap)
         look = self._int(params, "lookback", TEACHER_VIEW_VOLUME_LOOKBACK, 2, 400)
+        lbs = params.get("lookbacks")
+        if lbs is not None and (not isinstance(lbs, list) or not lbs or not all(isinstance(x, int) and not isinstance(x, bool) and 2 <= x <= 400 for x in lbs)):
+            raise ValueError("lookbacks must be a list of integers in [2, 400]")
+        slot_days = params.get("same_slot_days")
+        if slot_days is not None and (isinstance(slot_days, bool) or not isinstance(slot_days, int) or not 1 <= slot_days <= 120):
+            raise ValueError("same_slot_days must be an integer in [1, 120]")
         n = self._int(params, "n", 20, 1, 200)
         offset = self._int(params, "offset", 0, 0, 10 ** 6)
         bars = self.bars(f)
         stop = len(bars) - offset
+        slot = lambda b: datetime.fromtimestamp(b["t"] / 1000.0, ET).strftime("%H:%M")
         rows = []
         for i in range(max(1, stop - n), stop):
             r = volume_rank(bars, i, look)
-            rows.append({"candle": self.cid(bars[i], f), "v": bars[i]["v"], "rank": r["rank"], "of": r["of"], "ratio_to_prior_max": r["ratio_to_prior_max"]} if r else
-                        {"candle": self.cid(bars[i], f), "v": bars[i]["v"], "rank": None, "of": None, "ratio_to_prior_max": None})
-        return self._answer("volume", {"frame": f, "lookback": look, "n": n, "offset": offset}, "fact",
+            row = {"candle": self.cid(bars[i], f), "v": bars[i]["v"], "rank": r["rank"] if r else None, "of": r["of"] if r else None,
+                   "ratio_to_prior_max": r["ratio_to_prior_max"] if r else None, "ratio_to_previous_candle": round(bars[i]["v"] / bars[i - 1]["v"], 3) if bars[i - 1]["v"] else None}
+            if lbs:
+                row["rank_by_lookback"] = {str(L): [x["rank"], x["of"]] for L in lbs for x in [volume_rank(bars, i, L)] if x}
+            win = [x["v"] for x in bars[max(0, i - look):i]]
+            if win:
+                row["share_of_prior_below"] = round(sum(v < bars[i]["v"] for v in win) / len(win), 3)
+            if slot_days and f in (5, 15, 60):
+                tod = slot(bars[i])
+                same = [x["v"] for x in bars[:i] if slot(x) == tod][-slot_days:]
+                if same:
+                    srt = sorted(same)
+                    med = srt[len(srt) // 2] if len(srt) % 2 else (srt[len(srt) // 2 - 1] + srt[len(srt) // 2]) / 2
+                    row["same_time_of_day"] = {"time": tod, "previous_days_used": len(same), "rank": 1 + sum(v > bars[i]["v"] for v in same), "of": len(same) + 1,
+                                               "ratio_to_median": round(bars[i]["v"] / med, 3) if med else None}
+            rows.append(row)
+        dist = None
+        prior = [x["v"] for x in bars[max(0, len(bars) - 1 - look):len(bars) - 1]]
+        if len(prior) >= 2:
+            srt = sorted(prior)
+            q = lambda p: srt[min(len(srt) - 1, int(p * (len(srt) - 1) + 0.5))]
+            dist = {"window_candles": len(prior), "min": srt[0], "p25": q(0.25), "median": q(0.5), "p75": q(0.75), "p90": q(0.9), "max": srt[-1], "mean": round(sum(prior) / len(prior), 1),
+                    "latest_candle": self.cid(bars[-1], f), "latest_volume": bars[-1]["v"], "note": "the latest candle against the distribution of the candles before it"}
+        return self._answer("volume", {"frame": f, "lookback": look, "lookbacks": lbs, "same_slot_days": slot_days, "n": n, "offset": offset}, "fact",
                             {"note": "rank 1 = highest volume among this candle and up to `lookback` candles before it. The teacher judges high (العالي) and very high "
-                                     "(العالي جداً) by eye; no numeric class exists, so none is assigned. The lookback is yours to choose.",
-                             "candles": table(rows), "rows_total": len(bars), "rows_returned": len(rows), "next_offset": offset + n if stop - n > 1 else None})
+                                     "(العالي جداً) by eye against the earlier candles and their context (AAL.L4.014.04); no numeric class or multiplier exists, so none is assigned. "
+                                     "Lookbacks and same-time-of-day windows are yours to choose; they are measurements to support that visual comparison.",
+                             "candles": table(rows), "distribution_of_prior_candles": dist, "rows_total": len(bars), "rows_returned": len(rows), "next_offset": offset + n if stop - n > 1 else None})
 
     def op_breaks(self, params):
         f = self._frame(params)
@@ -470,6 +503,125 @@ class MarketView:
                             {"note": "completed shapes found by the project's earlier detectors (runtime.reasoning, methodology_v12); candidates, not signals; "
                                      "a shape is listed once its completing candle has closed", "patterns": table(rows), "rows_total": len(rows)})
 
+    def op_shapes(self, params):
+        from core import candle_shapes as CS
+        f = self._frame(params)
+        if f not in (5, 15, 60, 1440):
+            return self._answer("shapes", {"frame": f}, "candidate", {"data_gap": "shapes are defined on the 5m, 15m, 60m and daily frames", "kind": "function_limit"})
+        gap = self._need(f, 3)
+        if gap:
+            return self._answer("shapes", {"frame": f}, "candidate", gap)
+        n = self._int(params, "n", 40, 1, 400)
+        look = self._int(params, "lookahead", 3, 0, 20)
+        prior_n = self._int(params, "prior_n", 5, 1, 100)
+        pos_n = self._int(params, "position_n", 20, 2, 400)
+        vlook = self._int(params, "volume_lookback", TEACHER_VIEW_VOLUME_LOOKBACK, 2, 400)
+        offset, limit = self._int(params, "offset", 0, 0, 10 ** 6), self._int(params, "limit", 30, 1, 100)
+        over = params.get("params") or {}
+        if not isinstance(over, dict) or not all(k in CS.SHAPE_PARAMS and isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0 for k, v in over.items()):
+            raise ValueError(f"params must map {sorted(CS.SHAPE_PARAMS)} to non-negative numbers")
+        want = params.get("kinds")
+        allowed = list(CS.SPEC) + ["engulf_bull", "engulf_bear"]
+        if want is not None and (not isinstance(want, list) or not all(k in allowed for k in want)):
+            raise ValueError(f"kinds must be a list drawn from {allowed}")
+        from agent import candle as _c, same_session
+        from methodology_v12 import engulf
+        bars = self.bars(f)
+        idx = self.index(f)
+
+        def consecutive(a, b):
+            if f == 1440:
+                return True
+            return same_session(a, b) and not (a.get("short_session_bar") or b.get("short_session_bar"))
+
+        last_px = (self.bars(15) or self.bars(5) or bars)[-1]["c"]
+        piv = self._pivots(f, [1, 2, 3], 400)
+        res = P.candidate_areas(bars, f, last_px, piv, lookback=min(400, len(bars)), max_distance_pct=10 ** 6, volume_lookback=10)
+        areas = []
+        for a in P.rows_of(res["areas"]):
+            oi = idx.get(a["origin_candle"])
+            if oi is not None:
+                areas.append({"origin": a["origin_candle"], "origin_idx": oi, "low": a["low"], "high": a["high"], "side": a["candidate_side"]})
+        rows = []
+        start = max(1, len(bars) - n)
+        for i in range(start, len(bars)):
+            b, prev = bars[i], bars[i - 1]
+            if b.get("short_session_bar"):
+                continue
+            ok_prev = consecutive(prev, b)
+            g = CS.geometry(b, prev if ok_prev else None)
+            found = CS.candidates(g, over)
+            e = engulf(_c(prev), _c(b)) if ok_prev and not prev.get("short_session_bar") else None
+            if e:
+                found.append({"kind": e["pattern"], "basis": "methodology_v12.engulf (body or full-range engulfing of the previous candle with opposite colour)", "quality": e["quality"]})
+            if want:
+                found = [x for x in found if x["kind"] in want]
+            if not found:
+                continue
+            fu = CS.follow_up(bars, i, consecutive, look)
+            hit = [a for a in areas if a["origin_idx"] < i and a["low"] <= b["h"] and a["high"] >= b["l"]]
+            buyer, seller = any(a["side"] == "buyer" for a in hit), any(a["side"] == "seller" for a in hit)
+            before = bars[max(0, i - prior_n - 1)]["c"]
+            window = bars[max(0, i - pos_n + 1):i + 1]
+            wmax, wmin = max(x["h"] for x in window), min(x["l"] for x in window)
+            shapes = []
+            for x in found:
+                k = x["kind"]
+                if k in CS.SPEC:
+                    comp = CS.completion(k, fu, buyer, seller)
+                elif k == "engulf_bear":
+                    ab = fu["first_close_above_high_idx"]
+                    comp = {"state": "failed" if ab is not None else "pending_or_holding", "rule": "decision at its own close; if a later candle closes above its high the engulfing has failed (his pattern 8)",
+                            "failing_close_idx": ab, "stop_reference_lowest_low_between": round(min(y["l"] for y in bars[i:ab + 1]), 6) if ab is not None else None}
+                else:
+                    comp = {"state": "complete_at_its_own_close", "rule": "an engulfing is complete at its own close; no later candle is needed (his pattern 7)"}
+                for key in ("confirming_close_idx", "negating_close_idx", "failing_close_idx", "first_close_above_idx", "first_close_below_idx"):
+                    if comp.get(key) is not None:
+                        comp[key.replace("_idx", "")] = self.cid(bars[comp.pop(key)], f)
+                shapes.append({**x, "completion": comp})
+            rows.append({"candle": self.cid(b, f), "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"],
+                         "geometry": {k: v for k, v in g.items() if v is not None and not k.startswith("_")},
+                         "relations_true": [k for k, v in CS.relations(g).items() if v],
+                         "shapes": shapes,
+                         "context": {"change_over_prior_candles_pct": round((bars[i - 1]["c"] - before) / before * 100.0, 3) if before else None,
+                                     "close_position_in_window": round((b["c"] - wmin) / (wmax - wmin), 4) if wmax > wmin else None,
+                                     "inside_previous_range": bool(ok_prev and b["h"] <= prev["h"] and b["l"] >= prev["l"]),
+                                     "volume": (lambda r: {"rank": r["rank"], "of": r["of"], "ratio_to_prior_max": r["ratio_to_prior_max"]} if r else None)(volume_rank(bars, i, vlook)),
+                                     "areas_overlapped": [{"origin": a["origin"], "side": a["side"], "low": a["low"], "high": a["high"]} for a in hit][:4],
+                                     "areas_overlapped_count": len(hit),
+                                     "confirmed_pivot_widths": {"high": [w for w in (1, 2, 3) if i - w >= 0 and i + w < len(bars) and all(b["h"] > bars[j]["h"] for j in range(i - w, i + w + 1) if j != i)],
+                                                                "low": [w for w in (1, 2, 3) if i - w >= 0 and i + w < len(bars) and all(b["l"] < bars[j]["l"] for j in range(i - w, i + w + 1) if j != i)]}},
+                         "following": [{"candle": self.cid(bars[x["idx"]], f), "relation": x["relation"]} for x in fu["following"]],
+                         "candles_after_in_session": fu["candles_after_in_session"]})
+        rows.reverse()                                                    # newest first
+        sel, pg = self._page(rows, offset, limit)
+        kinds = {k: {"ar": v["ar"], "description": v["description"], "completion_rule": v["completion_rule"], "sources": v["sources"]} for k, v in CS.SPEC.items()}
+        return self._answer("shapes", {"frame": f, "n": n, "lookahead": look, "prior_n": prior_n, "position_n": pos_n, "volume_lookback": vlook,
+                                       "shape_params": {**CS.SHAPE_PARAMS, **over}, "kinds": want, "offset": offset, "limit": limit}, "candidate",
+                            {"shape_params_label": CS.PARAM_LABEL, "note": "descriptions, completion rules and sources come from his text; numeric shape flags (basis engineering_candidate_not_methodologically_approved) "
+                                                                      "are display parameters; a pending completion is not a failure; none of this is a signal",
+                             "kind_definitions": kinds, "candles": sel, **pg})
+
+    def op_swings(self, params):
+        from core import swing_levels as SL
+        f = self._frame(params)
+        gap = self._need(f, 3)
+        if gap:
+            return self._answer("swings", {"frame": f}, "candidate", gap)
+        widths = params.get("widths", P.PARAMS["pivot_widths"])
+        if not isinstance(widths, list) or not widths or not all(isinstance(w, int) and not isinstance(w, bool) and 1 <= w <= 10 for w in widths):
+            raise ValueError("widths must be a list of integers in [1, 10]")
+        lookback = self._int(params, "lookback", 120, 3, 2000)
+        per_side = self._int(params, "per_side", 6, 1, 50)
+        bars = self.bars(f)
+        body = SL.swing_levels(bars, lambda b: self.cid(b, f), widths, lookback, per_side)
+        k1 = classify_structure(bars, self.cutoff)["state"]
+        w1 = (body.get("width_1") or {}).get("d116_rule_state_on_last_80_bars", {}).get("state")
+        return self._answer("swings", {"frame": f, "widths": widths, "lookback": lookback, "per_side": per_side}, "candidate",
+                            {"note": "geometric swing points at each width with relations and evidence; which are structural or internal is not defined by the teacher and is not decided here; "
+                                     "state per width re-applies the owner's D-116 text (approved for width 1 on daily and 60m only)",
+                             "levels": body, "structure_op_state_width_1": k1, "width_1_state_agrees_with_structure_op": (w1 == k1) if w1 is not None else None})
+
     def op_weekly(self, params):
         n = self._int(params, "n", 12, 1, 100)
         gap = self._need(10080)
@@ -496,6 +648,29 @@ class MarketView:
         for f in (1440, 60, 15, 5):
             if self.bars(f) and len(self.bars(f)) >= 3:
                 out[f"structure.{FRAME_NAME[f]}"] = {"kind": "operational_definition", "label": structure_label(f), "result": self.op_structure({"frame": f})["result"]}
+        for f in (1440, 60, 15):
+            if len(self.bars(f)) >= 10:
+                sh = self.op_shapes({"frame": f, "n": 12, "limit": 12, "lookahead": 2})
+                rows = []
+                for c in sh["candles"]:
+                    rows.append({"candle": c["candle"], "shapes": [{"kind": x["kind"], "basis": "candidate" if "engineering" in x["basis"] else "descriptor",
+                                                                  "completion": x["completion"].get("state")} for x in c["shapes"]],
+                                 "body_upper_lower_share": [c["geometry"].get("body_share"), c["geometry"].get("upper_wick_share"), c["geometry"].get("lower_wick_share")],
+                                 "areas_overlapped": c["context"]["areas_overlapped_count"], "following": [x["relation"] for x in c["following"]]})
+                out[f"shapes.{FRAME_NAME[f]}"] = {"kind": "candidate", "label": "numeric shape flags are engineering candidates, not from the teacher; completion rules and sources: ask op shapes",
+                                                  "last_12_candles_with_a_shape": rows, "full_detail": "op shapes"}
+        for f in (1440, 60):
+            if len(self.bars(f)) >= 10:
+                sw = self.op_swings({"frame": f, "per_side": 3})["levels"]
+                comp = {}
+                for wname, d in sw.items():
+                    if not wname.startswith("width_"):
+                        continue
+                    comp[wname] = {"highs": [[x["candle"], x["price"], x.get("relation_to_previous_same_side"), x["still_unbroken_on_close"]] for x in d["highs"]],
+                                   "lows": [[x["candle"], x["price"], x.get("relation_to_previous_same_side"), x["still_unbroken_on_close"]] for x in d["lows"]],
+                                   "d116_state": d["d116_rule_state_on_last_80_bars"]["state"], "d116_status": "approved" if wname == "width_1" else "extension, no owner approval"}
+                out[f"swings.{FRAME_NAME[f]}"] = {"kind": "candidate", "columns": ["candle", "price", "relation_to_previous_same_side", "unbroken_on_close"],
+                                                  "label": "geometric swings at widths 1, 2, 3; none is called structural or internal; full evidence: op swings", "widths": comp}
         if len(self.bars(15)) >= 200:
             r = self.op_sma({"preset": TEACHER_SMA_PRESET["id"], "n": 5})
             last = self.bars(15)[-1]
@@ -572,11 +747,28 @@ class RealFiveMinute:
         return fr
 
 
+def load_developed_market(data_root, symbol: str, ltf_frame: int = 15):
+    """The standard market source for the developed (perception) path: the V1 causal data (15m, 60m aggregated, daily) PLUS the vendor's own
+    5-minute rows when `5m.json` exists. A missing 5m file gives no 5m frame (never a synthetic one); the data_gaps the model sees say so."""
+    import json as _json
+    from pathlib import Path as _Path
+    import sys as _sys
+    _sd = str(_Path(__file__).resolve().parents[1] / "scripts")
+    if _sd not in _sys.path:
+        _sys.path.insert(0, _sd)
+    from v1_paper_trader import CausalSymbolData, load_symbol_dataset
+    raw = load_symbol_dataset(_Path(data_root), symbol, ltf_frame=ltf_frame)
+    base = CausalSymbolData(symbol, raw[f"{ltf_frame}m"], raw["15m"], raw["daily"], ltf_frame=ltf_frame)
+    fp = _Path(data_root) / symbol / "5m.json"
+    five = _json.loads(fp.read_text(encoding="utf-8")).get("bars", []) if fp.exists() else []
+    return RealFiveMinute(base, five) if five else base
+
+
 TEACHER_SMA_PRESET = {"id": "AAL.L5.016.06", "frame": 15, "period": 200, "type": "simple",
                       "authority": "AA_ORIGINAL lesson 5 transcript: while setting up his screens he says to add a simple 200 average to the 15-minute screen ('ربع ساعة ... وأضيف متوسط مئتين، بسيط'); the unit states a chart setting, not what to conclude from it"}
 
 
-SECTION_PRIORITY = ["structure.1d", "structure.60m", "structure.15m", "structure.5m", "lower.15m.mother_sequences", "higher.1d.swing_points",
+SECTION_PRIORITY = ["structure.1d", "structure.60m", "structure.15m", "structure.5m", "shapes.15m", "shapes.60m", "shapes.1d", "swings.1d", "swings.60m", "lower.15m.mother_sequences", "higher.1d.swing_points",
                     "higher.1d.candidate_areas", "higher.60m.swing_points", "higher.60m.candidate_areas", "indicators.15m.sma200_simple", "lower.15m.candle_relations",
                     "lower.5m.mother_sequences", "lower.5m.candle_relations"]
 

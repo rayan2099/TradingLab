@@ -307,3 +307,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 
 ## TL-ISSUE-002 final round
 1. Relay the updated DeepSeek brief. 2. Owner: stay at 28,000 (3 of 10 omit 5m sequences, named) or approve about 31,000. 3. After verification and explicit authorization only: live pilot per `docs/PERCEPTION_PILOT_PLAN_TL_ISSUE_002.md`.
+
+## TL-ISSUE-002 next
+1. Owner or coordinator relays docs/DEEPSEEK_VERIFICATION_BRIEF_TL_ISSUE_002.md to DeepSeek.
+2. Owner confirms the input bound in the thread (28,000 applied; 31,000 requested by relay).
+3. After verification only, owner decides on the 20-case pilot ($0.25 cap, docs/PERCEPTION_PILOT_PLAN_TL_ISSUE_002.md).

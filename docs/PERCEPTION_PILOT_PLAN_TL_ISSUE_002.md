@@ -18,3 +18,8 @@ Not whether the observations reached the request (already proven offline), but w
 
 ## Not claimed
 Twenty decisions show usage and citation accuracy, not trading skill or independent competence.
+
+## Redesign for the final remediation (20 analytic cases)
+Cases come from `scripts/perception_pilot.py --dry-run` (seed 20261209): 16 cutoffs per symbol are labelled from engine facts, then 7 positive (a confirmed pattern candidate with an established 60m trend), 7 negative (no confirmed or pending pattern and no established 60m trend) and 6 ambiguous (a pending pattern, or daily and 60m disagreeing) are drawn. The truth for each case is stored before any model output exists.
+Measures (`scripts/perception_pilot_score.py`, `score_against_truth`): structure state named vs engine; pattern claims supported vs unsupported vs missed; market-tool use; abstention on negative and ambiguous cases; unsupported directional conclusions on negative cases; plus the earlier candle-id and number checks. Interpretation against the methodology is judged by the independent verifier.
+Spend controls before execution: hard cap USD 0.25 through the reservation ledger (refuses a call that could exceed it), worst case USD 0.00984 per call at 28,000 input and 1,200 output, so at most 25 calls (20 decisions plus 5 spare for extra rounds or retries), one retry per case, extra rounds limited, stop on the first breach. The live path raises NOT AUTHORIZED. It needs DeepSeek verification and the owner's explicit authorization; nothing has been called.
