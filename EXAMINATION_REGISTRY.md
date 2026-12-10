@@ -83,3 +83,4 @@
 
 - **TL-ISSUE-003 live validation (`D-149`, 2026-12-10):** auth `TL-ISSUE-003-LIVE-VALIDATION-20261210-001`, 23 calls, USD 0.26957. Engineering gates passed, live acceptance FAILED (gated ENTER recall 1/7). Exposed, development use only. `artifacts/tl_issue_003_live_validation/`.
 - **ATIE-001 (`D-150`):** no live run yet. Offline readiness and a stub-agent real-data smoke run only (`artifacts/atie_001/readiness_real/`), not competence evidence.
+- **ATIE-001-LIVE-001 (`D-152`, 2026-12-10):** 30 ticks, 0 trades, USD 0.2079; exposed data, development smoke test only. `artifacts/atie_001_live/ATIE-001-LIVE-001/`.

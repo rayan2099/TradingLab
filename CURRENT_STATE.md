@@ -334,3 +334,6 @@ IMPLEMENTED and TESTED offline: role-aware contract, registry (47 ids), gate, zo
 
 ## ATIE-001 (2026-12-10, branch atie-001/autonomous-examination, local only)
 IMPLEMENTED and TESTED offline: integrated autonomous examination loop (`atie/`), 22 readiness tests, `core` 385 and runtime/practice suites unchanged and passing. UNVERIFIED: any real model behaviour. BLOCKED: no unseen data (DEVELOPMENT_SMOKE_TEST only), PTDP protocol `atie-001` unregistered, 31,000 bound for ATIE unconfirmed, free disk 3.7 GB under the 5 GB floor, no live authorization. TL-ISSUE-003: engineering succeeded, live acceptance FAILED (D-149).
+
+## ATIE-001 live smoke test (2026-12-10)
+TESTED live (development smoke test): 30/30 ticks, 0 human interventions, USD 0.2079 spent, no trades. UNVERIFIED: entry path with a real model, position management, citation semantics, all perception and methodology judgments (independent review pending). `atie-001` protocol registered locally, PR review pending.

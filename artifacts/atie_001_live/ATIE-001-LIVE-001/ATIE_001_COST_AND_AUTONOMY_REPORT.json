@@ -1,0 +1,41 @@
+{
+ "schema": "atie.cost_and_autonomy.v1",
+ "authorization": "ATIE-001-LIVE-001",
+ "cap_usd": 0.5,
+ "max_calls": 105,
+ "actual_calls_billed": 77,
+ "transport_failures": 0,
+ "ledger_committed_usd": 0.2079159,
+ "ledger_requests_committed": 77,
+ "remaining_budget_usd": 0.292084,
+ "remaining_calls": 28,
+ "prompt_tokens": 597105,
+ "completion_tokens": 23987,
+ "reasoning_tokens": 0,
+ "billed_over_estimated_input_max": 0.9673,
+ "reservation_factor": 1.1,
+ "ticks_planned": 30,
+ "ticks_completed": 30,
+ "ticks_not_run": 0,
+ "halt_reason": null,
+ "human_interventions": 0,
+ "malformed_replies": 6,
+ "repair_calls": 6,
+ "tool_requests": 159,
+ "tool_refusals": {
+  "result_too_large": 3
+ },
+ "context_full_incidents": 0,
+ "entries_proposed": 0,
+ "entries_accepted": 0,
+ "entries_refused": 0,
+ "fills": 0,
+ "closed_trades": 0,
+ "stats": {
+  "tool_requests": 159,
+  "focus_symbols": 61,
+  "uncertainty_declared": 12,
+  "model_calls": 77,
+  "malformed_replies": 6
+ }
+}

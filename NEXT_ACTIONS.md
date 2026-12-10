@@ -319,3 +319,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 1. Review `docs/atie/` and register or reject protocol `atie-001` (`atie/ptdp_protocol_atie001_proposal.json`).
 2. Choose the data route (smoke test on exposed bars, or authorize a post-2026-12-02 fetch after freeing disk) and confirm the 31,000 bound for ATIE.
 3. Only then issue a new `ATIE-001-*` authorization with model config, cap and call limit (plan: `docs/atie/ATIE_001_LIVE_EXAMINATION_PLAN_AND_COST.md`).
+
+## After ATIE-001-LIVE-001
+1. Independent review of `ATIE_001_DECISION_BY_DECISION_AUDIT.json` (30 ticks, review sheets pending).
+2. Owner decides: fix the JSON-mode `type` key echo (contract or prompt) and the unbounded `shapes` request, then whether any second run is authorized; the genuinely unseen forward-data examination remains a separate mission.
+3. Reviewed PR for the `atie-001` protocol entry.

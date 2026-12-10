@@ -20,3 +20,4 @@ setup_report.json
 .obsidian/
 .trash/
 .tradinglab_secrets.env
+artifacts/atie_001_live/*/transcripts.jsonl

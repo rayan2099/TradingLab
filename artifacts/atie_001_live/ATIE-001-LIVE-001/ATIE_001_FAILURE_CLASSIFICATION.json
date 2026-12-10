@@ -1,0 +1,64 @@
+{
+ "schema": "atie.failure_classification.v1",
+ "rules": [
+  "Mechanical, gate and budget categories are assigned by rule and never count as intelligence failures.",
+  "Perception, knowledge-retrieval, methodological-application, investigation and reasoning failures are NOT classified automatically: each tick's review_sheet is PENDING_INDEPENDENT_REVIEW."
+ ],
+ "counts": {
+  "MECHANICAL_CONTRACT_FAILURE": 6
+ },
+ "items": [
+  {
+   "tick": "2026-11-25T14:30:00-05:00",
+   "seq": 10,
+   "category": "MECHANICAL_CONTRACT_FAILURE",
+   "counts_against_intelligence": false,
+   "error": "unknown keys ['type']",
+   "needs_review": "format failure; whether it reflects model reasoning is not inferred"
+  },
+  {
+   "tick": "2026-11-30T15:30:00-05:00",
+   "seq": 37,
+   "category": "MECHANICAL_CONTRACT_FAILURE",
+   "counts_against_intelligence": false,
+   "error": "unknown keys ['type']",
+   "needs_review": "format failure; whether it reflects model reasoning is not inferred"
+  },
+  {
+   "tick": "2026-12-01T15:30:00-05:00",
+   "seq": 50,
+   "category": "MECHANICAL_CONTRACT_FAILURE",
+   "counts_against_intelligence": false,
+   "error": "unparseable reply: Expecting ',' delimiter: line 1 column 224 (char 223)",
+   "needs_review": "format failure; whether it reflects model reasoning is not inferred"
+  },
+  {
+   "tick": "2026-12-02T11:30:00-05:00",
+   "seq": 55,
+   "category": "MECHANICAL_CONTRACT_FAILURE",
+   "counts_against_intelligence": false,
+   "error": "unknown keys ['type']",
+   "needs_review": "format failure; whether it reflects model reasoning is not inferred"
+  },
+  {
+   "tick": "2026-12-02T12:30:00-05:00",
+   "seq": 58,
+   "category": "MECHANICAL_CONTRACT_FAILURE",
+   "counts_against_intelligence": false,
+   "error": "unknown keys ['type']",
+   "needs_review": "format failure; whether it reflects model reasoning is not inferred"
+  },
+  {
+   "tick": "2026-12-02T12:30:00-05:00",
+   "seq": 59,
+   "category": "MECHANICAL_CONTRACT_FAILURE",
+   "counts_against_intelligence": false,
+   "error": "unknown keys ['knowledge_refs']",
+   "needs_review": "format failure; whether it reflects model reasoning is not inferred"
+  }
+ ],
+ "tool_refusals": {
+  "result_too_large": 3
+ },
+ "context_full_incidents": 0
+}

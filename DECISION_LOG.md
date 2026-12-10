@@ -1297,3 +1297,6 @@ Owner message 2026-12-10T09:28Z. Branch `atie-001/autonomous-examination`. Model
 
 ## D-151 (2026-12-10): ATIE-001 supervisory rulings applied, live smoke test authorized
 Owner message 2026-12-10T10:06Z authorized `ATIE-001-LIVE-001` (DeepSeek Flash, USD 0.50, 105 calls, 31,000 input and 4,096 output tokens, 5 sessions, six symbols, DEVELOPMENT_SMOKE_TEST). Preflight changes: mandatory entry rules must all be evaluated (omission blocks); the existing 3% stop ruling is enforced, not the 5% gate ceiling; one canned analytical default removed; wire payload aligned with earlier runners; call pacing across ticks; pending orders expire; protocol `atie-001` appended to `runtime/ptdp_protocols.json` locally (no PR, no push). Report: `docs/atie/ATIE_001_PREFLIGHT_REPORT.md`. Consequence recorded: with the registry's mandatory set, ATIE entries are V1 bullish-fakey entries only.
+
+## D-152 (2026-12-10): ATIE-001-LIVE-001 executed
+One run, window 2026-11-25..12-02, six symbols, DEVELOPMENT_SMOKE_TEST. 30/30 ticks, 77 calls, USD 0.2079 of 0.50, 0 interventions, 0 trades, 6 malformed (JSON-mode `type` key echo), 0 gate rejections. Entry path, management and citations NOT exercised; intelligence UNREVIEWED. Authorization consumed. Evidence `artifacts/atie_001_live/ATIE-001-LIVE-001/`, reports `docs/atie/live_001/`. TL-ISSUE-003 stays FAILED (D-149).
