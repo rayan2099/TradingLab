@@ -331,3 +331,6 @@ IMPLEMENTED and TESTED offline: perception default on, shapes, swings, volume me
 
 ## TL-ISSUE-003 (2026-12-10, branch tl-issue-003/role-aware-contract, base 32bf1d0)
 IMPLEMENTED and TESTED offline: role-aware contract, registry (47 ids), gate, zone stages, knowledge provenance, uncertainty semantics. Core 385 tests and runtime suite pass; TL-ISSUE-001/002 gates pass. UNVERIFIED: live-model behaviour; INDEPENDENTLY VALIDATED: no (awaits DeepSeek). Deliverables in `artifacts/tl_issue_003/`.
+
+## ATIE-001 (2026-12-10, branch atie-001/autonomous-examination, local only)
+IMPLEMENTED and TESTED offline: integrated autonomous examination loop (`atie/`), 22 readiness tests, `core` 385 and runtime/practice suites unchanged and passing. UNVERIFIED: any real model behaviour. BLOCKED: no unseen data (DEVELOPMENT_SMOKE_TEST only), PTDP protocol `atie-001` unregistered, 31,000 bound for ATIE unconfirmed, free disk 3.7 GB under the 5 GB floor, no live authorization. TL-ISSUE-003: engineering succeeded, live acceptance FAILED (D-149).

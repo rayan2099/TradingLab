@@ -1,0 +1,41 @@
+{
+ "portfolio": {
+  "initial_capital_usd": 266.67,
+  "risk_per_trade": 0.01,
+  "hard_drawdown": 0.05,
+  "max_stop_pct": 0.05,
+  "max_open_positions": 3,
+  "max_total_open_risk_pct": 0.03,
+  "max_gross_exposure_pct": 1.0,
+  "daily_loss_limit_pct": 0.03,
+  "long_only": true,
+  "costs": {
+   "commission_pct": 0.0005,
+   "commission_min": 0.02,
+   "commission_max": null,
+   "slippage_pct": 0.001
+  },
+  "fill_rule": "next_bar_open"
+ },
+ "context": {
+  "tick_minutes": 60,
+  "max_tool_rounds": 4,
+  "max_requests_per_round": 4,
+  "max_input_tokens_per_call": 31000,
+  "max_result_tokens": 6000,
+  "max_output_tokens": 4096,
+  "brief_universe_rows": 200,
+  "memory_decisions": 5,
+  "provider_token_safety": 1.1
+ },
+ "budget": {
+  "cap_usd": 0.0,
+  "max_calls": 0,
+  "pricing_usd_per_1m": {
+   "input_cache_miss": 0.3,
+   "output": 1.2
+  }
+ },
+ "protocol_id": "atie-001",
+ "run_class": "DEVELOPMENT_SMOKE_TEST"
+}

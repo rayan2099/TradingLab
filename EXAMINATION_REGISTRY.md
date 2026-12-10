@@ -80,3 +80,6 @@
 
 - **Review cases 01, 02, 04, 05, 06, 08, 09, 12, 14, 15, 16 (`D-122`):** compared with the engine and Sonnet; **exposed, development use only**. The independent labels are an AI opinion, not ground truth; all are V1 negatives.
 - `tradinglab-evalset-v1` (`D-124`): 23 cases frozen 2026-12-08, no labels, NOT RUN. Manifest `28fb7e30…`, packet `fa662b81…`.
+
+- **TL-ISSUE-003 live validation (`D-149`, 2026-12-10):** auth `TL-ISSUE-003-LIVE-VALIDATION-20261210-001`, 23 calls, USD 0.26957. Engineering gates passed, live acceptance FAILED (gated ENTER recall 1/7). Exposed, development use only. `artifacts/tl_issue_003_live_validation/`.
+- **ATIE-001 (`D-150`):** no live run yet. Offline readiness and a stub-agent real-data smoke run only (`artifacts/atie_001/readiness_real/`), not competence evidence.

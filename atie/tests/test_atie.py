@@ -291,6 +291,34 @@ class T(unittest.TestCase):
         self.assertTrue(any("max open positions" in r for r in g.refuse_reasons(acct, "AAA", 100.0, 99.0, pend, {})))
         self.assertTrue(any("stop" in r for r in g.refuse_reasons(acct, "AAA", 100.0, 80.0, {}, {})))
 
+    # ---------------------------------------------------------------- runner guards
+    def test_live_mode_refuses_without_every_guard_and_opens_no_socket(self):
+        import socket
+        from atie import run_examination as R
+        def boom(*a, **k):
+            raise AssertionError("network used")
+        old = socket.create_connection; socket.create_connection = boom
+        try:
+            self.assertEqual(R.main(["--mode", "live", "--out", str(self.td / "o")]), 2)
+            self.assertEqual(R.main(["--mode", "live", "--auth-id", "TL-ISSUE-003-LIVE-VALIDATION-20261210-001", "--out", str(self.td / "o2")]), 2)
+            plan = R.plan(ATIEConfig())
+            self.assertEqual(len(plan["rows"]), 3)
+            for r in plan["rows"]:
+                self.assertGreater(r["max_reservation_usd_all_calls_at_the_input_bound"], r["expected_usd"])
+        finally:
+            socket.create_connection = old
+        ns = type("N", (), dict(auth_id="ATIE-001-X", model_config=None, cap_usd=1.0, max_calls=10, out=str(self.td / "o3"), accept_smoke_test=False))
+        errs = R.live_guards(ns)
+        self.assertTrue(any("not registered" in e for e in errs))          # the PTDP protocol is not self-registered by this code
+        self.assertTrue(any("DEVELOPMENT_SMOKE_TEST" in e for e in errs))
+
+    def test_readiness_synthetic_end_to_end_is_label_safe(self):
+        from atie import run_examination as R
+        rep = R.readiness(self.td / "r", "synthetic")
+        self.assertEqual(rep["run_class"], "DEVELOPMENT_SMOKE_TEST"); self.assertEqual(rep["loop"]["human_interventions"], 0)
+        self.assertEqual(rep["performance"]["inference_cost_usd"], 0.0); self.assertTrue(rep["loop"]["journal_ok"])
+        self.assertTrue((self.td / "r" / "run" / "ATIE_001_RESULTS.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

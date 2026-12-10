@@ -314,3 +314,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 3. After verification only, owner decides on the 20-case pilot ($0.25 cap, docs/PERCEPTION_PILOT_PLAN_TL_ISSUE_002.md).
 
 - TL-ISSUE-003: DeepSeek independent verification using `artifacts/tl_issue_003/TL_ISSUE_003_DEEPSEEK_VERIFICATION_BRIEF.md`. Any live-model validation needs a separate explicit owner authorization.
+
+## ATIE-001 next (owner decisions)
+1. Review `docs/atie/` and register or reject protocol `atie-001` (`atie/ptdp_protocol_atie001_proposal.json`).
+2. Choose the data route (smoke test on exposed bars, or authorize a post-2026-12-02 fetch after freeing disk) and confirm the 31,000 bound for ATIE.
+3. Only then issue a new `ATIE-001-*` authorization with model config, cap and call limit (plan: `docs/atie/ATIE_001_LIVE_EXAMINATION_PLAN_AND_COST.md`).

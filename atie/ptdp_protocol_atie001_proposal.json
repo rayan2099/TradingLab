@@ -1,0 +1,10 @@
+{
+ "note": "PROPOSAL ONLY. Not registered. Adding this entry to runtime/ptdp_protocols.json is an owner decision through a reviewed change (runtime/README_PTDP.md). Without it `python -m atie.run_examination --mode live` refuses to start, and the PTDP gate refuses every experimental permit.",
+ "protocol": {
+  "id": "atie-001",
+  "doc": "docs/atie/ATIE_001_ARCHITECTURE_AND_INTEGRATION_MAP.md",
+  "scope": "atie/ autonomous examination: chronological causal replay of authorized Alpaca SIP bars; model-agnostic agent decides, host fills at the next 15m bar open with gap-aware exits; long only; USD 266.67 (SAR 1,000); 1% risk including costs; stop within 5%; at most 3 positions; 5% drawdown halt; mandatory PTDP permits; real_money=false; no paid inference without a single-use owner authorization",
+  "status": "prepared 2026-12-10; NOT approved or activated",
+  "real_money": false
+ }
+}

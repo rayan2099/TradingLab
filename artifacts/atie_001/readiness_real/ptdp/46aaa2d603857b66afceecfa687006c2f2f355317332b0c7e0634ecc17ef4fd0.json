@@ -1,0 +1,223 @@
+{
+ "schema": "tradinglab.ptdp.v1",
+ "report_id": "atie-AAPL-1795447800000",
+ "mode": "historical_experiment",
+ "experimental_protocol": "atie-001",
+ "agent": {
+  "name": "atie-001 agent",
+  "model": null,
+  "version": "atie_v1"
+ },
+ "header": {
+  "asset_name": "AAPL",
+  "symbol": "AAPL",
+  "market": "US",
+  "price": 351.18,
+  "currency": "USD",
+  "analysis_time": "2026-11-23T10:30:00-05:00",
+  "timezone": "America/New_York",
+  "data_cutoff": "2026-11-23T10:30:00-05:00",
+  "data_source": "Alpaca SIP historical bars (offline replay)",
+  "market_status": "مفتوح",
+  "opportunity_type": "شراء",
+  "side": "long",
+  "pattern_status": "مكتمل"
+ },
+ "methodology_refs": [
+  {
+   "term": "شمعة ابتلاعية",
+   "rule_id": "pattern.engulf_bull",
+   "source": "runtime/COURSE_RULE_REGISTRY_V08.json pattern.engulf_bull (المصدر: Pasted markdown(20261128-221140).md الأسطر 49–49)",
+   "classification": "مستنبطة",
+   "relation_ar": "قاعدة استشهد بها الوكيل في تحليله"
+  },
+  {
+   "term": "قمة مخترقة",
+   "rule_id": "zone.broken_high",
+   "source": "runtime/COURSE_RULE_REGISTRY_V08.json zone.broken_high (المصدر: Pasted markdown(20261128-221140).md الأسطر 13–13)",
+   "classification": "مستنبطة",
+   "relation_ar": "منطقة استشهد بها الوكيل"
+  },
+  {
+   "term": "أدنى نقطة بينهما",
+   "rule_id": "method.stop",
+   "source": "runtime/COURSE_RULE_REGISTRY_V08.json method.stop (المصدر: Pasted markdown(20261128-221140).md الأسطر 45–49)",
+   "classification": "مستنبطة",
+   "relation_ar": "تحت قاع النموذج على الربع ساعة"
+  }
+ ],
+ "evidence": {
+  "charts": [
+   {
+    "timeframe": "15m",
+    "to": "2026-11-23T10:30:00-05:00",
+    "ref": "closed bars"
+   }
+  ],
+  "notes": "تقرير من وكيل مستقل، الأرقام من الشموع المغلقة فقط"
+ },
+ "htf": {
+  "trend_ar": "مسار صاعد على الفاصل الأكبر حسب قراءة الوكيل",
+  "timeframe": "يومي",
+  "buyer_zone": {
+   "lo": 337.15,
+   "hi": 340.56,
+   "type_ar": "منطقة مشتري",
+   "rule_id": "zone.broken_high",
+   "timeframe": "يومي",
+   "formed": "قبل أسبوعين",
+   "why_ar": "السعر الآن قريب من منطقة مشتري على اليومي، إذن نتداول من مكان وليس في الفراغ"
+  },
+  "seller_zone": null,
+  "zone_state": "مختبرة",
+  "zone_state_evidence_ar": "السعر عاد للمنطقة ولمسها في الجلسة",
+  "why_here_ar": "السعر الآن قريب من منطقة مشتري على اليومي، إذن نتداول من مكان وليس في الفراغ"
+ },
+ "golden_rule": {
+  "positive": {
+   "present": true,
+   "factor_ar": "إغلاق الشمعة فوق مستوى النموذج",
+   "how_ar": "أغلق السعر أعلى المستوى على الربع ساعة، إذن تحققت الإيجابية",
+   "at": "2026-11-23T10:30:00-05:00",
+   "level": 349.76,
+   "by_close": true,
+   "complete": true
+  },
+  "negation_of_negative": {
+   "present": false,
+   "how_ar": "الوكيل لم يعتمد على هذا الجانب"
+  }
+ },
+ "entry_trigger": {
+  "rule_id": "pattern.engulf_bull",
+  "timeframe": "15m",
+  "at": "2026-11-23T10:30:00-05:00",
+  "level": 349.76,
+  "description_ar": "شمعة ابتلاعية على فاصل ربع ساعة. الشمعة الأخيرة أغلقت أعلى المستوى"
+ },
+ "patterns": [
+  {
+   "rule_id": "pattern.engulf_bull",
+   "name_ar": "شمعة ابتلاعية",
+   "timeframe": "15m",
+   "candles": [
+    "2026-11-23T10:30:00-05:00"
+   ],
+   "levels": {
+    "line": 349.76,
+    "pattern_low": 340.64
+   },
+   "confirm_level": 349.76,
+   "invalidation_level": 340.64,
+   "volume_ar": "هذا ترتيب للكمية فقط مقارنة بالبارات اللي قبلها. هل هو بار كميات عالية جدا أو لا؟ هذا يُحكم عليه بالعين مثل ما يشرح أبو عبدالله، وما عايرناه هنا. وكميات IEX من منصة واحدة.",
+   "relation_to_htf_ar": "النموذج اكتمل داخل منطقة المشتري ويدعم الصعود"
+  }
+ ],
+ "confluence_ar": "نموذج واحد حسب تحليل الوكيل",
+ "opposing_evidence": [
+  {
+   "factor_ar": "العمولة والانزلاق ينقصون من الربح",
+   "kind": "spread",
+   "blocking": false,
+   "why_not_blocking_ar": "حسبناها في المخاطرة والعائد والهدف يبقى رابحا"
+  }
+ ],
+ "execution_plan": {
+  "capital": 266.67,
+  "orders": [
+   {
+    "price": 351.18,
+    "qty": 0.2303301251627042,
+    "type": "next_open",
+    "validity_ar": "أمر واحد عند فتح الشمعة التالية"
+   }
+  ],
+  "allocation_rationale_ar": "",
+  "cancel_conditions_ar": "نلغي إذا فتح السعر تحت 340.64 أو انتهت صلاحية الفرصة"
+ },
+ "risk": {
+  "stop": {
+   "level": 340.64,
+   "reason_ar": "تحت قاع النموذج على الربع ساعة",
+   "confirm_timeframe": "15m",
+   "mechanism": "touch"
+  },
+  "costs": {
+   "commission_pct": 0.0005,
+   "commission_min": 0.02,
+   "commission_max": null,
+   "slippage_pct": 0.001
+  },
+  "gap_risk_ar": "الوقف بالملامسة، لكن الفجوة عند الافتتاح ممكن تتجاوز الوقف وتزيد الخسارة",
+  "portfolio_impact_ar": "المخاطرة محسوبة من رأس المال الحالي"
+ },
+ "targets": {
+  "first": {
+   "price": 372.26,
+   "rationale_ar": "ضعف المخاطرة، اختيار الوكيل",
+   "exit_fraction": 1.0
+  },
+  "next": [],
+  "management_ar": "الخروج بالكمية كلها عند الهدف أو حسب إدارة الوكيل"
+ },
+ "scenarios": {
+  "positive_ar": "إذا وصل السعر للهدف نخرج",
+  "negative_ar": "إذا كسر الوقف نخرج",
+  "neutral_ar": "إذا تذبذب السعر ننتظر",
+  "partial_fill_ar": "أمر واحد فقط، لا تنفيذ جزئي"
+ },
+ "decision": {
+  "status": "complete_awaiting_approval",
+  "reasons_ar": [
+   "السعر قرب منطقة مشتري والنموذج مكتمل والمخاطرة داخل الحد"
+  ],
+  "valid_until": "2026-11-23T11:00:00-05:00",
+  "invalidate_if_ar": "إذا فتح السعر تحت الوقف أو تحرك كثيرا عن الدخول",
+  "approval_question_ar": "هل تعتمد تنفيذ الصفقة وفق الخطة الموضحة أعلاه؟"
+ },
+ "computed": {
+  "independent_pattern_groups": 1,
+  "distance_to_buyer_zone_pct": 0.030241,
+  "scenarios": [
+   {
+    "orders_filled": 1,
+    "qty": 0.23033,
+    "avg_entry": 351.18,
+    "notional": 80.8873,
+    "risk_per_unit": 10.54,
+    "reward_per_unit": 21.08,
+    "stop_distance_pct": 0.030013,
+    "rr_gross": 2.0,
+    "loss_at_stop": 2.6667,
+    "loss_pct_of_trade": 0.032968,
+    "loss_pct_of_equity": 0.01,
+    "reward_first_target_net": 4.6054,
+    "rr_net": 1.727,
+    "fees_round_trip_at_stop": 0.0797
+   }
+  ],
+  "total_cost_all_orders": 80.9277,
+  "drawdown_from_peak": 0.0,
+  "open_risk_after": 2.6667,
+  "gate": {
+   "version": "ptdp-gate-1",
+   "limits": {
+    "max_risk_equity_pct": 0.01,
+    "max_stop_pct": 0.05,
+    "drawdown_halt_pct": 0.05,
+    "max_entry_deviation_r": 0.5,
+    "claim_tolerance": 0.02
+   },
+   "errors": [],
+   "warnings": [
+    "§1: htf.buyer_zone.type_ar does not use the registry term for zone.broken_high"
+   ],
+   "account": {
+    "equity": 266.67,
+    "peak_equity": 266.67,
+    "cash": 266.67,
+    "halted": false
+   }
+  }
+ }
+}

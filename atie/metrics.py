@@ -107,7 +107,7 @@ def autonomy_intelligence(stats: Dict[str, int], ticks, citations: List[Dict[str
     return {"autonomy": {"human_interventions": human_interventions, "ticks": len(ticks), "ticks_with_investigation": sum(1 for t in ticks if t.tool_rounds), "tool_requests": stats.get("tool_requests", 0),
                          "independent_focus_symbols": stats.get("focus_symbols", 0), "format_recoveries": sum(1 for t in ticks if t.kind == "decision" and t.calls > 1 and t.tool_rounds == 0),
                          "malformed_replies": stats.get("malformed_replies", 0), "ticks_abstained_malformed": sum(1 for t in ticks if t.kind.startswith("abstain")), "model_halted": any(t.kind == "model_halted" for t in ticks),
-                         "continued_safely_after_failure": True},
+                         "failures_handled_without_stopping": stats.get("malformed_replies", 0) + stats.get("context_full", 0) + stats.get("entries_refused", 0) + stats.get("fills_refused", 0)},
             "intelligence": {"entries_proposed": stats.get("entries_proposed", 0), "entries_accepted": stats.get("entries_accepted", 0), "entries_refused": stats.get("entries_refused", 0),
                              "citations_rendered": len(citations), "citation_problems": stats.get("citation_problems", 0), "mechanical_citation_validity": "host-rendered from delivered units",
                              "semantic_support": "UNREVIEWED: exported for independent review (citations.json), never auto-scored",

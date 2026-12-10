@@ -1,0 +1,185 @@
+"""ATIE-001 runner.
+
+  python -m atie.run_examination --mode readiness --data synthetic|real [--out DIR]   offline, scripted agent, $0.00
+  python -m atie.run_examination --mode plan [--sessions N]                            live-run cost table, no network
+  python -m atie.run_examination --mode live --auth-id ATIE-001-... --model-config FILE ...   REFUSED unless every guard passes
+
+`live` never starts without: an owner-issued unique id containing ATIE-001, the PTDP protocol registered in runtime/ptdp_protocols.json by an
+owner-reviewed change, a model-config file, an empty output directory, a fresh ledger, and the key in the configured environment variable.
+Nothing in `readiness` or `plan` reads a key or opens a socket."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import math
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+ROOT = Path(__file__).resolve().parents[1]
+for p in (str(ROOT), str(ROOT / "runtime")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from atie import metrics as M  # noqa: E402
+from atie import novelty_audit  # noqa: E402
+from atie.config import ATIEConfig, validate_config  # noqa: E402
+from atie.loop import SYSTEM, Examination  # noqa: E402
+from atie.models import BudgetedModel, ChatCompletionsClient, ScriptedModel  # noqa: E402
+from atie.replay import ReplayData  # noqa: E402
+from core.ai_decision_provider import BudgetReservationLedger, estimate_tokens  # noqa: E402
+from ptdp import Gate, ReportStore, load_protocols  # noqa: E402
+
+CONSUMED_IDS = {"TL-ISSUE-002-LIVE-PILOT-20261210-001", "TL-ISSUE-003-LIVE-VALIDATION-20261210-001"}
+
+
+def sha256_file(p: Path) -> str:
+    return hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+
+def run_and_report(cfg: ATIEConfig, data: ReplayData, library, model, out: Path, gate: Gate, *, max_ticks=None, label: str, inference_cost: float = 0.0) -> Dict[str, Any]:
+    ex = Examination(cfg, data, library, model, out, gate, max_ticks=max_ticks)
+    res = ex.run()
+    init = cfg.portfolio.initial_capital_usd
+    perf = M.performance(ex.account, ex.equity_curve, init, inference_cost)
+    shapes = M.agent_trade_shapes(ex.account)
+    report = {"schema": "atie.results.v1", "label": label, "run_class": cfg.run_class, "model": model.name, "loop": res, "performance": perf,
+              "baselines": {"cash": {"return_pct": 0.0}, "buy_and_hold": M.buy_and_hold(data, init, cfg.portfolio.costs),
+                            "random_matched": M.random_matched(data, shapes, init, cfg.portfolio.risk_per_trade, cfg.portfolio.costs, reps=200, seed=7)},
+              **M.autonomy_intelligence(ex.stats, ex.ticks, ex.citations, ex.human_interventions),
+              "verdict_rules": ["Development smoke test: results on exposed data are readiness evidence, never viability evidence.", "A short or profitable run is not sustainable profitability.",
+                                f"Trades < {M.MIN_TRADES}: risk-adjusted metrics are not reported."],
+              "config": json.loads(cfg.to_json())}
+    (out / "citations.json").write_text(json.dumps(ex.citations, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / "equity_curve.json").write_text(json.dumps(ex.equity_curve), encoding="utf-8")
+    (out / "ATIE_001_RESULTS.json").write_text(json.dumps(report, indent=1, ensure_ascii=False), encoding="utf-8")
+    return report
+
+
+def readiness(out: Path, data_kind: str, symbols: Optional[List[str]] = None, sessions: int = 6) -> Dict[str, Any]:
+    from atie.tests import agents as A
+    from atie.tests import fixtures as F
+    out.mkdir(parents=True, exist_ok=True)
+    cfg = ATIEConfig(); validate_config(cfg)
+    if data_kind == "synthetic":
+        td = Path(tempfile.mkdtemp())
+        syms = ["AAA", "BBB", "CCC"]
+        for i, s in enumerate(syms):
+            F.make_symbol(td, s, 20 + i, days=30)
+        data, label, lib = ReplayData(td, syms), "SYNTHETIC_READINESS_STUB_AGENT", F.FakeLibrary()
+    else:
+        syms = symbols or ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"]
+        root = Path.home() / "TradingLab_Data" / "alpaca_sip"
+        probe = ReplayData(root, syms[:1])
+        end = probe.event_times[-1]
+        start = probe.event_times[-26 * sessions]
+        data, label, lib = ReplayData(root, syms, start, end), "REAL_DATA_DEVELOPMENT_SMOKE_TEST_STUB_AGENT_NOT_A_MODEL", None
+    model = BudgetedModel(ScriptedModel(A.BreakoutStub(data)))
+    gate = Gate(ReportStore(out / "ptdp"), protocols={cfg.protocol_id: {"id": cfg.protocol_id, "note": "readiness only; NOT registered in runtime/ptdp_protocols.json"}})
+    rep = run_and_report(cfg, data, lib, model, out / "run", gate, label=label)
+    rep["novelty_audit"] = novelty_audit.audit()["run_classification"]
+    (out / "run" / "ATIE_001_RESULTS.json").write_text(json.dumps(rep, indent=1, ensure_ascii=False), encoding="utf-8")
+    return rep
+
+
+# ----------------------------------------------------------------------------------------------------- cost plan
+def per_call_worst(cfg: ATIEConfig, est_in: int) -> float:
+    pr = cfg.budget.pricing_usd_per_1m
+    return math.ceil(est_in * cfg.context.provider_token_safety) / 1e6 * pr["input_cache_miss"] + cfg.context.max_output_tokens / 1e6 * pr["output"]
+
+
+def plan(cfg: ATIEConfig, sessions_options=(5, 10, 20), symbols_n: int = 22, measured_prompt_tokens: Optional[int] = None) -> Dict[str, Any]:
+    ticks_per_day = (390 // cfg.context.tick_minutes) - (1 if 390 % cfg.context.tick_minutes == 0 else 0)
+    calls_per_tick_max = cfg.context.max_tool_rounds + 2
+    base_in = measured_prompt_tokens or (estimate_tokens(SYSTEM) + 1400 + 55 * symbols_n)
+    rows = []
+    for s in sessions_options:
+        ticks = s * ticks_per_day
+        worst_call = per_call_worst(cfg, cfg.context.max_input_tokens_per_call)
+        worst = ticks * calls_per_tick_max * worst_call
+        # expected: 2.5 calls per tick, input grows from the base by ~3,000 tokens per tool round, 1,200 output tokens per call
+        exp_in = sum(base_in + 3000 * k for k in range(2)) + 0.5 * (base_in + 6000)
+        exp = ticks * (exp_in / 1e6 * cfg.budget.pricing_usd_per_1m["input_cache_miss"] + 2.5 * 1200 / 1e6 * cfg.budget.pricing_usd_per_1m["output"])
+        rows.append({"sessions": s, "ticks": ticks, "max_calls": ticks * calls_per_tick_max, "max_reservation_usd_all_calls_at_the_input_bound": round(worst, 2), "expected_usd": round(exp, 2),
+                     "suggested_hard_cap_usd": round(max(exp * 2.0, 0.25), 2), "suggested_max_calls": int(ticks * 3.5)})
+    return {"schema": "atie.live_plan_costs.v1", "pricing_usd_per_1m": cfg.budget.pricing_usd_per_1m, "pricing_note": "the ledger prices used for deepseek-flash in TL-ISSUE-002/003; ATIE is model-agnostic, replace with the selected model's prices",
+            "assumptions": {"tick_minutes": cfg.context.tick_minutes, "ticks_per_day": ticks_per_day, "max_calls_per_tick": calls_per_tick_max, "input_bound_per_call": cfg.context.max_input_tokens_per_call,
+                            "max_output_tokens": cfg.context.max_output_tokens, "provider_token_safety": cfg.context.provider_token_safety, "base_prompt_tokens_estimate": base_in, "symbols": symbols_n},
+            "rows": rows, "note": "The ledger reserves est x 1.10 + 4,096 output before every call and refuses past the cap, so spend cannot exceed the cap; a cap below the expected value ends the run early (reported, not retried)."}
+
+
+# ----------------------------------------------------------------------------------------------------- live guard
+def live_guards(args) -> List[str]:
+    errs = []
+    if not args.auth_id or "ATIE-001" not in args.auth_id:
+        errs.append("a new owner-issued authorization id containing 'ATIE-001' is required")
+    if args.auth_id in CONSUMED_IDS:
+        errs.append("that authorization id was already consumed")
+    try:
+        if "atie-001" not in load_protocols():
+            errs.append("PTDP protocol 'atie-001' is not registered in runtime/ptdp_protocols.json (owner-reviewed change required; proposal in atie/ptdp_protocol_atie001_proposal.json)")
+    except Exception as e:
+        errs.append(f"protocol file unreadable: {e}")
+    if not args.model_config or not Path(args.model_config).exists():
+        errs.append("--model-config file (base_url, model, key_env, pricing) is required")
+    if not (args.cap_usd and args.cap_usd > 0) or not args.max_calls:
+        errs.append("--cap-usd and --max-calls are required and must be positive")
+    out = Path(args.out)
+    if out.exists() and any(out.iterdir()):
+        errs.append("output directory must be new or empty")
+    if novelty_audit.audit()["run_classification"] == "DEVELOPMENT_SMOKE_TEST" and not args.accept_smoke_test:
+        errs.append("no unseen data: the run is a DEVELOPMENT_SMOKE_TEST; pass --accept-smoke-test only on the owner's explicit decision")
+    return errs
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--mode", choices=["readiness", "plan", "live"], required=True)
+    ap.add_argument("--data", choices=["synthetic", "real"], default="synthetic")
+    ap.add_argument("--out", default=str(ROOT / "artifacts" / "atie_001"))
+    ap.add_argument("--sessions", type=int, default=6)
+    ap.add_argument("--auth-id")
+    ap.add_argument("--model-config")
+    ap.add_argument("--cap-usd", type=float)
+    ap.add_argument("--max-calls", type=int)
+    ap.add_argument("--symbols")
+    ap.add_argument("--start")
+    ap.add_argument("--end")
+    ap.add_argument("--max-ticks", type=int)
+    ap.add_argument("--accept-smoke-test", action="store_true")
+    args = ap.parse_args(argv)
+    if args.mode == "plan":
+        print(json.dumps(plan(ATIEConfig()), indent=1)); return 0
+    if args.mode == "readiness":
+        rep = readiness(Path(args.out), args.data, args.symbols.split(",") if args.symbols else None, args.sessions)
+        print(json.dumps({k: rep[k] for k in ("label", "run_class", "loop", "performance")}, indent=1, default=str)); return 0
+    errs = live_guards(args)
+    if errs:
+        print("LIVE REFUSED:\n- " + "\n- ".join(errs), file=sys.stderr); return 2
+    cfgm = json.loads(Path(args.model_config).read_text())
+    cfg = ATIEConfig(); cfg.budget.cap_usd, cfg.budget.max_calls = args.cap_usd, args.max_calls
+    cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = "DEVELOPMENT_SMOKE_TEST"
+    validate_config(cfg)
+    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    ledger = BudgetReservationLedger(out / "budget_ledger.json")
+    client = ChatCompletionsClient(cfgm["base_url"], cfgm["model"], cfgm["key_env"], name=cfgm.get("name"))
+    model = BudgetedModel(client, ledger=ledger, auth_id=args.auth_id, cap_usd=args.cap_usd, max_calls=args.max_calls, pricing=cfg.budget.pricing_usd_per_1m,
+                          safety=cfg.context.provider_token_safety, input_bound=cfg.context.max_input_tokens_per_call)
+    syms = args.symbols.split(",")
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    ms = lambda s: int(datetime.fromisoformat(s).replace(tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)
+    data = ReplayData(Path.home() / "TradingLab_Data" / "alpaca_sip", syms, ms(args.start) if args.start else None, ms(args.end) if args.end else None)
+    from core.knowledge_library import load_library
+    lib = load_library(Path.home() / "TradingLab_Data" / "knowledge_library")
+    try:
+        run_and_report(cfg, data, lib, model, out / "run", Gate(ReportStore(out / "ptdp")), max_ticks=args.max_ticks, label="LIVE_MODEL_DEVELOPMENT_SMOKE_TEST", inference_cost=model.spent_usd)
+    finally:
+        model.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
