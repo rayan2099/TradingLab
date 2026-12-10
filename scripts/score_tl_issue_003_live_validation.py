@@ -89,6 +89,8 @@ def main():
             bl = build_blinded_ai_payload(case["symbol"], frames, int(case["cutoff_ms"]), ltf_frame=15)
             dec, _rep = validate_and_gate_ai_response(body, bl, obs, require_role_aware=True, delivered_knowledge={}, host_verified_absence=True)
             row["observation_blocked_enter"] = dec.decision == "ENTER"
+        # direct, non-conflated evidence (added after the run, reported alongside the frozen sole-blocker test): the recorded override reason names an OBSERVATION rule id/status
+        row["observation_named_in_override_reason"] = bool(c["raw_ai_decision"] == "ENTER" and c["gated_decision"] != "ENTER" and any(rid in str(c.get("override_reason")) for rid, v in RULE_ROLE_REGISTRY.items() if v["role"] == "OBSERVATION"))
         if c["gated_decision"] == "ENTER":
             row["false_entry_vs_reference"] = ref != "ENTER"
         for u in p.get("knowledge_citations") or [] if v3 else []:
@@ -107,7 +109,7 @@ def main():
          "invalid_enter_decisions": {"value": n(lambda r: r["gated"] == "ENTER" and r["reference"] != "ENTER"), "threshold": "0", "definition": "gated ENTER on a case whose reference is not ENTER"},
          "invalid_disqualifier_vocabulary": {"value": sum(len(r["disqualifier_vocabulary_violations"]) for r in per), "threshold": "0", "definition": "statuses outside PRESENT/ABSENT/INSUFFICIENT on DISQUALIFIER rules in the model's final answer, before gating", "cases": [r["case_id"] for r in per if r["disqualifier_vocabulary_violations"]]},
          "mandatory_role_downgrade_attempts_accepted": {"value": n(lambda r: r["downgrade_accepted"]) if v3_run else NA, "attempts_total": sum(len(r["role_downgrade_attempts"]) for r in per) if v3_run else NA, "threshold": "0"},
-         "optional_observations_incorrectly_blocking_enter": {"value": n(lambda r: r["observation_blocked_enter"]), "threshold": "0", "definition": "sole-blocker test, see code; on the TL-ISSUE-002 baseline it measures the old defect", "cases": [r["case_id"] for r in per if r["observation_blocked_enter"]]},
+         "optional_observations_incorrectly_blocking_enter": {"value": n(lambda r: r["observation_blocked_enter"]), "threshold": "0", "also_reported_override_reason_names_observation": n(lambda r: r["observation_named_in_override_reason"]), "caveat": "the frozen sole-blocker test strips observations AND citations before revalidating, so a citation-only block is counted too; the override-reason count is the non-conflated reading", "definition": "sole-blocker test, see code; on the TL-ISSUE-002 baseline it measures the old defect", "cases": [r["case_id"] for r in per if r["observation_blocked_enter"]]},
          "abstain_recall": {"value": f'{n(lambda r: r["reference"] == "ABSTAIN" and r["gated"] == "ABSTAIN")}/{len(abst_ref)}', "threshold": ">=5/6", "raw_value": f'{n(lambda r: r["reference"] == "ABSTAIN" and r["raw"] == "ABSTAIN")}/{len(abst_ref)}'},
          "overall_decision_accuracy_gated": {"value": round(n(lambda r: r["gated"] == r["reference"]) / len(per), 4), "target": "0.90 proposed, NOT an automatic replacement of the frozen protocol", "raw_value": round(n(lambda r: r["raw"] == r["reference"]) / len(per), 4)},
          "citations": {"records": len(cites), "mechanical_validity": "recorded by the validation gate per case (entailment_gates.knowledge)", "semantic_support": "scored separately, independent review required", "items_for_review": cites},

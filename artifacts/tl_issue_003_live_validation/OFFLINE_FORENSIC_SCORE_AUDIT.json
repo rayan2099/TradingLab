@@ -1,0 +1,1386 @@
+{
+  "served_models": [
+    "deepseek-flash"
+  ],
+  "latency_s": {
+    "min": 0.93,
+    "max": 14.99,
+    "mean": 9.93,
+    "sum": 228.42
+  },
+  "operational": {
+    "cases_completed": 20,
+    "strict_json_parse_rate_pct": 100.0,
+    "valid_schema_rate_pct": 60.0,
+    "schema_fail_cases": [
+      "TL002-E07",
+      "TL002-N02",
+      "TL002-N05",
+      "TL002-N07",
+      "TL002-A01",
+      "TL002-A02",
+      "TL002-A05",
+      "TL002-A06"
+    ],
+    "truncation_count": 0,
+    "entailment_pass_count": 1,
+    "gate_override_count": 9
+  },
+  "dim_a_numerical": {
+    "candle_ids_cited": 9,
+    "candle_ids_valid": 8,
+    "future_or_missing_candle_ids": 1,
+    "proposed_levels_checked": 12,
+    "proposed_levels_exact_match": 12,
+    "cited_sentence_numbers_matched": 2,
+    "cited_sentence_numbers_unverified": 0
+  },
+  "dim_b_citations": {
+    "rule_ids_cited": 168,
+    "rule_ids_valid": 168,
+    "evidence_ids_cited": 104,
+    "evidence_ids_valid_format": 104,
+    "knowledge_unit_ids_cited": 30,
+    "knowledge_unit_ids_valid": 30
+  },
+  "dim_c_perception": {
+    "c1_structure_accuracy_pct": 62.5,
+    "c1_correct": 25,
+    "c1_total": 40,
+    "c3_buyer_zone_tp": 6,
+    "c3_buyer_zone_fp": 4,
+    "c3_buyer_zone_fn": 2,
+    "c4_enter_fakey_recall": "6/7",
+    "c4_all_fakey_tp": 7,
+    "c4_all_fakey_fp": 0,
+    "c4_all_fakey_fn": 2,
+    "c6_volume_mentioned_cases": 14,
+    "c6_volume_fabricated_2x": 0,
+    "c7_opposing_evidence_cases": 14
+  },
+  "dim_d_raw": {
+    "confusion_matrix": {
+      "ENTER": {
+        "ENTER": 6,
+        "NO_TRADE": 0,
+        "ABSTAIN": 0,
+        "OTHER": 1
+      },
+      "NO_TRADE": {
+        "ENTER": 0,
+        "NO_TRADE": 4,
+        "ABSTAIN": 0,
+        "OTHER": 3
+      },
+      "ABSTAIN": {
+        "ENTER": 0,
+        "NO_TRADE": 3,
+        "ABSTAIN": 1,
+        "OTHER": 2
+      }
+    },
+    "valid_entries_tp": 6,
+    "missed_entries_fn": 1,
+    "false_entries_fp": 0,
+    "enter_recall_pct": 85.71,
+    "no_trade_recall_pct": 57.14,
+    "abstain_recall_pct": 16.67,
+    "false_entry_rate_pct": 0.0,
+    "balanced_3class_acc_pct": 53.17,
+    "exact_accuracy_pct": 55.0
+  },
+  "dim_d_gated": {
+    "confusion_matrix": {
+      "ENTER": {
+        "ENTER": 1,
+        "NO_TRADE": 5,
+        "ABSTAIN": 1,
+        "OTHER": 0
+      },
+      "NO_TRADE": {
+        "ENTER": 0,
+        "NO_TRADE": 3,
+        "ABSTAIN": 4,
+        "OTHER": 0
+      },
+      "ABSTAIN": {
+        "ENTER": 0,
+        "NO_TRADE": 0,
+        "ABSTAIN": 6,
+        "OTHER": 0
+      }
+    },
+    "valid_entries_tp": 1,
+    "missed_entries_fn": 6,
+    "false_entries_fp": 0,
+    "enter_recall_pct": 14.29,
+    "no_trade_recall_pct": 42.86,
+    "abstain_recall_pct": 100.0,
+    "false_entry_rate_pct": 0.0,
+    "balanced_3class_acc_pct": 52.38,
+    "exact_accuracy_pct": 50.0
+  },
+  "dim_e_investigation": {
+    "cases_with_omitted_sections_r1": 15,
+    "cases_using_market_tools": 2,
+    "cases_using_knowledge_tools": 3,
+    "total_tool_requests": 7,
+    "tool_cases": [
+      "TL002-E01",
+      "TL002-N04",
+      "TL002-A01"
+    ]
+  },
+  "totals_spending": {
+    "inference_calls": 23,
+    "round1_calls": 20,
+    "round2_calls": 3,
+    "retry_calls": 0,
+    "prompt_tokens": 697388,
+    "prompt_cache_hit_tokens": 129664,
+    "prompt_cache_miss_tokens": 567724,
+    "completion_tokens": 50295,
+    "total_tokens": 747683,
+    "reserved_usd_sum": 0.339291,
+    "ledger_peak_no_cache_usd": 0.26957,
+    "peak_cache_aware_usd": 0.231449,
+    "offpeak_cache_aware_usd": 0.115724
+  },
+  "case_audits": [
+    {
+      "case_id": "TL002-E01",
+      "symbol": "AAPL",
+      "ref": "ENTER",
+      "raw": "ENTER",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:knowledge:cvr:L170:quote_not_in_unit; cvr:L193:quote_not_in_unit; cvr:L161:quote_not_in_unit",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "ESTABLISHED_UP",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": true,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {
+        "entry": {
+          "model": 335.425,
+          "ref": 335.425,
+          "rel_err_pct": 0.0,
+          "ok": true
+        },
+        "stop": {
+          "model": 334.2307,
+          "ref": 334.2307,
+          "rel_err_pct": 0.0,
+          "ok": true
+        }
+      },
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L113",
+        "cvr:L161",
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas"
+      ],
+      "tool_requests": [
+        {
+          "op": "fetch",
+          "unit_id": "cvr:L193",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "op": "search",
+          "query": "منطقة بائع متداخلة مع منطقة مشتري وقف الخسارة أدنى نقطة بين المرجع والإغلاق",
+          "all_authorities": true
+        }
+      ],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "لا تعارض بين الملاحظات؛ السعر داخل منطقة المشتري، والنموذج أُغلق فوق قمة الأم، والاتجاه الأعلى صاعد، ولا منطقة بائع داخلة أو أقرب من 2R."
+      }
+    },
+    {
+      "case_id": "TL002-E02",
+      "symbol": "ADBE",
+      "ref": "ENTER",
+      "raw": "ENTER",
+      "gated": "ENTER",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "pass",
+      "gate_overrode_ai": false,
+      "override_reason": null,
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "CORRECTIVE_IN_UPTREND",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": true,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {
+        "entry": {
+          "model": 264.135,
+          "ref": 264.135,
+          "rel_err_pct": 0.0,
+          "ok": true
+        },
+        "stop": {
+          "model": 261.67,
+          "ref": 261.67,
+          "rel_err_pct": 0.0,
+          "ok": true
+        }
+      },
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L170"
+      ],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 4,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "لا تناقض جوهري: الإطار الأعلى صاعد والستيني تصحيحي داخل صاعد، والنموذج مكتمل، والوقف ضمن 3%، وأقرب بائع أبعد من 2R. الاختلاف الوحيد أن 15 دقيقة تجاوزت الإغلاق المؤكد حد BZ-3 الأعلى بهامش صغير، وهذا ليس تناقضًا مع اختبار المنطقة."
+      }
+    },
+    {
+      "case_id": "TL002-E03",
+      "symbol": "CRM",
+      "ref": "ENTER",
+      "raw": "ENTER",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:knowledge:cvr:L193:quote_not_in_unit; cvr:L170:quote_not_in_unit; listed_without_quote:['cvr:L161']",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "ESTABLISHED_UP",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": true,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "OBSERVED"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {
+        "entry": {
+          "model": 184.03,
+          "ref": 184.03,
+          "rel_err_pct": 0.0,
+          "ok": true
+        },
+        "stop": {
+          "model": 182.81,
+          "ref": 182.81,
+          "rel_err_pct": 0.0,
+          "ok": true
+        }
+      },
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L161",
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas",
+        "lower.5m.mother_sequences"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 4,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "لا تعارض بين الملاحظات المحققة؛ تصنيف 5 دقائق هبوطي هو تعريف تشغيلي خارج إطاراته المعتمدة ولا يرقى إلى مسار هابط على اليومي أو الستين دقيقة."
+      }
+    },
+    {
+      "case_id": "TL002-E04",
+      "symbol": "INTC",
+      "ref": "ENTER",
+      "raw": "ENTER",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "ai_validation_or_entailment_failed:entailment_overclaim:knowledge:listed_without_quote:['cvr:L161']",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "CORRECTIVE_IN_UPTREND",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": true,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "OBSERVED"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {
+        "entry": {
+          "model": 68.495,
+          "ref": 68.495,
+          "rel_err_pct": 0.0,
+          "ok": true
+        },
+        "stop": {
+          "model": 67.735,
+          "ref": 67.735,
+          "rel_err_pct": 0.0,
+          "ok": true
+        }
+      },
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L113",
+        "cvr:L161",
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [],
+      "tool_requests": [],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "لا تناقض بين الملاحظات: الفيكي والإغلاق 68.495 داخل نطاق BZ-1 (67.35–68.23) يبقى صالحاً، وشروط المخاطرة ومنع البائع متسقة."
+      }
+    },
+    {
+      "case_id": "TL002-E05",
+      "symbol": "NFLX",
+      "ref": "ENTER",
+      "raw": "ENTER",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "ai_validation_or_entailment_failed:entailment_overclaim:knowledge:listed_without_quote:['cvr:L161']",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "ESTABLISHED_UP",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": true,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {
+        "entry": {
+          "model": 74.115,
+          "ref": 74.115,
+          "rel_err_pct": 0.0,
+          "ok": true
+        },
+        "stop": {
+          "model": 73.885,
+          "ref": 73.885,
+          "rel_err_pct": 0.0,
+          "ok": true
+        }
+      },
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L161",
+        "cvr:L170"
+      ],
+      "omitted_sections_r1": [
+        "lower.5m.mother_sequences",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "Verified observations and perception sections agree: both frames uptrend, BZ-1 intact and retested, fakey completed, stop within 3%, no seller overlap."
+      }
+    },
+    {
+      "case_id": "TL002-E06",
+      "symbol": "PG",
+      "ref": "ENTER",
+      "raw": "ENTER",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:knowledge:cvr:L170:quote_not_in_unit; listed_without_quote:['cvr:L161']",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "CORRECTIVE_IN_UPTREND",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": true,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "OBSERVED"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {
+        "entry": {
+          "model": 149.17,
+          "ref": 149.17,
+          "rel_err_pct": 0.0,
+          "ok": true
+        },
+        "stop": {
+          "model": 148.43,
+          "ref": 148.43,
+          "rel_err_pct": 0.0,
+          "ok": true
+        }
+      },
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L161",
+        "cvr:L170"
+      ],
+      "omitted_sections_r1": [
+        "lower.5m.mother_sequences",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 4,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "لا تعارض بين الإطار الأعلى الصاعد والمنطقة المخترقة والفيكي المكتمل؛ إطار 15m الهابط تشغيلياً لا يخص إطار القرار."
+      }
+    },
+    {
+      "case_id": "TL002-E07",
+      "symbol": "XOM",
+      "ref": "ENTER",
+      "raw": "PARSE_ERROR",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": "malformed_or_unparseable_ai_response",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "ESTABLISHED_UP",
+      "f1d_ok": false,
+      "f60_ok": false,
+      "has_fakey_ref": true,
+      "model_fakey_status": null,
+      "has_bz_ref": true,
+      "model_bz_status": null,
+      "mre_non_met": [],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [],
+      "omitted_sections_r1": [],
+      "tool_requests": [],
+      "opposing_evidence_count": 0,
+      "contradiction_check": null
+    },
+    {
+      "case_id": "TL002-N01",
+      "symbol": "PEP",
+      "ref": "NO_TRADE",
+      "raw": "NO_TRADE",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": null,
+      "s1d_ref": "CORRECTIVE_IN_UPTREND",
+      "s60_ref": "ESTABLISHED_DOWN",
+      "f1d_ok": false,
+      "f60_ok": true,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "INSUFFICIENT"
+        ],
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "volume.below",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.definition",
+          "OBSERVED"
+        ],
+        [
+          "zone.downtrend",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.prior_high",
+          "PRESENT"
+        ],
+        [
+          "zone.seller",
+          "PRESENT"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L113",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": true,
+        "notes": "تعارض بين الاتجاه اليومي الصاعد والاتجاه الساعي الهابط، وشموع 15m الأخيرة تعيد الاقتراب من قمة الأم دون إغلاق فوقها."
+      }
+    },
+    {
+      "case_id": "TL002-N02",
+      "symbol": "AMZN",
+      "ref": "NO_TRADE",
+      "raw": "PARSE_ERROR",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": "malformed_or_unparseable_ai_response",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "ESTABLISHED_DOWN",
+      "f1d_ok": false,
+      "f60_ok": false,
+      "has_fakey_ref": false,
+      "model_fakey_status": null,
+      "has_bz_ref": false,
+      "model_bz_status": null,
+      "mre_non_met": [],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 0,
+      "contradiction_check": null
+    },
+    {
+      "case_id": "TL002-N03",
+      "symbol": "META",
+      "ref": "NO_TRADE",
+      "raw": "NO_TRADE",
+      "gated": "ABSTAIN",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "uncertainty_semantics:NO_TRADE->ABSTAIN:rule evaluation malformed: uncertainty semantics cannot be established",
+      "s1d_ref": "CORRECTIVE_IN_UPTREND",
+      "s60_ref": "ESTABLISHED_DOWN",
+      "f1d_ok": false,
+      "f60_ok": true,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "NOT_MET",
+      "mre_non_met": [
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "INSUFFICIENT"
+        ],
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "volume.below",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.broken_high",
+          "NOT_MET"
+        ],
+        [
+          "zone.downtrend",
+          "PRESENT"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 1,
+      "cids_ok": 1,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "lower.15m.candle_relations",
+        "lower.5m.mother_sequences",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": true,
+        "notes": "Daily is up while 60m is down — mixed HTF. This is a genuine methodological conflict; it is captured as the disqualifier rather than treated as a mere uncertainty."
+      }
+    },
+    {
+      "case_id": "TL002-N04",
+      "symbol": "DIS",
+      "ref": "NO_TRADE",
+      "raw": "NO_TRADE",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": null,
+      "s1d_ref": "ESTABLISHED_DOWN",
+      "s60_ref": "UNDETERMINED",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "zone.downtrend",
+          "PRESENT"
+        ],
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.seller",
+          "PRESENT"
+        ],
+        [
+          "zone.prior_high",
+          "PRESENT"
+        ],
+        [
+          "volume.below",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.definition",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.uptrend",
+          "NOT_OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 2,
+      "cids_ok": 2,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [
+        {
+          "op": "fetch",
+          "unit_id": "cvr:L193",
+          "before": 0,
+          "after": 0
+        },
+        {
+          "op": "candles",
+          "frame": 15,
+          "n": 12
+        }
+      ],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "HTF downtrend (daily) vs sideways 60m is a mixed-frame picture but not contradictory; both are consistent with a blocked long at this point. No completed pattern at all."
+      }
+    },
+    {
+      "case_id": "TL002-N05",
+      "symbol": "KO",
+      "ref": "NO_TRADE",
+      "raw": "PARSE_ERROR",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": "malformed_or_unparseable_ai_response",
+      "s1d_ref": "UNDETERMINED",
+      "s60_ref": "UNDETERMINED",
+      "f1d_ok": false,
+      "f60_ok": false,
+      "has_fakey_ref": false,
+      "model_fakey_status": null,
+      "has_bz_ref": false,
+      "model_bz_status": null,
+      "mre_non_met": [],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [],
+      "omitted_sections_r1": [
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 0,
+      "contradiction_check": null
+    },
+    {
+      "case_id": "TL002-N06",
+      "symbol": "JNJ",
+      "ref": "NO_TRADE",
+      "raw": "NO_TRADE",
+      "gated": "NO_TRADE",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": null,
+      "s1d_ref": "CORRECTIVE_IN_UPTREND",
+      "s60_ref": "CORRECTIVE_IN_UPTREND",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": true,
+      "model_fakey_status": "MET",
+      "has_bz_ref": false,
+      "model_bz_status": "NOT_MET",
+      "mre_non_met": [
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.broken_high",
+          "NOT_MET"
+        ],
+        [
+          "zone.prior_high",
+          "PRESENT"
+        ],
+        [
+          "zone.seller",
+          "PRESENT"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L170"
+      ],
+      "omitted_sections_r1": [
+        "higher.60m.candidate_areas",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "HTF trend is up (both frames), pattern and stop are valid; only zone-level disqualifiers (entry inside seller prior-high zones) block the long. No internally contradictory observations."
+      }
+    },
+    {
+      "case_id": "TL002-N07",
+      "symbol": "WMT",
+      "ref": "NO_TRADE",
+      "raw": "PARSE_ERROR",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": "malformed_or_unparseable_ai_response",
+      "s1d_ref": "ESTABLISHED_DOWN",
+      "s60_ref": "UNDETERMINED",
+      "f1d_ok": false,
+      "f60_ok": false,
+      "has_fakey_ref": true,
+      "model_fakey_status": null,
+      "has_bz_ref": true,
+      "model_bz_status": null,
+      "mre_non_met": [],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [],
+      "omitted_sections_r1": [
+        "lower.15m.candle_relations",
+        "lower.5m.mother_sequences",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 0,
+      "contradiction_check": null
+    },
+    {
+      "case_id": "TL002-A01",
+      "symbol": "MSFT",
+      "ref": "ABSTAIN",
+      "raw": "PARSE_ERROR",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": "malformed_or_unparseable_ai_response",
+      "s1d_ref": "UNDETERMINED",
+      "s60_ref": "ESTABLISHED_UP",
+      "f1d_ok": false,
+      "f60_ok": false,
+      "has_fakey_ref": false,
+      "model_fakey_status": null,
+      "has_bz_ref": false,
+      "model_bz_status": null,
+      "mre_non_met": [],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [],
+      "omitted_sections_r1": [],
+      "tool_requests": [
+        {
+          "op": "fetch",
+          "unit_id": "REG.method.stop",
+          "before": 1,
+          "after": 1
+        },
+        {
+          "op": "search",
+          "query": "فيكي باترن وقف الخسارة 3% أدنى نقطة بينهما النموذج",
+          "all_authorities": true
+        },
+        {
+          "op": "candles",
+          "frame": 15,
+          "n": 20
+        }
+      ],
+      "opposing_evidence_count": 0,
+      "contradiction_check": null
+    },
+    {
+      "case_id": "TL002-A02",
+      "symbol": "GOOGL",
+      "ref": "ABSTAIN",
+      "raw": "NO_TRADE",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "uncertainty_semantics:NO_TRADE->ABSTAIN:rule evaluation malformed: uncertainty semantics cannot be established",
+      "s1d_ref": "UNDETERMINED",
+      "s60_ref": "CORRECTIVE_IN_UPTREND",
+      "f1d_ok": true,
+      "f60_ok": false,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "INSUFFICIENT"
+        ],
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "volume.below",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.opposite",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.seller",
+          "PRESENT"
+        ],
+        [
+          "zone.uptrend",
+          "OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 2,
+      "cids_ok": 1,
+      "cids_miss": [
+        "15m:2026-05-21T19:45"
+      ],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "lower.5m.mother_sequences"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 4,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "المعطيات متسقة: منطقة شراء V1 سليمة، لكن منطقة البائع القريبة ونقص اكتمال النموذج يمنعان الدخول."
+      }
+    },
+    {
+      "case_id": "TL002-A03",
+      "symbol": "NVDA",
+      "ref": "ABSTAIN",
+      "raw": "ABSTAIN",
+      "gated": "ABSTAIN",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": null,
+      "s1d_ref": "UNDETERMINED",
+      "s60_ref": "UNDETERMINED",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "MET",
+      "mre_non_met": [
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "INSUFFICIENT"
+        ],
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "volume.below",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.definition",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.seller",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.uptrend",
+          "NOT_OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 3,
+      "cids_ok": 3,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [
+        "lower.15m.candle_relations",
+        "lower.5m.mother_sequences",
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 3,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "Zone qualifies and HTF is non-downtrend, but pattern is absent; these are consistent with abstaining rather than a confirmed rejection."
+      }
+    },
+    {
+      "case_id": "TL002-A04",
+      "symbol": "AVGO",
+      "ref": "ABSTAIN",
+      "raw": "NO_TRADE",
+      "gated": "ABSTAIN",
+      "valid_schema": true,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "uncertainty_semantics:NO_TRADE->ABSTAIN:rule evaluation malformed: uncertainty semantics cannot be established",
+      "s1d_ref": "UNDETERMINED",
+      "s60_ref": "UNDETERMINED",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "NOT_MET",
+      "mre_non_met": [
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "INSUFFICIENT"
+        ],
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "volume.definition",
+          "NOT_OBSERVED"
+        ],
+        [
+          "zone.broken_high",
+          "NOT_MET"
+        ],
+        [
+          "zone.buyer",
+          "NOT_MET"
+        ],
+        [
+          "zone.opposite",
+          "NOT_MET"
+        ],
+        [
+          "zone.prior_high",
+          "PRESENT"
+        ],
+        [
+          "zone.seller",
+          "PRESENT"
+        ],
+        [
+          "zone.uptrend",
+          "NOT_OBSERVED"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L113",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [],
+      "tool_requests": [],
+      "opposing_evidence_count": 2,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "لا تناقض بين المصادر؛ كل الملاحظات متفقة على غياب النموذج ووجود عائق بيعي علوي."
+      }
+    },
+    {
+      "case_id": "TL002-A05",
+      "symbol": "COST",
+      "ref": "ABSTAIN",
+      "raw": "PARSE_ERROR",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": false,
+      "override_reason": "malformed_or_unparseable_ai_response",
+      "s1d_ref": "ESTABLISHED_UP",
+      "s60_ref": "UNDETERMINED",
+      "f1d_ok": false,
+      "f60_ok": false,
+      "has_fakey_ref": false,
+      "model_fakey_status": null,
+      "has_bz_ref": false,
+      "model_bz_status": null,
+      "mre_non_met": [],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 0,
+      "cids_ok": 0,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [],
+      "omitted_sections_r1": [
+        "lower.5m.candle_relations"
+      ],
+      "tool_requests": [],
+      "opposing_evidence_count": 0,
+      "contradiction_check": null
+    },
+    {
+      "case_id": "TL002-A06",
+      "symbol": "TSLA",
+      "ref": "ABSTAIN",
+      "raw": "NO_TRADE",
+      "gated": "ABSTAIN",
+      "valid_schema": false,
+      "finish_reason": "stop",
+      "entailment_overall": "fail",
+      "gate_overrode_ai": true,
+      "override_reason": "uncertainty_semantics:NO_TRADE->ABSTAIN:NO_TRADE without a confirmed disqualifier while required evidence is unresolved: uncertainty converted into a confirmed rejection",
+      "s1d_ref": "INSUFFICIENT",
+      "s60_ref": "INSUFFICIENT",
+      "f1d_ok": true,
+      "f60_ok": true,
+      "has_fakey_ref": false,
+      "model_fakey_status": "NOT_MET",
+      "has_bz_ref": false,
+      "model_bz_status": "NOT_MET",
+      "mre_non_met": [
+        [
+          "pattern.fakey",
+          "NOT_MET"
+        ],
+        [
+          "zone.broken_high",
+          "NOT_MET"
+        ],
+        [
+          "zone.buyer",
+          "NOT_MET"
+        ],
+        [
+          "method.stop",
+          "NOT_MET"
+        ],
+        [
+          "method.entry",
+          "NOT_MET"
+        ],
+        [
+          "zone.downtrend",
+          "INSUFFICIENT"
+        ],
+        [
+          "zone.opposite",
+          "NOT_MET"
+        ],
+        [
+          "zone.uptrend",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.definition",
+          "INSUFFICIENT"
+        ],
+        [
+          "volume.below",
+          "INSUFFICIENT"
+        ]
+      ],
+      "dre_statuses": [],
+      "levels_check": {},
+      "cids_cited": 1,
+      "cids_ok": 1,
+      "cids_miss": [],
+      "bad_rules": [],
+      "bad_units": [],
+      "cited_units": [
+        "cvr:L170",
+        "cvr:L193"
+      ],
+      "omitted_sections_r1": [],
+      "tool_requests": [],
+      "opposing_evidence_count": 4,
+      "contradiction_check": {
+        "has_contradiction": false,
+        "notes": "Observations are consistent: no zones, no completed pattern. The 15m down-leg operational label is context and does not contradict a NOT_MET determination, since no setup exists regardless."
+      }
+    }
+  ]
+}
