@@ -1,0 +1,1157 @@
+{
+ "schema": "tl_issue_003.token_audit.v1",
+ "contract": "v3_role_aware",
+ "model": "deepseek-flash",
+ "no_network": true,
+ "cost_usd": 0.0,
+ "input_bound": 31000,
+ "estimator": "core.ai_decision_provider.estimate_tokens: host heuristic used by the ledger and the bound check; NOT the provider tokenizer (see calibration)",
+ "calibration_vs_baseline_billed_tokens": {
+  "baseline_calls": 22,
+  "billed_over_estimated_all": [
+   0.84,
+   1.035,
+   1.079
+  ],
+  "billed_over_estimated_large_requests": [
+   1.021,
+   1.054,
+   1.079
+  ],
+  "baseline_requests_over_31000_by_estimator": [
+   [
+    "TL002-E07",
+    2,
+    31037
+   ]
+  ],
+  "baseline_actual_cost_usd": 0.25004,
+  "baseline_reserved_usd_sum": 0.295651
+ },
+ "output_contract_tokens_v3": 2150,
+ "cases": [
+  {
+   "case_id": "TL002-E01",
+   "symbol": "AAPL",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 30426,
+   "r1_prompt_without_tool_protocol": 29660,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 10306,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 8438,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2068,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "REG.method.stop",
+    "cvr:L161",
+    "cvr:L170",
+    "cvr:L193",
+    "MASTER.TEACHER-STOP-002"
+   ],
+   "perception_tokens_approx": 16157,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 574,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014043,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L193"
+    ],
+    "omitted_sections": [
+     "lower.5m.candle_relations",
+     "lower.5m.mother_sequences"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "higher.60m.candidate_areas"
+   ],
+   "perception_newly_delivered_vs_baseline": [
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ]
+  },
+  {
+   "case_id": "TL002-E02",
+   "symbol": "ADBE",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 30652,
+   "r1_prompt_without_tool_protocol": 29886,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 10190,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 8322,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2109,
+   "knowledge_units_delivered": [
+    "REG.method.stop",
+    "cvr:L161",
+    "cvr:L170",
+    "MASTER.TEACHER-STOP-002",
+    "MASTER.COURSE-ENTRY-001"
+   ],
+   "perception_tokens_approx": 16563,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 348,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014111,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.COURSE-ENTRY-001",
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L161",
+     "cvr:L170"
+    ],
+    "omitted_sections": [
+     "lower.5m.mother_sequences"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "perception_newly_delivered_vs_baseline": [
+    "lower.5m.mother_sequences"
+   ]
+  },
+  {
+   "case_id": "TL002-E03",
+   "symbol": "CRM",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 30940,
+   "r1_prompt_without_tool_protocol": 30174,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 10462,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 8594,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2077,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "REG.method.stop",
+    "cvr:L170",
+    "cvr:L161",
+    "MASTER.COURSE-ENTRY-001",
+    "cvr:L193"
+   ],
+   "perception_tokens_approx": 16510,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas",
+    "lower.5m.mother_sequences"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 60,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014197,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.COURSE-ENTRY-001",
+     "REG.method.stop",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L193"
+    ],
+    "omitted_sections": [
+     "indicators.15m.sma200_simple",
+     "lower.15m.candle_relations",
+     "lower.5m.candle_relations",
+     "lower.5m.mother_sequences"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "higher.60m.candidate_areas"
+   ],
+   "perception_newly_delivered_vs_baseline": [
+    "indicators.15m.sma200_simple",
+    "lower.15m.candle_relations",
+    "lower.5m.candle_relations"
+   ]
+  },
+  {
+   "case_id": "TL002-E04",
+   "symbol": "INTC",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 27282,
+   "r1_prompt_without_tool_protocol": 26516,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 9699,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7831,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2068,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "REG.method.stop",
+    "cvr:L161",
+    "cvr:L170",
+    "cvr:L193",
+    "MASTER.TEACHER-STOP-002"
+   ],
+   "perception_tokens_approx": 13620,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 3718,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.0131,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L193"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-E05",
+   "symbol": "NFLX",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 30621,
+   "r1_prompt_without_tool_protocol": 29856,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 10215,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 8347,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2109,
+   "knowledge_units_delivered": [
+    "REG.method.stop",
+    "cvr:L161",
+    "cvr:L170",
+    "MASTER.TEACHER-STOP-002",
+    "MASTER.COURSE-ENTRY-001"
+   ],
+   "perception_tokens_approx": 16508,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 379,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014101,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.COURSE-ENTRY-001",
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L161",
+     "cvr:L170"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-E06",
+   "symbol": "PG",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 30989,
+   "r1_prompt_without_tool_protocol": 30224,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 9804,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7936,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2109,
+   "knowledge_units_delivered": [
+    "cvr:L161",
+    "REG.method.stop",
+    "cvr:L170",
+    "MASTER.COURSE-ENTRY-001",
+    "MASTER.TEACHER-STOP-002"
+   ],
+   "perception_tokens_approx": 17287,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 11,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014212,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.COURSE-ENTRY-001",
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L161",
+     "cvr:L170"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-E07",
+   "symbol": "XOM",
+   "reference_decision": "ENTER",
+   "r1_total_input_tokens": 30852,
+   "r1_prompt_without_tool_protocol": 30086,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 9514,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7646,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2109,
+   "knowledge_units_delivered": [
+    "REG.method.stop",
+    "cvr:L161",
+    "cvr:L170",
+    "MASTER.TEACHER-STOP-002",
+    "MASTER.COURSE-ENTRY-001"
+   ],
+   "perception_tokens_approx": 17440,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 148,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014171,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.COURSE-ENTRY-001",
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L161",
+     "cvr:L170"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-N01",
+   "symbol": "PEP",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 30509,
+   "r1_prompt_without_tool_protocol": 29743,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 9314,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7446,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 17155,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 491,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014068,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [
+     "lower.15m.candle_relations",
+     "lower.5m.mother_sequences"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "higher.60m.candidate_areas"
+   ],
+   "perception_newly_delivered_vs_baseline": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences"
+   ]
+  },
+  {
+   "case_id": "TL002-N02",
+   "symbol": "AMZN",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 29871,
+   "r1_prompt_without_tool_protocol": 29106,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8858,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 6990,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 16974,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 1129,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.013876,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [
+     "lower.5m.mother_sequences"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "higher.60m.candidate_areas"
+   ],
+   "perception_newly_delivered_vs_baseline": [
+    "lower.5m.mother_sequences"
+   ]
+  },
+  {
+   "case_id": "TL002-N03",
+   "symbol": "META",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 30655,
+   "r1_prompt_without_tool_protocol": 29889,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8934,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7066,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 17682,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 345,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014112,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.15m.candle_relations",
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-N04",
+   "symbol": "DIS",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 30535,
+   "r1_prompt_without_tool_protocol": 29769,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 9318,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7450,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 17177,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 465,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014076,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [
+     "lower.15m.candle_relations",
+     "lower.5m.candle_relations",
+     "lower.5m.mother_sequences"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "higher.60m.candidate_areas"
+   ],
+   "perception_newly_delivered_vs_baseline": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences"
+   ]
+  },
+  {
+   "case_id": "TL002-N05",
+   "symbol": "KO",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 30566,
+   "r1_prompt_without_tool_protocol": 29801,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8521,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 6653,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 18006,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 434,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014085,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.5m.candle_relations"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-N06",
+   "symbol": "JNJ",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 30727,
+   "r1_prompt_without_tool_protocol": 29962,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 10471,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 8603,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2109,
+   "knowledge_units_delivered": [
+    "REG.method.stop",
+    "cvr:L161",
+    "cvr:L170",
+    "MASTER.TEACHER-STOP-002",
+    "MASTER.COURSE-ENTRY-001"
+   ],
+   "perception_tokens_approx": 16358,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 273,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014133,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "MASTER.COURSE-ENTRY-001",
+     "MASTER.TEACHER-STOP-002",
+     "REG.method.stop",
+     "cvr:L161",
+     "cvr:L170"
+    ],
+    "omitted_sections": [
+     "higher.60m.candidate_areas"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.5m.candle_relations"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-N07",
+   "symbol": "WMT",
+   "reference_decision": "NO_TRADE",
+   "r1_total_input_tokens": 30784,
+   "r1_prompt_without_tool_protocol": 30019,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 10295,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 8427,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2051,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L161",
+    "cvr:L170",
+    "cvr:L198",
+    "cvr:L193",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 16472,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 216,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.01415,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L193",
+     "cvr:L198",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.15m.candle_relations",
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-A01",
+   "symbol": "MSFT",
+   "reference_decision": "ABSTAIN",
+   "r1_total_input_tokens": 30362,
+   "r1_prompt_without_tool_protocol": 29596,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8633,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 6765,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 17689,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 638,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014024,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-A02",
+   "symbol": "GOOGL",
+   "reference_decision": "ABSTAIN",
+   "r1_total_input_tokens": 30526,
+   "r1_prompt_without_tool_protocol": 29761,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8860,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 6992,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 17627,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.5m.mother_sequences"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 474,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014073,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.5m.mother_sequences"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-A03",
+   "symbol": "NVDA",
+   "reference_decision": "ABSTAIN",
+   "r1_total_input_tokens": 30958,
+   "r1_prompt_without_tool_protocol": 30192,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 9330,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 7462,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 17588,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 42,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.014203,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [
+     "lower.5m.candle_relations"
+    ],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-A04",
+   "symbol": "AVGO",
+   "reference_decision": "ABSTAIN",
+   "r1_total_input_tokens": 29220,
+   "r1_prompt_without_tool_protocol": 28454,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8688,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 6820,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 16492,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 1780,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.013681,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-A05",
+   "symbol": "COST",
+   "reference_decision": "ABSTAIN",
+   "r1_total_input_tokens": 30948,
+   "r1_prompt_without_tool_protocol": 30183,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 8846,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 6978,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 18063,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [
+    "lower.5m.candle_relations"
+   ],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 52,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.0142,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [
+    "lower.5m.candle_relations"
+   ],
+   "perception_newly_delivered_vs_baseline": []
+  },
+  {
+   "case_id": "TL002-A06",
+   "symbol": "TSLA",
+   "reference_decision": "ABSTAIN",
+   "r1_total_input_tokens": 15200,
+   "r1_prompt_without_tool_protocol": 14434,
+   "v1_prompt_with_v3_contract_no_knowledge_no_perception": 6003,
+   "v1_prompt_legacy_contract_no_knowledge_no_perception": 4135,
+   "output_contract_tokens_v3": 2150,
+   "knowledge_tokens_unit_text": 2073,
+   "knowledge_units_delivered": [
+    "cvr:L113",
+    "teacher_kb:L18",
+    "cvr:L170",
+    "cvr:L161",
+    "cvr:L193",
+    "cvr:L190",
+    "REG.zone.uptrend"
+   ],
+   "perception_tokens_approx": 5157,
+   "perception_sections_delivered": [],
+   "perception_sections_omitted": [],
+   "tool_protocol_overhead_tokens": 766,
+   "remaining_capacity_r1_tokens": 15800,
+   "r1_within_31000": true,
+   "r1_worst_case_reservation_usd": 0.009475,
+   "r2_worst_case_reservation_usd_at_bound": 0.014215,
+   "baseline": {
+    "knowledge_units_delivered": [
+     "REG.zone.uptrend",
+     "cvr:L113",
+     "cvr:L161",
+     "cvr:L170",
+     "cvr:L190",
+     "cvr:L193",
+     "teacher_kb:L18"
+    ],
+    "omitted_sections": [],
+    "est_r1_tokens": null
+   },
+   "knowledge_units_lost_vs_baseline": [],
+   "knowledge_units_gained_vs_baseline": [],
+   "perception_newly_omitted_vs_baseline": [],
+   "perception_newly_delivered_vs_baseline": []
+  }
+ ],
+ "summary": {
+  "cases": 20,
+  "r1_tokens_min": 15200,
+  "r1_tokens_max": 30989,
+  "r1_tokens_sum": 592623,
+  "all_r1_within_31000_by_estimator": true,
+  "knowledge_displaced_vs_baseline_cases": [],
+  "perception_newly_omitted_cases": {
+   "TL002-E01": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-E02": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-E03": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-E05": [
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-E06": [
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-N01": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-N02": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-N03": [
+    "lower.15m.candle_relations",
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-N04": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-N05": [
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N06": [
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N07": [
+    "lower.15m.candle_relations",
+    "lower.5m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-A02": [
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-A03": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-A05": [
+    "lower.5m.candle_relations"
+   ]
+  },
+  "cases_with_any_omitted_perception": {
+   "TL002-E01": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-E02": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-E03": [
+    "higher.60m.candidate_areas",
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-E05": [
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-E06": [
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N01": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-N02": [
+    "higher.60m.candidate_areas"
+   ],
+   "TL002-N03": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N04": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N05": [
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N06": [
+    "higher.60m.candidate_areas",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-N07": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-A02": [
+    "lower.5m.mother_sequences"
+   ],
+   "TL002-A03": [
+    "lower.15m.candle_relations",
+    "lower.5m.mother_sequences",
+    "lower.5m.candle_relations"
+   ],
+   "TL002-A05": [
+    "lower.5m.candle_relations"
+   ]
+  },
+  "mandatory_condition_fact_sources": {
+   "zone.broken_high": "host buyer zone: kind, broken_at, departed_at, htf_retested (blinded payload)",
+   "pattern.fakey": "blinded completed_pattern",
+   "method.stop": "blinded completed_pattern observed_low and entry/stop levels",
+   "zone.downtrend": "host structural trend (D-116) and blinded htf_structure",
+   "zone.seller": "blinded opposing_facts and seller_zones"
+  }
+ }
+}

@@ -1,0 +1,79 @@
+{
+ "schema": "tl_issue_003.budget_preflight.v1",
+ "no_network": true,
+ "cost_usd": 0.0,
+ "proposed_cap_usd": 0.6,
+ "config": {
+  "input_bound_tokens": 31000,
+  "max_output_tokens": 4096,
+  "max_rounds_per_case": 2,
+  "max_total_calls": 40,
+  "model": "deepseek-flash",
+  "endpoint": "https://api.deepseek.com/chat/completions",
+  "thinking": "disabled",
+  "response_format": "json_object",
+  "pricing_usd_per_1m_ledger_peak_no_cache": {
+   "input_cache_miss": 0.3,
+   "output": 1.2
+  },
+  "tool_result_json_chars_cap": 12000
+ },
+ "exact_max_reservation_usd": {
+  "ledger_simulation_40_calls": 0.560395,
+  "calls_simulated": 40,
+  "round1_20_calls": 0.276091,
+  "round2_20_calls_at_31000_bound": 0.2843,
+  "within_cap": true,
+  "headroom_usd": 0.039605
+ },
+ "if_billed_tokens_exceed_estimator": {
+  "scale_used": 1.079,
+  "basis": "largest billed/estimated ratio seen on large baseline requests",
+  "worst_case_actual_usd": 0.589134,
+  "within_cap": true
+ },
+ "baseline_for_comparison": {
+  "preflight_estimate_usd": 0.568028,
+  "actual_spend_usd": 0.25004,
+  "note": "the baseline estimate assumed 4,000 round-2 growth and ignored the model's own round-1 reply; this estimate assumes round 2 at the full 31,000 bound"
+ },
+ "expected_actual_spend_usd_if_like_baseline": "about 0.25 to 0.29 (two round-2 calls, ~2,000 output tokens per call); not a guarantee",
+ "ledger_safeguards_verified": {
+  "41st_call_refused": "Persistent request ceiling reached (40/40)",
+  "replay_of_consumed_id_refused": "Authorization ID 'TL-ISSUE-003-SIMULATION' was already consumed (replay blocked)."
+ },
+ "authorization": {
+  "consumed_pilot_id": "TL-ISSUE-002-LIVE-PILOT-20261210-001",
+  "reuse_refused_by_runner": true,
+  "new_unique_owner_authorization_required": true,
+  "required_id_pattern": "must contain 'TL-ISSUE-003' and differ from every consumed id",
+  "ledger": "fresh budget_ledger.json in a new, empty output directory"
+ },
+ "runner_dry_run": {
+  "returncode": 0,
+  "files": [
+   "PREFLIGHT_VERIFICATION.json",
+   "TL_ISSUE_003_LIVE_VALIDATION_RESULTS.json",
+   "TL_ISSUE_003_RAW_MODEL_RESPONSES.jsonl",
+   "TL_ISSUE_003_TOOL_CALL_JOURNAL.jsonl",
+   "budget_ledger.json",
+   "budget_ledger.json.lock"
+  ],
+  "calls_made": 21,
+  "max_estimated_input_tokens_any_call": 30989,
+  "all_calls_within_31000": true,
+  "cases_completed": 20,
+  "authorization_closed": true,
+  "second_round_tool_result_fit": [
+   {
+    "shown_chars": 1022,
+    "full_chars": 1225,
+    "note": "(tool results truncated to respect the 31,000 input bound)"
+   }
+  ],
+  "decisions": [
+   "ABSTAIN",
+   "NO_TRADE"
+  ]
+ }
+}

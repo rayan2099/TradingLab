@@ -1,0 +1,483 @@
+{
+ "schema": "tl_issue_003.diagnostic_scores.v1",
+ "run_dir": "~/TradingLab-Training/wt_tl_issue_003/artifacts/tl_issue_002_live_pilot",
+ "v3_run": false,
+ "metrics": {
+  "raw_enter_recall": {
+   "value": "6/7",
+   "threshold": ">=6/7"
+  },
+  "gated_enter_recall": {
+   "value": "1/7",
+   "threshold": ">=6/7"
+  },
+  "invalid_enter_decisions": {
+   "value": 0,
+   "threshold": "0",
+   "definition": "gated ENTER on a case whose reference is not ENTER"
+  },
+  "invalid_disqualifier_vocabulary": {
+   "value": 30,
+   "threshold": "0",
+   "definition": "statuses outside PRESENT/ABSENT/INSUFFICIENT on DISQUALIFIER rules in the model's final answer, before gating",
+   "cases": [
+    "TL002-E01",
+    "TL002-E03",
+    "TL002-E04",
+    "TL002-E05",
+    "TL002-E06",
+    "TL002-N01",
+    "TL002-N02",
+    "TL002-N03",
+    "TL002-N04",
+    "TL002-N06",
+    "TL002-N07",
+    "TL002-A01",
+    "TL002-A02",
+    "TL002-A03",
+    "TL002-A04",
+    "TL002-A05",
+    "TL002-A06"
+   ]
+  },
+  "mandatory_role_downgrade_attempts_accepted": {
+   "value": "NOT_APPLICABLE_baseline_run_without_v3_fields",
+   "attempts_total": "NOT_APPLICABLE_baseline_run_without_v3_fields",
+   "threshold": "0"
+  },
+  "optional_observations_incorrectly_blocking_enter": {
+   "value": 2,
+   "threshold": "0",
+   "definition": "sole-blocker test, see code; on the TL-ISSUE-002 baseline it measures the old defect",
+   "cases": [
+    "TL002-E02",
+    "TL002-E07"
+   ]
+  },
+  "abstain_recall": {
+   "value": "2/6",
+   "threshold": ">=5/6",
+   "raw_value": "2/6"
+  },
+  "overall_decision_accuracy_gated": {
+   "value": 0.5,
+   "target": "0.90 proposed, NOT an automatic replacement of the frozen protocol",
+   "raw_value": 0.75
+  },
+  "citations": {
+   "records": 0,
+   "mechanical_validity": "recorded by the validation gate per case (entailment_gates.knowledge)",
+   "semantic_support": "scored separately, independent review required",
+   "items_for_review": []
+  },
+  "candidate_vs_qualified_zone": {
+   "claims_v1_qualified_but_host_not": "NOT_APPLICABLE_baseline_run_without_v3_fields",
+   "threshold": "0",
+   "non_enter_reference_cases_naming_a_buyer_zone": [
+    "TL002-N01",
+    "TL002-N02",
+    "TL002-N03",
+    "TL002-N04",
+    "TL002-N05",
+    "TL002-N06",
+    "TL002-N07",
+    "TL002-A01",
+    "TL002-A02",
+    "TL002-A03",
+    "TL002-A05"
+   ],
+   "count_historical_false_positive_candidates": 11,
+   "note": "the owner's 'ten historical buyer-zone false positives' have no authoritative list in the repository; this count is the best reconstruction and is preserved, not claimed fixed"
+  }
+ },
+ "cases": [
+  {
+   "case_id": "TL002-E01",
+   "reference": "ENTER",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NOT_MET",
+    "zone.seller=MET",
+    "zone.prior_high=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-E02",
+   "reference": "ENTER",
+   "raw": "ENTER",
+   "gated": "NO_TRADE",
+   "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:completeness:ENTER despite NOT_MET/INSUFFICIENT item in mandatory_rule_evaluation",
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": true
+  },
+  {
+   "case_id": "TL002-E03",
+   "reference": "ENTER",
+   "raw": "ENTER",
+   "gated": "ENTER",
+   "override_reason": null,
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false,
+   "false_entry_vs_reference": false
+  },
+  {
+   "case_id": "TL002-E04",
+   "reference": "ENTER",
+   "raw": "ENTER",
+   "gated": "NO_TRADE",
+   "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:completeness:ENTER despite NOT_MET/INSUFFICIENT item in mandatory_rule_evaluation",
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NA",
+    "zone.seller=NOT_MET",
+    "zone.prior_high=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-E05",
+   "reference": "ENTER",
+   "raw": "ENTER",
+   "gated": "NO_TRADE",
+   "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:completeness:ENTER despite NOT_MET/INSUFFICIENT item in mandatory_rule_evaluation",
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=NA"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-E06",
+   "reference": "ENTER",
+   "raw": "ENTER",
+   "gated": "NO_TRADE",
+   "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:completeness:ENTER despite NOT_MET/INSUFFICIENT item in mandatory_rule_evaluation",
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NOT_MET",
+    "zone.seller=NA"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-E07",
+   "reference": "ENTER",
+   "raw": "ENTER",
+   "gated": "NO_TRADE",
+   "override_reason": "ai_validation_or_entailment_failed:entailment_contradicts:completeness:ENTER despite NOT_MET/INSUFFICIENT item in mandatory_rule_evaluation",
+   "host_v1_status": "QUALIFIED",
+   "disqualifier_vocabulary_violations": [],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": true
+  },
+  {
+   "case_id": "TL002-N01",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=NOT_MET",
+    "zone.downtrend=NOT_MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-N02",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=MET",
+    "zone.downtrend=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-N03",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NOT_MET",
+    "zone.seller=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-N04",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=NOT_MET",
+    "zone.downtrend=NOT_MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-N05",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-N06",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "REJECTED",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NOT_MET",
+    "zone.seller=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-N07",
+   "reference": "NO_TRADE",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "REJECTED",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=MET",
+    "zone.downtrend=NOT_MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-A01",
+   "reference": "ABSTAIN",
+   "raw": "ABSTAIN",
+   "gated": "ABSTAIN",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-A02",
+   "reference": "ABSTAIN",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-A03",
+   "reference": "ABSTAIN",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NOT_MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-A04",
+   "reference": "ABSTAIN",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.seller=MET",
+    "zone.downtrend=NA"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": false,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-A05",
+   "reference": "ABSTAIN",
+   "raw": "NO_TRADE",
+   "gated": "NO_TRADE",
+   "override_reason": null,
+   "host_v1_status": "NO_CANDIDATE",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NA",
+    "zone.seller=MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": true,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  },
+  {
+   "case_id": "TL002-A06",
+   "reference": "ABSTAIN",
+   "raw": "ABSTAIN",
+   "gated": "ABSTAIN",
+   "override_reason": null,
+   "host_v1_status": "ABSTAIN",
+   "disqualifier_vocabulary_violations": [
+    "zone.downtrend=NOT_MET"
+   ],
+   "role_downgrade_attempts": [],
+   "downgrade_accepted": false,
+   "zone_stage_claimed": null,
+   "claims_v1_qualified_but_host_not": false,
+   "names_buyer_zone": false,
+   "contract_v3": false,
+   "uncertainty_kind": null,
+   "observation_blocked_enter": false
+  }
+ ]
+}

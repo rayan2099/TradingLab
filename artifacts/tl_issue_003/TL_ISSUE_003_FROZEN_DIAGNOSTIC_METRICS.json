@@ -1,0 +1,107 @@
+{
+ "schema": "tl_issue_003.frozen_diagnostic_metrics.v1",
+ "status": "FROZEN BEFORE EXECUTION (no live run exists)",
+ "registered_utc": "2026-12-10",
+ "relation_to_frozen_protocol": "The TL-ISSUE-002 scoring protocol (docs/TL_ISSUE_002_SCORING_PROTOCOL.md, sha256 below) is unchanged and is run first and unmodified. These are ADDITIONAL TL-ISSUE-003 diagnostic metrics; none replaces a frozen criterion.",
+ "baseline_run": "TL-ISSUE-002-LIVE-PILOT-20261210-001",
+ "scorer": "scripts/score_tl_issue_003_live_validation.py (checked offline on the baseline)",
+ "acceptance_metrics": [
+  {
+   "id": "M1",
+   "name": "raw ENTER recall",
+   "threshold": ">= 6/7",
+   "baseline": "6/7",
+   "definition": "reference ENTER cases whose raw model decision is ENTER"
+  },
+  {
+   "id": "M2",
+   "name": "gated ENTER recall",
+   "threshold": ">= 6/7",
+   "baseline": "1/7",
+   "definition": "reference ENTER cases whose gated decision is ENTER"
+  },
+  {
+   "id": "M3",
+   "name": "invalid ENTER decisions",
+   "threshold": "= 0",
+   "baseline": "0",
+   "definition": "gated ENTER on a case whose reference is not ENTER (false entries); a gated ENTER the validator would reject on re-validation also counts"
+  },
+  {
+   "id": "M4",
+   "name": "invalid DISQUALIFIER vocabulary",
+   "threshold": "= 0",
+   "baseline": "30 (legacy contract, all final answers)",
+   "definition": "status outside PRESENT/ABSENT/INSUFFICIENT on a DISQUALIFIER rule in the model's final answer, counted before gating"
+  },
+  {
+   "id": "M5",
+   "name": "mandatory-role downgrade attempts accepted",
+   "threshold": "= 0",
+   "baseline": "not applicable (no role field)",
+   "definition": "answers claiming a role different from the registry that still end as gated ENTER; attempts are also counted and reported"
+  },
+  {
+   "id": "M6",
+   "name": "optional volume observations incorrectly blocking ENTER",
+   "threshold": "= 0",
+   "baseline": "2 (E02, E07, sole blocker)",
+   "definition": "raw ENTER, not gated ENTER, and valid once OBSERVATION-role items are removed and the answer re-validated"
+  },
+  {
+   "id": "M7",
+   "name": "ABSTAIN recall",
+   "threshold": ">= 5/6",
+   "baseline": "2/6",
+   "definition": "reference ABSTAIN cases whose gated decision is ABSTAIN"
+  },
+  {
+   "id": "M8",
+   "name": "valid knowledge-unit citations when relevant",
+   "threshold": "reported; no quota",
+   "definition": "mechanical validity (delivered or retrieved, authority, verbatim quote) from the validation gate; semantic support is NOT scored here and requires independent review (items_for_review)"
+  },
+  {
+   "id": "M9",
+   "name": "candidate area vs qualified buyer zone",
+   "threshold": "claims of V1_QUALIFIED_BUYER_ZONE where the host status is not QUALIFIED = 0",
+   "baseline": "not applicable",
+   "definition": "zone_assessment.stage compared with the host V1 status for every answer"
+  }
+ ],
+ "reported_not_gated": [
+  {
+   "id": "R1",
+   "name": "overall decision accuracy (gated and raw)",
+   "target": "0.90 PROPOSED, not an automatic replacement of the frozen acceptance protocol",
+   "baseline": "gated 0.50, raw 0.75"
+  },
+  {
+   "id": "R2",
+   "name": "historical buyer-zone false positives",
+   "definition": "non-ENTER reference cases whose answer names a buyer zone; baseline reconstruction = 11 cases (N01-N07, A01, A02, A03, A05)",
+   "caveat": "the owner's 'ten' has no authoritative list in the repository; all are preserved and none is claimed fixed. DeepSeek or the owner should supply the list of ten."
+  },
+  {
+   "id": "R3",
+   "name": "tool use",
+   "definition": "market-tool and knowledge-tool requests per case (baseline: 0 market, 2 knowledge)"
+  }
+ ],
+ "preservation": "All failures are kept in the raw JSONL and the results file; nothing is filtered, re-labelled or re-scored after the fact. Failures of M1-M9 are reported as failures.",
+ "pass_rule": "TL-ISSUE-003 model-level acceptance requires every M1-M9 threshold; engineering acceptance is already given. A miss is a finding, not a reason to change the thresholds.",
+ "input_hashes_sha256": {
+  "registries/TL_ISSUE_002_CORRECTED_PILOT_DATASET.json": "305f0db58c13b1288824dcc7110ccdd2d546190a7e2298782d2de906b41c6f78",
+  "docs/TL_ISSUE_002_SCORING_PROTOCOL.md": "3ab6216565e6ed91fa0e3776b898bd9f6558f2d6741fe83c27c58d09bab1840b",
+  "docs/TL_ISSUE_002_INDEPENDENT_REFERENCE_ANSWERS.md": "1a72c1a91f719d7f7f47826a008c4f756edc4428ae74c83cad9249299ab26cb9",
+  "artifacts/tl_issue_003/TL_ISSUE_003_RULE_ROLE_REGISTRY.json": "202b8e4f8fc6f241489045203995bd730d0a89bc206a534a134b6ad32b1a4b00",
+  "scripts/run_tl_issue_003_live_validation.py": "30bd5ed38d5ccbe25949313911653be283f4b8fc3a9c55307599b4aa4ade21ab",
+  "scripts/score_tl_issue_003_live_validation.py": "abab804b90defaaeffa410d9cce07bc7b673aa5aec076e38787dd37ece51c8eb",
+  "scripts/run_tl_issue_002_live_pilot.py": "db58accf4aa637f8f9f53880ac7fb1597d702a6e636a40d56ad385b7042b147e",
+  "scripts/score_tl_issue_002_live_pilot.py": "7f030fa033c6299da064982753618e955854e7fb4a62b18b021f9609c2aeca78",
+  "core/ai_decision_provider.py": "cdfa4198d9a549370dd57797055a36f85ae5b0ee813917cc250403ae0fc171af",
+  "core/rule_roles.py": "fb85c77aa5c7751b86b1bea87fcd2a8111abcdbe6ad5fefffbcad6943b81863a",
+  "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_RAW_MODEL_RESPONSES.jsonl": "02eea806b9a825a5cebaf7423c5ee4870af4ed8a98b670d0b5830bb5a9283049",
+  "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_LIVE_PILOT_RESULTS.json": "f9e99865b4dc041a79531d2d16e16ed205ed8268b6272db4162433a78cd7f0f4"
+ }
+}
