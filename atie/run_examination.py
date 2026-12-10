@@ -218,7 +218,12 @@ def live(args, client=None) -> int:
     gate = Gate(ReportStore(out / "ptdp"))
     ex = Examination(cfg, data, lib, model, out, gate)
     try:
-        res = ex.run()
+        try:
+            res = ex.run()
+        except Exception as e:                                   # whatever happened, the evidence package is still built from the records on disk
+            ex.journal.append("run_exception", {"type": type(e).__name__, "error": str(e)[:300]})
+            res = {"ticks": len(ex.ticks), "stats": dict(ex.stats), "halt_reason": f"UNCAUGHT_EXCEPTION {type(e).__name__}: {str(e)[:200]}", "account_halted": ex.account.halted,
+                   "human_interventions": ex.human_interventions, "journal_ok": False, "ptdp_chain_ok": None}
     finally:
         model.close()
     perf_report = run_report(cfg, data, ex, res, model, out, win)
