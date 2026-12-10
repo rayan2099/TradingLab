@@ -1,0 +1,95 @@
+"""On-demand tools for the agent at one decision cutoff. All reads are causal (bars with end <= cutoff only). A tool answer larger than the
+configured result budget is REFUSED with its true size and a hint; it is never silently shortened. Every returned candle id and knowledge unit
+is registered in the Episode, the only ground for later evidence and citation checks."""
+from __future__ import annotations
+
+import json
+import statistics
+from typing import Any, Dict, List, Optional
+
+from atie.contract import Episode
+from core.ai_decision_provider import estimate_tokens
+from core.knowledge_loop import KnowledgeTools
+from core.market_tools import OPS, MarketView
+
+TOOL_MENU = {
+    "market": {"call": {"tool": "market", "symbol": "AAPL", "op": "<op>", "...": "op parameters"}, "ops": {k: v["what"] for k, v in OPS.items()},
+               "note": "same causal data for every symbol; frames 5, 15, 60, 1440, 10080; an answer over the size cap is refused with its size, page with n/offset/limit"},
+    "knowledge": {"call": {"tool": "knowledge", "op": "search|fetch|provenance", "query": "...", "unit_id": "..."}, "note": "cite what you use by unit_id (optional [start,end] character span inside the unit); the host renders the exact passage"},
+    "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
+    "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
+}
+
+
+class ToolHost:
+    def __init__(self, data, library, journal, portfolio_view, cfg, cutoff_ms: int, episode: Episode):
+        self.data, self.cfg, self.cutoff, self.ep = data, cfg, int(cutoff_ms), episode
+        self.kt = KnowledgeTools(library, max_requests_per_round=10 ** 6) if library is not None else None
+        self.journal, self.portfolio_view = journal, portfolio_view
+        self._views: Dict[str, MarketView] = {}
+        self.requests_made = 0
+
+    def _view(self, symbol: str) -> MarketView:
+        if symbol not in self.data.symbols:
+            raise ValueError(f"unknown symbol {symbol!r}; the universe is the one in the brief")
+        if symbol not in self._views:
+            self._views[symbol] = MarketView(self.data.frames_at(symbol, self.cutoff), symbol, self.cutoff)
+        return self._views[symbol]
+
+    def _one(self, r: Dict[str, Any]) -> Dict[str, Any]:
+        tool = r.get("tool")
+        if tool == "market":
+            params = {k: v for k, v in r.items() if k not in ("tool", "symbol")}
+            return self._view(str(r.get("symbol"))).execute([params])[0]["results"][0]
+        if tool == "knowledge":
+            if self.kt is None:
+                return {"ok": False, "error": "knowledge library not loaded in this run"}
+            out = self.kt.execute([{k: v for k, v in r.items() if k != "tool"}])
+            return {"ok": True, "results": out[0]["results"]}
+        if tool == "portfolio":
+            return {"ok": True, **self.portfolio_view()}
+        if tool == "journal":
+            n = max(1, min(20, int(r.get("n", 5))))
+            return {"ok": True, "recent": self.journal.recent("decision", n)}
+        return {"ok": False, "error": f"unknown tool {tool!r}; tools: {sorted(TOOL_MENU)}"}
+
+    def run(self, requests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        out = []
+        for i, r in enumerate(requests):
+            if i >= self.cfg.max_requests_per_round:
+                out.append({"request": r, "result": {"ok": False, "not_executed": f"over the {self.cfg.max_requests_per_round}-request round limit; ask again"}})
+                continue
+            self.requests_made += 1
+            try:
+                res = self._one(r) if isinstance(r, dict) else {"ok": False, "error": "request must be an object"}
+            except (ValueError, KeyError, TypeError) as e:
+                res = {"ok": False, "error": str(e)}
+            tokens = estimate_tokens(json.dumps(res, ensure_ascii=False))
+            if tokens > self.cfg.max_result_tokens:
+                res = {"ok": False, "refused": "result_too_large", "tokens": tokens, "cap": self.cfg.max_result_tokens,
+                       "hint": "ask for less: smaller n or limit, a narrower op, or page with offset. Nothing was cut; the data exists."}
+            elif isinstance(r, dict) and res.get("ok", True) is not False:   # only what the model was actually shown becomes citable
+                self.ep.absorb(res, kind="knowledge" if r.get("tool") == "knowledge" else "market")
+            out.append({"request": r, "result": res})
+        return out
+
+
+def universe_overview(data, cutoff_ms: int, held: set, limit: int) -> List[Dict[str, Any]]:
+    """One neutral row per symbol, alphabetical: no ranking, no selection, no opportunity score. The agent decides where to look."""
+    rows = []
+    for s in sorted(data.symbols)[:limit]:
+        f = data.frames_at(s, cutoff_ms)
+        m15, d = f.get(15, []), f.get(1440, [])
+        if not m15 or len(d) < 6:
+            rows.append({"symbol": s, "data": "insufficient closed bars"}); continue
+        last = m15[-1]["c"]
+        prev_close = d[-1]["c"] if d[-1]["et_date"] != m15[-1]["et_date"] else d[-2]["c"]
+        base = d[-21:-1] if len(d) > 21 else d[:-1]
+        vols = [x["v"] for x in base] or [1]
+        today_v = sum(b["v"] for b in m15 if b["et_date"] == m15[-1]["et_date"])
+        hi20, lo20 = max(x["h"] for x in base), min(x["l"] for x in base)
+        rows.append({"symbol": s, "last": round(last, 4), "chg_vs_prev_close_pct": round((last / prev_close - 1) * 100, 2),
+                     "chg_5d_pct": round((last / d[-6]["c"] - 1) * 100, 2), "above_20d_high_pct": round((last / hi20 - 1) * 100, 2),
+                     "above_20d_low_pct": round((last / lo20 - 1) * 100, 2), "day_volume_vs_median_20d": round(today_v / (statistics.median(vols) or 1), 2),
+                     "held": s in held})
+    return rows

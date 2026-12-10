@@ -1,0 +1,73 @@
+"""ATIE-001 configuration. Risk limits come from docs/RISK_POLICY.md and runtime/ptdp.py DEFAULT_LIMITS and may be TIGHTENED here,
+never loosened: `validate_config` refuses a looser value. Everything else is an engineering assumption (E) and is listed as such."""
+from __future__ import annotations
+
+import json
+from dataclasses import asdict, dataclass, field
+from typing import Dict, Optional
+
+APPROVED = {"risk_per_trade": 0.01, "hard_drawdown": 0.05, "max_stop_pct": 0.05, "max_open_positions": 3, "leverage": 1.0}   # RISK_POLICY.md; V1 protocol (3 positions)
+USD_PER_SAR = 1 / 3.75
+
+
+@dataclass
+class PortfolioConfig:
+    initial_capital_usd: float = round(1000 * USD_PER_SAR, 2)      # SAR 1,000, approved experimental capital
+    risk_per_trade: float = 0.01                                   # approved ceiling 1%
+    hard_drawdown: float = 0.05                                    # approved 5% halt, latched
+    max_stop_pct: float = 0.05                                     # approved
+    max_open_positions: int = 3                                    # V1 protocol value
+    max_total_open_risk_pct: float = 0.03                          # (E) implied by 3 x 1%; tighten-only
+    max_gross_exposure_pct: float = 1.0                            # no leverage: cash limited (approved 1x)
+    daily_loss_limit_pct: float = 0.03                             # (E) emergency stop for the session day; tighten-only
+    long_only: bool = True
+    costs: Dict[str, float] = field(default_factory=lambda: {"commission_pct": 0.0005, "commission_min": 0.02, "commission_max": None, "slippage_pct": 0.001})  # (E) per side; forward-protocol style
+    fill_rule: str = "next_bar_open"                               # decision on closed bars, fill at the next 15m bar open; gaps fill at the open
+
+
+@dataclass
+class ContextConfig:
+    tick_minutes: int = 60                       # (E) decision cadence
+    max_tool_rounds: int = 4                     # tool rounds per tick before a forced decision
+    max_requests_per_round: int = 4
+    max_input_tokens_per_call: int = 31000       # PROPOSED for ATIE; 31,000 was approved for the earlier perception path only
+    max_result_tokens: int = 6000                # a larger tool answer is REFUSED with its size, never cut
+    max_output_tokens: int = 4096
+    brief_universe_rows: int = 200
+    memory_decisions: int = 5
+    provider_token_safety: float = 1.10
+
+
+@dataclass
+class BudgetConfig:
+    cap_usd: float = 0.0                          # default offline: no paid inference
+    max_calls: int = 0
+    pricing_usd_per_1m: Dict[str, float] = field(default_factory=lambda: {"input_cache_miss": 0.30, "output": 1.20})
+
+
+@dataclass
+class ATIEConfig:
+    portfolio: PortfolioConfig = field(default_factory=PortfolioConfig)
+    context: ContextConfig = field(default_factory=ContextConfig)
+    budget: BudgetConfig = field(default_factory=BudgetConfig)
+    protocol_id: str = "atie-001"
+    run_class: str = "DEVELOPMENT_SMOKE_TEST"
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), indent=1, ensure_ascii=False)
+
+
+def validate_config(c: ATIEConfig) -> None:
+    p = c.portfolio
+    errs = []
+    if p.risk_per_trade > APPROVED["risk_per_trade"]: errs.append("risk_per_trade above the approved 1%")
+    if p.hard_drawdown > APPROVED["hard_drawdown"]: errs.append("hard_drawdown above the approved 5%")
+    if p.max_stop_pct > APPROVED["max_stop_pct"]: errs.append("max_stop_pct above the approved 5%")
+    if p.max_open_positions > APPROVED["max_open_positions"]: errs.append("max_open_positions above 3")
+    if p.max_gross_exposure_pct > APPROVED["leverage"]: errs.append("gross exposure above 1x (no leverage)")
+    if not p.long_only: errs.append("shorting is not approved")
+    if p.max_total_open_risk_pct > APPROVED["max_open_positions"] * APPROVED["risk_per_trade"] + 1e-12: errs.append("total open risk above the approved 3 x 1%")
+    if p.fill_rule != "next_bar_open": errs.append("only next_bar_open fills are realistic here")
+    if c.context.provider_token_safety < 1.0: errs.append("provider_token_safety must be >= 1")
+    if errs:
+        raise ValueError("ATIE config refused (limits may only be tightened): " + "; ".join(errs))

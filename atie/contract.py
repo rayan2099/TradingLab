@@ -1,0 +1,144 @@
+"""ATIE agent response contract `atie_v1` (smaller than v3_role_aware) and the host-side resolution of everything derivable.
+
+The MODEL says: what it understands, what it investigated, whether it wants to enter or manage, and WHY, in its own words and Arabic
+pre-trade narrative. It cites knowledge by `unit_id` (optionally a character `span` inside that unit) and facts by candle ids it saw.
+
+The HOST derives and never asks for: the decision label, rule roles, status vocabularies, authority labels, source quotations (rendered
+from the library), citation rendering, evidence-id formatting, sizing, costs, times and cutoff. The host never fabricates a judgment:
+a missing mandatory field turns an ENTER into a recorded refusal, it is not filled in. Parsing is strict (duplicate keys, NaN and
+unknown keys fail closed)."""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any, Dict, List, Optional, Tuple
+
+from core.ai_decision_provider import ROLE_STATUSES, RULE_ROLE_REGISTRY, reject_constant, unique_object
+
+SCHEMA = "atie_v1"
+TOP_TOOLS = {"requests"}
+TOP_DECISION = {"summary", "focus", "entries", "manage", "uncertainty", "notes_for_next_tick"}
+ENTRY_KEYS = {"symbol", "entry", "stop", "target", "hypothesis", "evidence_ids", "knowledge_refs", "rule_assessments", "pretrade"}
+MANAGE_KEYS = {"position_id", "action", "new_stop", "reason"}
+MANAGE_ACTIONS = {"HOLD", "EXIT", "TIGHTEN_STOP"}
+UNCERTAINTY_KINDS = {"NONE", "MISSING_EVIDENCE", "UNRESOLVED_CONFLICT", "CONFIRMED_NEGATIVE"}
+CANDLE_ID = re.compile(r"\b(?:5m|15m|60m):\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\b|\b1d:\d{4}-\d{2}-\d{2}\b|\b1w:\d{4}-\d{2}-\d{2}\b")
+FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.S)
+
+
+class ContractError(ValueError):
+    pass
+
+
+def parse_reply(text: str) -> Tuple[str, Dict[str, Any]]:
+    """Return ('tools'|'decision', obj). Raise ContractError on anything malformed (fail closed)."""
+    t = (text or "").strip()
+    m = FENCE.match(t)
+    if m:
+        t = m.group(1)
+    if not t:
+        raise ContractError("empty reply")
+    try:
+        obj = json.loads(t, object_pairs_hook=unique_object, parse_constant=reject_constant)
+    except Exception as e:                                   # duplicate keys, NaN, bad JSON
+        raise ContractError(f"unparseable reply: {str(e)[:120]}")
+    if not isinstance(obj, dict):
+        raise ContractError("reply is not a JSON object")
+    keys = set(obj)
+    if "requests" in keys:
+        if keys - TOP_TOOLS:
+            raise ContractError(f"tool reply has extra keys {sorted(keys - TOP_TOOLS)}; ask or decide, not both")
+        if not isinstance(obj["requests"], list) or not obj["requests"]:
+            raise ContractError("requests must be a non-empty list")
+        return "tools", obj
+    if keys - TOP_DECISION:
+        raise ContractError(f"unknown keys {sorted(keys - TOP_DECISION)}")
+    for k in ("summary",):
+        if not isinstance(obj.get(k), str) or not obj[k].strip():
+            raise ContractError("summary is required")
+    for e in obj.get("entries") or []:
+        if not isinstance(e, dict) or set(e) - ENTRY_KEYS:
+            raise ContractError(f"entry has unknown keys {sorted(set(e) - ENTRY_KEYS) if isinstance(e, dict) else 'not an object'}")
+        for k in ("symbol", "entry", "stop", "target", "hypothesis"):
+            if k not in e:
+                raise ContractError(f"entry missing {k}")
+        for k in ("entry", "stop", "target"):
+            if not isinstance(e[k], (int, float)) or isinstance(e[k], bool):
+                raise ContractError(f"entry.{k} must be a number")
+    for mg in obj.get("manage") or []:
+        if not isinstance(mg, dict) or set(mg) - MANAGE_KEYS or mg.get("action") not in MANAGE_ACTIONS or "position_id" not in mg:
+            raise ContractError("manage item malformed (position_id, action in HOLD|EXIT|TIGHTEN_STOP, optional new_stop, reason)")
+    u = obj.get("uncertainty")
+    if u is not None and (not isinstance(u, dict) or u.get("kind") not in UNCERTAINTY_KINDS):
+        raise ContractError("uncertainty.kind must be one of " + "|".join(sorted(UNCERTAINTY_KINDS)))
+    return "decision", obj
+
+
+class Episode:
+    """What the model has actually been shown this tick: the only ground for evidence ids and knowledge citations."""
+
+    def __init__(self):
+        self.candle_ids: set = set()
+        self.units: Dict[str, Dict[str, Any]] = {}          # unit_id -> record (exact text as delivered)
+        self.retrieved_after_brief: set = set()
+
+    def absorb(self, obj: Any, *, kind: str = "market") -> None:
+        text = json.dumps(obj, ensure_ascii=False)
+        self.candle_ids.update(CANDLE_ID.findall(text))
+        if kind == "knowledge":
+            for r in obj if isinstance(obj, list) else [obj]:
+                for u in (r.get("results") or []) if isinstance(r, dict) else []:
+                    if isinstance(u, dict) and "unit_id" in u and "text" in u:
+                        self.units[u["unit_id"]] = u
+
+
+def resolve_knowledge(refs: Optional[List[Dict[str, Any]]], ep: Episode) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """Host rendering. Returns (rendered citations, problems). An id that was neither delivered nor retrieved fails closed; the exact
+    passage always comes from the delivered record, never from the model. Semantic support is NOT judged here."""
+    out, problems = [], []
+    for r in refs or []:
+        if not isinstance(r, dict) or "unit_id" not in r or set(r) - {"unit_id", "span", "claim"}:
+            problems.append(f"knowledge ref malformed: {r!r}"[:120]); continue
+        u = ep.units.get(r["unit_id"])
+        if u is None:
+            problems.append(f"unit {r['unit_id']} was not delivered or retrieved in this episode"); continue
+        text, span_text, span = u["text"], u["text"], None
+        sp = r.get("span")
+        if sp is not None:
+            if not (isinstance(sp, list) and len(sp) == 2 and all(isinstance(i, int) for i in sp) and 0 <= sp[0] < sp[1] <= len(text)):
+                problems.append(f"unit {r['unit_id']}: span {sp!r} is outside the unit text (length {len(text)})"); continue
+            span, span_text = sp, text[sp[0]:sp[1]]
+        out.append({"unit_id": r["unit_id"], "authority": u.get("authority"), "source": u.get("source"), "span": span, "passage": span_text,
+                    "claim": r.get("claim"), "mechanical_validity": "VALID_DELIVERED_UNIT", "semantic_support": "UNREVIEWED"})
+    return out, problems
+
+
+def check_assessments(items: Optional[List[Dict[str, Any]]]) -> Tuple[List[Dict[str, Any]], List[str], List[str]]:
+    """Host-assigned roles. Returns (rows, blocking_problems, warnings). Unknown rule id or a bad status on a REQUIREMENT/DISQUALIFIER blocks;
+    the same slip on an OBSERVATION is a recorded warning (TL-ISSUE-003 semantics)."""
+    rows, block, warn = [], [], []
+    for it in items or []:
+        if not isinstance(it, dict) or set(it) - {"rule_id", "status"}:
+            block.append(f"assessment malformed: {it!r}"[:100]); continue
+        reg = RULE_ROLE_REGISTRY.get(it.get("rule_id"))
+        if reg is None:
+            block.append(f"unknown rule_id {it.get('rule_id')!r}"); continue
+        st = str(it.get("status", "")).upper()
+        ok = st in ROLE_STATUSES[reg["role"]]
+        if not ok:
+            (warn if reg["role"] == "OBSERVATION" else block).append(f"{it['rule_id']}: status {st!r} is outside the {reg['role']} vocabulary")
+        rows.append({"rule_id": it["rule_id"], "role": reg["role"], "status": st, "status_valid": ok})
+    return rows, block, warn
+
+
+def entry_blockers(rows: List[Dict[str, Any]]) -> List[str]:
+    """Role semantics for ENTER, from what the model itself asserted. The host adds nothing: no assessed rule means no ENTER."""
+    out = []
+    if not any(r["status"] in ("MET", "OBSERVED") for r in rows):
+        out.append("no rule assessed MET or OBSERVED: the model cited nothing that supports the entry")
+    for r in rows:
+        if r["role"] == "REQUIREMENT" and r["status"] != "MET":
+            out.append(f"{r['rule_id']} REQUIREMENT is {r['status']}")
+        if r["role"] == "DISQUALIFIER" and r["status"] != "ABSENT":
+            out.append(f"{r['rule_id']} DISQUALIFIER is {r['status']}")
+    return out

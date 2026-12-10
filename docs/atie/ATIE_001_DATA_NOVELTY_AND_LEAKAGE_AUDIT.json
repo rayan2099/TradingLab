@@ -1,0 +1,142 @@
+{
+ "schema": "atie.novelty_audit.v1",
+ "audited_at": "2026-12-10T09:32:30.892159Z",
+ "classification": "NO_UNSEEN_DATA_AVAILABLE",
+ "run_classification": "DEVELOPMENT_SMOKE_TEST",
+ "datasets": [
+  {
+   "dataset": "alpaca_sip",
+   "symbols": "22 US large caps",
+   "windows": [
+    {
+     "from": "2025-12-08",
+     "to": "2026-08-01",
+     "status": "EXPOSED",
+     "use": "development (methodology tuning)",
+     "evidence": "docs/DATA_PARTITIONS.md"
+    },
+    {
+     "from": "2026-08-02",
+     "to": "2026-10-01",
+     "status": "EXPOSED",
+     "use": "validation / config selection; practice rounds 1-2 Period A",
+     "evidence": "docs/DATA_PARTITIONS.md; docs/practice/ROUND2_RESULTS.md"
+    },
+    {
+     "from": "2026-10-02",
+     "to": "2026-12-02",
+     "status": "EXPOSED",
+     "use": "out-of-sample partition and Period B, recorded as spent",
+     "evidence": "docs/DATA_PARTITIONS.md; runtime/ptdp_protocols.json note: Period B is spent"
+    }
+   ],
+   "protected_windows_opened": 0,
+   "metadata": {
+    "symbols_found": 22,
+    "first_min": "2025-12-08",
+    "last_max": "2026-12-02"
+   },
+   "unregistered_gaps": []
+  },
+  {
+   "dataset": "alpaca_sip_r3",
+   "symbols": "153 US speculative stocks (round 3 universe)",
+   "windows": [
+    {
+     "from": "2025-12-01",
+     "to": "2026-06-30",
+     "status": "EXPOSED",
+     "use": "universe screening and warm-up; 22-stock smoke test on July 1-10",
+     "evidence": "docs/practice/ROUND3_PROTOCOL.md; ~/TradingLab_Data/manifests/r3_universe.json"
+    },
+    {
+     "from": "2026-07-01",
+     "to": "2026-08-31",
+     "status": "EXPOSED",
+     "use": "round 3 Dev: blind practice sessions with outcome review",
+     "evidence": "docs/practice/ROUND3_PROTOCOL.md"
+    },
+    {
+     "from": "2026-09-01",
+     "to": "2026-12-02",
+     "status": "EXPOSED",
+     "use": "round 3 Eval: engine runs and 30 blind sessions, results published",
+     "evidence": "docs/practice/ROUND3_RESULTS.md; CURRENT_STATE.md 2026-12-03 round 3"
+    }
+   ],
+   "protected_windows_opened": 0,
+   "metadata": {
+    "symbols_found": 151,
+    "first_min": "2025-12-01",
+    "last_max": "2026-12-02"
+   },
+   "unregistered_gaps": []
+  },
+  {
+   "dataset": "forward_after_2026-12-02",
+   "symbols": "forward universe",
+   "windows": [
+    {
+     "from": "2026-12-03",
+     "to": "2026-12-03",
+     "status": "EXPOSED",
+     "use": "forward learning-track shakedown after the 2026-12-03 close",
+     "evidence": "CURRENT_STATE.md 2026-12-03 forward paper trading"
+    }
+   ],
+   "protected_windows_opened": 0,
+   "metadata": null,
+   "unregistered_gaps": []
+  },
+  {
+   "dataset": "volume_study",
+   "symbols": "volume study universe, 2020-06 .. 2023-12",
+   "windows": [
+    {
+     "from": "2020-06-01",
+     "to": "2020-12-31",
+     "status": "EXPOSED",
+     "use": "warm-up",
+     "evidence": "D-132"
+    },
+    {
+     "from": "2021-01-01",
+     "to": "2021-12-31",
+     "status": "EXPOSED",
+     "use": "development; H1 outcome run D-136",
+     "evidence": "D-132, D-136"
+    },
+    {
+     "from": "2022-01-01",
+     "to": "2022-12-31",
+     "status": "PROTECTED",
+     "use": "validation partition; needs new owner authorization",
+     "evidence": "D-132; owner ruling 2026-12-09"
+    },
+    {
+     "from": "2023-01-01",
+     "to": "2023-12-31",
+     "status": "PROTECTED",
+     "use": "reserve partition; needs new owner authorization",
+     "evidence": "D-132; owner ruling 2026-12-09"
+    }
+   ],
+   "protected_windows_opened": 0,
+   "metadata": {
+    "note": "directory exists",
+    "opened": false
+   },
+   "unregistered_gaps": []
+  }
+ ],
+ "other_leakage_channels": [
+  "Model memory: a model that sees real symbols and dates on a historical window may recall outcomes. Mitigation available in the replay: symbol aliasing and date shifting (not enabled by default, a design choice for the owner).",
+  "Frozen benchmark and examination records (B001-B003, eval_set_v1, TL-ISSUE-002 pilot cases) overlap the exposed windows above and are never touched.",
+  "Survivorship: the r3 universe was drawn from today's asset list, so delisted names are missing (disclosed in ROUND3_PROTOCOL)."
+ ],
+ "blockers": [
+  "No permitted dataset contains bars outside every exposed window. Every local bar through 2026-12-02 was used for development, selection, practice or examination.",
+  "Unseen candidates need explicit owner authorization: (a) 2022/2023 volume_study partitions (PROTECTED), (b) a free Alpaca fetch of sessions after 2026-12-03 (network and the 5 GB free-disk floor; 3.8 GB free at audit time)."
+ ],
+ "rule": "Do not stretch a window to make it look unseen. Results on exposed data are readiness evidence only, never viability evidence."
+}

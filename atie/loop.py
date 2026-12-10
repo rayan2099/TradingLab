@@ -1,0 +1,289 @@
+"""ATIE-001 continuous autonomous paper-trading loop (offline-verifiable, model-agnostic).
+
+observe -> discover -> hypothesise -> retrieve knowledge -> investigate -> evaluate -> decide -> verify risk -> paper execute -> monitor
+-> manage/exit -> record outcome -> continue. One chronological clock; the model decides what to look at; the host computes, enforces,
+fills and records. No reference answers, no preselected cases, no human step in the loop (`human_interventions` is a counter that this
+module never increments because no code path can)."""
+from __future__ import annotations
+
+import copy
+import json
+import statistics
+from collections import Counter
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from atie import contract as C
+from atie import report as RPT
+from atie.config import ATIEConfig, validate_config
+from atie.journal import Journal
+from atie.models import BudgetBreach, BudgetedModel
+from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, is_tick, iso_et
+from atie.tools import TOOL_MENU, ToolHost, universe_overview
+from core.ai_decision_provider import estimate_tokens
+from paper import RiskLimitError
+from ptdp import Gate, PTDPError, ReportStore
+
+SYSTEM = """You are an autonomous trading analyst operating a PAPER portfolio (no real money) on US stocks with Abu Abdullah's methodology (zones, volume, candles, patterns). You decide what to look at. Nothing here tells you which symbol or setup to choose.
+Reply with ONE JSON object and nothing else, in one of two forms.
+A) Ask for information: {"requests":[{"tool":"market","symbol":"AAPL","op":"structure","frame":60}, {"tool":"knowledge","op":"search","query":"..."}, {"tool":"portfolio"}, {"tool":"journal","op":"recent","n":5}]}
+B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember"}
+entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
+pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"ISO end time of a closed 15m bar",level,candles:["ISO end times"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
+manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
+Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 5%, at most 3 positions, 5% drawdown halt, long only, no leverage.
+Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA."""
+
+
+@dataclass
+class TickOutcome:
+    tick_ms: int
+    kind: str
+    calls: int = 0
+    tool_rounds: int = 0
+    recovered_format: bool = False
+    notes: List[str] = field(default_factory=list)
+
+
+class Examination:
+    def __init__(self, cfg: ATIEConfig, data: ReplayData, library, model, out_dir: Path, gate: Gate, *, max_ticks: Optional[int] = None):
+        validate_config(cfg)
+        self.cfg, self.data, self.library, self.model, self.gate = cfg, data, library, model, gate
+        self.out = Path(out_dir)
+        self.out.mkdir(parents=True, exist_ok=True)
+        self.journal = Journal(self.out / "journal.jsonl")
+        p = cfg.portfolio
+        self.account = RealisticAccount(p.initial_capital_usd, fee_rate=p.costs["commission_pct"], slippage=p.costs["slippage_pct"], risk_per_trade=p.risk_per_trade,
+                                        hard_drawdown=p.hard_drawdown, max_stop=p.max_stop_pct)
+        self.guard = PortfolioGuard(p)
+        self.prices: Dict[str, float] = {}
+        self.pending_entries: Dict[str, Dict[str, Any]] = {}
+        self.pending_exits: Dict[int, Dict[str, Any]] = {}
+        self.equity_curve: List[Dict[str, Any]] = []
+        self.ticks: List[TickOutcome] = []
+        self.stats = Counter()
+        self.halt_reason: Optional[str] = None
+        self.max_ticks = max_ticks
+        self.human_interventions = 0
+        self.halted_at: Optional[int] = None
+        self._closed_seen = 0
+        self.citations: List[Dict[str, Any]] = []
+
+    # ------------------------------------------------------------------ views
+    def portfolio_view(self) -> Dict[str, Any]:
+        eq = self.account.equity(self.prices)
+        return {"equity": round(eq, 2), "cash": round(self.account.cash, 2), "drawdown_from_peak": round(self.account.drawdown(self.prices), 4), "halted": self.account.halted,
+                "positions": [{"position_id": p["id"], "symbol": p["symbol"], "qty": round(p["qty"], 4), "entry_fill": round(p["entry_fill"], 4), "stop": p["stop"], "target": p["target"],
+                               "last": self.prices.get(p["symbol"]), "unrealized": round(p["qty"] * (self.prices.get(p["symbol"], p["entry_fill"]) - p["entry_fill"]), 2)} for p in self.account.positions.values()],
+                "pending_orders": [{"symbol": s, "entry": v["entry"], "stop": v["stop"], "target": v["target"]} for s, v in self.pending_entries.items()],
+                "closed_trades": len(self.account.closed_trades),
+                "limits": {"risk_per_trade": self.cfg.portfolio.risk_per_trade, "max_open_positions": self.cfg.portfolio.max_open_positions, "hard_drawdown": self.cfg.portfolio.hard_drawdown, "max_stop_pct": self.cfg.portfolio.max_stop_pct}}
+
+    def brief(self, t: int) -> str:
+        held = {p["symbol"] for p in self.account.positions.values()} | set(self.pending_entries)
+        mem = [{"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")} for d in self.journal.recent("decision", self.cfg.context.memory_decisions)]
+        b = {"tick_et": iso_et(t), "portfolio": self.portfolio_view(), "memory": mem,
+             "universe_overview": {"selection_by_host": "none; alphabetical; neutral measures only", "rows": universe_overview(self.data, t, held, self.cfg.context.brief_universe_rows)},
+             "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
+                                             "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
+        return json.dumps(b, ensure_ascii=False, separators=(",", ":"))
+
+    # ------------------------------------------------------------------ one tick
+    def run_tick(self, t: int, n: int) -> TickOutcome:
+        out, cx = TickOutcome(t, "no_decision"), self.cfg.context
+        ep = C.Episode()
+        tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep)
+        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t)}]
+        repaired = False
+        for rnd in range(cx.max_tool_rounds + 2):
+            force = rnd >= cx.max_tool_rounds + 1
+            if force:
+                msgs.append({"role": "user", "content": "TOOL_ROUNDS_EXHAUSTED: reply with your decision JSON now (form B)."})
+            try:
+                comp = self.model.complete(msgs, cx.max_output_tokens)
+            except BudgetBreach as e:
+                self.halt_reason = str(e); out.kind = "model_halted"; out.notes.append(str(e)); return out
+            out.calls += 1
+            try:
+                form, obj = C.parse_reply(comp.text)
+            except C.ContractError as e:
+                self.stats["malformed_replies"] += 1
+                self.journal.append("malformed_reply", {"tick": iso_et(t), "error": str(e), "raw_head": (comp.text or "")[:200]})
+                if repaired:
+                    out.kind = "abstain_malformed"; return out                  # fail closed: no decision, loop continues
+                repaired = True
+                msgs += [{"role": "assistant", "content": comp.text or ""}, {"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B)."}]
+                continue
+            if form == "tools":
+                if force:
+                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "No more requests. Decide now (form B)."}]; continue
+                snap = (set(ep.candle_ids), dict(ep.units))
+                res = tools.run(obj["requests"])
+                add = [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "RESULTS:" + json.dumps(res, ensure_ascii=False, separators=(",", ":"))}]
+                est = estimate_tokens("\n".join(m["content"] for m in msgs + add))
+                if est > cx.max_input_tokens_per_call or est > getattr(self.model, "input_bound", 10 ** 9):
+                    ep.candle_ids, ep.units = snap                              # the model will not see these results, so nothing from them is citable
+                    self.stats["context_full"] += 1
+                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound and were not delivered. Decide with what you have (form B) or ask for less."}]
+                else:
+                    msgs += add
+                out.tool_rounds += 1
+                self.stats["tool_requests"] += len(obj["requests"])
+                continue
+            out.kind = "decision"
+            self.apply_decision(t, n, obj, ep, out)
+            return out
+        out.kind = "abstain_rounds"
+        return out
+
+    # ------------------------------------------------------------------ decision handling
+    def apply_decision(self, t: int, n: int, d: Dict[str, Any], ep: C.Episode, out: TickOutcome) -> None:
+        self.journal.append("decision", {"tick": iso_et(t), "n": n, "summary": d["summary"], "focus": d.get("focus") or [], "uncertainty": d.get("uncertainty"),
+                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units)})
+        if d.get("focus"):
+            self.stats["focus_symbols"] += len(set(d["focus"]))
+        if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):
+            self.stats["uncertainty_declared"] += 1
+        for mg in d.get("manage") or []:
+            self.apply_manage(t, mg)
+        entries = d.get("entries") or []
+        if len(entries) > 1:
+            self.journal.append("entry_refused", {"tick": iso_et(t), "reason": "one entry per tick; extra entries ignored", "ignored": [e.get("symbol") for e in entries[1:]]})
+        if entries:
+            self.try_entry(t, entries[0], ep)
+
+    def apply_manage(self, t: int, mg: Dict[str, Any]) -> None:
+        pid = mg["position_id"]
+        pos = self.account.positions.get(pid)
+        if pos is None:
+            self.journal.append("manage_refused", {"tick": iso_et(t), "position_id": pid, "reason": "no such open position"}); return
+        if mg["action"] == "EXIT":
+            self.pending_exits[pid] = {"decided_ms": t, "reason": mg.get("reason", "")}
+            self.journal.append("exit_queued", {"tick": iso_et(t), "position_id": pid, "reason": mg.get("reason", "")})
+        elif mg["action"] == "TIGHTEN_STOP":
+            ns, last = mg.get("new_stop"), self.prices.get(pos["symbol"])
+            if isinstance(ns, (int, float)) and ns > pos["stop"] and last is not None and ns < last:
+                self.journal.append("stop_tightened", {"tick": iso_et(t), "position_id": pid, "from": pos["stop"], "to": ns, "reason": mg.get("reason", "")})
+                pos["stop"] = float(ns)
+            else:
+                self.journal.append("manage_refused", {"tick": iso_et(t), "position_id": pid, "reason": "a stop can only be raised, and must stay below the last close"})
+
+    def refuse(self, t: int, sym: str, why: Any, **extra) -> None:
+        self.stats["entries_refused"] += 1
+        self.journal.append("entry_refused", {"tick": iso_et(t), "symbol": sym, "reasons": why if isinstance(why, list) else [why], **extra})
+
+    def try_entry(self, t: int, e: Dict[str, Any], ep: C.Episode) -> None:
+        sym = str(e["symbol"])
+        self.stats["entries_proposed"] += 1
+        if sym not in self.data.symbols:
+            return self.refuse(t, sym, "symbol not in the universe")
+        bad_ev = [i for i in (e.get("evidence_ids") or []) if i not in ep.candle_ids]
+        if bad_ev:
+            return self.refuse(t, sym, f"evidence ids not shown to the model this tick: {bad_ev[:5]}")
+        if not e.get("evidence_ids"):
+            return self.refuse(t, sym, "no evidence ids cited")
+        rows, block, warn = C.check_assessments(e.get("rule_assessments"))
+        if block or not rows:
+            return self.refuse(t, sym, block or ["no rule assessments"])
+        eb = C.entry_blockers(rows)
+        if eb:
+            return self.refuse(t, sym, eb, assessments=rows)
+        cites, problems = C.resolve_knowledge(e.get("knowledge_refs"), ep)
+        self.citations += [{"tick": iso_et(t), "symbol": sym, **c} for c in cites]
+        if problems:
+            self.stats["citation_problems"] += len(problems)
+            self.journal.append("citation_problems", {"tick": iso_et(t), "symbol": sym, "problems": problems, "note": "invalid citations dropped, nothing substituted"})
+        reasons = self.guard.refuse_reasons(self.account, sym, e["entry"], e["stop"], self.pending_entries, self.prices)
+        if e["target"] <= e["entry"]:
+            reasons.append("target must be above entry")
+        if reasons:
+            return self.refuse(t, sym, reasons)
+        pt = e.get("pretrade")
+        bars15 = self.data.closed_15m(sym, t)
+        terrs = RPT.verify_trigger(pt.get("trigger") or {}, bars15, t) if isinstance(pt, dict) and isinstance(pt.get("trigger"), dict) else ["pretrade.trigger missing"]
+        if terrs:
+            return self.refuse(t, sym, terrs, stage="trigger_verification")
+        rule_ids = [r["rule_id"] for r in rows if r["status"] in ("MET", "OBSERVED")]
+        eq = self.account.equity(self.prices)
+        rep, miss = RPT.assemble(report_id=f"atie-{sym}-{t}", protocol=self.cfg.protocol_id, symbol=sym, plan=e, pt=pt, analysis_ms=t, equity=eq, cash=self.account.cash,
+                                 costs=self.cfg.portfolio.costs, max_risk_pct=self.cfg.portfolio.risk_per_trade, rule_ids=rule_ids, chart_to=iso_et(t))
+        review = self.gate.submit(rep, self.gate_account(eq))
+        self.journal.append("ptdp_review", {"tick": iso_et(t), "symbol": sym, "ok": review.ok, "status": review.status, "errors": review.errors[:8], "missing": miss[:8], "sha256": review.sha256})
+        if miss or not review.ok or review.permit is None:
+            return self.refuse(t, sym, (miss or review.errors or ["no permit issued"])[:8], stage="ptdp")
+        self.pending_entries[sym] = {"entry": float(e["entry"]), "stop": float(e["stop"]), "target": float(e["target"]), "permit": review.permit, "decided_ms": t, "sha": review.sha256,
+                                     "hypothesis": e["hypothesis"], "assessments": rows, "citations": cites, "warnings": warn}
+        self.stats["entries_accepted"] += 1
+        self.journal.append("entry_queued", {"tick": iso_et(t), "symbol": sym, "entry": e["entry"], "stop": e["stop"], "target": e["target"], "sha256": review.sha256, "warnings": warn})
+
+    def gate_account(self, eq: float):
+        s = self.account.state(self.prices)
+        return s
+
+    # ------------------------------------------------------------------ bar processing
+    def process_bar(self, sym: str, b: Dict[str, Any]) -> None:
+        self.prices[sym] = b["c"]
+        pend = self.pending_entries.get(sym)
+        if pend is not None and b["t"] >= pend["decided_ms"]:
+            del self.pending_entries[sym]
+            try:
+                pos = self.account.open_long(sym, b["o"], pend["stop"], pend["target"], iso_et(b["t"]), permit=pend["permit"])
+                pos["hypothesis"] = pend["hypothesis"]
+                self.journal.append("fill", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "price": b["o"], "qty": pos["qty"], "position_id": pos["id"], "sha256": pend["sha"]})
+                self.stats["fills"] += 1
+            except (PTDPError, RiskLimitError) as ex:
+                self.stats["fills_refused"] += 1
+                self.journal.append("fill_refused", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "reason": str(ex)[:200]})
+        for pid, ex in list(self.pending_exits.items()):
+            pos = self.account.positions.get(pid)
+            if pos is None:
+                del self.pending_exits[pid]
+            elif pos["symbol"] == sym and b["t"] >= ex["decided_ms"]:
+                self.account.exit_at(pid, b["o"], "agent_exit", b["t"]); del self.pending_exits[pid]
+        self.account.on_bar(sym, b, self.prices)
+        while self._closed_seen < len(self.account.closed_trades):
+            tr = self.account.closed_trades[self._closed_seen]; self._closed_seen += 1
+            self.journal.append("outcome", {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"], "entry_fill": tr["entry_fill"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4)})
+            self.record_gate_outcome(tr)
+            self.stats["closed_trades"] += 1
+
+    def record_gate_outcome(self, tr: Dict[str, Any]) -> None:
+        sha = tr.get("ptdp_report_sha256")
+        if sha:
+            self.gate.record_outcome(sha, {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4)})
+
+    # ------------------------------------------------------------------ main loop
+    def run(self) -> Dict[str, Any]:
+        n_ticks = 0
+        self.journal.append("start", {"config": json.loads(self.cfg.to_json()), "model": self.model.name, "run_class": self.cfg.run_class, "events": len(self.data.event_times)})
+        for t in self.data.event_times:
+            for sym, b in self.data.bars_ending_at(t):
+                self.process_bar(sym, b)
+            eq = self.account.equity(self.prices)
+            self.guard.new_bar_time(t, eq)
+            self.equity_curve.append({"t": t, "equity": round(eq, 4), "positions": len(self.account.positions)})
+            if self.account.halted and self.halted_at is None:
+                self.halted_at = t
+                self.journal.append("halt", {"at": iso_et(t), "drawdown_events": self.account.halt_events[-1:] if self.account.halt_events else []})
+            if self.halt_reason or self.account.halted or not is_tick(t, self.cfg.context.tick_minutes):
+                continue
+            if self.max_ticks is not None and n_ticks >= self.max_ticks:
+                continue
+            n_ticks += 1
+            o = self.run_tick(t, n_ticks)
+            self.ticks.append(o)
+            self.stats["model_calls"] += o.calls
+        last_t = self.data.event_times[-1] if self.data.event_times else 0
+        for pos in list(self.account.positions.values()):                      # flat at the end, flagged
+            self.account.exit_at(pos["id"], self.prices.get(pos["symbol"], pos["entry_fill"]), "end_of_examination", last_t)
+        self._closed_seen = min(self._closed_seen, len(self.account.closed_trades))
+        while self._closed_seen < len(self.account.closed_trades):
+            tr = self.account.closed_trades[self._closed_seen]; self._closed_seen += 1
+            self.journal.append("outcome", {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"]})
+            self.record_gate_outcome(tr)
+        res = {"ticks": n_ticks, "stats": dict(self.stats), "halt_reason": self.halt_reason, "account_halted": self.account.halted, "human_interventions": self.human_interventions,
+               "journal_ok": Journal.verify(self.journal.path), "ptdp_chain_ok": self.gate.store.verify_chain()}
+        self.journal.append("end", res)
+        return res

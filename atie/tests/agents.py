@@ -1,0 +1,68 @@
+"""Scripted stand-in agents for offline readiness checks. They read only what a real agent would be shown (the messages)."""
+from __future__ import annotations
+
+import json
+import re
+
+from atie.contract import CANDLE_ID
+
+PRETRADE = {
+    "trend_ar": "مسار صاعد على الفاصل الأكبر حسب قراءة الوكيل",
+    "zone": {"lo": 95.0, "hi": 99.0, "rule_id": "zone.broken_high", "type_ar": "منطقة مشتري", "timeframe": "يومي", "formed": "قبل أسبوعين", "state": "مختبرة",
+             "state_evidence_ar": "السعر عاد للمنطقة ولمسها في الجلسة", "why_ar": "السعر الآن قريب من منطقة مشتري على اليومي، إذن نتداول من مكان وليس في الفراغ"},
+    "trigger": {"rule_id": "pattern.engulf_bull", "tf": 15, "at": None, "level": None, "candles": [], "pattern_low": None, "detail_ar": "الشمعة الأخيرة أغلقت أعلى المستوى", "relation_ar": "النموذج اكتمل داخل منطقة المشتري ويدعم الصعود"},
+    "golden_rule": {"kind": "positive", "factor_ar": "إغلاق الشمعة فوق مستوى النموذج", "how_ar": "أغلق السعر أعلى المستوى على الربع ساعة، إذن تحققت الإيجابية"},
+    "opposing": [{"factor_ar": "العمولة والانزلاق ينقصون من الربح", "kind": "spread", "blocking": False, "why_not_blocking_ar": "حسبناها في المخاطرة والعائد والهدف يبقى رابحا"}],
+    "stop_reason_ar": "تحت قاع النموذج على الربع ساعة", "target_rationale_ar": "ضعف المخاطرة، اختيار الوكيل",
+    "scenarios": {"positive_ar": "إذا وصل السعر للهدف نخرج", "negative_ar": "إذا كسر الوقف نخرج", "neutral_ar": "إذا تذبذب السعر ننتظر"},
+    "reasons_ar": ["السعر قرب منطقة مشتري والنموذج مكتمل والمخاطرة داخل الحد"], "invalidate_if_ar": "إذا فتح السعر تحت الوقف أو تحرك كثيرا عن الدخول"}
+
+
+def bar_at(data, symbol, tick_ms):
+    return data.closed_15m(symbol, tick_ms)[-1]
+
+
+class EnterOnce:
+    """Investigates (candles + knowledge), then enters `symbol` at tick `enter_tick`, holds, then exits at `exit_tick`. Everything else: no entry."""
+
+    def __init__(self, data, symbol, enter_tick, exit_tick=None, evidence_override=None, bad_unit=True):
+        self.data, self.symbol, self.enter_tick, self.exit_tick = data, symbol, enter_tick, exit_tick
+        self.evidence_override, self.bad_unit = evidence_override, bad_unit
+        self.tick = 0
+        self.last_brief = None
+        self.entered = False
+
+    def __call__(self, messages, n):
+        user_first = messages[1]["content"]
+        brief = json.loads(user_first)
+        if brief is not self.last_brief and (self.last_brief is None or brief["tick_et"] != self.last_brief["tick_et"]):
+            self.tick += 1
+            self.last_brief = brief
+        t_iso = brief["tick_et"]
+        last = messages[-1]["content"]
+        base = {"summary": f"tick {self.tick}", "focus": [self.symbol], "notes_for_next_tick": "n"}
+        pos = brief["portfolio"]["positions"]
+        if self.tick == self.enter_tick and not self.entered:
+            if not last.startswith("RESULTS:"):
+                return json.dumps({"requests": [{"tool": "market", "symbol": self.symbol, "op": "candles", "frame": 15, "n": 4}, {"tool": "knowledge", "op": "search", "query": "buyer zone"}]})
+            ids = self.evidence_override if self.evidence_override is not None else CANDLE_ID.findall(last)[:2]
+            ms = None
+            tick_bar = None
+            for b in self.data.bars15[self.symbol]:
+                from atie.replay import iso_et
+                if iso_et(b["end"]) == t_iso:
+                    tick_bar = b
+            assert tick_bar is not None
+            lvl = round(tick_bar["c"] * 0.999, 2)
+            pt = json.loads(json.dumps(PRETRADE))
+            pt["trigger"].update({"at": t_iso, "level": lvl, "candles": [t_iso], "pattern_low": round(tick_bar["c"] * 0.985, 2)})
+            entry = round(tick_bar["c"], 2)
+            refs = [{"unit_id": "cvr:L1", "span": [0, 10], "claim": "zone"}] + ([{"unit_id": "not:delivered"}] if self.bad_unit else [])
+            self.entered = True
+            return json.dumps({**base, "entries": [{"symbol": self.symbol, "entry": entry, "stop": round(entry * 0.99, 2), "target": round(entry * 1.02, 2), "hypothesis": "h",
+                                                     "evidence_ids": ids, "knowledge_refs": refs, "rule_assessments": [{"rule_id": "pattern.engulf_bull", "status": "OBSERVED"}], "pretrade": pt}]})
+        if self.exit_tick and self.tick == self.exit_tick and pos:
+            return json.dumps({**base, "manage": [{"position_id": pos[0]["position_id"], "action": "EXIT", "reason": "plan"}]})
+        if pos and self.tick == self.enter_tick + 1:
+            return json.dumps({**base, "manage": [{"position_id": pos[0]["position_id"], "action": "HOLD", "reason": "ok"}]})
+        return json.dumps({**base, "uncertainty": {"kind": "NONE"}})
