@@ -28,7 +28,7 @@ Baseline run `TL-ISSUE-002-LIVE-PILOT-20261210-001` (immutable, read only). Prop
 Unchanged: dataset, scoring protocol and reference answers (hashes in the metrics file), model id, endpoint, `thinking` disabled, JSON response format, 4,096 output, 2 rounds, 40 calls, knowledge budget 2,500, `MAX_TOOL_RESULT_JSON_CHARS` 12,000, the V1 frozen code.
 
 ## 4. Metrics (frozen before execution)
-`TL_ISSUE_003_FROZEN_DIAGNOSTIC_METRICS.json` registers M1 to M9 and the reported-not-gated items. The frozen TL-ISSUE-002 protocol runs first and unchanged through `scripts/score_tl_issue_002_protocol_on_run.py` (a path-only wrapper; on the baseline it reproduces `OFFLINE_FORENSIC_SCORE_AUDIT.json` byte for byte). Overall accuracy 0.90 is a proposed target, not a replacement of the frozen acceptance protocol. Semantic citation support is exported for independent review and is not auto-scored. **The ten historical buyer-zone false positives:** I found no authoritative list in the repository. My reconstruction is 11 non-ENTER cases that name a buyer zone (N01 to N07, A01, A02, A03, A05). All are preserved; none is claimed fixed. Please have DeepSeek or the owner supply the list of ten.
+`TL_ISSUE_003_FROZEN_DIAGNOSTIC_METRICS.json` registers M1 to M9 and the reported-not-gated items. The frozen TL-ISSUE-002 protocol runs first and unchanged through `scripts/score_tl_issue_002_protocol_on_run.py` (a path-only wrapper; on the baseline it reproduces `OFFLINE_FORENSIC_SCORE_AUDIT.json` byte for byte). Overall accuracy 0.90 is a proposed target, not a replacement of the frozen acceptance protocol. Semantic citation support is exported for independent review and is not auto-scored. **The ten historical buyer-zone false positives (owner-confirmed, verified against the baseline forensic audit):** criterion `has_bz_ref = false AND model_bz_status = MET` yields exactly TL002-N01 to N06, A01, A02, A03, A05. All ten are preserved and none is claimed fixed. **Budget addendum (owner condition, 2026-12-10):** every call is reserved at estimator x 1.10 before it is made (baseline max billed/estimated ratio 1.079), the 31,000 bound is still checked on the raw estimator, billed prompt tokens above the reservation halt the run, and the ledger refuses any call whose projection exceeds $0.60. Worst-case total with every call at the reservation: $0.596777.
 
 ## 5. Offline verification done
 Token audit and budget preflight (`scripts/tl_issue_003_preflight.py`), the live runner executed end to end against a stubbed responder (21 calls, all at most 31,000, authorization consumed, files written), ledger replay and 41st-call refusal, scorer run on the baseline (6/7, 1/7, 0.50 and 0.75, ABSTAIN 2/6, observation blockers E02 and E07), frozen-scorer parity, core suite 385 OK. Engineering code in `core/` is unchanged since `a0bfed6`.
@@ -52,9 +52,9 @@ Estimator versus provider tokenizer (about 5% under); perception displacement co
 ## 9. Artifact hashes (sha256)
 - `artifacts/tl_issue_003/TL_ISSUE_003_TOKEN_AUDIT.json`: `eb7a539b1baa8b5627be4e1cb4e03c19b8c5c15a1b56408f762a9e0cf6700d0f`
 - `artifacts/tl_issue_003/TL_ISSUE_003_FROZEN_DIAGNOSTIC_METRICS.json`: `b7bf6c62007efc44f40fef2128a3ebb5b917d6d727082d5cae6f679c5a97d4e7`
-- `artifacts/tl_issue_003/TL_ISSUE_003_BUDGET_PREFLIGHT.json`: `0a5ed772ec949cda0fe3197ac08d6f5fcf62626e67a26c71a31a9e525c689f6c`
-- `scripts/run_tl_issue_003_live_validation.py`: `30bd5ed38d5ccbe25949313911653be283f4b8fc3a9c55307599b4aa4ade21ab`
-- `scripts/score_tl_issue_003_live_validation.py`: `abab804b90defaaeffa410d9cce07bc7b673aa5aec076e38787dd37ece51c8eb`
+- `artifacts/tl_issue_003/TL_ISSUE_003_BUDGET_PREFLIGHT.json`: `dd96e4ac12366869f5c8e724a1e0419231b27f99a32f6f731a646528414c27d6`
+- `scripts/run_tl_issue_003_live_validation.py`: `fe1948250f722ad39e13dd605482e66bede778358dc4f6b2e355f6b32322fe95`
+- `scripts/score_tl_issue_003_live_validation.py`: `bf2b0dd6479c53aa7fe5f8d5c570b80f71eb355a417e30c77bd9cac1826b5ee9`
 - `scripts/score_tl_issue_002_protocol_on_run.py`: `cdd7d944ac198d00cc815826e9ae1f74fa83595d68692777b8746985ab2d27bb`
-- `scripts/tl_issue_003_preflight.py`: `637562b744f3f6e9f99763b4d4b101a7208f60d69b26e4906e9155696bea79fb`
+- `scripts/tl_issue_003_preflight.py`: `2432615e3d66ed84b9c9eb3c356d7722e9eb4e0ff6473f1199b9f639dbcfe84f`
 Frozen inputs (dataset, scoring protocol, reference answers, registry, baseline files) are hashed inside the metrics file.

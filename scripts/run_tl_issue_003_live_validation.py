@@ -21,6 +21,7 @@ import argparse
 import copy
 import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -61,6 +62,7 @@ MAX_ROUNDS = 2  # Total inference rounds per case (Round 1 initial + up to 1 too
 PERCEPTION_INPUT_BOUND = 31000
 FROZEN_V1_INPUT_BOUND = 9000
 MAX_TOTAL_PAID_CALLS = 40
+PROVIDER_TOKEN_SAFETY = 1.10  # owner condition 2026-12-10: the ledger reserves est_in x 1.10 BEFORE each call (largest billed/estimated ratio seen on the baseline: 1.079). The 31,000 bound itself is still checked on the raw estimator.
 MODEL_ID = "deepseek-flash"
 ENDPOINT = PROPOSED_INFERENCE_SPEC["endpoint"]
 PRICING_PEAK = dict(PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"])  # {"input_cache_miss": 0.30, "output": 1.20}
@@ -452,8 +454,11 @@ def execute_live_pilot(out_dir: Path, auth_id: str) -> int:
         "offpeak_cache_aware_usd": 0.0,
     }
 
+    halt_reason: Optional[str] = None
     try:
         for idx, pkt in enumerate(packets, start=1):
+            if halt_reason:
+                break
             case = pkt["case"]
             cid = case["case_id"]
             sym = case["symbol"]
@@ -465,22 +470,32 @@ def execute_live_pilot(out_dir: Path, auth_id: str) -> int:
             http_error: Optional[str] = None
 
             for rnd in range(1, MAX_ROUNDS + 1):
+                if halt_reason:
+                    http_error = http_error or halt_reason
+                    break
                 prompt_text_all = "\n".join(m["content"] for m in messages)
                 est_in = estimate_tokens(prompt_text_all)
                 if est_in > PERCEPTION_INPUT_BOUND:      # TL-ISSUE-003: the 31,000 bound is enforced on EVERY call, round 2 included (the pilot runner only checked round 1)
                     http_error = f"INPUT_BOUND_EXCEEDED_NO_CALL_MADE: est_in={est_in} > {PERCEPTION_INPUT_BOUND}"
                     case_rounds.append({"round": rnd, "http_error": http_error, "reserved_usd": 0.0})
                     break
-                res_id, worst_usd = ledger.reserve_call(
+                reserved_in = int(math.ceil(est_in * PROVIDER_TOKEN_SAFETY))
+                try:
+                  res_id, worst_usd = ledger.reserve_call(
                     authorization_id=auth_id,
                     case_key=f"{cid}:R{rnd}",
                     phase="scored_exam",
-                    estimated_input_tokens=est_in,
+                    estimated_input_tokens=reserved_in,
                     max_output_tokens=MAX_OUTPUT_TOKENS,
                     pricing=PRICING_PEAK,
                     max_budget_usd=CAP_USD,
                     max_requests=MAX_TOTAL_PAID_CALLS,
-                )
+                  )
+                except InferenceAuthorizationError as exc:
+                    http_error = f"LEDGER_REFUSED_NO_CALL_MADE: {exc}"
+                    case_rounds.append({"round": rnd, "http_error": http_error, "reserved_usd": 0.0})
+                    halt_reason = http_error
+                    break
                 totals["reserved_usd_sum"] = round(totals["reserved_usd_sum"] + worst_usd, 6)
                 raw_body = ""
                 latency_s = 0.0
@@ -519,6 +534,8 @@ def execute_live_pilot(out_dir: Path, auth_id: str) -> int:
                 else:
                     totals["round2_calls"] += 1
                 p_tok = int(usage.get("prompt_tokens") or 0)
+                if p_tok > reserved_in:
+                    halt_reason = f"RESERVATION_UNDERESTIMATE_BREACH: billed prompt_tokens {p_tok} > reserved {reserved_in} ({cid} R{rnd}); no further call"
                 p_hit = int(usage.get("prompt_cache_hit_tokens") or 0)
                 p_miss = int(usage.get("prompt_cache_miss_tokens") if usage.get("prompt_cache_miss_tokens") is not None else max(0, p_tok - p_hit))
                 c_tok = int(usage.get("completion_tokens") or 0)
@@ -724,6 +741,8 @@ def execute_live_pilot(out_dir: Path, auth_id: str) -> int:
         "preflight": preflight,
         "totals": totals,
         "ledger_state_snapshot": ledger.state,
+        "provider_token_safety_factor": PROVIDER_TOKEN_SAFETY,
+        "halt_reason": halt_reason,
         "cases_completed": len(case_results),
         "cases": case_results,
     }

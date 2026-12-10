@@ -73,6 +73,8 @@ def main():
                "host_v1_status": obs.status, "disqualifier_vocabulary_violations": bad_vocab, "role_downgrade_attempts": downgrades,
                "downgrade_accepted": bool(downgrades) and c["gated_decision"] == "ENTER", "zone_stage_claimed": stage,
                "claims_v1_qualified_but_host_not": stage == "V1_QUALIFIED_BUYER_ZONE" and obs.status != "QUALIFIED",
+               "has_bz_ref": case["perception_profile"]["zones_summary"].get("v1_buyer_zone") is not None,
+               "model_bz_status": next((str(i.get("status", "")).upper() for i in (items if isinstance(items, list) else []) if i.get("rule_id") == "zone.broken_high"), None),
                "names_buyer_zone": bool((p.get("verified_observations") or {}).get("buyer_zone_id")), "contract_v3": v3,
                "uncertainty_kind": (p.get("uncertainty_basis") or {}).get("kind") if v3 else None}
         # sole-blocker test: an ENTER that was raw ENTER but not gated ENTER, which passes once its OBSERVATION-role items are removed and it is re-validated
@@ -110,9 +112,9 @@ def main():
          "overall_decision_accuracy_gated": {"value": round(n(lambda r: r["gated"] == r["reference"]) / len(per), 4), "target": "0.90 proposed, NOT an automatic replacement of the frozen protocol", "raw_value": round(n(lambda r: r["raw"] == r["reference"]) / len(per), 4)},
          "citations": {"records": len(cites), "mechanical_validity": "recorded by the validation gate per case (entailment_gates.knowledge)", "semantic_support": "scored separately, independent review required", "items_for_review": cites},
          "candidate_vs_qualified_zone": {"claims_v1_qualified_but_host_not": n(lambda r: r["claims_v1_qualified_but_host_not"]) if v3_run else NA, "threshold": "0",
-                                         "non_enter_reference_cases_naming_a_buyer_zone": [r["case_id"] for r in per if r["reference"] != "ENTER" and r["names_buyer_zone"]],
-                                         "count_historical_false_positive_candidates": n(lambda r: r["reference"] != "ENTER" and r["names_buyer_zone"]),
-                                         "note": "the owner's 'ten historical buyer-zone false positives' have no authoritative list in the repository; this count is the best reconstruction and is preserved, not claimed fixed"}}
+                                         "non_enter_reference_cases_naming_a_buyer_zone": [r["case_id"] for r in per if (not r["has_bz_ref"]) and r["model_bz_status"] == "MET"],
+                                         "count_historical_false_positive_candidates": n(lambda r: (not r["has_bz_ref"]) and r["model_bz_status"] == "MET"),
+                                         "criterion": "has_bz_ref == false AND model_bz_status (zone.broken_high) == MET, as in the frozen TL-ISSUE-002 scorer (C3 false positives); owner-confirmed list for the baseline: N01-N06, A01, A02, A03, A05 (10)", "note": "preserved, not claimed fixed"}}
     out = {"schema": "tl_issue_003.diagnostic_scores.v1", "run_dir": str(a.run_dir), "v3_run": v3_run, "metrics": m, "cases": per}
     dest = a.out or (ROOT / "artifacts" / "tl_issue_003" / ("TL_ISSUE_003_DIAGNOSTIC_SCORES_BASELINE_CHECK.json" if not v3_run else "TL_ISSUE_003_DIAGNOSTIC_SCORES.json"))
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=1))

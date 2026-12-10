@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 import tempfile
 from pathlib import Path
@@ -85,11 +86,11 @@ def reservation_simulation(rows):
         total, n = 0.0, 0
         for r in rows:
             for rnd, est in ((1, r["r1_total_input_tokens"]), (2, BOUND)):
-                rid, worst = led.reserve_call(authorization_id="TL-ISSUE-003-SIMULATION", case_key=f'{r["case_id"]}:R{rnd}', phase="scored_exam", estimated_input_tokens=est,
+                rid, worst = led.reserve_call(authorization_id="TL-ISSUE-003-SIMULATION", case_key=f'{r["case_id"]}:R{rnd}', phase="scored_exam", estimated_input_tokens=math.ceil(est * R.PROVIDER_TOKEN_SAFETY),
                                               max_output_tokens=MAX_OUT, pricing=PRICING, max_budget_usd=CAP, max_requests=MAX_CALLS)
                 total += worst
                 n += 1
-                led.settle_call(rid, usage={"prompt_tokens": est, "completion_tokens": MAX_OUT, "total_tokens": est + MAX_OUT}, pricing=PRICING, success=True)
+                led.settle_call(rid, usage={"prompt_tokens": math.ceil(est * R.PROVIDER_TOKEN_SAFETY), "completion_tokens": MAX_OUT, "total_tokens": est + MAX_OUT}, pricing=PRICING, success=True)
         errs = {}
         try:
             led.reserve_call(authorization_id="TL-ISSUE-003-SIMULATION", case_key="x:R3", phase="scored_exam", estimated_input_tokens=1, max_output_tokens=1, pricing=PRICING, max_budget_usd=CAP, max_requests=MAX_CALLS)
@@ -103,7 +104,7 @@ def reservation_simulation(rows):
         return round(total, 6), n, errs
 
 
-def dry_run(rows):
+def dry_run(rows, factor=1.0):
     """Run the live runner for real against canned responses: no socket, no key, no HTTP. Proves wiring, bound guard, citation delivered-set, output files."""
     import socket
     import contextlib
@@ -119,8 +120,8 @@ def dry_run(rows):
         calls.append([dict(m) for m in messages])   # snapshot: the runner appends to the live list after the call
         text = "\n".join(m["content"] for m in messages)
         if len(calls) == 1:
-            return env({"knowledge_requests": [{"op": "search", "query": "فيكي باترن"}]}, estimate_tokens(text)), 0.0
-        return env(v3_from_legacy(_valid_ai_payload("NO_TRADE")), estimate_tokens(text)), 0.0
+            return env({"knowledge_requests": [{"op": "search", "query": "فيكي باترن"}]}, int(estimate_tokens(text) * factor)), 0.0
+        return env(v3_from_legacy(_valid_ai_payload("NO_TRADE")), int(estimate_tokens(text) * factor)), 0.0
 
     class _Sock:
         def __enter__(self): return self
@@ -140,7 +141,7 @@ def dry_run(rows):
             mx = max(estimate_tokens("\n".join(m["content"] for m in c)) for c in calls)
             led = json.loads((out / "budget_ledger.json").read_text(encoding="utf-8"))
             return {"returncode": rc, "files": files, "calls_made": len(calls), "max_estimated_input_tokens_any_call": mx, "all_calls_within_31000": mx <= BOUND,
-                    "cases_completed": len(res["cases"]), "authorization_closed": "TL-ISSUE-003-DRYRUN-NOT-AUTHORIZED" in led.get("consumed_authorization_ids", []),
+                    "cases_completed": len(res["cases"]), "halt_reason": res.get("halt_reason"), "authorization_closed": "TL-ISSUE-003-DRYRUN-NOT-AUTHORIZED" in led.get("consumed_authorization_ids", []),
                     "second_round_tool_result_fit": [json.loads(l).get("bound_fit") for l in (out / "TL_ISSUE_003_TOOL_CALL_JOURNAL.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()], "decisions": sorted({c["gated_decision"] for c in res["cases"]})}
     finally:
         R._load_deepseek_key, R.call_deepseek_http, socket.create_connection = old
@@ -151,7 +152,7 @@ def main():
     cal = calibration()
     est_sum = sum(r["r1_total_input_tokens"] for r in rows)
     sim_total, sim_n, sim_errs = reservation_simulation(rows)
-    scale = cal["billed_over_estimated_large_requests"][2]
+    scale = R.PROVIDER_TOKEN_SAFETY
     real_worst = sum(r["r1_total_input_tokens"] * scale / 1e6 * PRICING["input_cache_miss"] + MAX_OUT / 1e6 * PRICING["output"] for r in rows) + \
         len(rows) * (BOUND * scale / 1e6 * PRICING["input_cache_miss"] + MAX_OUT / 1e6 * PRICING["output"])
     audit = {"schema": "tl_issue_003.token_audit.v1", "contract": "v3_role_aware", "model": R.MODEL_ID, "no_network": True, "cost_usd": 0.0, "input_bound": BOUND,
@@ -166,17 +167,18 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "TL_ISSUE_003_TOKEN_AUDIT.json").write_text(json.dumps(audit, ensure_ascii=False, indent=1))
     dr = dry_run(rows)
+    dr_breach = dry_run(rows, 1.25)   # provider bills 25% above the estimator: the run must halt, not continue
     bud = {"schema": "tl_issue_003.budget_preflight.v1", "no_network": True, "cost_usd": 0.0, "proposed_cap_usd": CAP,
            "config": {"input_bound_tokens": BOUND, "max_output_tokens": MAX_OUT, "max_rounds_per_case": R.MAX_ROUNDS, "max_total_calls": MAX_CALLS, "model": R.MODEL_ID, "endpoint": R.ENDPOINT,
                       "thinking": "disabled", "response_format": "json_object", "pricing_usd_per_1m_ledger_peak_no_cache": PRICING, "tool_result_json_chars_cap": R.MAX_TOOL_RESULT_JSON_CHARS},
            "exact_max_reservation_usd": {"ledger_simulation_40_calls": sim_total, "calls_simulated": sim_n, "round1_20_calls": round(sum(r["r1_worst_case_reservation_usd"] for r in rows), 6),
                                          "round2_20_calls_at_31000_bound": round(sum(r["r2_worst_case_reservation_usd_at_bound"] for r in rows), 6), "within_cap": sim_total <= CAP, "headroom_usd": round(CAP - sim_total, 6)},
-           "if_billed_tokens_exceed_estimator": {"scale_used": scale, "basis": "largest billed/estimated ratio seen on large baseline requests", "worst_case_actual_usd": round(real_worst, 6), "within_cap": real_worst <= CAP},
+           "if_billed_tokens_exceed_estimator": {"scale_used": scale, "basis": "reservation safety factor PROVIDER_TOKEN_SAFETY (baseline max observed ratio 1.079): every call is RESERVED at est x factor before it is made; billed tokens above the reservation halt the run", "worst_case_actual_usd": round(real_worst, 6), "within_cap": real_worst <= CAP},
            "baseline_for_comparison": {"preflight_estimate_usd": 0.568028, "actual_spend_usd": 0.25004, "note": "the baseline estimate assumed 4,000 round-2 growth and ignored the model's own round-1 reply; this estimate assumes round 2 at the full 31,000 bound"},
            "expected_actual_spend_usd_if_like_baseline": "about 0.25 to 0.29 (two round-2 calls, ~2,000 output tokens per call); not a guarantee",
            "ledger_safeguards_verified": sim_errs, "authorization": {"consumed_pilot_id": R.CONSUMED_PILOT_AUTH_ID, "reuse_refused_by_runner": True, "new_unique_owner_authorization_required": True,
                                                                        "required_id_pattern": "must contain 'TL-ISSUE-003' and differ from every consumed id", "ledger": "fresh budget_ledger.json in a new, empty output directory"},
-           "runner_dry_run": dr}
+           "runner_dry_run": dr, "runner_dry_run_underestimate_breach_factor_1.25": dr_breach, "provider_token_safety_factor": R.PROVIDER_TOKEN_SAFETY}
     (OUT / "TL_ISSUE_003_BUDGET_PREFLIGHT.json").write_text(json.dumps(bud, ensure_ascii=False, indent=1))
     print(json.dumps({"summary": audit["summary"]["all_r1_within_31000_by_estimator"], "r1_max": audit["summary"]["r1_tokens_max"], "calibration": cal["billed_over_estimated_large_requests"],
                       "reservation": bud["exact_max_reservation_usd"], "real_worst": bud["if_billed_tokens_exceed_estimator"], "safeguards": sim_errs, "dry_run": dr}, indent=1, ensure_ascii=False)[:3500])

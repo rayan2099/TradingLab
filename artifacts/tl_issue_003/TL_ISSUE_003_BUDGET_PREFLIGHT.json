@@ -19,17 +19,17 @@
   "tool_result_json_chars_cap": 12000
  },
  "exact_max_reservation_usd": {
-  "ledger_simulation_40_calls": 0.560395,
+  "ledger_simulation_40_calls": 0.596777,
   "calls_simulated": 40,
   "round1_20_calls": 0.276091,
   "round2_20_calls_at_31000_bound": 0.2843,
   "within_cap": true,
-  "headroom_usd": 0.039605
+  "headroom_usd": 0.003223
  },
  "if_billed_tokens_exceed_estimator": {
-  "scale_used": 1.079,
-  "basis": "largest billed/estimated ratio seen on large baseline requests",
-  "worst_case_actual_usd": 0.589134,
+  "scale_used": 1.1,
+  "basis": "reservation safety factor PROVIDER_TOKEN_SAFETY (baseline max observed ratio 1.079): every call is RESERVED at est x factor before it is made; billed tokens above the reservation halt the run",
+  "worst_case_actual_usd": 0.596774,
   "within_cap": true
  },
  "baseline_for_comparison": {
@@ -63,6 +63,7 @@
   "max_estimated_input_tokens_any_call": 30989,
   "all_calls_within_31000": true,
   "cases_completed": 20,
+  "halt_reason": null,
   "authorization_closed": true,
   "second_round_tool_result_fit": [
    {
@@ -75,5 +76,33 @@
    "ABSTAIN",
    "NO_TRADE"
   ]
- }
+ },
+ "runner_dry_run_underestimate_breach_factor_1.25": {
+  "returncode": 0,
+  "files": [
+   "PREFLIGHT_VERIFICATION.json",
+   "TL_ISSUE_003_LIVE_VALIDATION_RESULTS.json",
+   "TL_ISSUE_003_RAW_MODEL_RESPONSES.jsonl",
+   "TL_ISSUE_003_TOOL_CALL_JOURNAL.jsonl",
+   "budget_ledger.json",
+   "budget_ledger.json.lock"
+  ],
+  "calls_made": 1,
+  "max_estimated_input_tokens_any_call": 30426,
+  "all_calls_within_31000": true,
+  "cases_completed": 1,
+  "halt_reason": "RESERVATION_UNDERESTIMATE_BREACH: billed prompt_tokens 38032 > reserved 33469 (TL002-E01 R1); no further call",
+  "authorization_closed": true,
+  "second_round_tool_result_fit": [
+   {
+    "shown_chars": 1022,
+    "full_chars": 1225,
+    "note": "(tool results truncated to respect the 31,000 input bound)"
+   }
+  ],
+  "decisions": [
+   "NO_TRADE"
+  ]
+ },
+ "provider_token_safety_factor": 1.1
 }
