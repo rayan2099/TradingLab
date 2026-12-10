@@ -18,6 +18,7 @@ class Completion:
     text: str
     usage: Dict[str, Any]
     raw: Any = None
+    finish_reason: Optional[str] = "stop"
 
 
 class ModelClient(Protocol):
@@ -40,6 +41,20 @@ class ScriptedModel:
         return Completion(text, {"prompt_tokens": pt, "completion_tokens": estimate_tokens(text), "total_tokens": pt + estimate_tokens(text)})
 
 
+def _secrets_file_value(name: str) -> str:
+    """Same fallback the earlier runners use (~/.tradinglab_secrets.env). The value is returned to the caller only; never logged."""
+    from pathlib import Path
+    f = Path.home() / ".tradinglab_secrets.env"
+    if f.exists():
+        for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
+            line = line.strip()
+            if line.startswith("export "):
+                line = line[7:].strip()
+            if line.startswith(name + "="):
+                return line.split("=", 1)[1].strip().strip('"').strip("'")
+    return ""
+
+
 class ChatCompletionsClient:
     """OpenAI-compatible chat completions. Construction requires the key variable; `complete` is only reachable through BudgetedModel."""
 
@@ -48,18 +63,22 @@ class ChatCompletionsClient:
         self.name = name or model
 
     def complete(self, messages, max_output_tokens):
-        body = {"model": self.model, "messages": messages, "max_tokens": max_output_tokens, "temperature": 0.0, **self.extra}
+        body = {"model": self.model, "thinking": {"type": "disabled"}, "response_format": {"type": "json_object"}, "max_tokens": max_output_tokens, "messages": messages, **self.extra}
         if self._http is not None:
             raw = self._http(body)
         else:
-            key = os.environ.get(self.key_env, "")
+            key = os.environ.get(self.key_env, "") or _secrets_file_value(self.key_env)
             if not key:
                 raise InferenceAuthorizationError(f"no key in ${self.key_env}")
             req = urllib.request.Request(self.base_url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})
             with urllib.request.urlopen(req, timeout=180) as r:
                 raw = json.loads(r.read().decode())
-        text = (raw.get("choices") or [{}])[0].get("message", {}).get("content") or ""
-        return Completion(text, raw.get("usage") or {}, raw)
+        choice = (raw.get("choices") or [{}])[0]
+        text = choice.get("message", {}).get("content") or ""
+        finish = choice.get("finish_reason")
+        if finish != "stop":                      # truncated ("length"), filtered or missing: unusable, fail closed (the loop treats an empty reply as malformed)
+            text = ""
+        return Completion(text, raw.get("usage") or {}, raw, finish)
 
 
 class BudgetBreach(RuntimeError):
@@ -79,9 +98,12 @@ class BudgetedModel:
         self.paid = ledger is not None
         self.name = inner.name
         self.calls = 0
+        self.failures = 0
         self.spent_usd = 0.0
         self.halted: Optional[str] = None
         self.log: List[Dict[str, Any]] = []
+        self.transcript_path = None                     # set by the runner: every call's full messages and raw answer are appended here
+        self.tag: Optional[str] = None                  # current tick label, set by the loop
         if self.paid:
             ledger.bind_authorization(authorization_id=auth_id, max_budget_usd=cap_usd, max_requests=max_calls)
 
@@ -105,9 +127,13 @@ class BudgetedModel:
                 raise BudgetBreach(self.halted)
         try:
             out = self.inner.complete(messages, max_output_tokens)
-        except Exception:
+        except Exception as exc:
+            self.failures += 1
             if res_id:
                 self.ledger.settle_call(res_id, usage=None, pricing=self.pricing, success=False)
+            if self.transcript_path is not None:
+                with open(self.transcript_path, "a", encoding="utf-8") as fh:
+                    fh.write(json.dumps({"call": self.calls + 1, "tick": self.tag, "messages": messages, "transport_error": str(exc)[:300], "reserved_usd": round(worst, 6)}, ensure_ascii=False) + "\n")
             raise
         self.calls += 1
         u = out.usage or {}
@@ -115,8 +141,18 @@ class BudgetedModel:
             self.spent_usd += self.ledger.settle_call(res_id, usage=u, pricing=self.pricing, success=True)
         if int(u.get("prompt_tokens") or 0) > math.ceil(est * self.safety):
             self.halted = f"RESERVATION_UNDERESTIMATE_BREACH billed={u.get('prompt_tokens')} reserved={math.ceil(est * self.safety)}"
+        if int(u.get("completion_tokens") or 0) > max_output_tokens:
+            self.halted = f"OUTPUT_ABOVE_RESERVED_MAX billed={u.get('completion_tokens')} reserved={max_output_tokens}"
         self.log.append({"est_in": est, "reserved_usd": round(worst, 6), "usage": u})
+        if self.transcript_path is not None:
+            with open(self.transcript_path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"call": self.calls, "tick": self.tag, "messages": messages, "reply_text": out.text, "finish_reason": getattr(out, "finish_reason", None),
+                                     "usage": u, "reasoning_tokens": ((u.get("completion_tokens_details") or {}).get("reasoning_tokens")), "estimated_input_tokens": est,
+                                     "reserved_usd": round(worst, 6), "raw": out.raw}, ensure_ascii=False) + "\n")
         return out
+
+    def remaining_calls(self) -> Optional[int]:
+        return None if not self.paid else max(0, self.max_calls - self.calls - self.failures)
 
     def close(self):
         if self.paid:

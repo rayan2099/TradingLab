@@ -16,6 +16,7 @@ TOOL_MENU = {
     "market": {"call": {"tool": "market", "symbol": "AAPL", "op": "<op>", "...": "op parameters"}, "ops": {k: v["what"] for k, v in OPS.items()},
                "note": "same causal data for every symbol; frames 5, 15, 60, 1440, 10080; an answer over the size cap is refused with its size, page with n/offset/limit"},
     "knowledge": {"call": {"tool": "knowledge", "op": "search|fetch|provenance", "query": "...", "unit_id": "..."}, "note": "cite what you use by unit_id (optional [start,end] character span inside the unit); the host renders the exact passage"},
+    "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
     "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
 }
@@ -46,6 +47,12 @@ class ToolHost:
                 return {"ok": False, "error": "knowledge library not loaded in this run"}
             out = self.kt.execute([{k: v for k, v in r.items() if k != "tool"}])
             return {"ok": True, "results": out[0]["results"]}
+        if tool == "rules":
+            from atie.contract import MANDATORY_FOR_ENTER, RULE_ROLE_REGISTRY
+            rows = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "passes_enter_with": v.get("passing_status_for_enter"),
+                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER, "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
+                    for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if v.get("scope") == "V1_ENTRY"]
+            return {"ok": True, "rules": rows, "other_ids": "any other registry id may be assessed as an OBSERVATION"}
         if tool == "portfolio":
             return {"ok": True, **self.portfolio_view()}
         if tool == "journal":

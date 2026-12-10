@@ -29,6 +29,13 @@
       "scope": "scripts/v1_paper_trader.py + practice/ptdp_bridge.py causal RTH historical replay on pre-Period-B Alpaca SIP bars; long-only Bullish Fakey; SAR 1,000 (USD 266.67); <=3.0% mother_high pattern stop & <=3.0% execution risk stop; no conflicting inner SZ; confirm_close >= bz.lo; 2R engineering target; 5% drawdown halt trigger; mandatory PTDP permits; real_money=false; no unauthorized inference",
       "status": "prepared 2026-12-07 for explicit owner approval via PR review; NOT yet approved or activated",
       "real_money": false
+    },
+    {
+      "id": "atie-001",
+      "doc": "docs/atie/ATIE_001_ARCHITECTURE_AND_INTEGRATION_MAP.md",
+      "scope": "atie/ autonomous examination: chronological causal replay of authorized Alpaca SIP bars (exposed data only, DEVELOPMENT_SMOKE_TEST); the agent decides, the host fills at the next 15m bar open with gap-aware exits; USD 266.67 (SAR 1,000); long only; 1% risk incl. costs; execution stop <=3.0% (existing methodological ruling, stricter than the 5% gate ceiling); every mandatory entry rule (zone.broken_high, pattern.fakey, method.stop, zone.downtrend, zone.seller) must be evaluated, REQUIREMENTs MET and DISQUALIFIERs ABSENT; at most 3 positions; 5% drawdown halt; mandatory PTDP permits; real_money=false; paid inference only under a single-use owner authorization",
+      "status": "registered 2026-12-10 on the owner's instruction (thread message cmsg_01HQSEBXCPjGGo16mFvVNwDuAExMRhRRNydunQytdp9Tgb, authorization ATIE-001-LIVE-001) after a preflight showing it weakens no existing limit; local commit only, not pushed, so the reviewed-pull-request step in the file note is still open",
+      "real_money": false
     }
   ]
 }

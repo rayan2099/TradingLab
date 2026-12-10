@@ -6,11 +6,14 @@ import re
 
 from atie.contract import CANDLE_ID
 
+ASSESS = [{"rule_id": "zone.broken_high", "status": "MET"}, {"rule_id": "pattern.fakey", "status": "MET"}, {"rule_id": "method.stop", "status": "MET"},
+          {"rule_id": "zone.downtrend", "status": "ABSENT"}, {"rule_id": "zone.seller", "status": "ABSENT"}]
+
 PRETRADE = {
     "trend_ar": "مسار صاعد على الفاصل الأكبر حسب قراءة الوكيل",
     "zone": {"lo": 95.0, "hi": 99.0, "rule_id": "zone.broken_high", "type_ar": "منطقة مشتري", "timeframe": "يومي", "formed": "قبل أسبوعين", "state": "مختبرة",
              "state_evidence_ar": "السعر عاد للمنطقة ولمسها في الجلسة", "why_ar": "السعر الآن قريب من منطقة مشتري على اليومي، إذن نتداول من مكان وليس في الفراغ"},
-    "trigger": {"rule_id": "pattern.engulf_bull", "tf": 15, "at": None, "level": None, "candles": [], "pattern_low": None, "detail_ar": "الشمعة الأخيرة أغلقت أعلى المستوى", "relation_ar": "النموذج اكتمل داخل منطقة المشتري ويدعم الصعود"},
+    "trigger": {"rule_id": "pattern.fakey", "tf": 15, "at": None, "level": None, "candles": [], "pattern_low": None, "detail_ar": "الشمعة الأخيرة أغلقت أعلى المستوى", "relation_ar": "النموذج اكتمل داخل منطقة المشتري ويدعم الصعود"},
     "golden_rule": {"kind": "positive", "factor_ar": "إغلاق الشمعة فوق مستوى النموذج", "how_ar": "أغلق السعر أعلى المستوى على الربع ساعة، إذن تحققت الإيجابية"},
     "opposing": [{"factor_ar": "العمولة والانزلاق ينقصون من الربح", "kind": "spread", "blocking": False, "why_not_blocking_ar": "حسبناها في المخاطرة والعائد والهدف يبقى رابحا"}],
     "stop_reason_ar": "تحت قاع النموذج على الربع ساعة", "target_rationale_ar": "ضعف المخاطرة، اختيار الوكيل",
@@ -60,7 +63,7 @@ class EnterOnce:
             refs = [{"unit_id": "cvr:L1", "span": [0, 10], "claim": "zone"}] + ([{"unit_id": "not:delivered"}] if self.bad_unit else [])
             self.entered = True
             return json.dumps({**base, "entries": [{"symbol": self.symbol, "entry": entry, "stop": round(entry * 0.99, 2), "target": round(entry * 1.02, 2), "hypothesis": "h",
-                                                     "evidence_ids": ids, "knowledge_refs": refs, "rule_assessments": [{"rule_id": "pattern.engulf_bull", "status": "OBSERVED"}], "pretrade": pt}]})
+                                                     "evidence_ids": ids, "knowledge_refs": refs, "rule_assessments": ASSESS, "pretrade": pt}]})
         if self.exit_tick and self.tick == self.exit_tick and pos:
             return json.dumps({**base, "manage": [{"position_id": pos[0]["position_id"], "action": "EXIT", "reason": "plan"}]})
         if pos and self.tick == self.enter_tick + 1:
@@ -102,4 +105,4 @@ class BreakoutStub:
         pt["trigger"].update({"at": t_iso_bar, "level": round(max(x["h"] for x in self.data.closed_15m(s, b["end"])[-13:-1]), 2), "candles": [t_iso_bar], "pattern_low": stop})
         self.entries += 1
         return json.dumps({**base, "focus": [s], "entries": [{"symbol": s, "entry": entry, "stop": stop, "target": round(entry + 2 * (entry - stop), 2), "hypothesis": "breakout stub",
-                                                                 "evidence_ids": CANDLE_ID.findall(last)[:2], "rule_assessments": [{"rule_id": "pattern.engulf_bull", "status": "OBSERVED"}], "pretrade": pt}]})
+                                                                 "evidence_ids": CANDLE_ID.findall(last)[:2], "rule_assessments": ASSESS, "pretrade": pt}]})

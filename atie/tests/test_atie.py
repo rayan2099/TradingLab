@@ -49,7 +49,7 @@ class T(unittest.TestCase):
     def test_config_tighten_only(self):
         c = ATIEConfig(); validate_config(c)
         c.portfolio.risk_per_trade = 0.005; validate_config(c)
-        for field, val in (("risk_per_trade", 0.02), ("hard_drawdown", 0.10), ("max_stop_pct", 0.08), ("max_open_positions", 5), ("max_gross_exposure_pct", 2.0), ("long_only", False)):
+        for field, val in (("risk_per_trade", 0.02), ("hard_drawdown", 0.10), ("max_stop_pct", 0.04), ("max_stop_pct", 0.08), ("max_open_positions", 5), ("max_gross_exposure_pct", 2.0), ("long_only", False)):
             c = ATIEConfig(); setattr(c.portfolio, field, val)
             with self.assertRaises(ValueError, msg=field):
                 validate_config(c)
@@ -309,7 +309,7 @@ class T(unittest.TestCase):
             socket.create_connection = old
         ns = type("N", (), dict(auth_id="ATIE-001-X", model_config=None, cap_usd=1.0, max_calls=10, out=str(self.td / "o3"), accept_smoke_test=False))
         errs = R.live_guards(ns)
-        self.assertTrue(any("not registered" in e for e in errs))          # the PTDP protocol is not self-registered by this code
+        self.assertFalse(any("not registered" in e for e in errs))         # registered on the owner's 2026-12-10 instruction (see test_preflight)
         self.assertTrue(any("DEVELOPMENT_SMOKE_TEST" in e for e in errs))
 
     def test_readiness_synthetic_end_to_end_is_label_safe(self):

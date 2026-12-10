@@ -6,7 +6,9 @@ import json
 from dataclasses import asdict, dataclass, field
 from typing import Dict, Optional
 
-APPROVED = {"risk_per_trade": 0.01, "hard_drawdown": 0.05, "max_stop_pct": 0.05, "max_open_positions": 3, "leverage": 1.0}   # RISK_POLICY.md; V1 protocol (3 positions)
+# Stop distance: the repository safety ceiling is 5% (docs/RISK_POLICY.md, PTDP DEFAULT_LIMITS) but the existing methodological ruling is 3%
+# (research/RULE_CONFLICTS.md #2, core/rule_roles.py method.stop, V1 protocol). ATIE enforces the STRICTER 3%; 5% stays only as the outer PTDP gate.
+APPROVED = {"risk_per_trade": 0.01, "hard_drawdown": 0.05, "max_stop_pct": 0.03, "repository_stop_ceiling_pct": 0.05, "max_open_positions": 3, "leverage": 1.0}   # RISK_POLICY.md; V1 protocol (3 positions)
 USD_PER_SAR = 1 / 3.75
 
 
@@ -15,7 +17,7 @@ class PortfolioConfig:
     initial_capital_usd: float = round(1000 * USD_PER_SAR, 2)      # SAR 1,000, approved experimental capital
     risk_per_trade: float = 0.01                                   # approved ceiling 1%
     hard_drawdown: float = 0.05                                    # approved 5% halt, latched
-    max_stop_pct: float = 0.05                                     # approved
+    max_stop_pct: float = 0.03                                     # existing 3% methodological ruling (stricter than the 5% repository ceiling)
     max_open_positions: int = 3                                    # V1 protocol value
     max_total_open_risk_pct: float = 0.03                          # (E) implied by 3 x 1%; tighten-only
     max_gross_exposure_pct: float = 1.0                            # no leverage: cash limited (approved 1x)
@@ -36,6 +38,7 @@ class ContextConfig:
     brief_universe_rows: int = 200
     memory_decisions: int = 5
     provider_token_safety: float = 1.10
+    order_valid_minutes: int = 30                # a pending order not filled on the first bar after the decision (+ this window) expires
 
 
 @dataclass
@@ -62,7 +65,7 @@ def validate_config(c: ATIEConfig) -> None:
     errs = []
     if p.risk_per_trade > APPROVED["risk_per_trade"]: errs.append("risk_per_trade above the approved 1%")
     if p.hard_drawdown > APPROVED["hard_drawdown"]: errs.append("hard_drawdown above the approved 5%")
-    if p.max_stop_pct > APPROVED["max_stop_pct"]: errs.append("max_stop_pct above the approved 5%")
+    if p.max_stop_pct > APPROVED["max_stop_pct"]: errs.append("max_stop_pct above the existing 3% methodological ruling")
     if p.max_open_positions > APPROVED["max_open_positions"]: errs.append("max_open_positions above 3")
     if p.max_gross_exposure_pct > APPROVED["leverage"]: errs.append("gross exposure above 1x (no leverage)")
     if not p.long_only: errs.append("shorting is not approved")

@@ -158,27 +158,88 @@ def main(argv=None) -> int:
     errs = live_guards(args)
     if errs:
         print("LIVE REFUSED:\n- " + "\n- ".join(errs), file=sys.stderr); return 2
+    return live(args)
+
+
+AUTH_LIMITS = {"ATIE-001-LIVE-001": {"cap_usd": 0.50, "max_calls": 105, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5,
+                                     "universe": ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"], "model": "deepseek-flash"}}
+
+
+def live(args, client=None) -> int:
+    import socket
+    from atie import freeze as FZ
+    from atie import review_package as RP
+    lim = AUTH_LIMITS.get(args.auth_id)
     cfgm = json.loads(Path(args.model_config).read_text())
     cfg = ATIEConfig(); cfg.budget.cap_usd, cfg.budget.max_calls = args.cap_usd, args.max_calls
     cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = "DEVELOPMENT_SMOKE_TEST"
     validate_config(cfg)
-    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
-    ledger = BudgetReservationLedger(out / "budget_ledger.json")
-    client = ChatCompletionsClient(cfgm["base_url"], cfgm["model"], cfgm["key_env"], name=cfgm.get("name"))
-    model = BudgetedModel(client, ledger=ledger, auth_id=args.auth_id, cap_usd=args.cap_usd, max_calls=args.max_calls, pricing=cfg.budget.pricing_usd_per_1m,
-                          safety=cfg.context.provider_token_safety, input_bound=cfg.context.max_input_tokens_per_call)
+    bad = []
+    if lim is None:
+        bad.append("no recorded authorization limits for this id")
+    else:
+        if args.cap_usd > lim["cap_usd"] or args.max_calls > lim["max_calls"]:
+            bad.append("cap or call limit above the authorization")
+        if cfg.context.max_input_tokens_per_call > lim["max_input_tokens"] or cfg.context.max_output_tokens > lim["max_output_tokens"]:
+            bad.append("token bounds above the authorization")
+        if cfgm["model"] != lim["model"] or sorted((args.symbols or "").split(",")) != sorted(lim["universe"]) or args.sessions != lim["sessions"]:
+            bad.append("model, universe or session count differs from the authorization")
+    if bad:
+        print("LIVE REFUSED:\n- " + "\n- ".join(bad), file=sys.stderr); return 2
+    from atie.models import _secrets_file_value
+    import os
+    if client is None:
+        if not (os.environ.get(cfgm["key_env"]) or _secrets_file_value(cfgm["key_env"])):
+            print(f"LIVE REFUSED: no key in ${cfgm['key_env']}", file=sys.stderr); return 2
+        try:
+            with socket.create_connection((cfgm["base_url"].split("//")[1].split("/")[0], 443), timeout=5):
+                pass
+        except OSError as e:
+            print(f"LIVE REFUSED: network unreachable before the ledger was bound: {e}", file=sys.stderr); return 2
     syms = args.symbols.split(",")
-    from datetime import datetime
-    from zoneinfo import ZoneInfo
-    ms = lambda s: int(datetime.fromisoformat(s).replace(tzinfo=ZoneInfo("America/New_York")).timestamp() * 1000)
-    data = ReplayData(Path.home() / "TradingLab_Data" / "alpaca_sip", syms, ms(args.start) if args.start else None, ms(args.end) if args.end else None)
+    root = Path.home() / "TradingLab_Data" / "alpaca_sip"
+    full = ReplayData(root, syms)
+    win = FZ.window(full, syms, args.sessions)
+    data = ReplayData(root, syms, win["start_ms"], win["end_ms"])
+    from atie.loop import SYSTEM
+    from atie.tools import TOOL_MENU
     from core.knowledge_library import load_library
     lib = load_library(Path.home() / "TradingLab_Data" / "knowledge_library")
+    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
+    public = {k: v for k, v in cfgm.items() if k != "key_env"}
+    freeze = FZ.write_freeze(out, cfg_json=cfg.to_json(), model_cfg_public=public, auth={"id": args.auth_id, **lim}, symbols=syms, win=win, system_prompt=SYSTEM, tool_menu=TOOL_MENU,
+                             novelty=novelty_audit.audit()["classification"])
+    print("FROZEN", json.dumps({"window": win["dates"], "freeze_sha256": freeze["freeze_file_sha256"], "git": freeze["git"]["head"]}))
+    ledger = BudgetReservationLedger(out / "budget_ledger.json")
+    client = client or ChatCompletionsClient(cfgm["base_url"], cfgm["model"], cfgm["key_env"], name=cfgm.get("name"))
+    model = BudgetedModel(client, ledger=ledger, auth_id=args.auth_id, cap_usd=args.cap_usd, max_calls=args.max_calls, pricing=cfg.budget.pricing_usd_per_1m,
+                          safety=cfg.context.provider_token_safety, input_bound=cfg.context.max_input_tokens_per_call)
+    model.transcript_path = out / "transcripts.jsonl"
+    gate = Gate(ReportStore(out / "ptdp"))
+    ex = Examination(cfg, data, lib, model, out, gate)
     try:
-        run_and_report(cfg, data, lib, model, out / "run", Gate(ReportStore(out / "ptdp")), max_ticks=args.max_ticks, label="LIVE_MODEL_DEVELOPMENT_SMOKE_TEST", inference_cost=model.spent_usd)
+        res = ex.run()
     finally:
         model.close()
+    perf_report = run_report(cfg, data, ex, res, model, out, win)
+    pkg = RP.build(out, data, cfg, win, model, ex, res, json.loads((out / "budget_ledger.json").read_text()))
+    print(json.dumps({"loop": res, "performance": perf_report["performance"], "cost": {k: pkg["cost"][k] for k in ("actual_calls_billed", "ledger_committed_usd", "remaining_budget_usd", "ticks_completed", "ticks_planned")}}, indent=1, default=str))
     return 0
+
+
+def run_report(cfg, data, ex, res, model, out: Path, win) -> Dict[str, Any]:
+    init = cfg.portfolio.initial_capital_usd
+    perf = M.performance(ex.account, ex.equity_curve, init, model.spent_usd)
+    shapes = M.agent_trade_shapes(ex.account)
+    report = {"schema": "atie.results.v1", "label": "LIVE_MODEL_DEVELOPMENT_SMOKE_TEST", "run_class": cfg.run_class, "model": model.name, "window": win["dates"], "loop": res, "performance": perf,
+              "baselines": {"cash": {"return_pct": 0.0}, "buy_and_hold": M.buy_and_hold(data, init, cfg.portfolio.costs),
+                            "random_matched": M.random_matched(data, shapes, init, cfg.portfolio.risk_per_trade, cfg.portfolio.costs, reps=200, seed=7)},
+              **M.autonomy_intelligence(ex.stats, ex.ticks, ex.citations, ex.human_interventions),
+              "verdict_rules": ["Development smoke test on exposed data: no out-of-sample, generalization or profitability claim.", "P&L is not the primary evaluation."]}
+    (out / "citations.json").write_text(json.dumps(ex.citations, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out / "equity_curve.json").write_text(json.dumps(ex.equity_curve), encoding="utf-8")
+    (out / "ATIE_001_RESULTS.json").write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    return report
 
 
 if __name__ == "__main__":

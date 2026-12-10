@@ -26,6 +26,10 @@ CANDLE_ID = re.compile(r"\b(?:5m|15m|60m):\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\b|\b1d:\
 FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.S)
 
 
+# Rules the existing registry (core/rule_roles.py, V1 entry scope) requires to be listed for ENTER. Derived, not invented here.
+MANDATORY_FOR_ENTER = tuple(sorted(rid for rid, v in RULE_ROLE_REGISTRY.items() if v.get("must_be_listed_for_enter") and v.get("scope") == "V1_ENTRY"))
+
+
 class ContractError(ValueError):
     pass
 
@@ -134,6 +138,10 @@ def check_assessments(items: Optional[List[Dict[str, Any]]]) -> Tuple[List[Dict[
 def entry_blockers(rows: List[Dict[str, Any]]) -> List[str]:
     """Role semantics for ENTER, from what the model itself asserted. The host adds nothing: no assessed rule means no ENTER."""
     out = []
+    listed = {r["rule_id"] for r in rows}
+    for rid in MANDATORY_FOR_ENTER:
+        if rid not in listed:
+            out.append(f"mandatory {RULE_ROLE_REGISTRY[rid]['role']} {rid} was not evaluated; an omitted rule never passes")
     if not any(r["status"] in ("MET", "OBSERVED") for r in rows):
         out.append("no rule assessed MET or OBSERVED: the model cited nothing that supports the entry")
     for r in rows:

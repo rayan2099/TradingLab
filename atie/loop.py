@@ -33,7 +33,8 @@ B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS 
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
 pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"ISO end time of a closed 15m bar",level,candles:["ISO end times"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
-Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 5%, at most 3 positions, 5% drawdown halt, long only, no leverage.
+Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage.
+ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
 Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA."""
 
 
@@ -67,6 +68,7 @@ class Examination:
         self.halt_reason: Optional[str] = None
         self.max_ticks = max_ticks
         self.human_interventions = 0
+        self.planned_ticks = 0
         self.halted_at: Optional[int] = None
         self._closed_seen = 0
         self.citations: List[Dict[str, Any]] = []
@@ -81,12 +83,22 @@ class Examination:
                 "closed_trades": len(self.account.closed_trades),
                 "limits": {"risk_per_trade": self.cfg.portfolio.risk_per_trade, "max_open_positions": self.cfg.portfolio.max_open_positions, "hard_drawdown": self.cfg.portfolio.hard_drawdown, "max_stop_pct": self.cfg.portfolio.max_stop_pct}}
 
-    def brief(self, t: int) -> str:
+    def tool_round_cap(self, n: int) -> int:
+        """Budget pacing, disclosed to the agent in the brief: spread the authorized call allowance over the planned ticks (10% held back for repairs) so the
+        examination reaches its last tick instead of spending everything early. Offline (unpaid) runs are not paced."""
+        cx, rem = self.cfg.context, getattr(self.model, "remaining_calls", lambda: None)()
+        if rem is None or not self.planned_ticks:
+            return cx.max_tool_rounds
+        rem_ticks = max(1, self.planned_ticks - (n - 1))
+        allowed = max(2, int(rem * 0.9 // rem_ticks))
+        return max(0, min(cx.max_tool_rounds, allowed - 1))
+
+    def brief(self, t: int, rounds: Optional[int] = None) -> str:
         held = {p["symbol"] for p in self.account.positions.values()} | set(self.pending_entries)
         mem = [{"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")} for d in self.journal.recent("decision", self.cfg.context.memory_decisions)]
         b = {"tick_et": iso_et(t), "portfolio": self.portfolio_view(), "memory": mem,
              "universe_overview": {"selection_by_host": "none; alphabetical; neutral measures only", "rows": universe_overview(self.data, t, held, self.cfg.context.brief_universe_rows)},
-             "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
+             "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds if rounds is None else rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
                                              "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
         return json.dumps(b, ensure_ascii=False, separators=(",", ":"))
 
@@ -95,10 +107,13 @@ class Examination:
         out, cx = TickOutcome(t, "no_decision"), self.cfg.context
         ep = C.Episode()
         tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep)
-        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t)}]
+        rounds_cap = self.tool_round_cap(n)
+        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t, rounds_cap)}]
         repaired = False
-        for rnd in range(cx.max_tool_rounds + 2):
-            force = rnd >= cx.max_tool_rounds + 1
+        if hasattr(self.model, "tag"):
+            self.model.tag = iso_et(t)
+        for rnd in range(rounds_cap + 2):
+            force = rnd >= rounds_cap + 1
             if force:
                 msgs.append({"role": "user", "content": "TOOL_ROUNDS_EXHAUSTED: reply with your decision JSON now (form B)."})
             try:
@@ -228,6 +243,11 @@ class Examination:
         pend = self.pending_entries.get(sym)
         if pend is not None and b["t"] >= pend["decided_ms"]:
             del self.pending_entries[sym]
+            if b["t"] - pend["decided_ms"] > self.cfg.context.order_valid_minutes * 60_000:
+                self.stats["orders_expired"] += 1
+                self.journal.append("order_expired", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "decided": iso_et(pend["decided_ms"])})
+                pend = None
+        if pend is not None and b["t"] >= pend["decided_ms"]:
             try:
                 pos = self.account.open_long(sym, b["o"], pend["stop"], pend["target"], iso_et(b["t"]), permit=pend["permit"])
                 pos["hypothesis"] = pend["hypothesis"]
@@ -257,6 +277,9 @@ class Examination:
     # ------------------------------------------------------------------ main loop
     def run(self) -> Dict[str, Any]:
         n_ticks = 0
+        self.planned_ticks = sum(1 for e in self.data.event_times if is_tick(e, self.cfg.context.tick_minutes))
+        if self.max_ticks is not None:
+            self.planned_ticks = min(self.planned_ticks, self.max_ticks)
         self.journal.append("start", {"config": json.loads(self.cfg.to_json()), "model": self.model.name, "run_class": self.cfg.run_class, "events": len(self.data.event_times)})
         for t in self.data.event_times:
             for sym, b in self.data.bars_ending_at(t):
@@ -274,6 +297,7 @@ class Examination:
             n_ticks += 1
             o = self.run_tick(t, n_ticks)
             self.ticks.append(o)
+            self.journal.append("tick", {"tick": iso_et(t), "n": n_ticks, "kind": o.kind, "calls": o.calls, "tool_rounds": o.tool_rounds, "notes": o.notes})
             self.stats["model_calls"] += o.calls
         last_t = self.data.event_times[-1] if self.data.event_times else 0
         for pos in list(self.account.positions.values()):                      # flat at the end, flagged

@@ -109,7 +109,7 @@ def assemble(*, report_id: str, protocol: str, symbol: str, plan: Dict[str, Any]
         "entry_trigger": {"rule_id": rid, "timeframe": f"{tg['tf']}m", "at": tg["at"], "level": tg["level"], "description_ar": f"{name} {tfs}. {tg['detail_ar']}"},
         "patterns": [{"rule_id": rid, "name_ar": name, "timeframe": f"{tg['tf']}m", "candles": list(tg["candles"]), "levels": {"line": tg["level"], "pattern_low": tg["pattern_low"]},
                       "confirm_level": tg["level"], "invalidation_level": tg["pattern_low"], "volume_ar": tg.get("volume_ar") or T.VOLUME_NOTE_AR, "relation_to_htf_ar": tg["relation_ar"]}],
-        "confluence_ar": pt.get("confluence_ar") or "نموذج واحد حسب تحليل الوكيل",
+        "confluence_ar": pt.get("confluence_ar") or "لم يذكر الوكيل تقاطعا آخر",
         "opposing_evidence": opp,
         "execution_plan": {"capital": round(equity, 4), "orders": [{"price": entry, "qty": qty if qty > 0 else 0.0, "type": "next_open", "validity_ar": "أمر واحد عند فتح الشمعة التالية"}],
                            "allocation_rationale_ar": "", "cancel_conditions_ar": f"نلغي إذا فتح السعر تحت {stop:.2f} أو انتهت صلاحية الفرصة"},
