@@ -1,0 +1,445 @@
+{
+  "schema": "tradinglab.inference_budget_ledger.v2",
+  "active_authorization_id": null,
+  "consumed_authorization_ids": [
+    "TL-ISSUE-002-LIVE-PILOT-20261210-001"
+  ],
+  "max_budget_usd": 0.6,
+  "max_requests": 40,
+  "phase_request_caps": {},
+  "reserved_usd": 0.0,
+  "committed_usd": 0.2500398,
+  "requests_reserved": 0,
+  "requests_committed": 22,
+  "phase_counts": {
+    "preflight": 0,
+    "scored_exam": 22,
+    "retry": 0
+  },
+  "phase_reserved": {
+    "preflight": 0,
+    "scored_exam": 0,
+    "retry": 0
+  },
+  "reservations": {},
+  "entries": [
+    {
+      "reservation_id": "res_d629ca8f37fe",
+      "case_key": "TL002-E01:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141108,
+      "settled_usd": 0.0130635,
+      "usage": {
+        "prompt_tokens": 32569,
+        "completion_tokens": 2744,
+        "total_tokens": 35313,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 31929
+      },
+      "settled_at_utc": "2026-12-10T06:38:48.976712+00:00"
+    },
+    {
+      "reservation_id": "res_f01f1fd237ef",
+      "case_key": "TL002-E02:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141321,
+      "settled_usd": 0.012219,
+      "usage": {
+        "prompt_tokens": 32614,
+        "completion_tokens": 2029,
+        "total_tokens": 34643,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 31974
+      },
+      "settled_at_utc": "2026-12-10T06:38:59.288148+00:00"
+    },
+    {
+      "reservation_id": "res_a49e61cc79a6",
+      "case_key": "TL002-E03:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141318,
+      "settled_usd": 0.0129879,
+      "usage": {
+        "prompt_tokens": 32873,
+        "completion_tokens": 2605,
+        "total_tokens": 35478,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 32233
+      },
+      "settled_at_utc": "2026-12-10T06:39:13.446749+00:00"
+    },
+    {
+      "reservation_id": "res_1deb1fbc04b7",
+      "case_key": "TL002-E04:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0125247,
+      "settled_usd": 0.0108849,
+      "usage": {
+        "prompt_tokens": 25907,
+        "completion_tokens": 2594,
+        "total_tokens": 28501,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 25267
+      },
+      "settled_at_utc": "2026-12-10T06:39:26.591567+00:00"
+    },
+    {
+      "reservation_id": "res_589857966df9",
+      "case_key": "TL002-E05:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0140514,
+      "settled_usd": 0.0118506,
+      "usage": {
+        "prompt_tokens": 31994,
+        "completion_tokens": 1877,
+        "total_tokens": 33871,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 31354
+      },
+      "settled_at_utc": "2026-12-10T06:39:41.592559+00:00"
+    },
+    {
+      "reservation_id": "res_c87ffb9ae192",
+      "case_key": "TL002-E06:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0140727,
+      "settled_usd": 0.0123609,
+      "usage": {
+        "prompt_tokens": 32371,
+        "completion_tokens": 2208,
+        "total_tokens": 34579,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 31731
+      },
+      "settled_at_utc": "2026-12-10T06:39:53.225742+00:00"
+    },
+    {
+      "reservation_id": "res_5af9316a58ae",
+      "case_key": "TL002-E07:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.013596,
+      "settled_usd": 0.0091962,
+      "usage": {
+        "prompt_tokens": 30398,
+        "completion_tokens": 64,
+        "total_tokens": 30462,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 29758
+      },
+      "settled_at_utc": "2026-12-10T06:39:54.875029+00:00"
+    },
+    {
+      "reservation_id": "res_2a4fae35e699",
+      "case_key": "TL002-E07:R2",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0142263,
+      "settled_usd": 0.0125916,
+      "usage": {
+        "prompt_tokens": 31996,
+        "completion_tokens": 2494,
+        "total_tokens": 34490,
+        "prompt_tokens_details": {
+          "cached_tokens": 30336
+        },
+        "prompt_cache_hit_tokens": 30336,
+        "prompt_cache_miss_tokens": 1660
+      },
+      "settled_at_utc": "2026-12-10T06:40:07.889751+00:00"
+    },
+    {
+      "reservation_id": "res_1ca45d255961",
+      "case_key": "TL002-N01:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0142092,
+      "settled_usd": 0.0126219,
+      "usage": {
+        "prompt_tokens": 32869,
+        "completion_tokens": 2301,
+        "total_tokens": 35170,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 32229
+      },
+      "settled_at_utc": "2026-12-10T06:40:19.050282+00:00"
+    },
+    {
+      "reservation_id": "res_971f9e07e8a0",
+      "case_key": "TL002-N02:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141714,
+      "settled_usd": 0.0125775,
+      "usage": {
+        "prompt_tokens": 32677,
+        "completion_tokens": 2312,
+        "total_tokens": 34989,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 32037
+      },
+      "settled_at_utc": "2026-12-10T06:40:31.411562+00:00"
+    },
+    {
+      "reservation_id": "res_defdec59c242",
+      "case_key": "TL002-N03:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141861,
+      "settled_usd": 0.0123702,
+      "usage": {
+        "prompt_tokens": 33354,
+        "completion_tokens": 1970,
+        "total_tokens": 35324,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 32714
+      },
+      "settled_at_utc": "2026-12-10T06:40:41.951507+00:00"
+    },
+    {
+      "reservation_id": "res_4fe52709be8d",
+      "case_key": "TL002-N04:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141351,
+      "settled_usd": 0.0122733,
+      "usage": {
+        "prompt_tokens": 32647,
+        "completion_tokens": 2066,
+        "total_tokens": 34713,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 32007
+      },
+      "settled_at_utc": "2026-12-10T06:40:52.370098+00:00"
+    },
+    {
+      "reservation_id": "res_0ee82716a2f9",
+      "case_key": "TL002-N05:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0136542,
+      "settled_usd": 0.0122994,
+      "usage": {
+        "prompt_tokens": 31270,
+        "completion_tokens": 2432,
+        "total_tokens": 33702,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 30630
+      },
+      "settled_at_utc": "2026-12-10T06:41:05.490588+00:00"
+    },
+    {
+      "reservation_id": "res_fd05faa0de9e",
+      "case_key": "TL002-N06:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0137298,
+      "settled_usd": 0.0125175,
+      "usage": {
+        "prompt_tokens": 30561,
+        "completion_tokens": 2791,
+        "total_tokens": 33352,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 29921
+      },
+      "settled_at_utc": "2026-12-10T06:41:19.662608+00:00"
+    },
+    {
+      "reservation_id": "res_da8f469d4212",
+      "case_key": "TL002-N07:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141234,
+      "settled_usd": 0.012393,
+      "usage": {
+        "prompt_tokens": 32238,
+        "completion_tokens": 2268,
+        "total_tokens": 34506,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 31598
+      },
+      "settled_at_utc": "2026-12-10T06:41:31.329635+00:00"
+    },
+    {
+      "reservation_id": "res_51e5f2f3abb9",
+      "case_key": "TL002-A01:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.013449,
+      "settled_usd": 0.0115536,
+      "usage": {
+        "prompt_tokens": 29424,
+        "completion_tokens": 2272,
+        "total_tokens": 31696,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 28784
+      },
+      "settled_at_utc": "2026-12-10T06:41:43.228713+00:00"
+    },
+    {
+      "reservation_id": "res_cb7bd3723ac2",
+      "case_key": "TL002-A02:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.013839,
+      "settled_usd": 0.011598,
+      "usage": {
+        "prompt_tokens": 31152,
+        "completion_tokens": 1877,
+        "total_tokens": 33029,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 30512
+      },
+      "settled_at_utc": "2026-12-10T06:41:53.362583+00:00"
+    },
+    {
+      "reservation_id": "res_3cb1e3c98286",
+      "case_key": "TL002-A03:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0141255,
+      "settled_usd": 0.0123942,
+      "usage": {
+        "prompt_tokens": 32742,
+        "completion_tokens": 2143,
+        "total_tokens": 34885,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 32102
+      },
+      "settled_at_utc": "2026-12-10T06:42:04.723178+00:00"
+    },
+    {
+      "reservation_id": "res_208199f2b7c3",
+      "case_key": "TL002-A04:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0131061,
+      "settled_usd": 0.0107853,
+      "usage": {
+        "prompt_tokens": 28203,
+        "completion_tokens": 1937,
+        "total_tokens": 30140,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 27563
+      },
+      "settled_at_utc": "2026-12-10T06:42:14.927396+00:00"
+    },
+    {
+      "reservation_id": "res_2003a609a0cd",
+      "case_key": "TL002-A05:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0137658,
+      "settled_usd": 0.0121293,
+      "usage": {
+        "prompt_tokens": 31611,
+        "completion_tokens": 2205,
+        "total_tokens": 33816,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 30971
+      },
+      "settled_at_utc": "2026-12-10T06:42:26.029829+00:00"
+    },
+    {
+      "reservation_id": "res_19524f6b6922",
+      "case_key": "TL002-A06:R1",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.0089001,
+      "settled_usd": 0.003447,
+      "usage": {
+        "prompt_tokens": 11334,
+        "completion_tokens": 39,
+        "total_tokens": 11373,
+        "prompt_tokens_details": {
+          "cached_tokens": 640
+        },
+        "prompt_cache_hit_tokens": 640,
+        "prompt_cache_miss_tokens": 10694
+      },
+      "settled_at_utc": "2026-12-10T06:42:27.851515+00:00"
+    },
+    {
+      "reservation_id": "res_1e59992ed0c7",
+      "case_key": "TL002-A06:R2",
+      "phase": "scored_exam",
+      "success": true,
+      "worst_usd": 0.009411,
+      "settled_usd": 0.005925,
+      "usage": {
+        "prompt_tokens": 12594,
+        "completion_tokens": 1789,
+        "total_tokens": 14383,
+        "prompt_tokens_details": {
+          "cached_tokens": 11264
+        },
+        "prompt_cache_hit_tokens": 11264,
+        "prompt_cache_miss_tokens": 1330
+      },
+      "settled_at_utc": "2026-12-10T06:42:37.963235+00:00"
+    }
+  ]
+}
