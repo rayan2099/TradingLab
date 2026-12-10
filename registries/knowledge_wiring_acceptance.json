@@ -3528,7 +3528,7 @@
  },
  "prompt_delivery": {
   "units_in_model_request": 7,
-  "request_prompt_chars": 42249,
+  "request_prompt_chars": 47040,
   "units_outside_the_47_rule_registry": 7,
   "by_source": {
    "cvr": 5,
@@ -3541,8 +3541,8 @@
   "units_whose_exact_text_is_in_the_request": 7,
   "all_units_exact": true,
   "prompt_chars_default": 13924,
-  "request_chars_with_knowledge": 42249,
-  "estimated_input_tokens_with_knowledge": 17444,
+  "request_chars_with_knowledge": 47040,
+  "estimated_input_tokens_with_knowledge": 19360,
   "max_input_tokens": 9000,
   "omitted_unit_ids_count": 10,
   "v1_fixed_bundle_rules_before": 11,
@@ -3698,7 +3698,7 @@
  },
  "request_channel": {
   "calls_to_model": 2,
-  "decision_parsed": "ENTER",
+  "decision_parsed": "ABSTAIN",
   "valid_schema": true,
   "units_served_on_request": 12,
   "units_exact_text": 12,
@@ -3715,7 +3715,7 @@
    "UNCLASSIFIED"
   ],
   "units_outside_47_rules": 12,
-  "first_prompt_identical_to_frozen_plus_protocol": true,
+  "first_prompt_identical_to_frozen_plus_protocol": false,
   "refuses_unmetered_extra_round_by_default": true
  },
  "live_agent_default": {

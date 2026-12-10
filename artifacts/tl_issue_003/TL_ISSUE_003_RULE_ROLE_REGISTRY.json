@@ -1,0 +1,1030 @@
+{
+ "schema": "tl_issue_003.rule_role_registry.v1",
+ "contract": "v3_role_aware",
+ "rules": {
+  "candle.gap_down_buy": {
+   "rule_id": "candle.gap_down_buy",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "شمعة شرائية ذات فجوة سفلية"
+  },
+  "candle.gap_up_sell": {
+   "rule_id": "candle.gap_up_sell",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "شمعة بيعية ذات فجوة علوية"
+  },
+  "candle.prominent_buy": {
+   "rule_id": "candle.prominent_buy",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الشمعة الشرائية البارزة"
+  },
+  "candle.sell": {
+   "rule_id": "candle.sell",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الشمعة البيعية"
+  },
+  "method.auction": {
+   "rule_id": "method.auction",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "شموع المزاد"
+  },
+  "method.confluence": {
+   "rule_id": "method.confluence",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "النظرة الشمولية"
+  },
+  "method.entry": {
+   "rule_id": "method.entry",
+   "role": "REQUIREMENT",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "always",
+   "required_evidence": "PAT-FAKEY-1 confirm_close",
+   "question": "Is the entry taken only after the pattern completed?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "MET",
+    "NOT_MET"
+   ],
+   "passing_status_for_enter": "MET",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الدخول بعد الاكتمال"
+  },
+  "method.gap_shape": {
+   "rule_id": "method.gap_shape",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الفجوات في نماذج الشموع"
+  },
+  "method.management": {
+   "rule_id": "method.management",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "جودة الصفقات"
+  },
+  "method.news_gap": {
+   "rule_id": "method.news_gap",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الفجوة السفلية الطويلة"
+  },
+  "method.stop": {
+   "rule_id": "method.stop",
+   "role": "REQUIREMENT",
+   "must_be_listed_for_enter": true,
+   "authority": "ENGINEERING_READING_OPEN_POINT",
+   "scope": "V1_ENTRY",
+   "applicability": "always; the stop at the pattern low is teacher-derived, the 3% ceiling is an owner engineering restriction",
+   "required_evidence": "PAT-FAKEY-1 observed_low and confirm_close",
+   "question": "Is the stop at the pattern low and no more than 3% away?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "MET",
+    "NOT_MET"
+   ],
+   "passing_status_for_enter": "MET",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "وقف الخسارة"
+  },
+  "method.stop5": {
+   "rule_id": "method.stop5",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "حد 5% في الدرس الرابع"
+  },
+  "method.threshold": {
+   "rule_id": "method.threshold",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "مرونة النسبة"
+  },
+  "pattern.above_sell": {
+   "rule_id": "pattern.above_sell",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الإغلاق أعلى شمعة بيعية"
+  },
+  "pattern.below_buy": {
+   "rule_id": "pattern.below_buy",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الإغلاق أدنى شمعة شرائية"
+  },
+  "pattern.broken_buy": {
+   "rule_id": "pattern.broken_buy",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "كسر الشرائية ثم الإغلاق أعلاها"
+  },
+  "pattern.div_bear": {
+   "rule_id": "pattern.div_bear",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الدايفرجنس السلبي"
+  },
+  "pattern.div_bull": {
+   "rule_id": "pattern.div_bull",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الدايفرجنس الإيجابي"
+  },
+  "pattern.doji_bear": {
+   "rule_id": "pattern.doji_bear",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الدوجي البيعية"
+  },
+  "pattern.doji_bull": {
+   "rule_id": "pattern.doji_bull",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الدوجي الشرائية"
+  },
+  "pattern.engulf_bear": {
+   "rule_id": "pattern.engulf_bear",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الابتلاعية البيعية"
+  },
+  "pattern.engulf_bull": {
+   "rule_id": "pattern.engulf_bull",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الابتلاعية الشرائية"
+  },
+  "pattern.failed_bear": {
+   "rule_id": "pattern.failed_bear",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "فشل الابتلاعية البيعية"
+  },
+  "pattern.fakey": {
+   "rule_id": "pattern.fakey",
+   "role": "REQUIREMENT",
+   "must_be_listed_for_enter": true,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "always",
+   "required_evidence": "PAT-FAKEY-1 (mother, inside bar, break, close above the mother high)",
+   "question": "Is the bullish fakey complete (closed strictly above the mother high)?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "MET",
+    "NOT_MET"
+   ],
+   "passing_status_for_enter": "MET",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الفيكي باترن"
+  },
+  "pattern.false_break": {
+   "rule_id": "pattern.false_break",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الكسر الوهمي"
+  },
+  "pattern.false_breakout": {
+   "rule_id": "pattern.false_breakout",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الاختراق الوهمي"
+  },
+  "pattern.inside": {
+   "rule_id": "pattern.inside",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الإنسايد بار"
+  },
+  "pattern.pin": {
+   "rule_id": "pattern.pin",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "البين بار"
+  },
+  "pattern.shooting": {
+   "rule_id": "pattern.shooting",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الشهاب الساقط"
+  },
+  "scanner.workflow": {
+   "rule_id": "scanner.workflow",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "تصميم الشاشة"
+  },
+  "volume.above": {
+   "rule_id": "volume.above",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الإغلاق أعلى شمعة كميات"
+  },
+  "volume.below": {
+   "rule_id": "volume.below",
+   "role": "DISQUALIFIER",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "after a rise, a close below a volume candle",
+   "required_evidence": "VOL-n",
+   "question": "After a rise, did price close below a volume candle?",
+   "allowed_statuses": [
+    "ABSENT",
+    "INSUFFICIENT",
+    "PRESENT"
+   ],
+   "passing_status_for_enter": "ABSENT",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "الإغلاق أدنى شمعة كميات"
+  },
+  "volume.cause": {
+   "rule_id": "volume.cause",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "سبب تكون الكميات"
+  },
+  "volume.definition": {
+   "rule_id": "volume.definition",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "his volume candle is a visual comparison with earlier candles, with no numeric class; it supports a zone, it is not independently an entry condition",
+   "required_evidence": "VOL-n",
+   "question": "Is there a visibly high volume candle?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "شمعة الكميات"
+  },
+  "volume.high": {
+   "rule_id": "volume.high",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "قمة شمعة الكميات"
+  },
+  "volume.range": {
+   "rule_id": "volume.range",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "التداول داخل شمعة الكميات"
+  },
+  "zone.broken_high": {
+   "rule_id": "zone.broken_high",
+   "role": "REQUIREMENT",
+   "must_be_listed_for_enter": true,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "always for the long fakey entry",
+   "required_evidence": "zone BZ-n with broken_at, departed_at and htf_retested; the completed pattern's retest",
+   "question": "Did the completed pattern retest an intact broken-high zone after its breakout?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "MET",
+    "NOT_MET"
+   ],
+   "passing_status_for_enter": "MET",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "القمة المخترقة"
+  },
+  "zone.broken_low": {
+   "rule_id": "zone.broken_low",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "القاع المكسور"
+  },
+  "zone.buyer": {
+   "rule_id": "zone.buyer",
+   "role": "REQUIREMENT",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "always",
+   "required_evidence": "BZ-n",
+   "question": "Is there a buyer-side zone permitting a long?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "MET",
+    "NOT_MET"
+   ],
+   "passing_status_for_enter": "MET",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "مناطق صناع السوق لصالح الشراء"
+  },
+  "zone.current": {
+   "rule_id": "zone.current",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "المنطقة الحالية"
+  },
+  "zone.downtrend": {
+   "rule_id": "zone.downtrend",
+   "role": "DISQUALIFIER",
+   "must_be_listed_for_enter": true,
+   "authority": "OWNER_ENGINEERING_RESTRICTION",
+   "scope": "V1_ENTRY",
+   "applicability": "daily and 60m frames only (D-116 operational definition, not a teacher rule)",
+   "required_evidence": "htf_structure daily_trend and h1_trend",
+   "question": "Is the daily or 60m chart in a downtrend?",
+   "allowed_statuses": [
+    "ABSENT",
+    "INSUFFICIENT",
+    "PRESENT"
+   ],
+   "passing_status_for_enter": "ABSENT",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "المسار الهابط"
+  },
+  "zone.fib": {
+   "rule_id": "zone.fib",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "تصحيحات فيبوناتشي"
+  },
+  "zone.opposite": {
+   "rule_id": "zone.opposite",
+   "role": "REQUIREMENT",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "when price has returned to an earlier buyer zone",
+   "required_evidence": "BZ-n",
+   "question": "Has price returned to an earlier buyer zone?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "MET",
+    "NOT_MET"
+   ],
+   "passing_status_for_enter": "MET",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "المنطقة المقابلة"
+  },
+  "zone.prior_high": {
+   "rule_id": "zone.prior_high",
+   "role": "DISQUALIFIER",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "entry price inside an unbroken previous-high zone",
+   "required_evidence": "SZ-n kind prior_high",
+   "question": "Is the entry price inside an unbroken previous-high zone? A distant previous high is ABSENT.",
+   "allowed_statuses": [
+    "ABSENT",
+    "INSUFFICIENT",
+    "PRESENT"
+   ],
+   "passing_status_for_enter": "ABSENT",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "القمة السابقة"
+  },
+  "zone.prior_low": {
+   "rule_id": "zone.prior_low",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "OUTSIDE_V1_ENTRY",
+   "applicability": "not evaluated by the V1 long fakey entry; may be listed as an observation only",
+   "required_evidence": "any",
+   "question": "",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "القاع السابق"
+  },
+  "zone.seller": {
+   "rule_id": "zone.seller",
+   "role": "DISQUALIFIER",
+   "must_be_listed_for_enter": true,
+   "authority": "OWNER_ENGINEERING_RESTRICTION",
+   "scope": "V1_ENTRY",
+   "applicability": "a seller zone obstructs the entry (the 2R clearance is an owner engineering policy)",
+   "required_evidence": "SZ-n and opposing_facts",
+   "question": "Is a seller zone obstructing this entry: entry inside it, it overlaps the buyer zone, or it is nearer than 2R? A seller zone farther away is ABSENT.",
+   "allowed_statuses": [
+    "ABSENT",
+    "INSUFFICIENT",
+    "PRESENT"
+   ],
+   "passing_status_for_enter": "ABSENT",
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "مناطق صناع السوق لصالح البيع"
+  },
+  "zone.uptrend": {
+   "rule_id": "zone.uptrend",
+   "role": "OBSERVATION",
+   "must_be_listed_for_enter": false,
+   "authority": "TEACHER_DERIVED",
+   "scope": "V1_ENTRY",
+   "applicability": "context only",
+   "required_evidence": "htf_structure",
+   "question": "Are there higher highs and higher lows?",
+   "allowed_statuses": [
+    "INSUFFICIENT",
+    "NA",
+    "NOT_OBSERVED",
+    "OBSERVED"
+   ],
+   "passing_status_for_enter": null,
+   "source": {
+    "document": "Pasted markdown(20261128-221140).md",
+    "locator": null
+   },
+   "term": "المسار الصاعد"
+  }
+ }
+}

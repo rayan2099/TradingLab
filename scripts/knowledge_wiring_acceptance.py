@@ -184,7 +184,9 @@ def main():
     # ---- F info outside the 47 rules reaches the actual model request (real provider path, offline transport)
     from core.ai_decision_provider import AIDecisionProvider, OfflineReplayTransport, V1_METHODOLOGY_RULE_IDS, build_ai_prompt, estimate_tokens, PROPOSED_INFERENCE_SPEC
     from core.deterministic_engine import evaluate_v1_setup
-    from core.test_ai_decision_provider import _envelope, _valid_ai_payload
+    from core.test_ai_decision_provider import _envelope, _valid_ai_payload as _legacy_payload
+    from core.role_aware_fixtures import v3_from_legacy
+    _valid_ai_payload = lambda d: v3_from_legacy(_legacy_payload(d))   # TL-ISSUE-003: developed path answers in the role-aware contract
     from core.test_v1_integration import _build_synthetic_fakey_market
     mkt, cutoff = _build_synthetic_fakey_market("SYN_ACC")
     frames = mkt.causal_frames(cutoff)

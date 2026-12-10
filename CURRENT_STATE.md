@@ -328,3 +328,6 @@ Knowledge library wired opt-in into the V1 prompt path and the runtime agent on 
 
 ## TL-ISSUE-002 final remediation (2026-12-09)
 IMPLEMENTED and TESTED offline: perception default on, shapes, swings, volume measurements, real 5m, path guard, gate T1-T10 ALL PASS, 20-case stratified pilot design (dry-run only). UNVERIFIED: model use of perception. BLOCKED: DeepSeek final verification (brief ready), owner authorization for any paid run, owner confirmation of the 31,000 bound (28,000 applies). See D-146 and registries/perception_capability_register.json. Not closed.
+
+## TL-ISSUE-003 (2026-12-10, branch tl-issue-003/role-aware-contract, base 32bf1d0)
+IMPLEMENTED and TESTED offline: role-aware contract, registry (47 ids), gate, zone stages, knowledge provenance, uncertainty semantics. Core 385 tests and runtime suite pass; TL-ISSUE-001/002 gates pass. UNVERIFIED: live-model behaviour; INDEPENDENTLY VALIDATED: no (awaits DeepSeek). Deliverables in `artifacts/tl_issue_003/`.

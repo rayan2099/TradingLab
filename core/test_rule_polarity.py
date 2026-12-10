@@ -233,7 +233,7 @@ class PolarityTests(unittest.TestCase):
     def test_no_rule_status_pair_loosens_enter(self):
         """Over the whole registry: negative or unknown statuses never survive an ENTER."""
         statuses = ("MET", "NOT_MET", "INSUFFICIENT", "NA", "PRESENT", "ABSENT", "OBSERVED", "NOT_OBSERVED")
-        passing = {"REQUIREMENT": {"MET"}, "DISQUALIFIER": {"ABSENT"}, "OBSERVATION": {"OBSERVED", "NOT_OBSERVED", "NA"}}
+        passing = {"REQUIREMENT": {"MET"}, "DISQUALIFIER": {"ABSENT"}, "OBSERVATION": set(statuses)}   # TL-ISSUE-003: an observation can neither qualify nor block: INSUFFICIENT is valid, and an out-of-vocabulary status is a recorded non-blocking warning
         for rid in adp.RULE_BY_ID:
             for status in statuses:
                 obj = self._good()

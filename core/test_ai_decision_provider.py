@@ -106,7 +106,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
         obs = evaluate_v1_setup("SYN_CAP", frames, cutoff, ltf_frame=15)
         key = f"SYN_CAP:{cutoff}"
         transport = OfflineReplayTransport({key: _envelope(_valid_ai_payload("NO_TRADE"))})
-        provider = AIDecisionProvider(transport=transport, max_requests=1)
+        provider = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=transport, max_requests=1)
         provider.decide_with_frames(obs, frames, case_key=key)
         with self.assertRaises(InferenceAuthorizationError):
             provider.decide_with_frames(obs, frames, case_key=key)
@@ -122,7 +122,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             "NO_TRADE",
             explanation_ar="رفضت الفرصة لأن منطقة المشتري واسعة نسبياً ونفضل الانتظار.",
         )
-        provider = AIDecisionProvider(transport=OfflineReplayTransport({key: _envelope(ai_no)}))
+        provider = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=OfflineReplayTransport({key: _envelope(ai_no)}))
         dec = provider.decide_with_frames(obs, frames, case_key=key)
         self.assertEqual(dec.decision, "NO_TRADE")
         self.assertTrue(dec.ai_verified)
@@ -135,7 +135,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
         obs_w = evaluate_v1_setup("SYN_TRAP", frames_w, cutoff_wide, ltf_frame=15)
         self.assertFalse(obs_w.eligible)
         key_w = f"SYN_TRAP:{cutoff_wide}"
-        p_w = AIDecisionProvider(transport=OfflineReplayTransport({key_w: _envelope(_valid_ai_payload("ENTER"))}))
+        p_w = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=OfflineReplayTransport({key_w: _envelope(_valid_ai_payload("ENTER"))}))
         dec_w = p_w.decide_with_frames(obs_w, frames_w, case_key=key_w)
         self.assertEqual(dec_w.decision, "NO_TRADE")
         self.assertEqual(dec_w.parsed_model_response.raw_decision, "ENTER")
@@ -147,14 +147,14 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
         obs_ok = evaluate_v1_setup("SYN_BAD_CITE", frames_ok, cutoff_ok, ltf_frame=15)
         key_ok = f"SYN_BAD_CITE:{cutoff_ok}"
         bad_cite = _valid_ai_payload("ENTER", extra_rules=["pattern.invented_rule"], extra_ev=["EV-FAKE"])
-        p_bad = AIDecisionProvider(transport=OfflineReplayTransport({key_ok: _envelope(bad_cite)}))
+        p_bad = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=OfflineReplayTransport({key_ok: _envelope(bad_cite)}))
         dec_bad = p_bad.decide_with_frames(obs_ok, frames_ok, case_key=key_ok)
         self.assertEqual(dec_bad.decision, "NO_TRADE")
         self.assertTrue(dec_bad.parsed_model_response.gate_overrode_ai)
 
         # 3) Valid setup where AI marks active contradiction yet says ENTER -> blocked
         contra = _valid_ai_payload("ENTER", contradiction=True)
-        p_con = AIDecisionProvider(transport=OfflineReplayTransport({key_ok: _envelope(contra)}))
+        p_con = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=OfflineReplayTransport({key_ok: _envelope(contra)}))
         dec_con = p_con.decide_with_frames(obs_ok, frames_ok, case_key=key_ok)
         self.assertEqual(dec_con.decision, "NO_TRADE")
         self.assertTrue(dec_con.parsed_model_response.gate_overrode_ai)
@@ -166,7 +166,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
         cut_s = mkt_s.ltf_bars[-1]["end"]
         obs_s = evaluate_v1_setup("SYN_ABS", mkt_s.causal_frames(cut_s), cut_s, ltf_frame=15)
         key_s = f"SYN_ABS:{cut_s}"
-        p_s = AIDecisionProvider(transport=OfflineReplayTransport({key_s: _envelope(_valid_ai_payload("ENTER", extra_ev=["MKT-OBS"]))}))
+        p_s = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=OfflineReplayTransport({key_s: _envelope(_valid_ai_payload("ENTER", extra_ev=["MKT-OBS"]))}))
         dec_s = p_s.decide_with_frames(obs_s, mkt_s.causal_frames(cut_s), case_key=key_s)
         self.assertEqual(dec_s.decision, "ABSTAIN")
         self.assertTrue(dec_s.parsed_model_response.gate_overrode_ai)
@@ -188,7 +188,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
                     )
                 )
 
-        provider = AIDecisionProvider(transport=_SelectiveReplayTransport(), max_requests=600)
+        provider = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=_SelectiveReplayTransport(), max_requests=600)
         with tempfile.TemporaryDirectory() as td:
             res = run_v1_paper_session(
                 {"SYN_AI_E2E": mkt},
@@ -280,7 +280,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
 
         # 4) Provider gates bad-price ENTER down to NO_TRADE while preserving raw_decision
         key = f"SYN_ENT:{cutoff}"
-        provider = AIDecisionProvider(transport=OfflineReplayTransport({key: _envelope(bad_px)}))
+        provider = AIDecisionProvider(perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path", transport=OfflineReplayTransport({key: _envelope(bad_px)}))
         res = provider.decide_with_frames(obs, frames, case_key=key)
         self.assertEqual(res.decision, "NO_TRADE")
         self.assertEqual(res.parsed_model_response.raw_decision, "ENTER")
@@ -300,6 +300,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             ledger_path = Path(td) / "budget_ledger.json"
             ledger = BudgetReservationLedger(ledger_path)
             provider = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=OfflineReplayTransport({key: env_with_usage}),
                 max_budget_usd=0.05,
                 max_requests=5,
@@ -316,6 +317,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             # Replay with same authorization_id MUST raise InferenceAuthorizationError
             ledger_reloaded = BudgetReservationLedger(ledger_path)
             provider_replay = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=OfflineReplayTransport({key: env_with_usage}),
                 max_budget_usd=0.05,
                 max_requests=5,
@@ -329,6 +331,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             # Tiny budget ceiling blocks call BEFORE calling transport
             tight_ledger = BudgetReservationLedger(Path(td) / "tight.json")
             tight_provider = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=OfflineReplayTransport({key: env_with_usage}),
                 max_budget_usd=0.0001,
                 max_requests=5,
@@ -405,6 +408,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
                 phase_request_caps={"preflight": 1, "scored_exam": 3, "retry": 1},
             )
             p_retry = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=OfflineReplayTransport({key: env_with_usage}),
                 max_budget_usd=1.0,
                 max_requests=5,
@@ -425,6 +429,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
                     raise RuntimeError("simulated_network_drop")
 
             p_crash = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=_CrashingTransport(),
                 max_budget_usd=0.05,
                 max_requests=5,
@@ -442,6 +447,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
             conc_path = Path(td) / "concurrent.json"
             conc_ledger = BudgetReservationLedger(conc_path)
             conc_provider = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=OfflineReplayTransport({key: env_with_usage}),
                 max_budget_usd=1.0,
                 max_requests=2,
@@ -471,6 +477,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
 
         # 1) Input token bound is genuinely enforced BEFORE calling transport
         tiny_cap_provider = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
             transport=OfflineReplayTransport({}),
             max_budget_usd=0.10,
             max_requests=5,
@@ -517,6 +524,7 @@ class TestAIDecisionProviderOffline(unittest.TestCase):
                 phase_request_caps={"preflight": 1, "scored_exam": 2, "retry": 2},
             )
             provider = AIDecisionProvider(
+                perception=False, legacy_perception_ack="legacy single-vocabulary fixtures: frozen V1 comparator path",
                 transport=_ExamReplay(),
                 allow_network=True,
                 max_budget_usd=0.1596,

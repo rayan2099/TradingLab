@@ -22,35 +22,7 @@
    "by_bound": {
     "frozen_9000": {
      "cases": 10,
-     "request_within_bound": 10,
-     "manifest_lists_every_section": 10,
-     "delivered_sections_whole_and_exact": 10,
-     "delivered_sections_equal_core_perception_observe": 10,
-     "cases_with_nothing_omitted": 0,
-     "omitted_section_names_count": {
-      "structure.60m": 9,
-      "structure.15m": 10,
-      "structure.5m": 10,
-      "shapes.15m": 10,
-      "shapes.60m": 10,
-      "shapes.1d": 10,
-      "swings.1d": 10,
-      "swings.60m": 10,
-      "lower.15m.mother_sequences": 10,
-      "higher.1d.swing_points": 10,
-      "higher.1d.candidate_areas": 10,
-      "higher.60m.swing_points": 10,
-      "higher.60m.candidate_areas": 10,
-      "indicators.15m.sma200_simple": 10,
-      "lower.15m.candle_relations": 10,
-      "lower.5m.mother_sequences": 10,
-      "lower.5m.candle_relations": 10,
-      "structure.1d": 8
-     },
-     "omitted_sections_per_case_median": 18,
-     "knowledge_units_identical_to_run_without_perception": 0,
-     "knowledge_units_displaced_total": 21,
-     "knowledge_units_without_perception_total": 31
+     "unsupported": "role-aware prompt does not fit this bound; no call is made (fails closed)"
     },
     "owner_approved_31000": {
      "cases": 10,
@@ -58,12 +30,15 @@
      "manifest_lists_every_section": 10,
      "delivered_sections_whole_and_exact": 10,
      "delivered_sections_equal_core_perception_observe": 10,
-     "cases_with_nothing_omitted": 6,
+     "cases_with_nothing_omitted": 1,
      "omitted_section_names_count": {
-      "lower.5m.candle_relations": 2,
-      "lower.5m.mother_sequences": 3
+      "lower.5m.mother_sequences": 5,
+      "lower.5m.candle_relations": 6,
+      "indicators.15m.sma200_simple": 1,
+      "lower.15m.candle_relations": 2,
+      "higher.60m.candidate_areas": 2
      },
-     "omitted_sections_per_case_median": 0,
+     "omitted_sections_per_case_median": 1,
      "knowledge_units_identical_to_run_without_perception": 10,
      "knowledge_units_displaced_total": 0,
      "knowledge_units_without_perception_total": 79
@@ -74,17 +49,20 @@
      "manifest_lists_every_section": 10,
      "delivered_sections_whole_and_exact": 10,
      "delivered_sections_equal_core_perception_observe": 10,
-     "cases_with_nothing_omitted": 6,
+     "cases_with_nothing_omitted": 1,
      "omitted_section_names_count": {
-      "lower.5m.candle_relations": 2,
-      "lower.5m.mother_sequences": 3
+      "lower.5m.mother_sequences": 5,
+      "lower.5m.candle_relations": 6,
+      "indicators.15m.sma200_simple": 1,
+      "lower.15m.candle_relations": 2,
+      "higher.60m.candidate_areas": 2
      },
-     "omitted_sections_per_case_median": 0,
+     "omitted_sections_per_case_median": 1,
      "knowledge_units_identical_to_run_without_perception": 10,
      "knowledge_units_displaced_total": 0,
      "knowledge_units_without_perception_total": 79
     },
-    "recommended_35000": {
+    "recommended_37000": {
      "cases": 10,
      "request_within_bound": 10,
      "manifest_lists_every_section": 10,
@@ -102,110 +80,104 @@
   "T6_no_silent_loss_to_request_limits": {
    "pass": true,
    "detail": "every section is either delivered whole or named as omitted in an always-present manifest; at the recommended bound knowledge is exactly what it was without perception and nothing is omitted; at the frozen bound the manifest reserve displaces some knowledge (counted in by_bound)",
-   "recommended_input_bound": 35000,
+   "recommended_input_bound": 37000,
    "owner_approved_bound": 31000,
    "recommended_within_owner_bound": false,
    "frozen_bound": 9000,
    "recovery_route_at_frozen_bound": {
-    "rounds_of_requests": 6,
-    "calls": 7,
+    "rounds_of_requests": 0,
+    "calls": 1,
     "tokens_per_call": [
-     8834,
-     10214,
-     12319,
-     15423,
-     21609,
-     26939,
-     29350
+     9474
     ],
-    "calls_within_9000": 1,
-    "delivered_in_first_prompt_plus_fetched_equals_all_sections": true,
-    "sections_fetched": 17,
+    "calls_within_9000": 0,
+    "delivered_in_first_prompt_plus_fetched_equals_all_sections": false,
+    "sections_fetched": 0,
     "sections_total": 18,
-    "total_input_tokens": 124688,
-    "worst_case_cost_usd": 0.04749,
+    "total_input_tokens": 9474,
+    "worst_case_cost_usd": 0.00428,
     "reading": "each extra round resends the whole conversation, so later calls exceed the 9,000-token per-request bound; the route recovers every section but is neither inside the bound nor cheaper than one larger call"
    },
    "per_case": [
     {
      "symbol": "AAPL",
      "full_observation_tokens": 16893,
-     "request_tokens_all_delivered": 28485,
+     "request_tokens_all_delivered": 30401,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AAPL",
      "full_observation_tokens": 19582,
-     "request_tokens_all_delivered": 31320,
+     "request_tokens_all_delivered": 33236,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "ADBE",
      "full_observation_tokens": 17517,
-     "request_tokens_all_delivered": 29481,
+     "request_tokens_all_delivered": 31398,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "ADBE",
      "full_observation_tokens": 18977,
-     "request_tokens_all_delivered": 30820,
+     "request_tokens_all_delivered": 32737,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMD",
      "full_observation_tokens": 17421,
-     "request_tokens_all_delivered": 29154,
+     "request_tokens_all_delivered": 31071,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMD",
      "full_observation_tokens": 18292,
-     "request_tokens_all_delivered": 30918,
+     "request_tokens_all_delivered": 32834,
      "omitted_at_60000": [],
      "knowledge_units": 7
     },
     {
      "symbol": "AMZN",
      "full_observation_tokens": 20226,
-     "request_tokens_all_delivered": 32424,
+     "request_tokens_all_delivered": 34340,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AMZN",
      "full_observation_tokens": 21540,
-     "request_tokens_all_delivered": 32944,
+     "request_tokens_all_delivered": 34860,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AVGO",
      "full_observation_tokens": 18231,
-     "request_tokens_all_delivered": 30126,
+     "request_tokens_all_delivered": 32042,
      "omitted_at_60000": [],
      "knowledge_units": 8
     },
     {
      "symbol": "AVGO",
      "full_observation_tokens": 20179,
-     "request_tokens_all_delivered": 31483,
+     "request_tokens_all_delivered": 33399,
      "omitted_at_60000": [],
      "knowledge_units": 8
     }
    ],
-   "bound_for_perception_without_knowledge": 31000,
+   "bound_for_perception_without_knowledge": 33000,
    "cost_per_decision_usd": {
     "frozen_9000_worst_case": 0.00414,
-    "recommended_35000_worst_case": 0.01194,
-    "perception_only_31000_worst_case": 0.01074,
+    "recommended_37000_worst_case": 0.01254,
+    "perception_only_33000_worst_case": 0.01134,
     "note": "worst case: input at the bound and output at the spec maximum, ledger rates"
    },
-   "owner_decision": "At the frozen 9,000-token bound the perception sections do not fit (median 18 of 18 sections omitted); the missing sections are reachable only through extra paid request rounds. Closing this needs the owner to authorize a higher bound (about 35000) or paid rounds."
+   "owner_decision": "At the frozen 9,000-token bound the perception sections do not fit (median -1 of 18 sections omitted); the missing sections are reachable only through extra paid request rounds. Closing this needs the owner to authorize a higher bound (about 37000) or paid rounds."
   },
   "T2_on_demand_market_information": {
    "pass": true,

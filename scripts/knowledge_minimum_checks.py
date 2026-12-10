@@ -53,7 +53,9 @@ def main():
     leaked = sum(1 for q in qs for uid, _ in lib.search(q, k=5) if lib.units[uid]["authority"] not in K.DEFAULT_AUTHORITIES)
     from core.ai_decision_provider import build_ai_prompt, build_blinded_ai_payload, AIDecisionProvider, OfflineReplayTransport, estimate_tokens
     from core.deterministic_engine import evaluate_v1_setup
-    from core.test_ai_decision_provider import _envelope, _valid_ai_payload
+    from core.test_ai_decision_provider import _envelope, _valid_ai_payload as _legacy_payload
+    from core.role_aware_fixtures import v3_from_legacy
+    _valid_ai_payload = lambda d: v3_from_legacy(_legacy_payload(d))    # TL-ISSUE-003: role-aware v3 fixture (NO_TRADE only)
     from core.test_v1_integration import _build_synthetic_fakey_market
     mkt, cutoff = _build_synthetic_fakey_market("SYN_MIN")
     frames = mkt.causal_frames(cutoff)

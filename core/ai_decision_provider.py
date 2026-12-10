@@ -740,58 +740,21 @@ def build_blinded_ai_payload(
     }
 
 
-CONTRACT_V2 = "v2_polarity"
+CONTRACT_V2 = "v2_polarity"            # earlier role-aware revision: still accepted (historical_investigation, structural-trend tests)
+CONTRACT_V3 = "v3_role_aware"          # TL-ISSUE-003: the contract of the developed path (v2 + knowledge provenance, zone stages, uncertainty basis)
+ROLE_AWARE_CONTRACTS = (CONTRACT_V2, CONTRACT_V3)
 
-# Host-owned rule polarity for the V1 pipeline; the model cannot redefine it.
-# These roles are an ENGINEERING reading of V1 policy, not a teacher ruling. Open points
-# (see docs/ERR023_INVESTIGATION_REPORT.md) need owner adjudication.
-#   REQUIREMENT : listed -> must be MET for ENTER (MET | NOT_MET | INSUFFICIENT)
-#   DISQUALIFIER: listed -> must be ABSENT for ENTER (PRESENT | ABSENT | INSUFFICIENT)
-#   OBSERVATION : context only; can neither qualify nor block (OBSERVED | NOT_OBSERVED | NA)
-# Second value: ENTER also requires the rule to be listed (with MET / ABSENT and evidence).
-# Registry rules not listed here default to OBSERVATION; the model can still block through
-# `disqualifying_conditions` with severity BLOCKING.
-RULE_SEMANTICS: Dict[str, Tuple[str, bool]] = {
-    "zone.broken_high": ("REQUIREMENT", True),
-    "pattern.fakey": ("REQUIREMENT", True),
-    "method.stop": ("REQUIREMENT", True),
-    "zone.buyer": ("REQUIREMENT", False),
-    "zone.opposite": ("REQUIREMENT", False),
-    "method.entry": ("REQUIREMENT", False),
-    "zone.downtrend": ("DISQUALIFIER", True),
-    "zone.seller": ("DISQUALIFIER", True),
-    "zone.prior_high": ("DISQUALIFIER", False),
-    "volume.below": ("DISQUALIFIER", False),
-    "zone.uptrend": ("OBSERVATION", False),
-    "volume.definition": ("OBSERVATION", False),
-}
-ROLE_STATUSES: Dict[str, frozenset] = {
-    "REQUIREMENT": frozenset({"MET", "NOT_MET", "INSUFFICIENT"}),
-    "DISQUALIFIER": frozenset({"PRESENT", "ABSENT", "INSUFFICIENT"}),
-    "OBSERVATION": frozenset({"OBSERVED", "NOT_OBSERVED", "NA"}),
-}
+# Host-owned rule roles, statuses and questions now live in ONE registry (core/rule_roles.py); this module only reads it.
+from core.rule_roles import (ROLE_STATUSES, RULE_QUESTIONS, RULE_SEMANTICS, build_registry as _build_rule_registry,  # noqa: E402
+                             register_outside_scope as _register_outside_scope, rule_role)
+_register_outside_scope(RULE_BY_ID)
+RULE_ROLE_REGISTRY = _build_rule_registry(RULE_BY_ID)
 
-
-# The exact yes/no question each status answers. Role alone is not enough: "a seller zone exists"
-# and "a seller zone obstructs this entry" are different claims.
-RULE_QUESTIONS: Dict[str, str] = {
-    "zone.broken_high": "Did the completed pattern retest an intact broken-high zone after its breakout?",
-    "pattern.fakey": "Is the bullish fakey complete (closed strictly above the mother high)?",
-    "method.stop": "Is the stop at the pattern low and no more than 3% away?",
-    "zone.buyer": "Is there a buyer-side zone permitting a long?",
-    "zone.opposite": "Has price returned to an earlier buyer zone?",
-    "method.entry": "Is the entry taken only after the pattern completed?",
-    "zone.downtrend": "Is the daily or 60m chart in a downtrend?",
-    "zone.seller": "Is a seller zone obstructing this entry: entry inside it, it overlaps the buyer zone, or it is nearer than 2R? A seller zone farther away is ABSENT.",
-    "zone.prior_high": "Is the entry price inside an unbroken previous-high zone? A distant previous high is ABSENT.",
-    "volume.below": "After a rise, did price close below a volume candle?",
-    "zone.uptrend": "Are there higher highs and higher lows?",
-    "volume.definition": "Is there a visibly high volume candle?",
-}
-
-
-def rule_role(rule_id: str) -> str:
-    return RULE_SEMANTICS.get(rule_id, ("OBSERVATION", False))[0]
+V3_EXTRA_REQUIRED_FIELDS = ("zone_assessment", "uncertainty_basis", "supporting_knowledge_unit_ids")
+ZONE_STAGES = ("NONE", "CANDIDATE_AREA", "CONFIRMED_METHODOLOGICAL_ZONE", "V1_QUALIFIED_BUYER_ZONE")
+UNCERTAINTY_KINDS = ("NONE", "CONFIRMED_DISQUALIFIER", "CONFIRMED_REQUIREMENT_NOT_MET", "UNCONFIRMED_PATTERN", "INSUFFICIENT_HISTORY",
+                     "UNDETERMINED_STRUCTURE", "CONFLICTING_OBSERVATIONS", "IRRELEVANT_MISSING")
+_UNRESOLVED_KINDS = frozenset({"UNCONFIRMED_PATTERN", "INSUFFICIENT_HISTORY", "UNDETERMINED_STRUCTURE", "CONFLICTING_OBSERVATIONS"})
 
 
 def format_rule_roles_table() -> str:
@@ -865,22 +828,102 @@ def format_ai_output_contract() -> str:
     return "\n".join(AI_OUTPUT_SCHEMA["nested_contract_lines"])
 
 
+def _role_vocabulary_text() -> str:
+    return (
+        "Rule status semantics (host table `rule_roles` = {rule_id: [role, question]}; the status answers that question; copy the role, do not change it; "
+        "a role can never be downgraded):\n"
+        "- ENTER requires zone.broken_high, pattern.fakey, method.stop MET and zone.downtrend, zone.seller ABSENT, each with evidence_ids.\n"
+        f"- REQUIREMENT rules: status {' | '.join(('MET', 'NOT_MET', 'INSUFFICIENT'))}. MET = satisfied; NOT_MET = not satisfied; INSUFFICIENT = cannot verify. ENTER needs MET.\n"
+        f"- DISQUALIFIER rules: status {' | '.join(('PRESENT', 'ABSENT', 'INSUFFICIENT'))}. PRESENT = the blocking condition exists (blocks ENTER); ABSENT = it does not exist; "
+        "INSUFFICIENT = cannot verify (ENTER not allowed). Ask 'is the blocking condition present?', never MET/NOT_MET, never NA.\n"
+        f"- OBSERVATION rules: status {' | '.join(('OBSERVED', 'NOT_OBSERVED', 'INSUFFICIENT', 'NA'))}. Context only: an observation can neither qualify nor block, "
+        "and it never replaces a REQUIREMENT or a DISQUALIFIER (volume.definition is an observation; volume.below is a disqualifier)."
+    )
+
+
 def format_ai_output_contract_v2() -> str:
-    """Polarity-aware contract: same 11 keys + `contract_version`, role-typed rule statuses."""
+    """Polarity-aware contract: same 11 keys + `contract_version`, role-typed rule statuses (vocabulary from core/rule_roles.py)."""
     base = format_ai_output_contract().replace(
         '  "mandatory_rule_evaluation": [{"rule_id": str, "status": "MET"|"NOT_MET"|"INSUFFICIENT"|"NA", "evidence_ids": [str], "basis": str}],',
         '  "contract_version": "v2_polarity",\n'
         '  "mandatory_rule_evaluation": [{"rule_id": str, "role": "REQUIREMENT"|"DISQUALIFIER"|"OBSERVATION", "status": <by role>, "evidence_ids": [str], "basis": str}],',
     )
-    rules = (
-        "Rule status semantics (host table `rule_roles` = {rule_id: [role, question]}; the status answers that question; copy the role, do not change it):\n"
-        "- ENTER requires zone.broken_high, pattern.fakey, method.stop MET and zone.downtrend, zone.seller ABSENT, each with evidence_ids.\n"
-        "- REQUIREMENT rules: status MET (satisfied) | NOT_MET (not satisfied) | INSUFFICIENT (cannot verify). ENTER needs MET.\n"
-        "- DISQUALIFIER rules: status PRESENT (the blocking condition exists -> blocks ENTER) | ABSENT (the blocking condition does not exist -> does not block) | INSUFFICIENT (cannot verify -> ENTER not allowed).\n"
-        "- OBSERVATION rules: status OBSERVED | NOT_OBSERVED | NA. Context only; never qualifies or blocks.\n"
-        "For a DISQUALIFIER, never use MET/NOT_MET: ask 'is the blocking condition present?'."
+    return base + "\n" + _role_vocabulary_text() + "\nrule_roles=" + format_rule_roles_table()
+
+
+def format_ai_output_contract_v3() -> str:
+    """The contract of the developed path (TL-ISSUE-003): v2 role vocabulary plus knowledge provenance, zone stage and uncertainty basis."""
+    base = format_ai_output_contract().replace(
+        '  "mandatory_rule_evaluation": [{"rule_id": str, "status": "MET"|"NOT_MET"|"INSUFFICIENT"|"NA", "evidence_ids": [str], "basis": str}],',
+        '  "contract_version": "v3_role_aware",\n'
+        '  "mandatory_rule_evaluation": [{"rule_id": str, "role": "REQUIREMENT"|"DISQUALIFIER"|"OBSERVATION", "status": <by role>, "evidence_ids": [str], "basis": str}],\n'
+        '  "zone_assessment": {"stage": "NONE"|"CANDIDATE_AREA"|"CONFIRMED_METHODOLOGICAL_ZONE"|"V1_QUALIFIED_BUYER_ZONE", "zone_id": "BZ-1"|null, '
+        '"breakout_evidence_ids": [str], "departure_evidence_ids": [str], "retest_evidence_ids": [str]},\n'
+        '  "uncertainty_basis": {"kind": "NONE"|"CONFIRMED_DISQUALIFIER"|"CONFIRMED_REQUIREMENT_NOT_MET"|"UNCONFIRMED_PATTERN"|"INSUFFICIENT_HISTORY"|'
+        '"UNDETERMINED_STRUCTURE"|"CONFLICTING_OBSERVATIONS"|"IRRELEVANT_MISSING", "detail": str},\n'
+        '  "supporting_knowledge_unit_ids": [str],\n'
+        '  "knowledge_citations": [{"unit_id": str, "authority": "AA_ORIGINAL"|"AA_DERIVED"|str, "quote": str}],',
     )
-    return base + "\n" + rules + "\nrule_roles=" + format_rule_roles_table()
+    rules = (
+        "\nDecision semantics:\n"
+        "- NO_TRADE = enough evidence that an entry is NOT justified: a DISQUALIFIER is PRESENT (uncertainty_basis.kind CONFIRMED_DISQUALIFIER), or every applicable item is resolved "
+        "and a REQUIREMENT is NOT_MET (CONFIRMED_REQUIREMENT_NOT_MET). A confirmed disqualifier justifies NO_TRADE even when other items are unknown.\n"
+        "- ABSTAIN = material information is missing, uncertain or contradictory and no disqualifier is confirmed (kinds UNCONFIRMED_PATTERN, INSUFFICIENT_HISTORY, UNDETERMINED_STRUCTURE, "
+        "CONFLICTING_OBSERVATIONS). Do not turn uncertainty into a confirmed rejection. Missing information that does not affect any applicable rule is IRRELEVANT_MISSING.\n"
+        "Zone stages: CANDIDATE_AREA = a market area from the observations (not a zone); CONFIRMED_METHODOLOGICAL_ZONE = a zone confirmed under the methodology but not the V1 buyer zone; "
+        "V1_QUALIFIED_BUYER_ZONE = a broken-high buyer zone with breakout, departure and retest evidence (BZ-n with broken_at, departed_at, htf_retested true). Never call a candidate a V1 zone; "
+        "ENTER needs V1_QUALIFIED_BUYER_ZONE with breakout_evidence_ids, departure_evidence_ids and retest_evidence_ids.\n"
+        "Knowledge: cite a retrieved unit only in supporting_knowledge_unit_ids / knowledge_citations (unit_id, its authority exactly as delivered, and a verbatim quote that supports the claim); "
+        "never as rule_ids or evidence_ids; keep AA_ORIGINAL (his words) apart from AA_DERIVED and other authorities. Citing nothing is allowed."
+    )
+    return base + "\n" + _role_vocabulary_text() + rules + "\nrule_roles=" + format_rule_roles_table()
+
+
+def _evaluate_rules(obj: Dict[str, Any], ev_index: Dict[str, Any]) -> Dict[str, Any]:
+    """Role-checked view of mandatory_rule_evaluation: statuses per rule, evidence-cited rules, malformed items, conflicts."""
+    items = obj.get("mandatory_rule_evaluation")
+    out: Dict[str, Any] = {"seen": {}, "cited": set(), "bad": [], "conflicts": [], "not_a_list": not isinstance(items, list), "roles": {}, "warnings": []}
+    if out["not_a_list"]:
+        return out
+    for it in items:
+        if not isinstance(it, dict) or it.get("rule_id") not in RULE_BY_ID:
+            out["bad"].append("unknown_rule_or_nonobject")
+            continue
+        rid = it["rule_id"]
+        try:
+            role = rule_role(rid)
+        except KeyError:
+            out["bad"].append(f"{rid}:not_in_rule_role_registry")
+            continue
+        claimed = it.get("role")
+        if claimed is not None and str(claimed).upper().strip() != role:
+            out["bad"].append(f"{rid}:role_mismatch(host={role})")
+        st = str(it.get("status", "")).upper().strip()
+        if st not in ROLE_STATUSES[role]:
+            if role == "OBSERVATION":
+                # An observation can neither qualify nor block, so an out-of-vocabulary status on it carries no decision weight: a recorded, non-blocking warning.
+                # (On a REQUIREMENT or DISQUALIFIER the same slip is a blocking error: the status could otherwise stand in for MET or ABSENT.)
+                out["warnings"].append(f"{rid}:observation_status_{st or 'EMPTY'}_outside_vocabulary_ignored")
+                continue
+            out["bad"].append(f"{rid}:status_{st or 'EMPTY'}_invalid_for_{role}")
+            continue
+        eids = it.get("evidence_ids") or []
+        if not isinstance(eids, list) or any(e not in ev_index for e in eids):
+            out["bad"].append(f"{rid}:unknown_evidence_id")
+        elif eids:
+            out["cited"].add(rid)
+        if rid in out["seen"] and out["seen"][rid] != st:
+            out["conflicts"].append(rid)
+        out["seen"][rid] = st
+        out["roles"][rid] = role
+    return out
+
+
+def _host_fact_for(rid: str, blinded_payload: Dict[str, Any], host_facts: Optional[Dict[str, Any]]) -> Optional[str]:
+    if rid == "zone.downtrend" and host_facts is not None:
+        return downtrend_fact(host_facts)
+    chk = HOST_FACT_CHECKS.get(rid)
+    return chk(blinded_payload) if chk else None
 
 
 def _completeness_v2(
@@ -891,93 +934,194 @@ def _completeness_v2(
     has_blocking_disq: bool,
     blinded_payload: Dict[str, Any],
     host_facts: Optional[Dict[str, Any]] = None,
+    contract: str = CONTRACT_V2,
+    host_verified_absence: Optional[bool] = None,
 ) -> Tuple[str, str]:
-    """Polarity-aware completeness check. Returns (verdict, detail).
+    """Role-aware completeness check. Returns (verdict, detail).
 
-    With `host_facts` (structural trend, D-116) the downtrend fact comes from confirmed swings instead
-    of the legacy trend labels; trend claims themselves are checked in the separate `trend` gate.
+    ENTER needs every applicable REQUIREMENT MET, every applicable DISQUALIFIER demonstrably ABSENT, evidence, and no unresolved contradiction. An OBSERVATION never
+    qualifies and never blocks. INSUFFICIENT is never read as ABSENT, NA never as ABSENT, NOT_MET never as ABSENT: a status outside the role vocabulary is an error.
+    Under v3 a DISQUALIFIER the model did not list is accepted as absent ONLY when the host-verified fact says 'clear' (an independent check, never the model's silence alone).
     """
-    items = obj.get("mandatory_rule_evaluation")
-    if not isinstance(items, list):
-        return "overclaim", "mandatory_rule_evaluation must be a list under contract v2"
-    seen: Dict[str, str] = {}
-    cited: set = set()
-    bad: List[str] = []
-    conflicts: List[str] = []
-    for it in items:
-        if not isinstance(it, dict) or it.get("rule_id") not in RULE_BY_ID:
-            bad.append("unknown_rule_or_nonobject")
-            continue
-        rid = it["rule_id"]
-        role = rule_role(rid)
-        claimed = it.get("role")
-        if claimed is not None and str(claimed).upper().strip() != role:
-            bad.append(f"{rid}:role_mismatch(host={role})")
-        st = str(it.get("status", "")).upper().strip()
-        if st not in ROLE_STATUSES[role]:
-            bad.append(f"{rid}:status_{st or 'EMPTY'}_invalid_for_{role}")
-            continue
-        eids = it.get("evidence_ids") or []
-        if not isinstance(eids, list) or any(e not in ev_index for e in eids):
-            bad.append(f"{rid}:unknown_evidence_id")
-        elif eids:
-            cited.add(rid)
-        if rid in seen and seen[rid] != st:
-            conflicts.append(rid)
-        seen[rid] = st
-    if bad:
-        return "overclaim", "invalid polarity-aware rule items: " + "; ".join(sorted(set(bad)))
-    if conflicts:
-        return "contradicts", f"conflicting statuses for rule(s): {sorted(set(conflicts))}"
+    if host_verified_absence is None:
+        host_verified_absence = contract == CONTRACT_V3
+    ev = _evaluate_rules(obj, ev_index)
+    if ev["not_a_list"]:
+        return "overclaim", "mandatory_rule_evaluation must be a list under a role-aware contract"
+    seen, cited = ev["seen"], ev["cited"]
+    if ev["bad"]:
+        return "overclaim", "invalid role-aware rule items: " + "; ".join(sorted(set(ev["bad"])))
+    if ev["conflicts"]:
+        return "contradicts", f"conflicting statuses for rule(s): {sorted(set(ev['conflicts']))}"
     # Payload consistency: a disqualifier cannot be declared ABSENT against observed facts.
-    checks = dict(HOST_FACT_CHECKS)
-    if host_facts is not None:
-        checks["zone.downtrend"] = lambda _p: downtrend_fact(host_facts)
-    facts = {rid: check(blinded_payload) for rid, check in checks.items() if seen.get(rid) == "ABSENT"}
-    refuted = sorted(rid for rid, f in facts.items() if f == "present")
+    facts = {rid: _host_fact_for(rid, blinded_payload, host_facts) for rid in HOST_FACT_CHECKS}
+    refuted = sorted(rid for rid, f in facts.items() if seen.get(rid) == "ABSENT" and f == "present")
     if refuted:
         return "contradicts", f"declared ABSENT but verified observations show the condition: {refuted}"
     if dec != "ENTER":
-        return "ok", f"{dec} polarity-aware completeness check passed"
+        return "ok", f"{dec} role-aware completeness check passed"
     if contradiction:
         return "contradicts", "ENTER despite contradiction_check.has_contradiction=True"
     if has_blocking_disq:
         return "contradicts", "ENTER despite BLOCKING disqualifying_condition"
-    present = sorted(r for r, s in seen.items() if rule_role(r) == "DISQUALIFIER" and s == "PRESENT")
+    present = sorted(r for r, s in seen.items() if ev["roles"][r] == "DISQUALIFIER" and s == "PRESENT")
     if present:
         return "contradicts", f"ENTER despite disqualifying condition(s) PRESENT: {present}"
-    unmet = sorted(r for r, s in seen.items() if rule_role(r) == "REQUIREMENT" and s != "MET")
+    unmet = sorted(r for r, s in seen.items() if ev["roles"][r] == "REQUIREMENT" and s != "MET")
     if unmet:
         return "contradicts", f"ENTER despite unmet/unverified requirement(s): {unmet}"
     # Unknown is never proof of absence, whether or not the rule is mandatory to list.
-    unverified = sorted(r for r, s in seen.items() if rule_role(r) == "DISQUALIFIER" and s != "ABSENT")
-    unverified += sorted(r for r, f in facts.items() if f == "unknown")
+    unverified = sorted(r for r, s in seen.items() if ev["roles"][r] == "DISQUALIFIER" and s != "ABSENT")
+    unverified += sorted(r for r, f in facts.items() if seen.get(r) == "ABSENT" and f == "unknown")
     if unverified:
         return "overclaim", f"ENTER with unverifiable disqualifier check(s): {unverified}"
     missing: List[str] = []
+    host_verified: List[str] = []
     for rid, (role, needed) in sorted(RULE_SEMANTICS.items()):
         if not needed:
             continue
         want = "MET" if role == "REQUIREMENT" else "ABSENT"
-        if seen.get(rid) != want:
-            missing.append(f"{rid}(need {want}, got {seen.get(rid, 'MISSING')})")
-        elif rid not in cited:
-            missing.append(f"{rid}({want} without evidence_ids)")
+        if seen.get(rid) == want:
+            if rid not in cited:
+                missing.append(f"{rid}({want} without evidence_ids)")
+            continue
+        if seen.get(rid) is None and role == "DISQUALIFIER" and host_verified_absence and facts.get(rid) == "clear":
+            host_verified.append(rid)
+            continue
+        missing.append(f"{rid}(need {want}, got {seen.get(rid, 'MISSING')})")
     if missing:
         return "overclaim", f"ENTER lacks explicit passing evaluation for: {missing}"
-    return "ok", "polarity-aware mandatory rules complete and consistent"
+    tail = f"; host-verified absence for unlisted disqualifier(s): {host_verified}" if host_verified else ""
+    if ev["warnings"]:
+        tail += f"; non-blocking observation warnings: {sorted(ev['warnings'])}"
+    return "ok", "role-aware mandatory rules complete and consistent" + tail
+
+
+def _zone_stage_gate(obj: Dict[str, Any], dec: str, ev_index: Dict[str, Any], blinded_payload: Dict[str, Any]) -> Tuple[str, str]:
+    """v3: a zone claim must carry its stage; only a V1-qualified broken-high buyer zone with breakout, departure and retest evidence may support ENTER."""
+    za = obj.get("zone_assessment")
+    if not isinstance(za, dict) or za.get("stage") not in ZONE_STAGES:
+        return "overclaim", f"zone_assessment.stage must be one of {list(ZONE_STAGES)}"
+    stage = za["stage"]
+    if stage == "V1_QUALIFIED_BUYER_ZONE":
+        zid = za.get("zone_id")
+        zone = next((z for z in blinded_payload.get("buyer_zones", []) if z.get("evidence_id") == zid), None)
+        if zone is None:
+            return "contradicts", f"V1_QUALIFIED_BUYER_ZONE claims zone_id {zid!r} that is not a host buyer zone"
+        if not (zone.get("kind") == "broken_high" and zone.get("broken_at") and zone.get("departed_at") and zone.get("htf_retested") is True):
+            return "contradicts", f"host zone {zid} lacks verified breakout, departure and retest (kind={zone.get('kind')}, broken_at={zone.get('broken_at')}, departed_at={zone.get('departed_at')}, htf_retested={zone.get('htf_retested')})"
+        for k in ("breakout_evidence_ids", "departure_evidence_ids", "retest_evidence_ids"):
+            v = za.get(k)
+            if not isinstance(v, list) or not v or any(e not in ev_index for e in v):
+                return "overclaim", f"V1_QUALIFIED_BUYER_ZONE needs non-empty known evidence ids in {k}"
+    if dec == "ENTER" and stage != "V1_QUALIFIED_BUYER_ZONE":
+        return "contradicts", f"ENTER needs zone stage V1_QUALIFIED_BUYER_ZONE, got {stage}"
+    return "ok", f"zone stage {stage} consistent"
+
+
+def _norm_text(t: Any) -> str:
+    return " ".join(str(t or "").split())
+
+
+def _knowledge_gate(obj: Dict[str, Any], delivered: Optional[Dict[str, Dict[str, Any]]]) -> Tuple[str, str]:
+    """v3: every cited knowledge unit must exist, have been delivered or retrieved, carry its true authority, and contain the quoted passage.
+    Mechanical support only: whether the passage means what the model claims stays with the independent verifier. No citation quota."""
+    ids = obj.get("supporting_knowledge_unit_ids")
+    if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
+        return "overclaim", "supporting_knowledge_unit_ids must be a list of strings (empty is allowed)"
+    cits = obj.get("knowledge_citations", [])
+    if not isinstance(cits, list) or any(not isinstance(c, dict) for c in cits):
+        return "overclaim", "knowledge_citations must be a list of objects"
+    if not ids and not cits:
+        return "ok", "no knowledge cited"
+    if delivered is None:
+        return "overclaim", "knowledge cited but the delivered or retrieved units are unknown to the validator: cannot verify"
+    problems: List[str] = []
+    for uid in ids:
+        if uid in RULE_BY_ID or uid in ("MKT-OBS",) or uid.startswith(("BZ-", "SZ-", "VOL-", "PAT-")):
+            problems.append(f"{uid}:not_a_knowledge_unit_id")
+        elif uid not in delivered:
+            problems.append(f"{uid}:not_delivered_or_retrieved")
+    cited_ids = set()
+    for c in cits:
+        uid = c.get("unit_id")
+        cited_ids.add(uid)
+        u = delivered.get(uid)
+        if u is None:
+            problems.append(f"{uid}:citation_unit_not_delivered_or_retrieved")
+            continue
+        if str(c.get("authority", "")) != str(u.get("authority", "")):
+            problems.append(f"{uid}:authority_misidentified(claimed={c.get('authority')!r}, actual={u.get('authority')!r})")
+        q = _norm_text(c.get("quote"))
+        if not q:
+            problems.append(f"{uid}:empty_quote")
+        elif q not in _norm_text(u.get("text")):
+            problems.append(f"{uid}:quote_not_in_unit")
+        if uid not in ids:
+            problems.append(f"{uid}:citation_not_listed_in_supporting_knowledge_unit_ids")
+    uncited = [i for i in ids if i not in cited_ids]
+    if uncited:
+        problems.append(f"listed_without_quote:{uncited}")
+    if problems:
+        return "contradicts" if any("not_delivered" in p or "authority_misidentified" in p or "quote_not_in_unit" in p for p in problems) else "overclaim", "; ".join(problems)
+    return "ok", f"{len(ids)} knowledge unit(s) cited, delivered, correctly attributed and quoted"
+
+
+def _uncertainty_semantics(obj: Dict[str, Any], dec: str, seen: Dict[str, str], roles: Dict[str, str], blinded_payload: Dict[str, Any],
+                           host_facts: Optional[Dict[str, Any]], has_blocking_disq: bool, contradiction: bool) -> Tuple[str, str, str]:
+    """v3: NO_TRADE = enough evidence that entry is not justified; ABSTAIN = material information missing, uncertain or contradictory.
+    Returns (verdict, detail, expected_decision). A confirmed disqualifier justifies NO_TRADE despite other unknowns; with no confirmed disqualifier and unresolved
+    required evidence uncertainty is never converted into a confirmed rejection. Neither outcome can enter."""
+    ub = obj.get("uncertainty_basis")
+    if not isinstance(ub, dict) or ub.get("kind") not in UNCERTAINTY_KINDS:
+        return "overclaim", f"uncertainty_basis.kind must be one of {list(UNCERTAINTY_KINDS)}", "ABSTAIN"
+    kind = ub["kind"]
+    host_present = any(_host_fact_for(r, blinded_payload, host_facts) == "present" for r in HOST_FACT_CHECKS)
+    confirmed_disq = host_present or has_blocking_disq or any(roles.get(r) == "DISQUALIFIER" and s == "PRESENT" for r, s in seen.items())
+    unresolved = (kind in _UNRESOLVED_KINDS or contradiction
+                  or any(roles.get(r) in ("REQUIREMENT", "DISQUALIFIER") and s == "INSUFFICIENT" for r, s in seen.items())
+                  or any(_host_fact_for(r, blinded_payload, host_facts) == "unknown" for r in HOST_FACT_CHECKS))
+    failed_req = any(roles.get(r) == "REQUIREMENT" and s == "NOT_MET" for r, s in seen.items())
+    if confirmed_disq:
+        expected = "NO_TRADE"
+    elif unresolved:
+        expected = "ABSTAIN"
+    elif failed_req:
+        expected = "NO_TRADE"
+    else:
+        expected = "ENTER"
+    if kind == "CONFIRMED_DISQUALIFIER" and not confirmed_disq:
+        return "overclaim", "uncertainty_basis claims CONFIRMED_DISQUALIFIER but no disqualifier is PRESENT or BLOCKING", expected if expected != "ENTER" else dec
+    if kind == "CONFIRMED_REQUIREMENT_NOT_MET" and not failed_req:
+        return "overclaim", "uncertainty_basis claims CONFIRMED_REQUIREMENT_NOT_MET but no requirement is NOT_MET", expected if expected != "ENTER" else dec
+    if dec == expected:
+        return "ok", f"{dec} consistent with the rule evaluation (basis {kind})", expected
+    if dec == "ENTER":
+        return "contradicts", f"ENTER but the rule evaluation supports {expected} (basis {kind})", expected
+    if dec == "NO_TRADE" and expected == "ABSTAIN":
+        return "overclaim", "NO_TRADE without a confirmed disqualifier while required evidence is unresolved: uncertainty converted into a confirmed rejection", expected
+    if dec == "ABSTAIN" and expected == "NO_TRADE":
+        return "overclaim", "ABSTAIN although a confirmed disqualifier (or a fully resolved unmet requirement) justifies NO_TRADE", expected
+    if dec == "ABSTAIN" and expected == "ENTER":
+        return "overclaim", "ABSTAIN without any unresolved, contradictory or missing material information", "ABSTAIN"
+    return "overclaim", f"{dec} is inconsistent with the rule evaluation ({expected})", expected
 
 
 PERCEPTION_MAX_INPUT_TOKENS = 31000   # owner-approved bound for the perception path only (bound approval, not a paid-call authorization)
 
 
 def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[str, Any]] = None,
-                    observations: Optional[Dict[str, Any]] = None) -> str:
+                    observations: Optional[Dict[str, Any]] = None, contract: str = "legacy") -> str:
     """Build the blinded V1 methodological prompt (contains zero verdict/label leakage).
 
     `knowledge` (TL-ISSUE-001) is an optional retrieved-knowledge block from `core.knowledge_library.knowledge_context`.
     With `knowledge=None` the prompt is byte-identical to the frozen V1 prompt.
+    `contract="role_aware"` (TL-ISSUE-003, the developed path) swaps the single-vocabulary output contract for the role-aware v3 contract and its decision semantics;
+    the default "legacy" keeps the frozen V1 prompt byte for byte (comparison reference only).
     """
+    role_aware = contract == "role_aware"
+    if contract not in ("legacy", "role_aware"):
+        raise ValueError("contract must be 'legacy' or 'role_aware'")
     prompt_body = {k: v for k, v in blinded_payload.items() if k != "evidence_index"}
     base = (
         "You are TradingLab's methodological analyst applying Ahmed Abu Abdullah's V1 trading methodology.\n"
@@ -990,18 +1134,23 @@ def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[st
         "- Distinguish teacher-confirmed rules from engineering policies.\n"
         "Rules:\n"
         "1. Rely ONLY on the supplied causal verified observations. Do NOT invent prices, candles, or rule IDs.\n"
-        "2. If mandatory evidence is missing or unresolved ambiguity blocks judgment, decide ABSTAIN.\n"
-        "3. If a disqualifying condition or contradiction is present, decide NO_TRADE.\n"
+        + ("2. NO_TRADE only when the evidence justifies rejecting the entry (a confirmed disqualifier, or every applicable item resolved with a requirement not met). "
+           "ABSTAIN when material information is missing, uncertain or contradictory and no disqualifier is confirmed.\n"
+           "3. A confirmed disqualifier decides NO_TRADE even if other items are unknown. Never turn uncertainty into a confirmed rejection.\n"
+           if role_aware else
+           "2. If mandatory evidence is missing or unresolved ambiguity blocks judgment, decide ABSTAIN.\n"
+           "3. If a disqualifying condition or contradiction is present, decide NO_TRADE.\n") +
+
         "4. Explicitly record opposing_evidence even when non-blocking, plus explanation_ar strictly in Arabic (>=60% Arabic letters) using Abu Abdullah's Arabic terminology.\n"
         "5. Cite ONLY observed evidence_ids (`BZ-*`, `SZ-*`, `PAT-FAKEY-1`, `VOL-*`, or `MKT-OBS`) and rule_ids from methodology_knowledge.\n"
-        f"6. Return ONE JSON object matching required keys {json.dumps(AI_OUTPUT_SCHEMA['required_fields'])} and this exact contract:\n"
-        f"{format_ai_output_contract()}\n\n"
+        f"6. Return ONE JSON object matching required keys {json.dumps(AI_OUTPUT_SCHEMA['required_fields'] + (list(V3_EXTRA_REQUIRED_FIELDS) + ['contract_version'] if role_aware else []))} and this exact contract:\n"
+        f"{format_ai_output_contract_v3() if role_aware else format_ai_output_contract()}\n\n"
         f"VERIFIED_OBSERVATIONS_JSON:\n{json.dumps(prompt_body, ensure_ascii=False)}"
     )
     if knowledge is None and observations is None:
         return base
     if knowledge is not None:
-        base = _with_knowledge(base, knowledge)
+        base = _with_knowledge(base, knowledge, role_aware)
     if observations is not None:
         base += (
             "\n\nPERCEPTION_JSON (TL-ISSUE-002: computed from the same closed candles. 'fact' items are arithmetic on printed prices; "
@@ -1013,13 +1162,16 @@ def build_ai_prompt(blinded_payload: Dict[str, Any], knowledge: Optional[Dict[st
     return base
 
 
-def _with_knowledge(base: str, knowledge: Dict[str, Any]) -> str:
+def _with_knowledge(base: str, knowledge: Dict[str, Any], role_aware: bool = False) -> str:
+    cite = ("Do NOT cite unit_ids as rule_ids or evidence_ids; cite only rule_ids from methodology_knowledge."
+            if not role_aware else
+            "Do NOT cite unit_ids as rule_ids or evidence_ids; cite retrieved units only in supporting_knowledge_unit_ids / knowledge_citations (exact authority and a verbatim quote); "
+            "cite rule_ids only from methodology_knowledge.")
     return (
         base
         + "\n\nRETRIEVED_KNOWLEDGE_JSON (exact passages from the methodology library, grouped by authority; AA_ORIGINAL is Abu Abdullah's own "
         "words, AA_DERIVED is a project compilation or paraphrase of them, other authorities are not his rules). These passages are context: "
-        "use them to apply his conditions and exceptions faithfully. Do NOT cite unit_ids as rule_ids or evidence_ids; cite only rule_ids from "
-        "methodology_knowledge. If a passage conflicts with host-verified observations, the observations win.\n"
+        f"use them to apply his conditions and exceptions faithfully. {cite} If a passage conflicts with host-verified observations, the observations win.\n"
         + json.dumps(knowledge, ensure_ascii=False)
     )
 
@@ -1101,6 +1253,8 @@ def validate_ai_entailment(
     host_facts: Optional[Dict[str, Any]] = None,
     *,
     check_trend: bool = False,
+    delivered_knowledge: Optional[Dict[str, Dict[str, Any]]] = None,
+    host_verified_absence: Optional[bool] = None,
 ) -> Dict[str, Any]:
     """Verify mechanical evidence-entailment of AI claims against blinded causal observations.
 
@@ -1229,10 +1383,23 @@ def validate_ai_entailment(
     bad_mrule = False
     has_unmet_mrule = False
     met_rule_ids = set()
-    if obj.get("contract_version") == CONTRACT_V2:
-        v2_verdict, v2_detail = _completeness_v2(obj, dec, ev_index, contradiction, has_blocking_disq, blinded_payload, host_facts)
+    cv = obj.get("contract_version")
+    if cv in ROLE_AWARE_CONTRACTS:
+        v2_verdict, v2_detail = _completeness_v2(obj, dec, ev_index, contradiction, has_blocking_disq, blinded_payload, host_facts, contract=cv, host_verified_absence=host_verified_absence)
         gates["completeness"] = _gate(v2_verdict, "completeness", v2_detail)
         mrules = []
+    if cv == CONTRACT_V3:
+        zv, zd = _zone_stage_gate(obj, dec, ev_index, blinded_payload)
+        gates["zone_stage"] = _gate(zv, "zone_stage", zd)
+        kv, kd = _knowledge_gate(obj, delivered_knowledge)
+        gates["knowledge"] = _gate(kv, "knowledge", kd)
+        ev3 = _evaluate_rules(obj, ev_index)
+        if ev3["bad"] or ev3["conflicts"] or ev3["not_a_list"]:
+            uv, ud, ue = "overclaim", "rule evaluation malformed: uncertainty semantics cannot be established", "ABSTAIN"
+        else:
+            uv, ud, ue = _uncertainty_semantics(obj, dec, ev3["seen"], ev3["roles"], blinded_payload, host_facts, has_blocking_disq, contradiction)
+        gates["uncertainty"] = _gate(uv, "uncertainty", ud)
+        gates["uncertainty"]["expected_decision"] = ue
     for item in mrules:
         if not isinstance(item, dict) or item.get("rule_id") not in RULE_BY_ID:
             bad_mrule = True
@@ -1249,7 +1416,7 @@ def validate_ai_entailment(
         elif st in ("NOT_MET", "INSUFFICIENT"):
             has_unmet_mrule = True
 
-    if obj.get("contract_version") == CONTRACT_V2:
+    if cv in ROLE_AWARE_CONTRACTS:
         pass
     elif bad_mrule:
         gates["completeness"] = _gate("overclaim", "completeness", "mandatory_rule_evaluation contains unknown rule_id, status, or evidence_id")
@@ -1298,6 +1465,9 @@ def validate_and_gate_ai_response(
     *,
     require_contract_v2: bool = False,
     host_facts: Optional[Dict[str, Any]] = None,
+    require_role_aware: bool = False,
+    delivered_knowledge: Optional[Dict[str, Dict[str, Any]]] = None,
+    host_verified_absence: Optional[bool] = None,
 ) -> Tuple[DecisionResult, AIValidationReport]:
     """Parse raw DeepSeek response, run entailment checks, preserve raw output, and enforce deterministic authority."""
     parsed = parse_deepseek_response(raw_response_body)
@@ -1335,9 +1505,13 @@ def validate_and_gate_ai_response(
         )
 
     missing_keys = [k for k in AI_OUTPUT_SCHEMA["required_fields"] if k not in obj]
+    if obj.get("contract_version") == CONTRACT_V3:
+        missing_keys += [k for k in V3_EXTRA_REQUIRED_FIELDS if k not in obj]
     if missing_keys:
         errors.append(f"missing_required_keys:{','.join(missing_keys)}")
     if require_contract_v2 and obj.get("contract_version") != CONTRACT_V2:
+        errors.append(f"contract_version_missing_or_invalid:{obj.get('contract_version')!r}")
+    if require_role_aware and obj.get("contract_version") not in ROLE_AWARE_CONTRACTS:
         errors.append(f"contract_version_missing_or_invalid:{obj.get('contract_version')!r}")
 
     raw_dec = parsed.decision
@@ -1392,7 +1566,8 @@ def validate_and_gate_ai_response(
             errors.append("enter_with_blocking_disqualifier")
 
     # Contract v2 requires host structural facts: without them trend claims fail closed.
-    entailment = validate_ai_entailment(obj, blinded_payload, host_facts, check_trend=require_contract_v2)
+    entailment = validate_ai_entailment(obj, blinded_payload, host_facts, check_trend=require_contract_v2, delivered_knowledge=delivered_knowledge,
+                                           host_verified_absence=host_verified_absence)
     if entailment["overall"] != "pass":
         for fg in entailment["failed_gates"]:
             errors.append(f"entailment_{entailment['gates'][fg]['verdict']}:{fg}:{entailment['gates'][fg]['detail']}")
@@ -1412,7 +1587,9 @@ def validate_and_gate_ai_response(
         overrode = True
         override_reason = f"deterministic_insufficient_data:{deterministic_obs.reason_code}"
     elif not all_valid and gated_dec == "ENTER":
-        gated_dec = "NO_TRADE"
+        unc = entailment["gates"].get("uncertainty")
+        # v3 uncertainty semantics: an invalid ENTER whose rule evaluation leaves material information unresolved is ABSTAIN, not a confirmed rejection.
+        gated_dec = unc["expected_decision"] if unc and unc["expected_decision"] in ("NO_TRADE", "ABSTAIN") else "NO_TRADE"
         overrode = True
         override_reason = f"ai_validation_or_entailment_failed:{';'.join(errors)}"
     elif gated_dec == "ENTER" and not deterministic_obs.eligible:
@@ -1425,6 +1602,13 @@ def validate_and_gate_ai_response(
         gated_dec = "NO_TRADE" if f == "present" else "ABSTAIN"
         overrode = True
         override_reason = f"structural_trend_not_clear:{f}"
+    # v3 uncertainty semantics: re-class a non-entering decision between NO_TRADE and ABSTAIN when the rule evaluation says so. Never produces ENTER.
+    unc = entailment["gates"].get("uncertainty")
+    if gated_dec in ("NO_TRADE", "ABSTAIN") and unc and unc["verdict"] in ("overclaim", "contradicts") and unc["expected_decision"] in ("NO_TRADE", "ABSTAIN") \
+            and unc["expected_decision"] != gated_dec:
+        override_reason = f"uncertainty_semantics:{gated_dec}->{unc['expected_decision']}:{unc['detail']}"
+        gated_dec = unc["expected_decision"]
+        overrode = True
     # Nothing above can turn NO_TRADE or ABSTAIN into ENTER.
 
     # If AI rejects or abstains and all schema/entailment checks pass, respect AI judgment
@@ -1497,6 +1681,7 @@ class AIDecisionProvider:
             raise ValueError("perception=False (the old, observation-free prompt) needs legacy_perception_ack='<why>'; the developed path uses perception by default")
         self.legacy_perception_ack = legacy_perception_ack if not perception else None
         self.perception = bool(perception)
+        self._contract = "role_aware" if self.perception else "legacy"      # TL-ISSUE-003: the developed path uses the role-aware v3 contract
         self.observation_budget_tokens = observation_budget_tokens
         self.knowledge_library = knowledge_library
         self.knowledge_budget_tokens = int(knowledge_budget_tokens)
@@ -1547,7 +1732,7 @@ class AIDecisionProvider:
             if callable(bind):
                 bind(view)
             pack0 = pack_observations(view, 0, estimate_tokens, with_ops_hint=callable(bind))
-            added = estimate_tokens(build_ai_prompt(blinded, observations=pack0["block"])) - estimate_tokens(build_ai_prompt(blinded))
+            added = estimate_tokens(build_ai_prompt(blinded, observations=pack0["block"], contract=self._contract)) - estimate_tokens(build_ai_prompt(blinded, contract=self._contract))
             preamble = added - pack0["tokens"]
             manifest_reserve = added + 40
         overhead_fn = getattr(self.transport, "overhead_tokens", None)
@@ -1556,13 +1741,13 @@ class AIDecisionProvider:
         if self.knowledge_library is not None:
             from core.knowledge_library import knowledge_context
             # The input-token bound is the owner's cost envelope and is NOT raised here: knowledge gets what is left of it.
-            budget = min(self.max_input_tokens - reserve - estimate_tokens(build_ai_prompt(blinded)), self.knowledge_budget_tokens)
+            budget = min(self.max_input_tokens - reserve - estimate_tokens(build_ai_prompt(blinded, contract=self._contract)), self.knowledge_budget_tokens)
             for _ in range(8):
                 if budget <= 200:
                     knowledge = None
                     break
                 knowledge = knowledge_context(self.knowledge_library, blinded, budget_tokens=budget, token_fn=estimate_tokens)
-                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge)) + reserve - self.max_input_tokens
+                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, contract=self._contract)) + reserve - self.max_input_tokens
                 if over <= 0:
                     break
                 budget -= over + 60
@@ -1575,13 +1760,13 @@ class AIDecisionProvider:
         if self.perception:
             # Order of claims on the input-token bound: V1 prompt, then knowledge (exactly as without perception when the bound is roomy),
             # then perception sections that fit WHOLE. The manifest of all sections is always sent; omitted sections are named, never cut.
-            room = self.max_input_tokens - loop_overhead - estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge)) - preamble
+            room = self.max_input_tokens - loop_overhead - estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, contract=self._contract)) - preamble
             if self.observation_budget_tokens is not None:
                 room = min(room, int(self.observation_budget_tokens))
             budget = room
             for _ in range(8):
                 packed = pack_observations(view, max(budget, 0), estimate_tokens, with_ops_hint=callable(bind))
-                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"])) + loop_overhead - self.max_input_tokens
+                over = estimate_tokens(build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"], contract=self._contract)) + loop_overhead - self.max_input_tokens
                 if over <= 0:
                     break
                 budget -= over + 20
@@ -1589,7 +1774,7 @@ class AIDecisionProvider:
                 packed = None
                 self.perception_skipped_no_room = getattr(self, "perception_skipped_no_room", 0) + 1
                 perception_skipped = True
-        prompt = build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"] if packed else None)
+        prompt = build_ai_prompt(blinded, knowledge=knowledge, observations=packed["block"] if packed else None, contract=self._contract)
         eff_case_key = case_key or f"{obs.symbol}:{obs.cutoff_ms}"
         eff_phase = phase or self.phase
         est_in_tokens = estimate_tokens(prompt)
@@ -1632,7 +1817,11 @@ class AIDecisionProvider:
                 self.ledger.settle_call(res_id, usage=None, pricing=PROPOSED_INFERENCE_SPEC["pricing_usd_per_1m"], success=False)
             raise
 
-        decision, report = validate_and_gate_ai_response(raw_body, blinded, obs)
+        delivered = None
+        if self.perception:
+            delivered = {u["unit_id"]: {"authority": u.get("authority"), "text": u.get("text", "")} for u in ((knowledge or {}).get("units") or [])}
+            delivered.update(getattr(self.transport, "retrieved_units", {}) or {})
+        decision, report = validate_and_gate_ai_response(raw_body, blinded, obs, require_role_aware=self.perception, delivered_knowledge=delivered)
         if self.ledger is not None and res_id is not None:
             self.ledger.settle_call(
                 res_id,

@@ -63,9 +63,11 @@ class KnowledgeLoopTransport:
         self.tools = tools or KnowledgeTools(library)
         self.before_round, self.allow_unmetered = before_round, allow_unmetered_rounds
         self.rounds_log: List[Dict[str, Any]] = []
+        self.retrieved_units: Dict[str, Dict[str, Any]] = {}   # TL-ISSUE-003: units the model was shown through tool results (for citation validation)
         self.market = None   # TL-ISSUE-002: a core.market_tools.MarketView, bound per decision by the provider
 
     def bind_market(self, view) -> None:
+        self.retrieved_units = {}
         self.market = view
 
     def overhead_tokens(self, token_fn) -> int:
@@ -87,6 +89,10 @@ class KnowledgeLoopTransport:
             out[i] = r
         for i, r in zip(m_idx, self.market.execute([asked[i] for i in m_idx]) if m_idx else []):
             out[i] = r
+        for r in out:
+            for res in (r or {}).get("results", []) if isinstance(r, dict) else []:
+                if isinstance(res, dict) and "unit_id" in res and "text" in res:
+                    self.retrieved_units[res["unit_id"]] = {"authority": res.get("authority"), "text": res["text"]}
         return out
 
     @staticmethod
