@@ -2,8 +2,8 @@
 
 Configuration source: `atie/config.py`; resolved values: `docs/atie/ATIE_001_PORTFOLIO_AND_RISK_CONFIG.json`.
 
-## Portfolio and risk (approved limits are ceilings; the config may only tighten them)
-Capital USD 266.67 (SAR 1,000); risk per trade 1% including costs; stop at most 5% from entry; hard drawdown 5% (latched halt, no reset); max 3 positions; total open risk at most 3%; gross exposure at most equity (1x, cash-limited, no leverage); daily loss stop 3%; long only spot; no averaging down. `validate_config` raises on any looser value (tested). Costs: commission 0.05% (min USD 0.02) and 0.1% adverse slippage per side. Fills: next 15m bar open; a gap through a stop fills at the open, so the loss can exceed the planned risk (tested, labelled `stop_gap`); stop beats target inside one bar; open positions are marked to the last bar and closed at the end as `end_of_examination`.
+## Portfolio and risk (approved limits are ceilings; the config may only tighten them; preflight ruling 2026-12-10 reconciled the stop to 3%)
+Capital USD 266.67 (SAR 1,000); risk per trade 1% including costs; stop at most 3% from entry (existing methodological ruling, stricter than the 5% repository ceiling that the PTDP gate still applies); hard drawdown 5% (latched halt, no reset); max 3 positions; total open risk at most 3%; gross exposure at most equity (1x, cash-limited, no leverage); daily loss stop 3%; long only spot; no averaging down. `validate_config` raises on any looser value (tested). Costs: commission 0.05% (min USD 0.02) and 0.1% adverse slippage per side. Fills: next 15m bar open; a gap through a stop fills at the open, so the loss can exceed the planned risk (tested, labelled `stop_gap`); stop beats target inside one bar; open positions are marked to the last bar and closed at the end as `end_of_examination`.
 Emergency stops: drawdown latch, daily loss stop, model halt (budget or ledger refusal, breach of the reserved token estimate) which keeps protective stops running and stops model calls only.
 
 ## Reported per run (`ATIE_001_RESULTS.json`)

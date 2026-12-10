@@ -1,5 +1,5 @@
 {
- "note": "PROPOSAL ONLY. Not registered. Adding this entry to runtime/ptdp_protocols.json is an owner decision through a reviewed change (runtime/README_PTDP.md). Without it `python -m atie.run_examination --mode live` refuses to start, and the PTDP gate refuses every experimental permit.",
+ "note": "SUPERSEDED: registered in runtime/ptdp_protocols.json on 2026-12-10 on the owner's instruction (see docs/atie/ATIE_001_PREFLIGHT_REPORT.md); the registered scope text there is authoritative and uses the 3% stop. Original note: PROPOSAL ONLY. Not registered. Adding this entry to runtime/ptdp_protocols.json is an owner decision through a reviewed change (runtime/README_PTDP.md). Without it `python -m atie.run_examination --mode live` refuses to start, and the PTDP gate refuses every experimental permit.",
  "protocol": {
   "id": "atie-001",
   "doc": "docs/atie/ATIE_001_ARCHITECTURE_AND_INTEGRATION_MAP.md",

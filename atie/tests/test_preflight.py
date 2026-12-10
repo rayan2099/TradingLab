@@ -306,6 +306,112 @@ class Freeze(Base):
             FZ.write_freeze(self.td / "fz", cfg_json="{}", model_cfg_public={}, auth={}, symbols=[], win={}, system_prompt="", tool_menu={}, novelty="")
 
 
+class Containment(Base):
+    def test_provider_failures_are_contained_and_halt_after_two_in_a_row(self):
+        class Flaky(ScriptedModel):
+            k = 0
+            def complete(self, m, n):
+                Flaky.k += 1
+                if Flaky.k >= 3:
+                    raise OSError("HTTP 503")
+                return super().complete(m, n)
+        bm = BudgetedModel(Flaky(lambda m, n: '{"summary":"s"}'), ledger=BudgetReservationLedger(self.td / "l.json"), auth_id="ATIE-TEST-C1", cap_usd=0.5, max_calls=105)
+        bm.transcript_path = self.td / "out" / "transcripts.jsonl"
+        ex, res, data, _ = run(self.td, None, model=bm, max_ticks=10)
+        self.assertEqual(res["halt_reason"], "TRANSPORT_FAILURES_TWICE_IN_A_ROW"); self.assertEqual(ex.stats["transport_errors"], 2)
+        self.assertTrue(res["journal_ok"]); self.assertEqual(res["human_interventions"], 0)
+        from atie import review_package as RP
+        pkg = RP.build(self.td / "out", data, ex.cfg, {"dates": []}, bm, ex, res, bm.ledger.state)
+        self.assertIn("INFRASTRUCTURE_PROVIDER_OR_TRANSPORT", pkg["failures"]["counts"]); self.assertEqual(pkg["cost"]["transport_failures"], 2)
+
+    def test_one_failure_then_recovery_continues(self):
+        class Once(ScriptedModel):
+            k = 0
+            def complete(self, m, n):
+                Once.k += 1
+                if Once.k == 2:
+                    raise OSError("timeout")
+                return super().complete(m, n)
+        ex, res, _, _ = run(self.td, None, model=BudgetedModel(Once(lambda m, n: '{"summary":"s"}')), max_ticks=6)
+        self.assertIsNone(res["halt_reason"]); self.assertEqual(res["ticks"], 6); self.assertEqual(ex.stats["transport_errors"], 1)
+
+    def test_model_shaped_garbage_inside_an_entry_never_escapes(self):
+        data = build(self.td)
+        def corrupt(e):
+            e["pretrade"]["trigger"]["level"] = None; e["pretrade"]["trigger"]["at"] = ["15m:x"]; e["pretrade"]["opposing"] = ["plain string", 3, None]; e["pretrade"]["zone"]["lo"] = "abc"
+        ex, res, _, gate = self.entry_run(mutate=corrupt)
+        self.assertEqual(res["ticks"], ex.planned_ticks); self.assertEqual(ex.stats["entries_accepted"], 0)
+        self.assertEqual([e for e in gate.store.entries if e["kind"] == "execution"], [])
+        self.assertTrue(res["journal_ok"])
+
+    def test_empty_reply_is_not_replayed_as_an_empty_assistant_turn(self):
+        seen = []
+        def f(messages, n):
+            seen.append([m["role"] for m in messages]); return "" if n == 0 else '{"summary":"ok"}'
+        run(self.td, f, max_ticks=1)
+        self.assertEqual(seen[1], ["system", "user", "user"])
+
+
+class TriggerForms(Base):
+    def test_candle_id_iso_end_and_utc_spellings_resolve_to_the_same_bar(self):
+        data = build(self.td)
+        t = [x for x in data.event_times][100]
+        bars = data.closed_15m("AAA", t); b = bars[-1]
+        ids = [RPT._candle_id(b), iso_et(b["end"]), iso_et(b["end"]).replace("-05:00", "").replace("-04:00", "") + ("Z" if False else "")]
+        from datetime import datetime, timezone
+        ids.append(datetime.fromtimestamp(b["end"] / 1000, timezone.utc).isoformat().replace("+00:00", "Z"))
+        for x in (ids[0], ids[1], ids[3]):
+            self.assertIs(RPT._resolve(x, bars, t), b, x)
+        self.assertIsNone(RPT._resolve("2026-01-01T00:00:00-05:00", bars, t))
+        self.assertIsNone(RPT._resolve(RPT._candle_id(b), bars, b["t"]), "a bar that has not closed at the cutoff cannot be a trigger")
+        tg = {"tf": 15, "at": ids[0], "candles": [ids[0]], "level": b["c"] - 0.01}
+        self.assertEqual(RPT.verify_trigger(tg, bars, t), [])
+        self.assertTrue(RPT.verify_trigger(dict(tg, level=b["c"] + 0.01), bars, t))
+        self.assertTrue(RPT.verify_trigger(dict(tg, level=None), bars, t)); self.assertTrue(RPT.verify_trigger(dict(tg, at=["x"]), bars, t))
+
+
+class InputBound(Base):
+    def test_estimate_is_bounded_below_the_authorized_bound_and_billed_input_is_checked(self):
+        bm = BudgetedModel(ScriptedModel(lambda m, n: "{}"), ledger=BudgetReservationLedger(self.td / "l.json"), auth_id="ATIE-TEST-IB", cap_usd=0.5, max_calls=10, input_bound=31000, safety=1.10)
+        self.assertEqual(bm.input_bound, 28181); self.assertLessEqual(bm.input_bound * 1.10, 31000)
+        from atie.models import BudgetBreach
+        with self.assertRaises(BudgetBreach):
+            bm.complete([{"role": "user", "content": "x" * 3 * 28200}], 4096)
+        class Fat(ScriptedModel):
+            def complete(self, m, n):
+                c = super().complete(m, n); c.usage["prompt_tokens"] = 31001; return c
+        bm2 = BudgetedModel(Fat(lambda m, n: "{}"), ledger=BudgetReservationLedger(self.td / "l2.json"), auth_id="ATIE-TEST-IB2", cap_usd=0.5, max_calls=10)
+        bm2.complete([{"role": "user", "content": "x" * 3 * 100}], 4096)
+        self.assertIn("BILLED_INPUT_ABOVE_AUTHORIZED_BOUND", bm2.halted)
+
+
+@unittest.skipUnless((Path.home() / "TradingLab_Data" / "alpaca_sip" / "AAPL" / "15m.json").exists(), "real data not present")
+class RealWindowHTF(unittest.TestCase):
+    def test_frozen_window_mid_session_ticks_see_only_closed_higher_timeframe_bars(self):
+        from atie import freeze as FZ
+        from atie.replay import ReplayData, is_tick
+        syms = ["AAPL", "NVDA"]
+        root = Path.home() / "TradingLab_Data" / "alpaca_sip"
+        full = ReplayData(root, syms)
+        win = FZ.window(full, syms, 5)
+        data = ReplayData(root, syms, win["start_ms"], win["end_ms"])
+        ticks = [t for t in data.event_times if is_tick(t, 60)]
+        self.assertEqual(len(ticks), 30)
+        for t in ticks:
+            day = iso_et(t)[:10]
+            for s in syms:
+                f = data.frames_at(s, t)
+                d, w, h = f[1440], f.get(10080) or [], f[60]
+                self.assertLess(d[-1]["et_date"], day, (s, iso_et(t)))                       # today's daily bar is not complete before the close, ticks are before 16:00
+                self.assertLessEqual(h[-1]["end"], t)
+                for fr, bars in f.items():
+                    self.assertLessEqual(bars[-1]["end"], t, (fr, s, iso_et(t)))
+                if w:
+                    last_closed_daily = d[-1]
+                    self.assertLessEqual(w[-1]["end"], t)
+                    self.assertAlmostEqual(w[-1]["c"], last_closed_daily["c"], places=6)      # an in-progress week is built only from CLOSED days
+
+
 class P8Disk(unittest.TestCase):
     def test_free_space_floor_is_unchanged_and_met(self):
         import shutil

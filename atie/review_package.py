@@ -94,6 +94,12 @@ def build(out: Path, data, cfg, win: Dict[str, Any], model, ex, res: Dict[str, A
             elif r["kind"] == "citation_problems":
                 failures.append({"tick": lab, "seq": r["seq"], "category": "CITATION_MECHANICAL_PROBLEM", "counts_against_intelligence": False, "problems": r["payload"].get("problems"),
                                  "needs_review": "knowledge retrieval vs application is a reviewer judgment"})
+        for r in evs:
+            if r["kind"] == "transport_error":
+                failures.append({"tick": lab, "seq": r["seq"], "category": "INFRASTRUCTURE_PROVIDER_OR_TRANSPORT", "counts_against_intelligence": False, "error": r["payload"].get("error"), "needs_review": "none about intelligence"})
+            elif r["kind"] == "host_exception":
+                failures.append({"tick": lab, "seq": r["seq"], "category": "GATE_OR_HOST_IMPLEMENTATION_FAILURE", "counts_against_intelligence": False, "where": r["payload"].get("where"),
+                                 "error": r["payload"].get("error"), "needs_review": "a host-side exception while handling the agent's output; inspect whether the agent's output was valid"})
         if outcome and outcome.get("kind") == "model_halted":
             failures.append({"tick": lab, "category": "INFRASTRUCTURE_OR_BUDGET_LIMIT", "counts_against_intelligence": False, "notes": outcome.get("notes")})
     ctx_full = sum(1 for c in calls for m in c.get("messages", []) if isinstance(m.get("content"), str) and m["content"].startswith("CONTEXT_FULL"))

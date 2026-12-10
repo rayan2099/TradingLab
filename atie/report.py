@@ -7,6 +7,8 @@ scenarios, reasons, invalidation. If a required model field is missing the repor
 `insufficient_data` (no permit) and the reason is recorded."""
 from __future__ import annotations
 
+import json
+
 import sys
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -44,21 +46,55 @@ def missing_fields(pt: Optional[Dict[str, Any]]) -> List[str]:
     return miss
 
 
+def _candle_id(b: Dict[str, Any]) -> str:
+    return "15m:" + datetime.fromtimestamp(b["t"] / 1000.0, ET).strftime("%Y-%m-%dT%H:%M")
+
+
+def _resolve(x: Any, bars15: List[Dict[str, Any]], cutoff_ms: int) -> Optional[Dict[str, Any]]:
+    """A closed 15m bar named by its tool-shown candle id (bar START, ET) or by its exact ISO end time. Instants are compared, not spellings."""
+    if isinstance(x, str):
+        for b in bars15:
+            if b["end"] <= cutoff_ms and (x == _candle_id(b) or x == iso_et(b["end"])):
+                return b
+        try:
+            dt = datetime.fromisoformat(x.replace("Z", "+00:00"))
+            if dt.tzinfo is not None:
+                ms = int(dt.timestamp() * 1000)
+                for b in bars15:
+                    if b["end"] <= cutoff_ms and b["end"] == ms:
+                        return b
+        except ValueError:
+            pass
+    return None
+
+
+def with_iso_trigger(pt: Dict[str, Any], bars15: List[Dict[str, Any]]) -> Dict[str, Any]:
+    out = json.loads(json.dumps(pt))
+    tg = out["trigger"]
+    cutoff = max(b["end"] for b in bars15)
+    tg["at"] = iso_et(_resolve(tg["at"], bars15, cutoff)["end"])
+    tg["candles"] = [iso_et(_resolve(c, bars15, cutoff)["end"]) for c in tg["candles"]]
+    return out
+
+
 def verify_trigger(tg: Dict[str, Any], bars15: List[Dict[str, Any]], cutoff_ms: int) -> List[str]:
     """Host-checked facts about the trigger the model describes: the candles exist and are closed, and the last one closed above the level."""
     errs = []
     if tg.get("tf") != 15:
         return ["trigger.tf must be 15 in ATIE-001"]
-    by_end = {iso_et(b["end"]): b for b in bars15 if b["end"] <= cutoff_ms}
-    last = None
-    for c in tg.get("candles") or []:
-        b = by_end.get(c)
-        if b is None:
+    if not isinstance(tg.get("candles"), list) or not all(isinstance(c, str) for c in tg["candles"]) or not isinstance(tg.get("at"), str):
+        return ["trigger.at must be a candle id string and trigger.candles a list of candle id strings"]
+    try:
+        level = float(tg["level"])
+    except (TypeError, ValueError, KeyError):
+        return ["trigger.level must be a number"]
+    for c in tg["candles"]:
+        if _resolve(c, bars15, cutoff_ms) is None:
             errs.append(f"trigger candle {c} is not a closed 15m bar at the cutoff")
-        last = b or last
-    if tg.get("at") not in by_end:
-        errs.append(f"trigger.at {tg.get('at')} is not a closed 15m bar end at the cutoff")
-    elif by_end[tg["at"]]["c"] <= float(tg["level"]):
+    at = _resolve(tg["at"], bars15, cutoff_ms)
+    if at is None:
+        errs.append(f"trigger.at {tg.get('at')} is not a closed 15m bar at the cutoff")
+    elif at["c"] <= level:
         errs.append("trigger bar did not close above the stated level")
     return errs
 

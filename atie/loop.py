@@ -31,7 +31,7 @@ Reply with ONE JSON object and nothing else, in one of two forms.
 A) Ask for information: {"requests":[{"tool":"market","symbol":"AAPL","op":"structure","frame":60}, {"tool":"knowledge","op":"search","query":"..."}, {"tool":"portfolio"}, {"tool":"journal","op":"recent","n":5}]}
 B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember"}
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
-pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"ISO end time of a closed 15m bar",level,candles:["ISO end times"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
+pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2026-12-01T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
 Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage.
 ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
@@ -69,6 +69,7 @@ class Examination:
         self.max_ticks = max_ticks
         self.human_interventions = 0
         self.planned_ticks = 0
+        self.consecutive_transport = 0
         self.halted_at: Optional[int] = None
         self._closed_seen = 0
         self.citations: List[Dict[str, Any]] = []
@@ -120,6 +121,16 @@ class Examination:
                 comp = self.model.complete(msgs, cx.max_output_tokens)
             except BudgetBreach as e:
                 self.halt_reason = str(e); out.kind = "model_halted"; out.notes.append(str(e)); return out
+            except Exception as e:                                           # provider or transport failure: infrastructure, never an intelligence failure
+                self.stats["transport_errors"] += 1; self.consecutive_transport += 1
+                self.journal.append("transport_error", {"tick": iso_et(t), "type": type(e).__name__, "error": str(e)[:200], "consecutive": self.consecutive_transport})
+                out.notes.append(f"transport_error {type(e).__name__}")
+                if self.consecutive_transport >= 2:
+                    self.halt_reason = "TRANSPORT_FAILURES_TWICE_IN_A_ROW"; out.kind = "model_halted"
+                else:
+                    out.kind = "abstain_transport"
+                return out
+            self.consecutive_transport = 0
             out.calls += 1
             try:
                 form, obj = C.parse_reply(comp.text)
@@ -129,7 +140,7 @@ class Examination:
                 if repaired:
                     out.kind = "abstain_malformed"; return out                  # fail closed: no decision, loop continues
                 repaired = True
-                msgs += [{"role": "assistant", "content": comp.text or ""}, {"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B)."}]
+                msgs += ([{"role": "assistant", "content": comp.text}] if comp.text else []) + [{"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B)."}]
                 continue
             if form == "tools":
                 if force:
@@ -138,7 +149,7 @@ class Examination:
                 res = tools.run(obj["requests"])
                 add = [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "RESULTS:" + json.dumps(res, ensure_ascii=False, separators=(",", ":"))}]
                 est = estimate_tokens("\n".join(m["content"] for m in msgs + add))
-                if est > cx.max_input_tokens_per_call or est > getattr(self.model, "input_bound", 10 ** 9):
+                if est > min(cx.max_input_tokens_per_call, getattr(self.model, "input_bound", 10 ** 9)):
                     ep.candle_ids, ep.units = snap                              # the model will not see these results, so nothing from them is citable
                     self.stats["context_full"] += 1
                     msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound and were not delivered. Decide with what you have (form B) or ask for less."}]
@@ -162,12 +173,23 @@ class Examination:
         if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):
             self.stats["uncertainty_declared"] += 1
         for mg in d.get("manage") or []:
-            self.apply_manage(t, mg)
+            try:
+                self.apply_manage(t, mg)
+            except Exception as ex:
+                self.host_exception(t, "manage", ex)
         entries = d.get("entries") or []
         if len(entries) > 1:
             self.journal.append("entry_refused", {"tick": iso_et(t), "reason": "one entry per tick; extra entries ignored", "ignored": [e.get("symbol") for e in entries[1:]]})
         if entries:
-            self.try_entry(t, entries[0], ep)
+            try:
+                self.try_entry(t, entries[0], ep)
+            except Exception as ex:
+                self.host_exception(t, "entry", ex, symbol=str(entries[0].get("symbol")) if isinstance(entries[0], dict) else None)
+
+    def host_exception(self, t: int, where: str, ex: Exception, **extra) -> None:
+        """A bug or an unexpected model-shaped value inside host code. The decision is dropped, the failure is journaled as a GATE/HOST implementation failure, the loop continues."""
+        self.stats["host_exceptions"] += 1
+        self.journal.append("host_exception", {"tick": iso_et(t), "where": where, "type": type(ex).__name__, "error": str(ex)[:300], **extra})
 
     def apply_manage(self, t: int, mg: Dict[str, Any]) -> None:
         pid = mg["position_id"]
@@ -220,6 +242,7 @@ class Examination:
         terrs = RPT.verify_trigger(pt.get("trigger") or {}, bars15, t) if isinstance(pt, dict) and isinstance(pt.get("trigger"), dict) else ["pretrade.trigger missing"]
         if terrs:
             return self.refuse(t, sym, terrs, stage="trigger_verification")
+        pt = RPT.with_iso_trigger(pt, bars15)                                   # formatting only: candle ids become the ISO end times the PTDP report uses
         rule_ids = [r["rule_id"] for r in rows if r["status"] in ("MET", "OBSERVED")]
         eq = self.account.equity(self.prices)
         rep, miss = RPT.assemble(report_id=f"atie-{sym}-{t}", protocol=self.cfg.protocol_id, symbol=sym, plan=e, pt=pt, analysis_ms=t, equity=eq, cash=self.account.cash,
@@ -295,7 +318,10 @@ class Examination:
             if self.max_ticks is not None and n_ticks >= self.max_ticks:
                 continue
             n_ticks += 1
-            o = self.run_tick(t, n_ticks)
+            try:
+                o = self.run_tick(t, n_ticks)
+            except Exception as ex:
+                self.host_exception(t, "run_tick", ex); o = TickOutcome(t, "abstain_exception")
             self.ticks.append(o)
             self.journal.append("tick", {"tick": iso_et(t), "n": n_ticks, "kind": o.kind, "calls": o.calls, "tool_rounds": o.tool_rounds, "notes": o.notes})
             self.stats["model_calls"] += o.calls

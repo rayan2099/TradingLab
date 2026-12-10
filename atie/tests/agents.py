@@ -51,14 +51,18 @@ class EnterOnce:
             ids = self.evidence_override if self.evidence_override is not None else CANDLE_ID.findall(last)[:2]
             ms = None
             tick_bar = None
+            cid = None
             for b in self.data.bars15[self.symbol]:
                 from atie.replay import iso_et
                 if iso_et(b["end"]) == t_iso:
                     tick_bar = b
+                    from datetime import datetime
+                    from atie.replay import ET
+                    cid = "15m:" + datetime.fromtimestamp(b["t"] / 1000.0, ET).strftime("%Y-%m-%dT%H:%M")
             assert tick_bar is not None
             lvl = round(tick_bar["c"] * 0.999, 2)
             pt = json.loads(json.dumps(PRETRADE))
-            pt["trigger"].update({"at": t_iso, "level": lvl, "candles": [t_iso], "pattern_low": round(tick_bar["c"] * 0.985, 2)})
+            pt["trigger"].update({"at": cid, "level": lvl, "candles": [cid], "pattern_low": round(tick_bar["c"] * 0.985, 2)})
             entry = round(tick_bar["c"], 2)
             refs = [{"unit_id": "cvr:L1", "span": [0, 10], "claim": "zone"}] + ([{"unit_id": "not:delivered"}] if self.bad_unit else [])
             self.entered = True

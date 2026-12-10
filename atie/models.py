@@ -94,7 +94,8 @@ class BudgetedModel:
                  max_calls: int = 0, pricing: Optional[Dict[str, float]] = None, safety: float = 1.10, input_bound: int = 31000):
         self.inner, self.ledger, self.auth_id, self.cap, self.max_calls = inner, ledger, auth_id, cap_usd, max_calls
         self.pricing = pricing or {"input_cache_miss": 0.30, "output": 1.20}
-        self.safety, self.input_bound = safety, input_bound
+        self.safety, self.authorized_bound = safety, input_bound
+        self.input_bound = int(input_bound / safety)          # the ESTIMATE is bounded so that estimate x reservation factor stays inside the authorized bound (TL-ISSUE-003 call 1: est 30,426, billed 31,029)
         self.paid = ledger is not None
         self.name = inner.name
         self.calls = 0
@@ -115,7 +116,7 @@ class BudgetedModel:
             raise BudgetBreach(self.halted)
         est = self.estimate(messages)
         if est > self.input_bound:
-            raise BudgetBreach(f"INPUT_BOUND_EXCEEDED_NO_CALL_MADE est={est} > {self.input_bound}")
+            raise BudgetBreach(f"INPUT_BOUND_EXCEEDED_NO_CALL_MADE est={est} > {self.input_bound} (authorized {self.authorized_bound} / {self.safety})")
         res_id, worst = None, 0.0
         if self.paid:
             try:
@@ -141,6 +142,8 @@ class BudgetedModel:
             self.spent_usd += self.ledger.settle_call(res_id, usage=u, pricing=self.pricing, success=True)
         if int(u.get("prompt_tokens") or 0) > math.ceil(est * self.safety):
             self.halted = f"RESERVATION_UNDERESTIMATE_BREACH billed={u.get('prompt_tokens')} reserved={math.ceil(est * self.safety)}"
+        if int(u.get("prompt_tokens") or 0) > self.authorized_bound:
+            self.halted = f"BILLED_INPUT_ABOVE_AUTHORIZED_BOUND billed={u.get('prompt_tokens')} bound={self.authorized_bound}"
         if int(u.get("completion_tokens") or 0) > max_output_tokens:
             self.halted = f"OUTPUT_ABOVE_RESERVED_MAX billed={u.get('completion_tokens')} reserved={max_output_tokens}"
         self.log.append({"est_in": est, "reserved_usd": round(worst, 6), "usage": u})
