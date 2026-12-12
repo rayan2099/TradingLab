@@ -74,7 +74,15 @@ def readiness(out: Path, data_kind: str, symbols: Optional[List[str]] = None, se
         root = Path.home() / "TradingLab_Data" / "alpaca_sip"
         probe = ReplayData(root, syms[:1])
         end = probe.event_times[-1]
-        start = probe.event_times[-26 * sessions]
+        days, seen = [], set()
+        for t in reversed(probe.event_times):
+            d = t // 86_400_000
+            if d not in seen:
+                seen.add(d); days.append(d)
+            if len(days) >= sessions:
+                break
+        first_day = days[-1]
+        start = next(t for t in probe.event_times if t // 86_400_000 == first_day)   # counts sessions, not 26-bar blocks
         data, label, lib = ReplayData(root, syms, start, end), "REAL_DATA_DEVELOPMENT_SMOKE_TEST_STUB_AGENT_NOT_A_MODEL", None
     model = BudgetedModel(ScriptedModel(A.BreakoutStub(data)))
     gate = Gate(ReportStore(out / "ptdp"), protocols={cfg.protocol_id: {"id": cfg.protocol_id, "note": "readiness only; NOT registered in runtime/ptdp_protocols.json"}})

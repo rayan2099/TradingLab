@@ -1300,3 +1300,6 @@ Owner message 2026-12-10T10:06Z authorized `ATIE-001-LIVE-001` (DeepSeek Flash, 
 
 ## D-152 (2026-12-10): ATIE-001-LIVE-001 executed
 One run, window 2026-11-25..12-02, six symbols, DEVELOPMENT_SMOKE_TEST. 30/30 ticks, 77 calls, USD 0.2079 of 0.50, 0 interventions, 0 trades, 6 malformed (JSON-mode `type` key echo), 0 gate rejections. Entry path, management and citations NOT exercised; intelligence UNREVIEWED. Authorization consumed. Evidence `artifacts/atie_001_live/ATIE-001-LIVE-001/`, reports `docs/atie/live_001/`. TL-ISSUE-003 stays FAILED (D-149).
+
+## D-154 (2026-12-12): ATIE-001 early-close erratum
+ATIE-001-LIVE-001 treated the 2026-11-27 early close as a full session (15 of 30 ticks saw post-close bars). Frozen evidence is left untouched, the run is not repeated, and the flaw is recorded in `docs/atie/ATIE_001_ERRATUM_EARLY_CLOSE.md`. Offline fix: exchange calendar and session filter in the ATIE layer only.
