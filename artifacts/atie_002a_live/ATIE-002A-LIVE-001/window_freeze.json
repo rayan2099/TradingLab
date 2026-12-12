@@ -1,0 +1,163 @@
+{
+ "schema": "atie.freeze.v1",
+ "frozen_at_utc": "2026-12-12T12:35:23.277903+00:00",
+ "run_class": "DEVELOPMENT_SMOKE_TEST",
+ "novelty_audit": "NO_UNSEEN_DATA_AVAILABLE",
+ "authorization": {
+  "id": "ATIE-002A-LIVE-001",
+  "cap_usd": 3.0,
+  "max_calls": 220,
+  "max_input_tokens": 31000,
+  "max_output_tokens": 4096,
+  "sessions": 5,
+  "universe": [
+   "AAPL",
+   "MSFT",
+   "NVDA",
+   "AMZN",
+   "META",
+   "GOOGL"
+  ],
+  "model": "deepseek-flash",
+  "monitor": true
+ },
+ "symbols": [
+  "AAPL",
+  "MSFT",
+  "NVDA",
+  "AMZN",
+  "META",
+  "GOOGL"
+ ],
+ "window": {
+  "dates": [
+   "2026-11-25",
+   "2026-11-27",
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "start_ms": 1795617000000,
+  "end_ms": 1796245200000,
+  "start_et": "2026-11-25T09:30:00-05:00",
+  "end_et": "2026-12-02T16:00:00-05:00",
+  "rule": "last 5 sessions, <= 2026-12-02, trading days per atie/calendar.py with the calendar's expected regular 15m bar count for every symbol and none flagged short; chosen without reference to prices or outcomes"
+ },
+ "config_sha256": "1602736b6bb1071d448d32a96a011db388f9241851ebf0b4b285de9ed67f900f",
+ "config": {
+  "portfolio": {
+   "initial_capital_usd": 266.67,
+   "risk_per_trade": 0.01,
+   "hard_drawdown": 0.05,
+   "max_stop_pct": 0.03,
+   "max_open_positions": 3,
+   "max_total_open_risk_pct": 0.03,
+   "max_gross_exposure_pct": 1.0,
+   "daily_loss_limit_pct": 0.03,
+   "long_only": true,
+   "min_gross_rr": 2.0,
+   "require_target_evidence": true,
+   "costs": {
+    "commission_pct": 0.0005,
+    "commission_min": 0.02,
+    "commission_max": null,
+    "slippage_pct": 0.001
+   },
+   "fill_rule": "next_bar_open"
+  },
+  "context": {
+   "tick_minutes": 60,
+   "max_tool_rounds": 4,
+   "max_requests_per_round": 4,
+   "max_input_tokens_per_call": 31000,
+   "max_result_tokens": 6000,
+   "max_output_tokens": 4096,
+   "brief_universe_rows": 200,
+   "memory_decisions": 5,
+   "provider_token_safety": 1.1,
+   "order_valid_minutes": 30
+  },
+  "budget": {
+   "cap_usd": 3.0,
+   "max_calls": 220,
+   "pricing_usd_per_1m": {
+    "input_cache_miss": 0.3,
+    "output": 1.2
+   }
+  },
+  "monitor": {
+   "enabled": true,
+   "wake_enabled": true,
+   "queue_max": 200,
+   "freshness_minutes": 240,
+   "min_wake_gap_minutes": 30,
+   "max_wakes_per_day": 3,
+   "max_events_per_batch": 8,
+   "max_events_per_symbol_in_batch": 3,
+   "wake_tool_rounds": 2,
+   "max_wake_calls_total": 40,
+   "max_wake_usd": 0.3,
+   "reserve_calls_per_scheduled_tick": 3,
+   "log_only_kinds": [
+    "closed_inside_area",
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "range_touched_area_after_close_above"
+   ],
+   "wake_kinds": [
+    "mother_sequence_completed_swept_low",
+    "closed_below_area_low_after_close_above",
+    "d116_state_change",
+    "held_close_below_stated_reference",
+    "tracked_candidate_invalidated"
+   ]
+  },
+  "protocol_id": "atie-001",
+  "run_class": "DEVELOPMENT_SMOKE_TEST"
+ },
+ "model": {
+  "name": "deepseek-flash",
+  "base_url": "https://api.deepseek.com/chat/completions",
+  "model": "deepseek-flash",
+  "pricing_usd_per_1m": {
+   "input_cache_miss": 0.3,
+   "output": 1.2
+  },
+  "pricing_note": "peak tier, cache-miss, no cache credit: the ledger worst case used by core.ai_decision_provider.PROPOSED_INFERENCE_SPEC (verified 2026-12-07)"
+ },
+ "system_prompt_sha256": "de1c22fedbbfdbccefd3c1da4c2d60c62da56a4b2d25465b98338a7a5ca82614",
+ "tool_menu_sha256": "e7fd5d990df2862a0bd27bb696bca64337fe410a6f19eca83425d7614e2ebebc",
+ "code_sha256": {
+  "atie/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "atie/area_history.py": "ab6e1c4002e74fd0edabab5bca3fa682bb634d442961e4a1ef8a8e960f761708",
+  "atie/calendar.py": "13f5862001f94871c6e77afe41c22f324baa7a63ebd15bea6fc12344802ca4fe",
+  "atie/config.py": "c1dc9e6f8869d717b6bdcf31c65a9b5fb1dc130d3af4056bc888d33fbae7898f",
+  "atie/contract.py": "d356c3812572bc8ef2c3a02ec0ec9fb6f9dec58e44804072cb74778268bd1b3e",
+  "atie/economics.py": "9d1167bff8072e03c79cf3ad9ff51c32a43d3ea94e34c746b3bc5be74b58d641",
+  "atie/freeze.py": "1c0f67df45fd863b2435bff420be82902215521f988c8533b54962e741fe24c3",
+  "atie/journal.py": "3bca1c2cae46329fbc6aa03d90b5a64770e0340d5f47b77e18a1d1e3ba6960a5",
+  "atie/loop.py": "1c58ebcf39dc905c25b765e22496d1c4d22a82e38312a223e2a27745e576eb99",
+  "atie/metrics.py": "6949f0b72a9522ec5238af8b294ada348bd19a152f83f2204268053da069f5eb",
+  "atie/models.py": "3d8f8933533be8a37a77256a03a3096fc3b25d7af945851bfd5da782689a9958",
+  "atie/monitor.py": "56086c35f91cd0a63c37dbaf8f96d0385905c5bf23ad0a5242d12d544636505d",
+  "atie/novelty_audit.py": "48c4c863b6b6d49ae82f1b2060e67b35dbfaeb89173248b429994088f53d15c4",
+  "atie/replay.py": "c5856b2c53fc7dbd98f8e1acc20dff10c30c388752a0dc07554a71fa5db7cf86",
+  "atie/report.py": "8f307b1d781437b4d612fe3e19f67800b5e36149198df59c6b653aba1d6dc565",
+  "atie/review_package.py": "0b751e683c301e75c7e07ca1b2838fc9f504b1ea90b3695e256bd26d255af36d",
+  "atie/run_examination.py": "a641a75409f62c7a2be5b3ff5f8d396301ad8215ce979939ddafbb181965c457",
+  "atie/target_evidence.py": "9b907465480471ecb318afea5415fd6e824daf10368fcda43d01010830762eeb",
+  "atie/tools.py": "4ae2ba4e27b037af0356d7113c1836ea1840af4d1e94b97d54bf34ab40a07b1a",
+  "core/rule_roles.py": "fb85c77aa5c7751b86b1bea87fcd2a8111abcdbe6ad5fefffbcad6943b81863a",
+  "core/market_tools.py": "ac37bfb399bea4b9b61a5b564f3e287d7ba2787220e44d7cf2bc3e6d9ba291cf",
+  "core/knowledge_loop.py": "fa338c9b130d5533233e376b6d1a47725852304ce8dc99eec12451055f05f00a",
+  "runtime/ptdp.py": "1b93355fb84308d02b51cfabf8081694666bfc1893e71a5c1d70b3b631d3dc7c",
+  "runtime/paper.py": "74e6e5c4e0083789f731b3c8e8902a04b553e0fd5b16cdecac025332b559d93c",
+  "runtime/ptdp_protocols.json": "b60bcfb3f02ca90ea9670397ef866a615074e60b2bb9d97a41d5b9708985d709"
+ },
+ "git": {
+  "head": "9eae9e232c096864b9a6dd7ad8f2b5a823c02698",
+  "branch": "atie-002/integrated",
+  "dirty_tracked_files": []
+ },
+ "statement": "Window, prompts, contract, configuration and methodology are frozen before the first model call. Nothing here was selected using prices or outcomes. Protected 2022/2023 partitions and new fetches are not used."
+}

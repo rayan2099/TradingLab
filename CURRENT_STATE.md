@@ -349,3 +349,6 @@ IMPLEMENTED and TESTED offline (synthetic): priority-aware delivery, lifecycle s
 
 ## ATIE-002A preflight (2026-12-12)
 TESTED offline: dress rehearsal through the live entry point on the real 5-session window with an injected fake client (USD 0.00), production configuration, real budget ledger. READY FOR OWNER AUTHORIZATION; not authorized, not run. See docs/atie/ATIE_002A_PREFLIGHT.md.
+
+## ATIE-002A-LIVE-001 (2026-12-12)
+EXECUTED once (INDEPENDENTLY VALIDATED: no). 27 ticks, 99 calls, USD 0.358 of 3.00, no entries, no trades. Evidence summary: docs/atie/ATIE_002A_LIVE_001_EVIDENCE_SUMMARY.md. UNVERIFIED: whether the standing-aside decisions were correct; relevance of delivered knowledge.
