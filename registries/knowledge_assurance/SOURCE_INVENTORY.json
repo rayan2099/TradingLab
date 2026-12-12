@@ -1,0 +1,67 @@
+{
+ "schema": "tl-ka-001.source_inventory.v1",
+ "disk": {
+  "files": {
+   "knowledge_library/units.jsonl": {
+    "bytes": 7336871,
+    "sha256": "ee5bb7b0277f6f38e6f3e4fba9233c0a733f5404e6ec16be4d9539f6035e2680"
+   },
+   "knowledge_library/source_texts.json": {
+    "bytes": 1152747,
+    "sha256": "cb1f665f9250cbc2f5fdb8894d3134d23e2721414b450d9785b6846c4784abc7"
+   },
+   "knowledge_library/expansions.json": {
+    "bytes": 12004,
+    "sha256": "ea705702dc822b8e87d2e3bc2249447c29a9f2de7b74b1a7d0660552507a16f1"
+   },
+   "knowledge_library/inventory.json": {
+    "bytes": 6078,
+    "sha256": "0feed7e2db38847dcb755253b0fc5919f2a5cc01f5ff6232f7987372c2dc6524"
+   },
+   "knowledge_library/sources/abu_abdullah_lessons_1-5_raw.md": {
+    "bytes": 203628,
+    "sha256": "f8a8e281e469f9e091b2dfb77b99e4274b2d313eb717bbd6468be2c80a06f577"
+   },
+   "knowledge_library/sources/owner_message_lessons_1-5_2026-12-09.md": {
+    "bytes": 205185,
+    "sha256": "20f10c705a2f187a46a7860d879e819f052ff7e1d3427ee77d5598f8f42c3655"
+   },
+   "knowledge_library/sources/extra_compiled/TRADINGLAB_23_LESSONS_252_KNOWLEDGE_UNITS.md": {
+    "bytes": 521675,
+    "sha256": "bf5640c57fdc1cd3403e567e10cc0c8e8a773d1882711ac3a4ff22804e26e6ec"
+   },
+   "telegram/ChatExport_2026-11-28/result.json": {
+    "bytes": 14511303,
+    "sha256": "052bd4a00fd3878e11afee24c146259eff6752a2683ec4154b614ed7436f077b"
+   },
+   "tweets/twitter-UserTweets-1796043087664.json": {
+    "bytes": 176218800,
+    "sha256": "1f750bad79601888ac84bfd887753b99f2107ef1514c47cd149c8417f38cc1e8"
+   }
+  },
+  "telegram_export": {
+   "messages": 26398,
+   "abu_abdullah_messages": 3077,
+   "mod_messages": 11362,
+   "other_members": 11850,
+   "abu_abdullah_photos": 564,
+   "abu_abdullah_voice": 3,
+   "abu_abdullah_video": 0,
+   "voice_files_on_disk": 32,
+   "video_files_on_disk": 28,
+   "photo_files_on_disk": 14940
+  },
+  "tweets_file": {
+   "tweets": 7998
+  },
+  "ocr_text_files": 561,
+  "media_archives": [
+   "twitter-media-part00.zip",
+   "twitter-media-part01.zip",
+   "twitter-media-part02.zip",
+   "twitter-media-part03.zip",
+   "twitter-media-part04.zip",
+   "twitter-media-part05.zip"
+  ]
+ }
+}

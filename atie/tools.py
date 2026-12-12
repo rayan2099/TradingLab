@@ -15,7 +15,8 @@ from core.market_tools import OPS, MarketView
 TOOL_MENU = {
     "market": {"call": {"tool": "market", "symbol": "AAPL", "op": "<op>", "...": "op parameters"}, "ops": {k: v["what"] for k, v in OPS.items()},
                "note": "same causal data for every symbol; frames 5, 15, 60, 1440, 10080; an answer over the size cap is refused with its size, page with n/offset/limit"},
-    "knowledge": {"call": {"tool": "knowledge", "op": "search|fetch|provenance", "query": "...", "unit_id": "..."}, "note": "cite what you use by unit_id (optional [start,end] character span inside the unit); the host renders the exact passage"},
+    "knowledge": {"call": {"tool": "knowledge", "op": "search|fetch|provenance", "query": "...", "rule_ids": ["optional rule ids from the rules tool"], "unit_id": "..."},
+                  "note": "a search answers first with Abu Abdullah's own verbatim words (answer_role teacher_verbatim, mostly Arabic), then project compilations; naming rule_ids adds that rule's Arabic and English terms to your query, so an English question can reach his Arabic words. Cite what you use by unit_id (optional [start,end] character span); the host renders the exact passage"},
     "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
     "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
@@ -34,7 +35,7 @@ def suggested_limit(r: Dict[str, Any], tokens: int, cap: int) -> int:
 class ToolHost:
     def __init__(self, data, library, journal, portfolio_view, cfg, cutoff_ms: int, episode: Episode):
         self.data, self.cfg, self.cutoff, self.ep = data, cfg, int(cutoff_ms), episode
-        self.kt = KnowledgeTools(library, max_requests_per_round=10 ** 6) if library is not None else None
+        self.kt = KnowledgeTools(library, max_requests_per_round=10 ** 6, original_first=True) if library is not None else None
         self.journal, self.portfolio_view = journal, portfolio_view
         self._views: Dict[str, MarketView] = {}
         self.requests_made = 0
@@ -61,7 +62,7 @@ class ToolHost:
         if tool == "rules":
             from atie.contract import MANDATORY_FOR_ENTER, RULE_ROLE_REGISTRY
             rows = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "passes_enter_with": v.get("passing_status_for_enter"),
-                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER, "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
+                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER, "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": [rid]}, "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
                     for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if v.get("scope") == "V1_ENTRY"]
             return {"ok": True, "rules": rows, "other_ids": "any other registry id may be assessed as an OBSERVATION"}
         if tool == "portfolio":

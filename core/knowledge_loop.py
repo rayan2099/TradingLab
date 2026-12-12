@@ -12,9 +12,10 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from typing import Any, Callable, Dict, List, Optional
 
-from core.knowledge_library import AUTHORITY_ORDER, DEFAULT_AUTHORITIES
+from core.knowledge_library import AA_ORIGINAL, AUTHORITY_ORDER, DEFAULT_AUTHORITIES
 
 PROTOCOL = (
     "\n\nKNOWLEDGE_TOOLS: you may ask for more of Abu Abdullah's methodology before deciding. To do so, reply with ONLY this JSON "
@@ -25,8 +26,48 @@ PROTOCOL = (
 
 
 class KnowledgeTools:
-    def __init__(self, library, k: int = 5, max_requests_per_round: int = 3, max_chars_per_result: int = 2400, authorities=DEFAULT_AUTHORITIES):
+    """`original_first` (off by default, so every existing caller is unchanged): a search answers with up to `k_original` units of Abu Abdullah's own
+    verbatim words (AA_ORIGINAL) FIRST, then up to `k` project compilations, each labelled. Reason (TL-KA-001, step 6): in ATIE-001-LIVE-001 all three
+    knowledge searches returned only AA_DERIVED compilation text; English queries never matched his Arabic words. The same switch accepts `rule_ids`
+    (concept ids from the rule registry) in a search request, which adds the library's own bilingual expansion terms for those rules, and applies a
+    conservative automatic expansion when the query itself names a rule's English tokens."""
+
+    def __init__(self, library, k: int = 5, max_requests_per_round: int = 3, max_chars_per_result: int = 2400, authorities=DEFAULT_AUTHORITIES,
+                 original_first: bool = False, k_original: int = 3):
         self.lib, self.k, self.max_req, self.max_chars, self.authorities = library, k, max_requests_per_round, max_chars_per_result, authorities
+        self.original_first, self.k_original = original_first, k_original
+
+    def auto_concepts(self, query: str) -> List[str]:
+        """Concept ids whose English name tokens ALL occur in the query ("zone" + "buyer"; "fakey"). Generic single words alone ("zone", "high") never trigger."""
+        q = set(re.findall(r"[a-z]+", (query or "").lower()))
+        out = []
+        for cid in getattr(self.lib, "expansions", {}):
+            parts = [x for x in re.split(r"[._]", cid.lower()) if x]
+            tail = parts[1:] if len(parts) > 1 else parts
+            generic = {"zone", "volume", "candle", "pattern", "method", "high", "low", "above", "below", "current", "range", "definition", "cause"}
+            if tail and all(t in q for t in tail) and (set(tail) - generic):
+                out.append(cid)
+        return out
+
+    def _search_original_first(self, query: str, rule_ids) -> List[Dict[str, Any]]:
+        exp = getattr(self.lib, "expansions", {})
+        known = [c for c in (rule_ids or []) if c in exp]
+        unknown = [c for c in (rule_ids or []) if c not in exp]
+        concepts = list(dict.fromkeys(known + self.auto_concepts(query)))
+        orig = self.lib.search(query, k=self.k_original, authorities=(AA_ORIGINAL,), concept_ids=concepts)
+        derived = self.lib.search(query, k=self.k, authorities=self.authorities, concept_ids=concepts)
+        seen, res = set(), []
+        for i, sc in orig:
+            seen.add(i)
+            res.append({**self._view(self.lib.units[i], sc), "answer_role": "teacher_verbatim"})
+        for i, sc in derived:
+            if i not in seen and self.lib.units[i]["authority"] != AA_ORIGINAL:
+                seen.add(i)
+                res.append({**self._view(self.lib.units[i], sc), "answer_role": "project_compilation_not_his_words"})
+        if concepts or unknown:
+            res.append({"search_note": {"expanded_with_rule_ids": concepts, "unknown_rule_ids": unknown,
+                                        "how": "the library's bilingual terms for these rules were added to your query; Arabic wording in the units is his"}})
+        return res
 
     def _view(self, u: Dict[str, Any], score: Optional[float] = None) -> Dict[str, Any]:
         v = {"unit_id": u["id"], "authority": u["authority"], "kind": u["kind"], "source": u["source"], "heading": u["heading"], "text": u["text"]}
@@ -41,8 +82,11 @@ class KnowledgeTools:
             try:
                 if op == "search":
                     auth = self.authorities if not r.get("all_authorities") else None
-                    hits = self.lib.search(str(r.get("query", "")), k=self.k, authorities=auth)
-                    res = [self._view(self.lib.units[i], sc) for i, sc in hits]
+                    if self.original_first and not r.get("all_authorities"):
+                        res = self._search_original_first(str(r.get("query", "")), r.get("rule_ids"))
+                    else:
+                        hits = self.lib.search(str(r.get("query", "")), k=self.k, authorities=auth)
+                        res = [self._view(self.lib.units[i], sc) for i, sc in hits]
                 elif op == "fetch":
                     res = [self._view(u) for u in self.lib.fetch(str(r["unit_id"]), before=min(2, int(r.get("before", 0))), after=min(2, int(r.get("after", 0))))]
                 elif op == "provenance":
