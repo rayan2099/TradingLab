@@ -1,0 +1,15 @@
+{
+  "isolated_index_present": false,
+  "approved_topics": [
+    "example.fabric"
+  ],
+  "auto_topics": [
+    "example.texture"
+  ],
+  "returned_units": [
+    "local"
+  ],
+  "source_and_term_change_left_native_digest_unchanged": true,
+  "native_verifier_still_matches": true,
+  "nonmember_returned": false
+}

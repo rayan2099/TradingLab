@@ -23,19 +23,26 @@ def read_ids(p: Path) -> List[str]:
     return [l.strip() for l in t.splitlines() if l.strip() and not l.startswith("#")]
 
 
-def verify(lib, unit_ids: List[str], rule_ids: List[str], expect_digest: str = None, convention: str = "native_v1", show_missing: bool = False) -> Dict[str, Any]:
+def verify(lib, unit_ids: List[str], rule_ids: List[str], expect_digest: str = None, convention: str = "native_v1", show_missing: bool = False, expect_commitment: str = None) -> Dict[str, Any]:
     present = [u for u in dict.fromkeys(unit_ids) if u in lib.units]
     missing = [u for u in dict.fromkeys(unit_ids) if u not in lib.units]
-    view = W.TeachingView(lib, allowed_unit_ids=present)
+    if not present:
+        out = {"allowlist_unit_ids_given": len(unit_ids), "distinct": len(set(unit_ids)), "found_in_library": 0, "missing_from_library": len(missing), "view_built": False, "reason": "no allowlisted id is in the library"}
+        if show_missing:
+            out["missing_ids"] = missing
+        return out
+    view = W.TeachingView(lib, allowed_unit_ids=present, screened_rule_ids=[r for r in dict.fromkeys(rule_ids) if r in (getattr(lib, "expansions", {}) or {})])
     exp = getattr(lib, "expansions", {}) or {}
     known = [r for r in dict.fromkeys(rule_ids) if r in exp]
     unknown = [r for r in dict.fromkeys(rule_ids) if r not in exp]
     out = {"allowlist_unit_ids_given": len(unit_ids), "distinct": len(set(unit_ids)), "found_in_library": len(present), "missing_from_library": len(missing),
            "authorities_in_view": dict(collections.Counter(lib.units[u]["authority"] for u in present)), "sources_in_view": len(collections.Counter(lib.units[u]["source"].split(":")[0] for u in present)),
-           "digests": view.all_digests(), "expansions_given": len(rule_ids), "expansions_known_to_the_library": len(known), "expansions_unknown": len(unknown),
+           "digests": view.all_digests(), "projection_commitment": view.commitment(), "authority_composition": view.authority_composition(), "expansions_given": len(rule_ids), "expansions_known_to_the_library": len(known), "expansions_unknown": len(unknown),
            "library_unchanged": "read-only: this verifier never writes to the library"}
     if show_missing:
         out["missing_ids"], out["unknown_expansions"] = missing, unknown
+    if expect_commitment:
+        out["projection_commitment_matches"] = view.commitment() == expect_commitment
     if expect_digest:
         out["expected_digest_matches"] = {c: (d == expect_digest) for c, d in view.all_digests().items()}
         out["selected_convention_matches"] = view.digest(convention) == expect_digest
@@ -45,11 +52,11 @@ def verify(lib, unit_ids: List[str], rule_ids: List[str], expect_digest: str = N
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--allowlist", required=True); ap.add_argument("--expansions"); ap.add_argument("--library", default=str(Path.home() / "TradingLab_Data" / "knowledge_library"))
-    ap.add_argument("--expect-digest"); ap.add_argument("--convention", default="native_v1"); ap.add_argument("--show-missing", action="store_true")
+    ap.add_argument("--expect-digest"); ap.add_argument("--expect-commitment"); ap.add_argument("--convention", default="native_v1"); ap.add_argument("--show-missing", action="store_true")
     a = ap.parse_args(argv)
     from core.knowledge_library import load_library
     lib = load_library(Path(a.library))
-    print(json.dumps(verify(lib, read_ids(Path(a.allowlist)), read_ids(Path(a.expansions)) if a.expansions else [], a.expect_digest, a.convention, a.show_missing), indent=1, ensure_ascii=False))
+    print(json.dumps(verify(lib, read_ids(Path(a.allowlist)), read_ids(Path(a.expansions)) if a.expansions else [], a.expect_digest, a.convention, a.show_missing, a.expect_commitment), indent=1, ensure_ascii=False))
     return 0
 
 

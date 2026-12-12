@@ -1,0 +1,15 @@
+{
+  "market": {
+    "ok": false,
+    "code": "LIMIT",
+    "retryable": false
+  },
+  "knowledge": {
+    "ok": false,
+    "code": "LIMIT",
+    "retryable": false
+  },
+  "credited_rows": [],
+  "credited_units": [],
+  "audits": []
+}

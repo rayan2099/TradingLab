@@ -54,9 +54,9 @@ class ExampleModel:
 
 
 class DummyLib:
-    units = {"TEST_COLOR": {"id": "TEST_COLOR", "authority": "AA_ORIGINAL", "kind": "verbatim", "source": "mock", "heading": "h", "text": "أزرق فقط"},
+    units = {"TEST_COLOR": {"id": "TEST_COLOR", "authority": "AA_ORIGINAL", "kind": "verbatim", "source": "mock", "heading": "h", "text": "ألوان أزرق فقط"},
              "POLICY_1": {"id": "POLICY_1", "authority": "ENGINEERING", "kind": "policy", "source": "eng", "heading": "h", "text": "engineering policy text"}}
-    expansions = {}
+    expansions = {"r.screened": ["أزرق"], "r.other": ["ألوان"]}
 
     def search(self, query, k=5, authorities=None, concept_ids=()):
         return [(u, 1.0) for u in self.units if authorities is None or self.units[u]["authority"] in authorities][:k]
@@ -68,8 +68,8 @@ class DummyLib:
         return [self.units[uid]], [123]
 
 
-def make_view():
-    v = W.TeachingView(DummyLib(), allowed_authorities=("AA_ORIGINAL",))
+def make_view(screened=()):
+    v = W.TeachingView(DummyLib(), allowed_authorities=("AA_ORIGINAL",), screened_rule_ids=screened)
     return v, v.digest()
 
 
@@ -97,7 +97,7 @@ class Base(unittest.TestCase):
     def session(self, name, model=None, root=None, **kw):
         d = EX / name
         view, dg = make_view()
-        s = W.AdapterSession(root or self.td / "adapter", name, model or ExampleModel(d), schemas=self.schemas, market_service=market_from(d), view=view, expected_view_digest=dg,
+        s = W.AdapterSession(root or self.td / "adapter", name, model or ExampleModel(d), schemas=self.schemas, market_service=market_from(d), view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment(),
                              event_clock=counter_clock(), allowed_rule_ids=(), **kw)
         return s, d
 
@@ -135,7 +135,7 @@ class Golden(Base):
                 self.assertEqual(W.sha((s.store.dir / "blobs" / e["payload_sha256"]).read_bytes()), e["payload_sha256"])
         self.assertEqual(s.requested, ["daily", "hourly", "15m"])
         view, dg = make_view()
-        rec = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", None, schemas=self.schemas, view=view, expected_view_digest=dg)
+        rec = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", None, schemas=self.schemas, view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment())
         self.assertIn("15m:MIN_Z", rec.delivered_rows); self.assertIn("daily:DAY_X", rec.delivered_rows)
 
 
@@ -200,11 +200,11 @@ class Isolation(Base):
 
     def test_teaching_view_filters_search_fetch_neighbours_and_provenance_and_digest_is_checked(self):
         v, dg = make_view()
-        self.assertEqual([i for i, _ in v.search("q")], ["TEST_COLOR"])
+        self.assertEqual([i for i, _ in v.search("أزرق")], ["TEST_COLOR"])
         self.assertEqual([u["id"] for u in v.fetch("TEST_COLOR")], ["TEST_COLOR"])                              # the engineering neighbour is dropped
         with self.assertRaises(KeyError):
             v.fetch("POLICY_1")
-        self.assertEqual([u["id"] for u in v.provenance("TEST_COLOR")[0]], ["TEST_COLOR"])
+        self.assertEqual(v.provenance("TEST_COLOR"), ([], []))                                                   # a verbatim unit cites nothing; no outside link exists
         d = EX / "DUMMY_002"
         bad = W.AdapterSession(self.td / "bad", "DUMMY_002", ExampleModel(d), schemas=self.schemas, view=v, expected_view_digest="0" * 64)
         self.assertEqual(json.loads(bad.open((d / "routing.json").read_bytes(), (d / "1-item.json").read_bytes()))["code"], "ISOLATION")
@@ -312,17 +312,17 @@ class Recovery(Base):
         stub = ExaminerStub(self.td / "ex", self.schemas)
         ms = s.open((d / "routing.json").read_bytes(), (d / "1-item.json").read_bytes())
         view, dg = make_view()
-        r = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=market_from(d), view=view, expected_view_digest=dg)
+        r = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=market_from(d), view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment())
         self.assertEqual(r._state(), "AWAITING_ACK")
         self.assertEqual(r.resend_method_submit(), ms)
         self.assertEqual(json.loads(r.open((d / "routing.json").read_bytes(), (d / "1-item.json").read_bytes()))["code"], "STATE")   # never reset to METHOD
         ack = stub.lock_method("DUMMY_004", ms, r.store.evidence_bytes())
         self.assertIsNone(r.on_method_ack(ack))
-        r2 = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", ExampleModel(d), schemas=self.schemas, view=view, expected_view_digest=dg)
+        r2 = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", ExampleModel(d), schemas=self.schemas, view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment())
         self.assertEqual(r2._state(), "LOCKED")
         card = stub.comparison_card("DUMMY_004", "compare")
         cs = r2.on_comparison_card(card)
-        r3 = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", ExampleModel(d), schemas=self.schemas, view=view, expected_view_digest=dg)
+        r3 = W.AdapterSession.recover(self.td / "adapter", "DUMMY_004", ExampleModel(d), schemas=self.schemas, view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment())
         self.assertEqual(r3.on_comparison_card(card), cs)                                                         # restart mid-comparison: the stored submission, no new model turn
         self.assertIsNone(r3.on_final_ack(stub.lock_comparison("DUMMY_004", cs)))
         self.assertEqual(r3._state(), "CLOSED")
@@ -337,10 +337,10 @@ class Recovery(Base):
                 raise KeyboardInterrupt("simulated crash during the second lookup")
             return base(request_bytes)
         view, dg = make_view()
-        s = W.AdapterSession(self.td / "a", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=crashing, view=view, expected_view_digest=dg, event_clock=counter_clock())
+        s = W.AdapterSession(self.td / "a", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=crashing, view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment(), event_clock=counter_clock())
         with self.assertRaises(KeyboardInterrupt):
             s.open((d / "routing.json").read_bytes(), (d / "1-item.json").read_bytes())
-        r = W.AdapterSession.recover(self.td / "a", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=base, view=view, expected_view_digest=dg)
+        r = W.AdapterSession.recover(self.td / "a", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=base, view=view, expected_view_digest=dg, expected_projection_commitment=view.commitment())
         pend = r.pending_operation()
         self.assertIsNotNone(pend); self.assertEqual(pend["kind"], "market_request")
         self.assertEqual(r._state(), "METHOD")                                                                    # not submitted, not reset, evidence has no fabricated result

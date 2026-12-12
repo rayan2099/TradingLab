@@ -42,7 +42,7 @@ def main():
             audit = []
             model = OfflineBudgetedModel(Script(d))
             root = td / "root" / name; root.mkdir(parents=True)
-            sess = port.bind_dummy(root, name, model, view, dg, rpc, factory_class=lambda r, m, v, dgst, market_service: CandidateFactory(r, m, v, dgst, market_service=market_service, schemas=schemas,
+            sess = port.bind_dummy(root, name, model, view, dg, rpc, factory_class=lambda r, m, v, dgst, market_service: CandidateFactory(r, m, v, dgst, market_service=market_service, schemas=schemas, expected_projection_commitment=v.commitment(),
                                                                                                                                            audit_channel=audit.append, evidence_sync=host.evidence_sync))
             if describe is None:
                 describe = port.describe(CandidateFactory, sess)

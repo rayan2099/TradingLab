@@ -88,6 +88,8 @@ def dry(out: Path) -> dict:
 
 
 def live(a) -> int:
+    print("EXAM LIVE REFUSED: this superseded runner is permanently dry-only; live administration exists only through the capability broker (atie.exam_authz)", file=sys.stderr)
+    return 2
     errs = guards(a)
     if errs:
         print("EXAM LIVE REFUSED:\n- " + "\n- ".join(errs), file=sys.stderr)

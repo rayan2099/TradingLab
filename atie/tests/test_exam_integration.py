@@ -63,7 +63,7 @@ class Base(unittest.TestCase):
         root = self.td / "root" / name
         root.mkdir(parents=True)
         model = OfflineBudgetedModel(Script(d))
-        f = CandidateFactory(root, model, view, dg, market_service=market_from(d), schemas=self.schemas, audit_channel=host.audit.append, evidence_sync=host.evidence_sync, **kw)
+        f = CandidateFactory(root, model, view, dg, market_service=market_from(d), schemas=self.schemas, audit_channel=host.audit.append, evidence_sync=host.evidence_sync, expected_projection_commitment=view.commitment(), **kw)
         return f, host, model, d, view
 
 
@@ -78,7 +78,7 @@ class FiveExchanges(Base):
         model = OfflineBudgetedModel(Script(d))
         rpc = market_from(d)
         # the handoff's own binder: it refuses non-DUMMY aliases, a model without synthetic_only, and a non-empty root
-        s = port.bind_dummy(root, name, model, view, dg, rpc, factory_class=lambda r, m, v, dgst, market_service: CandidateFactory(r, m, v, dgst, market_service=market_service, schemas=self.schemas,
+        s = port.bind_dummy(root, name, model, view, dg, rpc, factory_class=lambda r, m, v, dgst, market_service: CandidateFactory(r, m, v, dgst, market_service=market_service, schemas=self.schemas, expected_projection_commitment=v.commitment(),
                                                                                                                                   audit_channel=host.audit.append, evidence_sync=host.evidence_sync))
         self.assertIsNone(s.bind_routing((d / "routing.json").read_bytes()))
         ms = s.open((d / "1-item.json").read_bytes())                                  # open(item_bytes) -> methodSubmit bytes
@@ -122,7 +122,7 @@ class FiveExchanges(Base):
         class NotSynthetic(OfflineBudgetedModel):
             synthetic_only = False
         rpc = market_from(EX / "DUMMY_004")
-        mk = lambda r, m, v, d_, market_service: CandidateFactory(r, m, v, d_, market_service=market_service, schemas=self.schemas)
+        mk = lambda r, m, v, d_, market_service: CandidateFactory(r, m, v, d_, market_service=market_service, schemas=self.schemas, expected_projection_commitment=v.commitment())
         for alias, model, prep in (("REAL_ALIAS_01", OfflineBudgetedModel(lambda m, n: ""), None), ("DUMMY_000", NotSynthetic(lambda m, n: ""), None), ("DUMMY_000", OfflineBudgetedModel(lambda m, n: ""), "used")):
             root = self.td / f"b{alias}{type(model).__name__}{prep}"
             root.mkdir()
@@ -162,7 +162,7 @@ class Synchronization(Base):
         d = EX / "DUMMY_001"
         view, dg = make_view()
         model = OfflineBudgetedModel(Script(d))
-        f = CandidateFactory(self.td / "r", model, view, dg, market_service=market_from(d), schemas=self.schemas)
+        f = CandidateFactory(self.td / "r", model, view, dg, market_service=market_from(d), schemas=self.schemas, expected_projection_commitment=view.commitment())
         s = f.session("DUMMY_001"); s.bind_routing((d / "routing.json").read_bytes()); s.open((d / "1-item.json").read_bytes())
         self.assertIn("evidence_not_synchronized", (s.store.dir / "journal.jsonl").read_text())
 
@@ -238,19 +238,18 @@ class KnowledgeViewAndBudget(Base):
         ex = EX / "DUMMY_002"
         for conv in W.TeachingView.CONVENTIONS:
             model = OfflineBudgetedModel(Script(ex))
-            f = CandidateFactory(self.td / f"c{conv}", model, v, d[conv], market_service=market_from(ex), schemas=self.schemas, view_digest_convention=conv)
+            f = CandidateFactory(self.td / f"c{conv}", model, v, d[conv], market_service=market_from(ex), schemas=self.schemas, view_digest_convention=conv, expected_projection_commitment=v.commitment())
             s = f.session("DUMMY_002"); s.bind_routing((ex / "routing.json").read_bytes())
             self.assertEqual(json.loads(s.open((ex / "1-item.json").read_bytes()))["alias"], "DUMMY_002")
-        wrong = CandidateFactory(self.td / "w", OfflineBudgetedModel(Script(ex)), v, d["ids_sorted_lf"], market_service=market_from(ex), schemas=self.schemas, view_digest_convention="native_v1")
-        s = wrong.session("DUMMY_002"); s.bind_routing((ex / "routing.json").read_bytes())
-        self.assertEqual(json.loads(s.open((ex / "1-item.json").read_bytes()))["code"], "ISOLATION")
+        with self.assertRaises(W.WireError):
+            CandidateFactory(self.td / "w", OfflineBudgetedModel(Script(ex)), v, d["ids_sorted_lf"], market_service=market_from(ex), schemas=self.schemas, view_digest_convention="native_v1", expected_projection_commitment=v.commitment())
 
     def test_an_examiner_unit_allowlist_defines_the_view_and_the_library_is_untouched(self):
         lib = DummyLib()
         before = json.dumps(lib.units, sort_keys=True)
         v = W.TeachingView(lib, allowed_unit_ids=["TEST_COLOR"])
         self.assertEqual(v.member_ids(), ["TEST_COLOR"])
-        self.assertEqual([i for i, _ in v.search("q")], ["TEST_COLOR"])
+        self.assertEqual([i for i, _ in v.search("أزرق")], ["TEST_COLOR"])
         self.assertFalse(v.ok("POLICY_1"))
         self.assertEqual(json.dumps(lib.units, sort_keys=True), before)
 
@@ -279,44 +278,32 @@ class KnowledgeViewAndBudget(Base):
                 if self.i == 2:
                     return Completion(json.dumps({"knowledge": {"tool": "knowledge", "op": "search", "query": "q", "rule_ids": ["r.other"]}}), None)
                 return Completion('{"response":{"observations":"x"}}', None)
-        v, dg = make_view()
-        f = CandidateFactory(self.td / "e", M(), v, dg, market_service=market_from(ex), schemas=self.schemas, allowed_rule_ids=["r.screened"])
+        v, dg = make_view(screened=["r.screened"])
+        f = CandidateFactory(self.td / "e", M(), v, dg, market_service=market_from(ex), schemas=self.schemas, allowed_rule_ids=["r.screened"], expected_projection_commitment=v.commitment())
         s = f.session("DUMMY_002"); s.bind_routing((ex / "routing.json").read_bytes()); s.open((ex / "1-item.json").read_bytes())
         kinds = [json.loads(e)["kind"] for e in s.store.events()]
         self.assertEqual(kinds, ["item", "knowledge_request", "knowledge_result", "knowledge_request", "refusal"])
 
-    def test_one_run_wide_ledger_480_calls_usd_ceiling_and_zero_effective_authorization(self):
+    def test_run_budget_describes_one_ledger_and_two_strings_are_not_authority(self):
         cfg = Path(__file__).resolve().parents[1] / "model_config_deepseek_flash.json"
         rb = RunBudget(self.td / "run_ledger.json", cfg)
         d0 = rb.describe()
         self.assertEqual((d0["max_requests"], d0["usd_ceiling_proposed"], d0["authorization_bound"], d0["effective_authorization_calls"], d0["effective_authorization_usd"]), (480, 7.0, False, 0, 0.0))
         self.assertEqual(d0["ledger_cap_used"], round(7.0 - 0.014215, 6))
-        z = rb.model(object())
-        self.assertIsInstance(z, ZeroAuthorizationModel)
-        with self.assertRaises(BudgetBreach):
-            z.complete([{"role": "user", "content": "x"}], 10)
-        self.assertFalse((self.td / "run_ledger.json").exists())                                         # nothing was bound or written
         class Client:
             name = "c"
             def complete(self, messages, n):
-                return Completion("{}", {"prompt_tokens": 100, "completion_tokens": 10})
-        m = rb.model(Client(), owner_authorization_ref="cmsg_TEST", auth_id="TL-INT-48-RUNBUDGET-TEST")
-        # two different alias sessions share this ONE model and therefore one ledger
-        made = 0
-        for _ in range(500):
-            try:
-                m.complete([{"role": "user", "content": "x" * 400}], 100); made += 1
-            except BudgetBreach:
-                break
-        self.assertEqual(made, 480)
-        st = json.loads((self.td / "run_ledger.json").read_text())
-        self.assertEqual((st["max_requests"], st["requests_committed"], st["reserved_usd"]), (480, 480, 0.0))
-        self.assertLess(st["committed_usd"], 7.0)
+                raise AssertionError("a provider request was made")
+        m = rb.model(Client(), owner_authorization_ref="cmsg_TEST", auth_id="TL-INT-48-RUNBUDGET-TEST")      # two non-empty strings
+        self.assertIsInstance(m, ZeroAuthorizationModel)
+        with self.assertRaises(BudgetBreach):
+            m.complete([{"role": "user", "content": "x"}], 10)
+        self.assertFalse((self.td / "run_ledger.json").exists())                                         # nothing was bound or written
 
     def test_the_factory_is_the_only_place_a_model_enters_and_the_default_cannot_spend(self):
         rb = RunBudget(self.td / "l2.json", Path(__file__).resolve().parents[1] / "model_config_deepseek_flash.json")
         v, dg = make_view(); ex = EX / "DUMMY_001"
-        f = CandidateFactory(self.td / "z", rb.model(None), v, dg, market_service=market_from(ex), schemas=self.schemas)
+        f = CandidateFactory(self.td / "z", rb.model(None), v, dg, market_service=market_from(ex), schemas=self.schemas, expected_projection_commitment=v.commitment())
         s = f.session("DUMMY_001"); s.bind_routing((ex / "routing.json").read_bytes())
         out = s.open((ex / "1-item.json").read_bytes())
         self.assertEqual(json.loads(out)["code"], "UNAVAILABLE")                                         # no authorization: the question is never answered, nothing is spent

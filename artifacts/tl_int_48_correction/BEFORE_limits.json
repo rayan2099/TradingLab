@@ -1,0 +1,21 @@
+{
+  "market": {
+    "ok": false,
+    "code": "LIMIT",
+    "retryable": false
+  },
+  "knowledge": {
+    "ok": false,
+    "code": "LIMIT",
+    "retryable": false
+  },
+  "credited_rows": [
+    "daily:DAY_X"
+  ],
+  "credited_units": [
+    "TEST_COLOR"
+  ],
+  "audits": [
+    "knowledge_delivery"
+  ]
+}

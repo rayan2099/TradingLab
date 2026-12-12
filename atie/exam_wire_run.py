@@ -38,7 +38,7 @@ def frozen_description(model_config: Path, view: Optional[W.TeachingView], allow
             "model": {"name": cfgm["name"], "model": cfgm["model"], "base_url": cfgm["base_url"], "pricing_usd_per_1m": pr}, "settings": {"max_output_tokens": cx.max_output_tokens, "input_bound_per_call": cx.max_input_tokens_per_call, "provider_token_safety": cx.provider_token_safety,
                                                                                                                        "result_token_cap": 6000, "max_calls_method": MAX_CALLS_METHOD, "max_calls_comparison": MAX_CALLS_COMPARISON, "temperature": "provider default (unchanged from production)"},
             "system_wire_sha256": hashlib.sha256(W.SYSTEM_WIRE.encode()).hexdigest(), "system_comparison_sha256": hashlib.sha256(W.SYSTEM_COMPARISON.encode()).hexdigest(),
-            "knowledge": {"allowed_authorities": list(TEACHING_AUTHORITIES), "view_digest": view.digest() if view else None, "units_in_view": sum(1 for u in view._lib.units if view.ok(u)) if view else None,
+            "knowledge": {"authority_composition": view.authority_composition() if view else None, "view_digest": view.digest() if view else None, "projection_commitment": view.commitment() if view else None, "units_in_view": len(view.units) if view else None,
                           "native_semantics": "core.knowledge_loop.KnowledgeTools(original_first=True); search, fetch, provenance only; no all_authorities", "allowed_expansion_rule_ids_count": len(list(allowed_rule_ids))},
             "limits": {"items": ITEMS, "max_calls_per_item": PER_ITEM_CALLS, "max_calls_run": ITEMS * PER_ITEM_CALLS, "worst_case_usd_per_call": round(per_call, 6), "worst_case_usd_run": round(ITEMS * PER_ITEM_CALLS * per_call, 3)}}
 
@@ -108,13 +108,10 @@ class RunBudget:
                 "authorization_bound": bool(st.get("active_authorization_id")), "effective_authorization_calls": 0 if not st.get("active_authorization_id") else self.MAX_CALLS,
                 "effective_authorization_usd": 0.0 if not st.get("active_authorization_id") else self.CEILING_USD, "committed_usd": st.get("committed_usd", 0.0), "requests_committed": st.get("requests_committed", 0)}
 
-    def model(self, client, *, owner_authorization_ref: Optional[str] = None, auth_id: Optional[str] = None):
-        if not owner_authorization_ref or not auth_id:
-            return ZeroAuthorizationModel()
-        from atie.models import BudgetedModel
-        from core.ai_decision_provider import BudgetReservationLedger
-        return BudgetedModel(client, ledger=BudgetReservationLedger(self.ledger_path), auth_id=auth_id, cap_usd=self.ledger_cap, max_calls=self.MAX_CALLS, pricing=self.pricing,
-                             safety=self.cx.provider_token_safety, input_bound=self.cx.max_input_tokens_per_call)
+    def model(self, client=None, *, owner_authorization_ref: Optional[str] = None, auth_id: Optional[str] = None):
+        """Two non-empty strings are NOT authority: this never builds a paid model. Authority is a verified capability redeemed at the trusted broker (atie.exam_authz.Broker), which owns the ledger, the credentials
+        and the provider access. Without one, the candidate holds only the zero-authorization model."""
+        return ZeroAuthorizationModel()
 
 
 def confine_market_service(svc) -> None:
@@ -127,25 +124,58 @@ def confine_market_service(svc) -> None:
 
 
 class CandidateFactory:
-    """One isolated session per alias. The examiner owns the channel, the market service and the lock; this factory only wires the production model client and the frozen teaching-only view.
-    CandidateFactory(root, model, view, view_digest, market_service=market_rpc).session(alias)"""
+    """One isolated session per alias. The examiner owns the channel, the market service and the lock. The mode and the admitted aliases come ONLY from a verified capability (atie.exam_authz); without
+    one the factory is dummy-only and accepts only synthetic or zero-authorization models. The view is verified (examiner digest AND projection commitment) at construction, before any session or model use.
+    CandidateFactory(root, model, view, view_digest, market_service=market_rpc, expected_projection_commitment=...).session(alias)"""
 
     def __init__(self, root: Path, model, view: Optional[W.TeachingView], expected_view_digest: Optional[str], *, market_service, allowed_rule_ids: Sequence[str] = (), schemas: Optional[W.Schemas] = None,
-                 audit_channel=None, evidence_sync=None, view_digest_convention: str = "native_v1"):
+                 audit_channel=None, evidence_sync=None, view_digest_convention: str = "native_v1", expected_projection_commitment: Optional[str] = None,
+                 grant_token: Optional[bytes] = None, verifier=None, now=None, build: Optional[str] = None):
+        from atie import exam_authz as Z
         confine_market_service(market_service)
-        self.root, self.model, self.view, self.digest = Path(root), model, view, expected_view_digest
+        self.root, self.model, self.view, self.digest, self.commitment = Path(root), model, view, expected_view_digest, expected_projection_commitment
         self.market, self.rules, self.schemas = market_service, tuple(allowed_rule_ids), schemas or W.Schemas()
         self.audit, self.sync, self.convention = audit_channel, evidence_sync, view_digest_convention
+        self.grant_token, self.verifier, self.now, self.build = grant_token, verifier, now, build or Z.build_id()
+        self.mode, self.run_id, self.aliases = "dummy", None, None
+        if view is not None:
+            W.verify_view(view, expected_view_digest, view_digest_convention, expected_projection_commitment)       # drift is refused before any session or model use
+        self._authorize(None)
+        if self.mode == "dummy" and not (getattr(model, "synthetic_only", False) or isinstance(model, ZeroAuthorizationModel)):
+            raise W.WireError("ISOLATION", "dummy mode accepts only a synthetic or zero-authorization model")
+
+    def _authorize(self, alias: Optional[str]) -> None:
+        """Mode comes only from a verified grant; recovery calls this again, so an expired, wrong-build, wrong-view or wrong-alias grant is refused there too."""
+        from atie import exam_authz as Z
+        if self.grant_token is None:
+            self.mode, self.run_id, self.aliases = "dummy", None, None
+            return
+        if self.verifier is None or self.now is None:
+            raise W.WireError("ISOLATION", "a grant needs a verifier and a clock")
+        try:
+            g = Z.check_grant(self.grant_token, self.verifier, now=self.now(), build=self.build, view_commitment=(self.view.commitment() if self.view is not None else ""), alias=alias,
+                              caps=(Z.RUN_MAX_CALLS, Z.RUN_USD_CEILING))
+        except Z.AuthzError as e:
+            raise W.WireError("ISOLATION", f"authorization denied: {e.reason}")
+        self.mode, self.run_id, self.aliases = g["mode"], g["run_id"], tuple(g["aliases"])
+        if self.mode == "authorized" and not getattr(self.model, "broker_bound", False):
+            raise W.WireError("ISOLATION", "an authorized mode needs a broker-bound run handle")
+
+    def _model(self, alias: str):
+        return self.model.model_for(alias) if hasattr(self.model, "model_for") else self.model
 
     def _kw(self) -> Dict[str, Any]:
-        return dict(schemas=self.schemas, market_service=self.market, view=self.view, expected_view_digest=self.digest, view_digest_convention=self.convention, allowed_rule_ids=self.rules,
-                    audit_channel=self.audit, evidence_sync=self.sync, max_calls=MAX_CALLS_METHOD)
+        return dict(schemas=self.schemas, market_service=self.market, view=self.view, expected_view_digest=self.digest, view_digest_convention=self.convention,
+                    expected_projection_commitment=self.commitment, allowed_rule_ids=self.rules, audit_channel=self.audit, evidence_sync=self.sync, max_calls=MAX_CALLS_METHOD,
+                    mode=self.mode, bound_aliases=self.aliases, run_id=self.run_id)
 
     def session(self, alias: str) -> W.AdapterSession:
-        return W.AdapterSession(self.root, alias, self.model, **self._kw())
+        self._authorize(alias)
+        return W.AdapterSession(self.root, alias, self._model(alias), **self._kw())
 
     def recover(self, alias: str) -> W.AdapterSession:
-        return W.AdapterSession.recover(self.root, alias, self.model, **self._kw())
+        self._authorize(alias)                                                  # the same checks again: expiry, build, view, alias
+        return W.AdapterSession.recover(self.root, alias, self._model(alias), **self._kw())
 
 
 def main(argv=None) -> int:
@@ -161,15 +191,17 @@ def main(argv=None) -> int:
     lib = load_library(Path.home() / "TradingLab_Data" / "knowledge_library")
     if a.allowlist:
         from atie.exam_view_verify import read_ids
-        view = W.TeachingView(lib, allowed_unit_ids=[u for u in read_ids(Path(a.allowlist)) if u in lib.units])
+        ids = read_ids(Path(a.allowlist))
     else:
-        view = W.TeachingView(lib, TEACHING_AUTHORITIES)
-    rules = [r for r in (__import__("atie.exam_view_verify", fromlist=["read_ids"]).read_ids(Path(a.expansions)) if a.expansions else []) if r in (getattr(lib, "expansions", {}) or {})]
+        ids = None
+    rules = __import__("atie.exam_view_verify", fromlist=["read_ids"]).read_ids(Path(a.expansions)) if a.expansions else []
+    view = W.TeachingView(lib, TEACHING_AUTHORITIES, allowed_unit_ids=ids, screened_rule_ids=rules)           # fails closed on a missing id, an unknown expansion, an empty view
     rec = frozen_description(Path(a.model_config), view, rules)
     rec["knowledge"]["digest_convention"] = a.convention
     rec["knowledge"]["view_digest"] = view.digest(a.convention)
     rec["knowledge"]["all_digests"] = view.all_digests()
     rec["knowledge"]["allowed_expansion_ids_count"] = len(rules)
+    rec["knowledge"]["snapshot"] = view.snapshot()
     rec["knowledge"]["production_library_units_sha256"] = sha_file(Path.home() / "TradingLab_Data" / "knowledge_library" / "units.jsonl")
     out = json.dumps(rec, indent=1)
     if a.out:

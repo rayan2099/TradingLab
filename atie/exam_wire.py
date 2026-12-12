@@ -287,76 +287,149 @@ class AliasStore:
 
 
 # ------------------------------------------------------------------------------------ the isolated teaching-only knowledge view
+class DeliveryUncertain(WireError):
+    """A delivery acknowledgement failed or is unknown: the session stops for reconciliation (never retried silently, never credited)."""
+
+    def __init__(self, why: str):
+        super().__init__("UNAVAILABLE", why)
+
+
+class ViewError(WireError):
+    """The isolated view could not be built or verified: fail closed (ISOLATION)."""
+
+    def __init__(self, why: str):
+        super().__init__("ISOLATION", why)
+
+
+_KEEP_FIELDS = ("id", "source", "authority", "kind", "heading", "text", "group", "start", "end", "lesson", "msg_id", "has_exception_cue")
+
+
 class TeachingView:
-    """A frozen, teaching-only view of the approved library (the production library itself is never copied or changed): by authority, or by an examiner-supplied unit-id allowlist, minus excluded ids and
-    sources. search, fetch (neighbours included) and provenance all pass the SAME filter. Digest conventions are named so that the examiner can pick the one its own digest uses."""
+    """A DETACHED teaching-only index (release mode, the only mode). `TeachingView(lib, ...)` copies exactly the eligible, screened records out of `lib` into a new core.knowledge_library.Library BEFORE any
+    ranking, then drops every reference to `lib`: there is no wider store behind it, no post-ranking filter, no fallback and no __getattr__ delegation. It fails closed on: a missing or duplicate allowlist id,
+    an approved id that is also excluded, an empty view, an unknown screened expansion id, or any construction error.
+    Stripped from the copies: prev/next/reply_to links to non-members, parent_text (another message's text), full source texts, rule_ids outside the screened set. Expansions: ONLY the screened ids with their exact
+    ordered terms are given to the isolated index, so both explicit rule_ids and KnowledgeTools.auto_concepts are restricted to them.
+    Digest conventions: `native_v1` (ids, authorities, text hashes: unchanged byte for byte) and two others; `commitment()` is the combined projection commitment over records, links, provenance and the exact
+    ordered expansion content, which an examiner supplies independently and the session verifies."""
 
     CONVENTIONS = ("native_v1", "ids_sorted_lf", "id_text_sha_lines")
 
-    def __init__(self, lib, allowed_authorities: Sequence[str] = (), excluded_unit_ids: Sequence[str] = (), excluded_sources: Sequence[str] = (), allowed_unit_ids: Optional[Sequence[str]] = None):
-        self._lib, self.allowed, self.ex_ids, self.ex_src = lib, set(allowed_authorities), set(excluded_unit_ids), tuple(excluded_sources)
-        self.allow_ids = None if allowed_unit_ids is None else set(allowed_unit_ids)
+    def __init__(self, lib, allowed_authorities: Sequence[str] = (), excluded_unit_ids: Sequence[str] = (), excluded_sources: Sequence[str] = (), allowed_unit_ids: Optional[Sequence[str]] = None,
+                 screened_rule_ids: Sequence[str] = ()):
+        from core.knowledge_library import Library
+        src = lib.units
+        ex_ids, ex_src = set(excluded_unit_ids), tuple(excluded_sources)
+        if allowed_unit_ids is not None:
+            ids = list(allowed_unit_ids)
+            if len(set(ids)) != len(ids):
+                raise ViewError("duplicate id in the allowlist")
+            missing = [i for i in ids if i not in src]
+            if missing:
+                raise ViewError(f"{len(missing)} allowlisted id(s) are not in the library")
+            if any(i in ex_ids for i in ids):
+                raise ViewError("an approved id is also excluded")
+            if any(any(src[i]["source"].startswith(x) for x in ex_src) for i in ids):
+                raise ViewError("an approved id belongs to an excluded source")
+            members = sorted(ids)
+        else:
+            auth = set(allowed_authorities)
+            members = sorted(i for i, u in src.items() if u["authority"] in auth and i not in ex_ids and not any(u["source"].startswith(x) for x in ex_src))
+        if not members:
+            raise ViewError("the view is empty")
+        mset = set(members)
+        screened = list(dict.fromkeys(screened_rule_ids))
+        exp_src = getattr(lib, "expansions", {}) or {}
+        unknown = [r for r in screened if r not in exp_src]
+        if unknown:
+            raise ViewError(f"{len(unknown)} screened expansion id(s) are not in the library")
+        self.screened_rule_ids = tuple(screened)
+        self.expansions = {r: list(exp_src[r]) for r in screened}            # exact ordered terms, only the screened ids
+        recs = []
+        for i in members:
+            u = src[i]
+            r = {k: u[k] for k in _KEEP_FIELDS if k in u}
+            r["prev"] = u.get("prev") if u.get("prev") in mset else None
+            r["next"] = u.get("next") if u.get("next") in mset else None
+            if u.get("reply_to") in mset:
+                r["reply_to"] = u["reply_to"]
+            rid = [x for x in (u.get("rule_ids") or ()) if x in set(screened)]
+            if rid:
+                r["rule_ids"] = rid
+            r.setdefault("heading", ""); r.setdefault("group", None)
+            recs.append(r)
+        try:
+            self._iso = Library(recs, source_texts=None, expansions=self.expansions)
+        except Exception as e:
+            raise ViewError(f"the isolated index could not be built: {type(e).__name__}")
+        if set(self._iso.units) != mset:
+            raise ViewError("the isolated index does not hold exactly the approved records")
+        self.units = self._iso.units
         self.excluded_hits = 0
-        self._iso = None
-        if self.allow_ids is not None:                       # an isolated in-memory index over ONLY the approved units (native ranking inside the view); the production library object is never modified
-            try:
-                from core.knowledge_library import KnowledgeLibrary
-                if isinstance(lib, KnowledgeLibrary):
-                    self._iso = KnowledgeLibrary([lib.units[i] for i in sorted(self.allow_ids) if i in lib.units and self.ok(i)], expansions=getattr(lib, "expansions", {}))
-            except Exception:
-                self._iso = None
+
+    # -- the surface KnowledgeTools needs (all answered by the detached index)
+    def search(self, query, k=8, authorities=None, concept_ids=(), **kw):
+        return self._iso.search(query, k=k, authorities=authorities, concept_ids=concept_ids, **kw)
+
+    def fetch(self, uid, before=0, after=0):
+        return self._iso.fetch(uid, before=before, after=after)
+
+    def provenance(self, uid):
+        return self._iso.provenance(uid)
 
     def ok(self, uid: str) -> bool:
-        u = self._lib.units.get(uid)
-        if not u or uid in self.ex_ids or any(u["source"].startswith(s) for s in self.ex_src):
-            return False
-        return (uid in self.allow_ids) if self.allow_ids is not None else (u["authority"] in self.allowed)
+        return uid in self.units
 
     def member_ids(self) -> List[str]:
-        return sorted(uid for uid in self._lib.units if self.ok(uid))
+        return sorted(self.units)
+
+    def authority_composition(self) -> Dict[str, int]:
+        c: Dict[str, int] = {}
+        for u in self.units.values():
+            c[u["authority"]] = c.get(u["authority"], 0) + 1
+        return dict(sorted(c.items()))
 
     def digest(self, convention: str = "native_v1") -> str:
         ids = self.member_ids()
-        if convention == "native_v1":                       # sha256 of the JSON list of [unit_id, authority, sha256(text of UTF-8)], sorted by unit_id
-            return sha(json.dumps([(i, self._lib.units[i]["authority"], sha(self._lib.units[i]["text"].encode())) for i in ids]).encode())
+        if convention == "native_v1":                       # sha256 of the JSON list of [unit_id, authority, sha256(text of UTF-8)], sorted by unit_id (unchanged)
+            return sha(json.dumps([(i, self.units[i]["authority"], sha(self.units[i]["text"].encode())) for i in ids]).encode())
         if convention == "ids_sorted_lf":                   # sha256 of the sorted unit ids, each followed by one LF
             return sha(("\n".join(ids) + "\n").encode()) if ids else sha(b"")
         if convention == "id_text_sha_lines":               # sha256 of lines "<unit_id>TAB<sha256 of the text>" sorted by unit id, each followed by one LF
-            return sha("".join(f"{i}\t{sha(self._lib.units[i]['text'].encode())}\n" for i in ids).encode())
+            return sha("".join(f"{i}\t{sha(self.units[i]['text'].encode())}\n" for i in ids).encode())
         raise ValueError(f"unknown digest convention {convention!r}")
 
     def all_digests(self) -> Dict[str, str]:
         return {c: self.digest(c) for c in self.CONVENTIONS}
 
-    def search(self, query, k=5, authorities=None, concept_ids=()):
-        if self._iso is not None:
-            return [(i, sc) for i, sc in self._iso.search(query, k=k, authorities=None, concept_ids=concept_ids)]
-        if self.allow_ids is not None:
-            res = self._lib.search(query, k=max(k * 8, 40), authorities=authorities, concept_ids=concept_ids)
-            keep = [(i, s) for i, s in res if self.ok(i)][:k]
-            self.excluded_hits += len(res) - len([1 for i, _ in res if self.ok(i)])
-            return keep
-        auth = tuple(a for a in (authorities or self.allowed) if a in self.allowed)
-        res = self._lib.search(query, k=k, authorities=auth, concept_ids=concept_ids)
-        keep = [(i, s) for i, s in res if self.ok(i)]
-        self.excluded_hits += len(res) - len(keep)
-        return keep
+    def projection_records(self) -> List[List[Any]]:
+        out = []
+        for i in self.member_ids():
+            u = self.units[i]
+            prov = self._iso.cites.get(i, {"indexed": [], "not_indexed_ids": []})
+            out.append([i, u["authority"], u["source"], u["kind"], u.get("heading", ""), sha(u["text"].encode()), u.get("group"), u.get("prev"), u.get("next"), u.get("msg_id"), u.get("reply_to"),
+                        list(u.get("rule_ids") or []), list(prov["indexed"]), list(prov["not_indexed_ids"])])
+        return out
 
-    def fetch(self, uid, before=0, after=0):
-        if not self.ok(uid):
-            raise KeyError(uid)
-        src = self._iso if self._iso is not None else self._lib
-        return [u for u in src.fetch(uid, before=before, after=after) if self.ok(u["id"])]
+    def commitment(self) -> str:
+        """sha256 over canonical JSON of {records: per-record [id, authority, source, kind, heading, sha256(text), group, prev, next, msg_id, reply_to, screened rule_ids, provenance indexed ids, provenance
+        not-indexed ids], expansions: [[rule_id, [terms in their exact order]]] sorted by rule id, version}. Changing any of them, including term order, changes it; native_v1 does not cover source, kind or terms."""
+        body = {"version": "projection_v1", "records": self.projection_records(), "expansions": [[r, list(self.expansions[r])] for r in sorted(self.expansions)]}
+        return sha(json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
 
-    def provenance(self, uid):
-        if not self.ok(uid):
-            raise KeyError(uid)
-        src = self._iso if self._iso is not None else self._lib
-        orig, missing = src.provenance(uid)
-        return [u for u in orig if self.ok(u["id"])], missing
+    def snapshot(self) -> Dict[str, Any]:
+        return {"native_v1": self.digest("native_v1"), "projection_commitment": self.commitment(), "units": len(self.units), "authority_composition": self.authority_composition(),
+                "screened_expansions": len(self.expansions), "expansion_terms": sum(len(v) for v in self.expansions.values())}
 
-    def __getattr__(self, name):
-        return getattr(self._lib, name)
+
+def verify_view(view: Optional["TeachingView"], expected_native: Optional[str], convention: str, expected_commitment: Optional[str]) -> None:
+    """The combined gate: BOTH the examiner's digest (selected convention) and the separate projection commitment must match; neither alone is accepted."""
+    if view is None or expected_native is None or expected_commitment is None:
+        raise ViewError("a view, its digest and its projection commitment are all required")
+    if view.digest(convention) != expected_native:
+        raise ViewError("the view digest differs from the examiner's")
+    if view.commitment() != expected_commitment:
+        raise ViewError("the projection commitment differs from the examiner's")
 
 
 SYSTEM_WIRE = """You are answering one independently administered diagnostic question about Abu Abdullah's intraday trading method. You know nothing about any other question. Use only what is given below, what your tools return, and your own knowledge of the method.
@@ -368,19 +441,24 @@ SYSTEM_COMPARISON = "The instructions below come from the examiner. Your locked 
 class AdapterSession:
     """One alias, one private channel. Methods map one-to-one to the wire messages."""
 
-    def __init__(self, root: Path, channel_alias: str, model, *, schemas: Optional[Schemas] = None, market_service: Optional[Callable[[str, str, str, str], bytes]] = None, view: Optional[TeachingView] = None,
-                 expected_view_digest: Optional[str] = None, view_digest_convention: str = "native_v1", allowed_rule_ids: Sequence[str] = (),
-                 audit_channel: Optional[Callable[[Dict[str, Any]], None]] = None, evidence_sync: Optional[Callable[[str, bytes, Dict[str, bytes]], str]] = None, clock: Optional[Callable[[], _dt.datetime]] = None, event_clock: Optional[Callable[[], _dt.datetime]] = None, max_calls: int = 8, result_token_cap: int = 6000,
-                 max_output_tokens: int = 4096, modes_enabled: Sequence[str] = ("dummy",)):
+    def __init__(self, root: Path, channel_alias: str, model, *, schemas: Optional[Schemas] = None, market_service: Optional[Callable[[bytes], bytes]] = None, view: Optional[TeachingView] = None,
+                 expected_view_digest: Optional[str] = None, view_digest_convention: str = "native_v1", expected_projection_commitment: Optional[str] = None, allowed_rule_ids: Sequence[str] = (),
+                 audit_channel: Optional[Callable[[Dict[str, Any]], None]] = None, evidence_sync: Optional[Callable[[str, bytes, Dict[str, bytes]], str]] = None,
+                 clock: Optional[Callable[[], _dt.datetime]] = None, event_clock: Optional[Callable[[], _dt.datetime]] = None, max_calls: int = 8, result_token_cap: int = 6000,
+                 max_output_tokens: int = 4096, mode: str = "dummy", bound_aliases: Optional[Sequence[str]] = None, run_id: Optional[str] = None):
         self.schemas = schemas or Schemas()
         self.model, self.market_service, self.view = model, market_service, view
-        self.expected_view_digest, self.allowed_rules, self.view_convention = expected_view_digest, set(allowed_rule_ids), view_digest_convention
+        self.expected_view_digest, self.view_convention, self.expected_commitment = expected_view_digest, view_digest_convention, expected_projection_commitment
+        self.allowed_rules = set(allowed_rule_ids)
         self.audit_channel, self.evidence_sync = audit_channel, evidence_sync
         self.routing_bound: Optional[bytes] = None
+        self.mode, self.bound_aliases, self.run_id = mode, (tuple(bound_aliases) if bound_aliases is not None else None), run_id
+        if self.view is not None and self.allowed_rules != set(self.view.screened_rule_ids):
+            raise ViewError("the screened expansion ids differ from the isolated index's own screened set")
         self.clock = clock or (lambda: _dt.datetime.now(_dt.timezone.utc))
         self.store = AliasStore(root, channel_alias, self.clock, event_clock)
         self.alias = channel_alias
-        self.max_calls, self.result_cap, self.max_out, self.modes = max_calls, result_token_cap, max_output_tokens, tuple(modes_enabled)
+        self.max_calls, self.result_cap, self.max_out = max_calls, result_token_cap, max_output_tokens
         self.block: Optional[str] = None
         self.item: Optional[Dict[str, Any]] = None
         self.delivered_rows: Dict[str, None] = {}           # "series:row_id", in delivery order
@@ -435,18 +513,17 @@ class AdapterSession:
         if self._state() != "NEW":
             raise WireError("STATE", "alias already opened")
         routing = self.schemas.check("routing", strict_parse(routing_bytes))
-        if routing["mode"] not in self.modes:
-            raise WireError("SCOPE", "mode not enabled here")           # the authorized enum is reserved; receiving it is never permission
-        if routing["alias"] != self.alias:
-            raise WireError("ISOLATION", "routing alias differs from the channel's bound alias")
+        if routing["mode"] != self.mode:
+            raise WireError("SCOPE", "routing mode differs from the mode this session was verified for")   # the mode comes from a verified capability, never from the routing message
+        if routing["alias"] != self.alias or (self.bound_aliases is not None and self.alias not in self.bound_aliases):
+            raise WireError("ISOLATION", "routing alias differs from the channel's bound alias or is not bound to this run")
         block = routing["block"]
         item = strict_parse(item_bytes)
         self.schemas.check("item" + block, item)
         if item["alias"] != self.alias or item["stage"] != "method":
             raise WireError("ISOLATION", "item alias differs from the bound alias")
         if block in ("B", "C"):
-            if self.view is None or self.expected_view_digest is None or self.view.digest(self.view_convention) != self.expected_view_digest:
-                raise WireError("ISOLATION", "teaching-only knowledge view unavailable or its digest differs from the frozen one")
+            verify_view(self.view, self.expected_view_digest, self.view_convention, self.expected_commitment)      # combined gate: examiner digest AND projection commitment
             self.kt = KnowledgeTools(self.view, max_requests_per_round=10 ** 6, original_first=True)
         self.block, self.item = block, item
         if not self.store.write_once("item.json", item_bytes) or not self.store.write_once("routing.json", routing_bytes):
@@ -456,7 +533,8 @@ class AdapterSession:
             self.delivered_rows["15m:" + item["evidence"]["initial_view"][0]] = None     # the opening six-cell view is a 15m row
         self._set("METHOD", calls=0)
         self.msgs = self._opening_messages()
-        self.store.journal("opened", block=block, routing_sha256=sha(routing_bytes), item_sha256=sha(item_bytes))
+        self.store.journal("opened", block=block, routing_sha256=sha(routing_bytes), item_sha256=sha(item_bytes), mode=self.mode, run_id=self.run_id,
+                           view_snapshot=(self.view.snapshot() if block in ("B", "C") else None))
         return self._method_loop()
 
     def _tools_text(self) -> str:
@@ -526,7 +604,9 @@ class AdapterSession:
 
     # ------------------------------------------------------------ a lookup: persist request, execute, deliver, then persist result
     def tool_request(self, kind: str, req_bytes: bytes) -> bytes:
-        """Returns the exact bytes delivered to the model (a result or an error object). Public so that a late or prohibited lookup can be tested."""
+        """Returns the exact bytes delivered to the model (a result or an error object). Order: request event (durable) -> STAGE the answer without any delivery side effect -> check exact capacity -> confirm the handoff
+        of those same bytes (delivery acknowledgement / audit) -> only then the result event and the side effects (delivered rows, episode credit, audit record). A refusal credits nothing; an uncertain
+        acknowledgement stops the session for reconciliation and credits nothing."""
         st = self._state()
         sub = "market_request" if kind == "market" else "knowledge_request"
         if st != "METHOD":
@@ -552,26 +632,47 @@ class AdapterSession:
                 self.schemas.check("marketRequest", parsed)
                 if parsed["symbol"] != self.item["evidence"]["symbol"]:
                     raise WireError("SCOPE", "cross-symbol request")
-                out = self._market(parsed, req_bytes)
+                if parsed["series"] not in self.requested:
+                    self.requested.append(parsed["series"])                           # an attempt, not a delivery
+                out, staged = self._stage_market(parsed, req_bytes)
             else:
                 self.schemas.check("knowledgeRequest", parsed, "SCHEMA")
-                out = self._knowledge(parsed)
-            if estimate_tokens(out.decode("utf-8")) > self.result_cap:
+                out, staged = self._stage_knowledge(parsed)
+            if estimate_tokens(out.decode("utf-8")) > self.result_cap:                  # exact capacity: a result that fits exactly is delivered; one token over is refused
                 raise WireError("LIMIT", "result exceeds the result capacity; nothing was truncated")
         except WireError as e:
             b = e.wire()
             self.store.append_event("refusal" if e.code in ("SCOPE", "SCHEMA", "LIMIT", "STATE") else "failure", rid, b)
             self.store.journal("lookup_refused", request_id=rid, code=e.code, why=e.why)
             return b
-        self.store.journal("lookup_executed", request_id=rid, request_kind=kind)
-        self.store.append_event("market_result" if kind == "market" else "knowledge_result", rid, out)   # appended once delivery is confirmed (it is handed straight to the model turn)
-        ack = getattr(self.market_service, "ack_delivery", None) if kind == "market" else None
-        if ack:
-            ack(sha(out))                                                             # delivery acknowledgement: SHA-256 of the exact bytes delivered to the model
+        self.store.journal("lookup_staged", request_id=rid, request_kind=kind, staged_sha256=sha(out))
+        self.store.journal("delivery_pending", request_id=rid, delivered_sha256=sha(out))
+        try:                                                                          # the confirmation of the handoff of THESE bytes
+            if kind == "market":
+                ack = getattr(self.market_service, "ack_delivery", None)
+                if ack:
+                    ack(sha(out))
+            elif self.audit_channel is not None:
+                self.audit_channel(staged["audit"])
+        except Exception as ex:
+            self.store.journal("delivery_uncertain", request_id=rid, delivered_sha256=sha(out), error=type(ex).__name__)
+            self.store.incident(where="delivery_confirmation", request_id=rid, error=type(ex).__name__, note="stopped for reconciliation; nothing was credited and nothing will be retried silently")
+            self._set("STOPPED_RECONCILE", method_digest=None)
+            raise DeliveryUncertain(f"delivery of {rid} could not be confirmed")
+        self.store.append_event("market_result" if kind == "market" else "knowledge_result", rid, out)   # appended only after the handoff is confirmed
+        self._commit_delivery(kind, staged)
         self.store.journal("delivery_confirmed", request_id=rid, delivered_sha256=sha(out))
         return out
 
-    def _market(self, req: Dict[str, Any], req_bytes: bytes) -> bytes:
+    def _commit_delivery(self, kind: str, staged: Dict[str, Any]) -> None:
+        if kind == "market":
+            for row_id in staged["rows"]:
+                self.delivered_rows[f"{staged['series']}:{row_id}"] = None
+        else:
+            self.ep.absorb([{"results": staged["units"]}], kind="knowledge")
+            self.store.journal("knowledge_diagnostics_host_only", diag=staged["diag"], units=[{"unit_id": u["unit_id"], "authority": u["authority"], "text_sha256": sha(u["text"].encode())} for u in staged["units"]])
+
+    def _stage_market(self, req: Dict[str, Any], req_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
         if self.market_service is None:
             raise WireError("UNAVAILABLE", "no market service")
         raw = self.market_service(req_bytes)                      # channel-bound transport call: raw marketRequest bytes in, raw marketResult or error bytes out
@@ -585,13 +686,9 @@ class AdapterSession:
         res = self.schemas.check("marketResult", parsed, "SCHEMA")
         if res["symbol"] != req["symbol"] or res["series"] != req["series"] or res["cutoff"] != self.item["evidence"]["cutoff"]:
             raise WireError("SCOPE", "service answered a different symbol, series or cutoff")
-        if req["series"] not in self.requested:
-            self.requested.append(req["series"])
-        for r in res["rows"]:
-            self.delivered_rows[f"{res['series']}:{r[0]}"] = None
-        return raw
+        return raw, {"series": res["series"], "rows": [r[0] for r in res["rows"]]}
 
-    def _knowledge(self, req: Dict[str, Any]) -> bytes:
+    def _stage_knowledge(self, req: Dict[str, Any]) -> Tuple[bytes, Dict[str, Any]]:
         if self.kt is None:
             raise WireError("SCOPE", "no knowledge tool for this item")
         params = {k: v for k, v in req.items() if k != "tool"}
@@ -607,12 +704,10 @@ class AdapterSession:
             self.schemas.check("knowledgeResult", out)
         except WireError:
             raise WireError("ISOLATION", "a unit carried fields outside the wire projection")
-        if self.audit_channel is not None:
-            self.audit_channel({"alias": self.alias, "kind": "knowledge_delivery", "request": req, "delivery_sha256": sha(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
-                                "units": [{"unit_id": u["unit_id"], "authority": u["authority"], "text": u["text"], "text_sha256": sha(u["text"].encode())} for u in units], "host_only_diagnostics": diag})
-        self.store.journal("knowledge_diagnostics_host_only", diag=diag, units=[{"unit_id": u["unit_id"], "authority": u["authority"], "text_sha256": sha(u["text"].encode())} for u in units])
-        self.ep.absorb(out["results"] and [{"results": out["results"]}], kind="knowledge")
-        return json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        raw = json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        audit = {"alias": self.alias, "kind": "knowledge_delivery", "request": req, "delivery_sha256": sha(raw),
+                 "units": [{"unit_id": u["unit_id"], "authority": u["authority"], "text": u["text"], "text_sha256": sha(u["text"].encode())} for u in units], "host_only_diagnostics": diag}
+        return raw, {"units": out["results"], "diag": diag, "audit": audit}
 
     # ------------------------------------------------------------ compose and submit the method response
     def _compose(self, model_resp: bytes, allowed: Sequence[str], comparison: bool) -> bytes:
@@ -802,6 +897,8 @@ class AdapterSession:
     # ------------------------------------------------------------ recovery
     @classmethod
     def recover(cls, root: Path, alias: str, model, **kw) -> "AdapterSession":
+        """Restores durable state. Only CONFIRMED deliveries are credited again: a market or knowledge result event exists only after its handoff was confirmed. The view is re-verified (examiner digest and
+        projection commitment) before the session is returned; drift is refused."""
         s = cls(root, alias, model, **kw)
         st = s.store.state()
         if st is None:
@@ -810,23 +907,33 @@ class AdapterSession:
         item = s.store.read("item.json")
         if item:
             s.item = strict_parse(item)
-        if s.block in ("B", "C") and s.view is not None:
+        if s.block in ("B", "C"):
+            verify_view(s.view, s.expected_view_digest, s.view_convention, s.expected_commitment)
             s.kt = KnowledgeTools(s.view, max_requests_per_round=10 ** 6, original_first=True)
         for line in s.store.events():
             e = json.loads(line)
-            if e["kind"] == "market_result":
-                r = json.loads((s.store.dir / "blobs" / e["payload_sha256"]).read_bytes())
-                if r["series"] not in s.requested:
-                    s.requested.append(r["series"])
+            blob = (s.store.dir / "blobs" / e["payload_sha256"]).read_bytes()
+            if e["kind"] == "market_request":
+                try:
+                    q = json.loads(blob)
+                    if isinstance(q, dict) and q.get("series") in SERIES and q.get("symbol") == (s.item or {}).get("evidence", {}).get("symbol") and q["series"] not in s.requested:
+                        s.requested.append(q["series"])
+                except Exception:
+                    pass
+            elif e["kind"] == "market_result":
+                r = json.loads(blob)
                 for row in r["rows"]:
                     s.delivered_rows[f"{r['series']}:{row[0]}"] = None
+            elif e["kind"] == "knowledge_result":
+                s.ep.absorb([{"results": json.loads(blob)["results"]}], kind="knowledge")
         if s.block == "C" and s.item:
             s.delivered_rows["15m:" + s.item["evidence"]["initial_view"][0]] = None
         s.method_response = s.store.read("method_response.bin")
         return s
 
     def pending_operation(self) -> Optional[Dict[str, Any]]:
-        """A request event with no terminal event: executed state unknown. The adapter never re-asks the model; the examiner is told (reconcile with the SAVED request bytes)."""
+        """A request event with no terminal event: executed state unknown. `delivery` says whether a delivery was STAGED and pending confirmation (uncertain) or never reached delivery. The adapter never re-asks
+        the model and never retries silently: the examiner reconciles."""
         ev = [json.loads(x) for x in self.store.events()]
         open_ = {}
         for e in ev:
@@ -834,7 +941,18 @@ class AdapterSession:
                 open_[e["request_id"]] = e
             elif e["kind"] in ("market_result", "knowledge_result", "refusal", "failure"):
                 open_.pop(e["request_id"], None)
-        return next(iter(open_.values()), None)
+        if not open_:
+            return None
+        e = next(iter(open_.values()))
+        jr = (self.store.dir / "journal.jsonl")
+        pend = confirmed = False
+        if jr.exists():
+            for l in jr.read_text(encoding="utf-8").splitlines():
+                j = json.loads(l)
+                if j.get("request_id") == e["request_id"]:
+                    pend = pend or j["kind"] in ("delivery_pending", "delivery_uncertain")
+                    confirmed = confirmed or j["kind"] == "delivery_confirmed"
+        return {**e, "delivery": "uncertain" if pend and not confirmed else "not_delivered"}
 
     def resend_method_submit(self) -> Optional[bytes]:
         return self.store.read("method_submit.json")
