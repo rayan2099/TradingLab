@@ -1,0 +1,26 @@
+{
+  "reference": "c44c9723c9996b1a190004b679b3e0098dfbc728a3a7719a26f973edc21cba27",
+  "native_v1": "1d9a5fc93d73b17f1747c78db0a454240ec035d78c586a36982695b532085054",
+  "projection_v1": "4e5a8a991b2196e9e4e844189067c381446cd4bbadb3e9e6c284991502560f0d",
+  "authority": {
+    "AA_DERIVED": 3,
+    "AA_ORIGINAL": 154
+  },
+  "content_and_basis": "3032b31bd8fedcfed6f6a4b7034ddd174d141ba36c2075b7067a07868b663f94",
+  "expansion_sha256": "8a31410fca9971f5e8bb4c5c3487830038dd467dc6be7bb00275f91c13392a88",
+  "units": 157,
+  "expansions": 30,
+  "term_count": 79,
+  "policy_sha256": "ed84e05a1e4344f49aebda441539853a4d50dc1aaa693c9690c8b119061be2c1",
+  "production_expansions_sha256": "ea705702dc822b8e87d2e3bc2249447c29a9f2de7b74b1a7d0660552507a16f1",
+  "isolated_index_constructed": true,
+  "files": {
+    "basis.json": "e1a94a5deb89e1af065c132d6c6d3d018917e97449af3b8b4c54abc546d73ba2",
+    "expansions.json": "8a31410fca9971f5e8bb4c5c3487830038dd467dc6be7bb00275f91c13392a88",
+    "units.jsonl": "e70b42315143b748bec17e9bff744e7ea4c65b9115337fbf6b998e3afce4dc37"
+  },
+  "production_units_sha256": "ee5bb7b0277f6f38e6f3e4fba9233c0a733f5404e6ec16be4d9539f6035e2680",
+  "mode": "operator",
+  "revision": "EXP-01",
+  "scope": "knowledge equivalence only; no authorization"
+}
