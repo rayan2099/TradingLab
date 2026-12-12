@@ -8,7 +8,12 @@ directive: owner, "ATIE-002A, Final Event Delivery Correction", 2026-12-12T11:43
 
 ## 1. Diagnosis record
 **DeepSeek corrected independent audit (as relayed by the owner, run `8abdf15`, 20-tick fixture):** Fakey candidates 18/300 delivered; D-116 changes 15/320; volume events 61/296; inside-bar candidates 25/277; area invalidation candidates 0/30. Verdict: a genuine event-delivery deficiency.
-**DeepSeek's original diagnosis:** its text was not given to this session and is not reproduced here. If the owner supplies it, append it verbatim below this line. I do not reconstruct it.
+**DeepSeek's original event-system diagnosis (superseded, historical, not the current engineering verdict):** preserved byte for byte in `docs/atie/historical/DEEPSEEK_ORIGINAL_EVENT_AUDIT.md` (Arabic, unedited, supplied by the owner 2026-12-12T12:08Z). Its conclusions, summarized only for orientation: about 71% of queued events were low-signal area crossings and touches; the mechanism was sound in essence and wake kinds were already the high-signal ones; the problem was over-generation, not delivery capacity or ordering; the simplest fix was option A, moving the generic crossings to `log_only`; the document asked the owner to choose between A, B (restrict crossings to the teacher's zone types) and C (accept the current state). The document is based on the aggregate counts of the 20-tick run and did not examine the delivery window.
+
+**Three separate layers, kept apart for traceability:**
+1. DeepSeek original diagnosis (above, verbatim in the historical file). Its option A was adopted; its claim that ordering was sound and that high-signal kinds were not being lost did not hold in the reproduction (see layer 3).
+2. DeepSeek corrected audit (the 18/300, 15/320, 61/296, 25/277, 0/30 figures): reported by the owner as a genuine delivery deficiency.
+3. My reproduction and engineering findings (below): the 20-tick fixture is an examination-design defect that explains most of the shortfall; separately, first-in-first-out delivery with no priority, no lifecycle and no loss reasons was a real weakness. The owner has ruled (2026-12-12T12:06Z) that these two be kept distinct, that the corrected architecture is retained for ATIE-002A, and that already-invalidated Fakey candidates are not pushed as active opportunities (see D-163).
 
 **What I found when I reproduced the fixture (engineering diagnosis, mine, to be adjudicated by DeepSeek):**
 1. The reported figures reproduce exactly from the 20-tick run (`BEFORE_20_TICK_WINDOW_8abdf15.json`).
