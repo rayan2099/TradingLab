@@ -5,6 +5,8 @@ date: 2026-12-12
 ---
 # ATIE-002A readiness (offline)
 
+> Updated 2026-12-12 by the final event-delivery correction: see `ATIE_002A_EVENT_DELIVERY_CORRECTION.md` (supersedes the event-delivery figures below; the readiness fixture now runs the whole 30-session window) and `ATIE_002A_EXECUTION_AUTHORIZATION_REQUEST.md`. The earlier statement that target evidence is not enforced is superseded by D-162.
+
 Reproduce: `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python scripts/atie_002a_readiness.py` (writes `artifacts/atie_002a_readiness/READINESS.json`: ids, counts, hashes, no knowledge text, no vendor data).
 
 Integrated code commit: see the thread report and `READINESS.json` field `integrated_commit` (the commit the script ran on; evidence and docs commits follow it).

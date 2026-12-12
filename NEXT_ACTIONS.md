@@ -332,3 +332,6 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 
 ## ATIE-002A next (owner decisions)
 Authorization and ceiling for any live run; unexposed data; target-evidence rule; wake limits; DeepSeek examinations; lessons 6+; D-116 verification. See docs/atie/ATIE_002A_READINESS.md.
+
+## ATIE-002A after the delivery correction
+Owner decision on docs/atie/ATIE_002A_EXECUTION_AUTHORIZATION_REQUEST.md (id, window, ceilings, smoke-test classification). Supply the original DeepSeek diagnosis text. Everything else as listed above.

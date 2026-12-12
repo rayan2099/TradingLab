@@ -1,0 +1,3694 @@
+{
+ "schema": "atie_002a_readiness.v1",
+ "integrated_commit": "4f0039467bcd4d5da6a26c32f346e4036f146c3a",
+ "worktree_dirty_tracked_files": true,
+ "data": "synthetic fixtures (6 symbols x 30 sessions); no vendor or protected data",
+ "model": "ScriptedModel: no inference, USD 0.00",
+ "run": {
+  "ticks": 20,
+  "wakes": {
+   "count": 9,
+   "calls": 18,
+   "usd": 0.0,
+   "by_day": {
+    "2026-03-02": 3,
+    "2026-03-03": 2,
+    "2026-03-04": 2,
+    "2026-03-05": 2
+   },
+   "deferred": {
+    "wake_deferred_min_wake_gap": 2,
+    "wake_deferred_max_wakes_per_day": 2
+   },
+   "blocked_by_budget": 0
+  },
+  "model_calls_scripted": 58,
+  "journal_ok": true,
+  "ptdp_chain_ok": true
+ },
+ "monitoring_coverage": {
+  "symbol_bars_expected": 4524,
+  "symbol_bars_observed": 4524,
+  "share": 1.0
+ },
+ "events": {
+  "events_observed": 6610,
+  "unique_events": 1223,
+  "by_kind": {
+   "volume_rank_1": 296,
+   "mother_sequence_completed_swept_low": 300,
+   "mother_sequence_completed_low_not_broken": 277,
+   "d116_state_change": 320,
+   "closed_below_area_low_after_close_above": 30
+  },
+  "duplicates_dropped": 113,
+  "delivered": 118,
+  "investigated": 51,
+  "qualified": 0,
+  "executed": 0
+ },
+ "missed_or_dropped": {
+  "missed_expired_unseen": 633,
+  "missed_expired_budget_blocked": 0,
+  "missed_evicted_unseen": 0,
+  "delivered_not_investigated": 67,
+  "blocked_by_budget_or_limit": 0
+ },
+ "dispositions": {
+  "delivered_not_investigated": 67,
+  "superseded_before_delivery": 276,
+  "expired_after_investigation": 51,
+  "expired_unseen": 633,
+  "invalidated_before_delivery": 196
+ },
+ "investigation_latency_min": {
+  "median": 0,
+  "max": 75,
+  "n": 51
+ },
+ "symbol_examination_split": {
+  "examined_in_the_call_that_delivered_the_event": 51,
+  "events_whose_symbol_was_examined_before_delivery": 0
+ },
+ "delivery_correction": {
+  "owner_directive": "ATIE-002A final event delivery correction, 2026-12-12",
+  "before_file": "BEFORE_FULL_WINDOW_8abdf15.json (commit 8abdf15 code, same fixture, whole window); BEFORE_20_TICK_WINDOW_8abdf15.json is the truncated run behind the figures first audited",
+  "before_investigated_total": null,
+  "after_investigated_total": 51,
+  "by_kind_before_after": {
+   "closed_above_area_high": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 1120,
+    "queued_after": 0,
+    "log_only_not_queued_after": 1120,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "closed_below_area_low": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 1318,
+    "queued_after": 0,
+    "log_only_not_queued_after": 1318,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "closed_below_area_low_after_close_above": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 30,
+    "queued_after": 30,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 30,
+    "evicted_unseen_after": 0
+   },
+   "closed_inside_area": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 2330,
+    "queued_after": 0,
+    "log_only_not_queued_after": 2330,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "d116_state_change": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 320,
+    "queued_after": 320,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 15,
+    "delivered_after_via_batch": 15,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 6,
+    "superseded_after": 190,
+    "invalidated_after": 0,
+    "expired_unseen_after": 123,
+    "evicted_unseen_after": 0
+   },
+   "mother_sequence_completed_low_not_broken": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 308,
+    "queued_after": 277,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 26,
+    "delivered_after_via_batch": 26,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 13,
+    "superseded_after": 0,
+    "invalidated_after": 130,
+    "expired_unseen_after": 138,
+    "evicted_unseen_after": 0
+   },
+   "mother_sequence_completed_swept_low": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 382,
+    "queued_after": 300,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 18,
+    "delivered_after_via_batch": 18,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 17,
+    "superseded_after": 0,
+    "invalidated_after": 89,
+    "expired_unseen_after": 199,
+    "evicted_unseen_after": 0
+   },
+   "range_touched_area_after_close_above": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 506,
+    "queued_after": 0,
+    "log_only_not_queued_after": 506,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "volume_rank_1": {
+    "unique_queued_before": null,
+    "delivered_before": null,
+    "generated_after": 296,
+    "queued_after": 296,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 59,
+    "delivered_after_via_batch": 58,
+    "delivered_after_via_pull": 1,
+    "investigated_after": 15,
+    "superseded_after": 127,
+    "invalidated_after": 0,
+    "expired_unseen_after": 143,
+    "evicted_unseen_after": 0
+   }
+  },
+  "by_class_after": {
+   "completed_fakey_candidate": {
+    "queued": 300,
+    "delivered": 18,
+    "delivered_in_a_review_or_wake_batch": 18,
+    "delivered_by_the_agents_own_pull": 0,
+    "investigated": 17,
+    "superseded": 0,
+    "invalidated": 89,
+    "expired_unseen": 199,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   },
+   "invalidation": {
+    "queued": 30,
+    "delivered": 0,
+    "delivered_in_a_review_or_wake_batch": 0,
+    "delivered_by_the_agents_own_pull": 0,
+    "investigated": 0,
+    "superseded": 0,
+    "invalidated": 0,
+    "expired_unseen": 30,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   },
+   "other_methodological": {
+    "queued": 597,
+    "delivered": 41,
+    "delivered_in_a_review_or_wake_batch": 41,
+    "delivered_by_the_agents_own_pull": 0,
+    "investigated": 19,
+    "superseded": 190,
+    "invalidated": 130,
+    "expired_unseen": 261,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   },
+   "volume": {
+    "queued": 296,
+    "delivered": 59,
+    "delivered_in_a_review_or_wake_batch": 58,
+    "delivered_by_the_agents_own_pull": 1,
+    "investigated": 15,
+    "superseded": 127,
+    "invalidated": 0,
+    "expired_unseen": 143,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   }
+  },
+  "high_priority_accounting_after": {
+   "classes": [
+    "position_material",
+    "invalidation",
+    "completed_fakey_candidate"
+   ],
+   "events": 330,
+   "delivered": 18,
+   "not_delivered_with_exact_reason": 312,
+   "unaccounted": 0,
+   "accounting_complete": true,
+   "delivery_wait_in_session_min": {
+    "median": 0,
+    "max": 45,
+    "n": 18
+   },
+   "undelivered_reasons": {
+    "expired_unseen: freshness of 240 in-session minutes elapsed (now a historica": 226,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-06T09:45) closed at 95.6": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-06T12:00) closed at 99.4": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-06T12:45) closed at 103.": 5,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-09T09:30) closed at 99.8": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-09T13:15) closed at 103.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-10T09:45) closed at 99.6": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-10T10:15) closed at 103.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-09T15:00) closed at 94.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-10T14:00) closed at 103.": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-10T13:15) closed at 99.3": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T10:00) closed at 100.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T11:45) closed at 94.5": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T10:15) closed at 98.6": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T12:30) closed at 101.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T11:45) closed at 102.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-12T11:15) closed at 93.4": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-12T12:00) closed at 92.7": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-12T13:00) closed at 101.": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-12T12:00) closed at 98.3": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-12T14:15) closed at 99.3": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-13T10:15) closed at 99.0": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-16T12:30) closed at 99.6": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-16T14:00) closed at 98.4": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-16T15:15) closed at 101.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-17T10:30) closed at 100.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-17T13:30) closed at 101.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-18T11:00) closed at 94.6": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-18T11:15) closed at 100.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-19T11:15) closed at 94.4": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-20T10:00) closed at 98.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-20T14:30) closed at 93.2": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-23T12:45) closed at 98.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-24T10:00) closed at 97.8": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-24T12:30) closed at 102.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-24T11:30) closed at 102.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-24T13:45) closed at 94.1": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-24T15:30) closed at 98.0": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-26T12:30) closed at 98.3": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-26T14:15) closed at 95.1": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-27T11:15) closed at 94.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-27T12:45) closed at 94.6": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-30T10:30) closed at 104.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-30T13:45) closed at 104.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-31T09:45) closed at 106.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-31T10:15) closed at 93.3": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-01T10:00) closed at 96.0": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-31T15:30) closed at 97.1": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-01T11:30) closed at 106.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-01T13:30) closed at 93.8": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-02T09:45) closed at 93.5": 3,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-01T13:30) closed at 95.1": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-02T10:45) closed at 101.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-06T09:30) closed at 92.4": 3,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-02T15:45) closed at 105.": 2,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-06T11:15) closed at 101.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-06T14:00) closed at 96.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-07T12:30) closed at 96.5": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-07T13:00) closed at 90.2": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-07T11:15) closed at 101.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-07T11:45) closed at 97.5": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-07T15:00) closed at 91.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-08T15:30) closed at 100.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-09T11:45) closed at 98.1": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-09T15:15) closed at 97.9": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-10T11:45) closed at 92.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-10T13:00) closed at 104.": 1,
+    "expired_unseen: run ended with the event still queued; no delivery opportuni": 3
+   },
+   "statement": "accounting means every high-priority event has exactly one recorded outcome with its reason; it does not mean every event was delivered"
+  },
+  "high_priority_not_delivered": [
+   {
+    "event_id": "07fac63b7411",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T12:00:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "2f71c2d5dd86",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T12:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1224abb56fa9",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T12:30:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "11be55b9f7c7",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T14:00:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T09:45) closed at 95.6398 below the event's own lowest_low 95.7032 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "85f10a14f24c",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-05T14:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "5d51bc76a4f9",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T14:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8207c2252fa0",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T15:30:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T12:00) closed at 99.4642 below the event's own lowest_low 99.6894 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a0aacd2480f6",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-05T16:00:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8e93938a3af8",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T10:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c7cfb7ce2357",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T10:45:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "00391828e29e",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T11:00:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "83008b6083c6",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T11:15:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T12:45) closed at 103.0075 below the event's own lowest_low 103.2697 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a51bcd34fdf3",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T11:45:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T12:45) closed at 103.0075 below the event's own lowest_low 103.2697 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "9202882590d8",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T12:00:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T12:45) closed at 103.0075 below the event's own lowest_low 103.2697 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "5fedea5d156e",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T12:15:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T12:45) closed at 103.0075 below the event's own lowest_low 103.2697 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "fe56cac1f319",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T12:15:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-09T09:30) closed at 99.8824 below the event's own lowest_low 100.0839 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "0c1accfc6a6b",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T12:30:00-05:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-06T12:45) closed at 103.0075 below the event's own lowest_low 103.2697 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "e7230ea649b5",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T14:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8900e74ff68b",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-06T15:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e509c1a7d789",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-06T15:15:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "037a23d6907c",
+    "symbol": "DDD",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-06T15:30:00-05:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "3f336b91a103",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "62902e0b2b7a",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T11:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ab2f4836de52",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "aef645ab56fa",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T11:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-09T13:15) closed at 103.3633 below the event's own lowest_low 103.5082 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "0067561b4c0d",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T12:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "7cd7403cb0b1",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "cb7e6870b664",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "7b8d59e5fc5c",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T13:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-10T09:45) closed at 99.669 below the event's own lowest_low 99.7299 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "4f2ca426c155",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T14:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a001be598f6d",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b85af906d629",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T14:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-10T10:15) closed at 103.1711 below the event's own lowest_low 103.186 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "5f4dc2805289",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T14:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-09T15:00) closed at 94.793 below the event's own lowest_low 94.8147 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "8d7cac6b61e5",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "29a841fdd96f",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T15:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "761615820532",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T16:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1f7053bfef1d",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f246ae018ac5",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "7fa3ef40f407",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T11:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-10T14:00) closed at 103.0643 below the event's own lowest_low 103.071 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "b77f4a016d95",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T12:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-10T13:15) closed at 99.3501 below the event's own lowest_low 99.3791 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "474f92d70e64",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T12:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-10T14:00) closed at 103.0643 below the event's own lowest_low 103.071 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "8bb156bcf99d",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "321af995d1c5",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-10T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8a200ce18ea0",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-10T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0722999c45b1",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T09:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T10:00) closed at 100.6363 below the event's own lowest_low 100.6396 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "73d149f1c0a4",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T09:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T11:45) closed at 94.5043 below the event's own lowest_low 94.578 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "3559e5c42a78",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T10:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T10:15) closed at 98.6282 below the event's own lowest_low 98.7894 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "4ca869c63749",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T10:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T12:30) closed at 101.9811 below the event's own lowest_low 102.0889 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "e8e7fc73dd65",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T11:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T11:45) closed at 94.5043 below the event's own lowest_low 94.6758 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "08f4f82ccb13",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ee3d5a31d72c",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T11:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T11:45) closed at 102.1046 below the event's own lowest_low 102.1306 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "826b5b364363",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1a53e134cde7",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T14:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T11:15) closed at 93.454 below the event's own lowest_low 93.5156 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "2edefc49f46f",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T15:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T12:00) closed at 92.7799 below the event's own lowest_low 92.8319 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "b99f930c5a08",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8dfd219f2ef2",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T15:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T12:00) closed at 92.7799 below the event's own lowest_low 92.8319 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "bdd73a5e619d",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "4d5d0f0e82ef",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b65915035772",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T16:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "9272040cae3e",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T10:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T13:00) closed at 101.6705 below the event's own lowest_low 101.679 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a7a38a56ce39",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "6b92c40c2d84",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T10:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T13:00) closed at 101.6705 below the event's own lowest_low 101.679 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "0aae96288b4e",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "df065c2a49fc",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T11:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T12:00) closed at 98.3609 below the event's own lowest_low 98.4965 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "06742ebb2f3c",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "07ed7485a6f2",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T12:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-12T14:15) closed at 99.3948 below the event's own lowest_low 99.3983 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "99eafd7ecc0e",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1c6e1f36f23d",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "89801a0295fd",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "3829e4218509",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "46e1170a8b1d",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-12T15:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "6bffaba6749f",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T10:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-13T10:15) closed at 99.0633 below the event's own lowest_low 99.1027 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "4e9a9f802f96",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a1b34c061c11",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "27291634dc41",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ca546d8ec4ce",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "01c4dc8ee81b",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "205c96e03a73",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "9ad5762f83f0",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f3656f7ef933",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "65529313ed88",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "09c2d578c1aa",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d2b2d5f5b640",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "99c1393b5457",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e0d725baa6ea",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d5946cba3e27",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "28da59ab527c",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0a89df8fdd8a",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T15:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-16T12:30) closed at 99.6291 below the event's own lowest_low 99.9664 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "874c52342b9d",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "08a37a296b20",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "288e8989c0b2",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "7a4f5f0d98e2",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T10:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-16T14:00) closed at 98.4072 below the event's own lowest_low 98.4557 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "7c0ec4b587af",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c2c2a8b2fca6",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "695e8ff752fd",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T10:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "43b63aaf9b1f",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T11:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d0c6be9bba62",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T11:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-16T15:15) closed at 101.0129 below the event's own lowest_low 101.2355 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "43d74e5080ae",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "bcf1c7f772cf",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T12:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "9d981719a89f",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "74faac97c7ea",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d7583bc34e11",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8a88c711f7dd",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T14:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c4280427714a",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f7ef1da3c041",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "969ca75a5dc9",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-16T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "67cb9f9ea782",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T16:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-17T10:30) closed at 100.6839 below the event's own lowest_low 100.6975 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a49126e30291",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-16T16:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "39123516ac03",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T11:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "460c634b6e1d",
+    "symbol": "EEE",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-17T11:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "61be439b53eb",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "46269cb2dc8f",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T11:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "54f4cbba919b",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T12:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-17T13:30) closed at 101.0786 below the event's own lowest_low 101.1128 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "b596fadcbbad",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "de8691604d37",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "11082904fb59",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T13:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c4de7450983e",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1e6f4e11df7c",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T14:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f3c5fb9d812f",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "59d094c8f56c",
+    "symbol": "FFF",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-17T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "fb39991c9342",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T15:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-18T11:00) closed at 94.6351 below the event's own lowest_low 94.6451 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "015fa81bd9e7",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T16:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-18T11:00) closed at 94.6351 below the event's own lowest_low 94.6451 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "e55ad59e7ac4",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-17T16:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d3b44726bcd6",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-18T11:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-18T11:15) closed at 100.3485 below the event's own lowest_low 100.4038 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "8be0ddc3fd62",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-18T11:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0ebf95f9654f",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-18T11:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "af40177ca296",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-18T12:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "056858021904",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-18T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c824c7e569ed",
+    "symbol": "CCC",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-18T13:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d6abe6861b8b",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T10:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-19T11:15) closed at 94.4835 below the event's own lowest_low 94.6133 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "dceb16c111f3",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T10:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-19T11:15) closed at 94.4835 below the event's own lowest_low 94.5482 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "27c88745f75b",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T11:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "214f7ba3adbc",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T11:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "7f19469db56b",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d0e7514310eb",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-19T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d279e721b286",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T12:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "bc02855d3c8a",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b872a1591c65",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1a911d875165",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "add931920270",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T13:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c89221964155",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "339c997855a8",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "06629f06a466",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "54631ba3b379",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T15:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-20T10:00) closed at 98.7761 below the event's own lowest_low 99.0089 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "4f2346a3450b",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "76d93527a2fa",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-19T16:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "628df90cbfa9",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "08bfcaf47252",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T10:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f1aae0c1315e",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T12:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-20T14:30) closed at 93.209 below the event's own lowest_low 93.2932 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "17450f0fb31f",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "57878b8a39ca",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "bc51874768c5",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "93ef8ace25cb",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0cababc64cbe",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "96929a738f41",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d732fdcd9de4",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "bca901b3df76",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a9d6bfbf1c87",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c6ca91f4b97c",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-20T16:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e149f7d79218",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "08e9108d97f5",
+    "symbol": "CCC",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-23T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "97fa4f281f53",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-23T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "9f5a618da7c1",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T11:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "dd4b716842e8",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T11:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "27b2f9731dab",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "220ed2dbcf7b",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c37993675c15",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T11:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-23T12:45) closed at 98.7897 below the event's own lowest_low 98.86 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "2414c1ce7702",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T12:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a942100e7d27",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b68ed798586c",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "5b8629eeb6b6",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e78cf36838b4",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-23T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1bd950c33dc0",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-23T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "20af7dd68264",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a88ab96d33dd",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T15:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-24T10:00) closed at 97.8634 below the event's own lowest_low 98.0851 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "64d29ae73e22",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T15:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-24T12:30) closed at 102.4706 below the event's own lowest_low 102.5388 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "d8818e1cfe7c",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-23T15:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-24T11:30) closed at 102.5904 below the event's own lowest_low 102.5917 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "2d3de91b622d",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-24T10:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-24T13:45) closed at 94.1586 below the event's own lowest_low 94.1991 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "d83ef0b333a6",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-24T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a6735c2ce9d4",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-24T12:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "127cda2f29c9",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-24T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d377cee4c2a5",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-24T13:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-24T15:30) closed at 98.0926 below the event's own lowest_low 98.1833 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "30f8feeb5496",
+    "symbol": "EEE",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-24T14:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "66e3f7a7b810",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f5b6c98aafce",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f2210464b483",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8b25011fabff",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "fd0097b6a825",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "4e88676f4451",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "aa47f658efa9",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T11:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "6e292512c99b",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "4857d46cc93f",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T11:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "13ff29be7124",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T12:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0b387da42db0",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8fd0a310b01e",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f9dc9e1736d8",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "86ae65290ae0",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "5da6482af38f",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-25T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0de8845c8466",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-26T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ff1b76dec2e6",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c84470a81987",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T11:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-26T12:30) closed at 98.3924 below the event's own lowest_low 98.5516 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "969134df8396",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T11:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-26T14:15) closed at 95.1047 below the event's own lowest_low 95.1149 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "38bf0b2f00fb",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T11:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-26T14:15) closed at 95.1047 below the event's own lowest_low 95.1149 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a7d7e97a66b1",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T11:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "58c1ccfc4ed9",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T11:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-26T12:30) closed at 98.3924 below the event's own lowest_low 98.5516 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "178df66db847",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T12:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "05374ce7725f",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "31ac717d1b8e",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "510e9b2266c3",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f33eb7c17b5f",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-26T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "08e091f5d706",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-27T10:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-27T11:15) closed at 94.7908 below the event's own lowest_low 94.8862 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "d760647eb059",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-27T12:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-27T12:45) closed at 94.6895 below the event's own lowest_low 94.9506 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "abc9566f368c",
+    "symbol": "FFF",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-27T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "043dc1ae3a99",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-27T14:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a042686b2e19",
+    "symbol": "FFF",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-27T15:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "eff56d4c89b6",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T10:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-30T10:30) closed at 104.4114 below the event's own lowest_low 104.6128 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "b06d35b43b0a",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T12:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-30T13:45) closed at 104.1222 below the event's own lowest_low 104.1384 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "0778c36fd6a7",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c97b813dabba",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "af0aff28e02b",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "fdebbc0f3c92",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T13:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "cc42d33c0726",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ca30ecf8fb48",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T15:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-31T09:45) closed at 106.1515 below the event's own lowest_low 106.2092 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "501423bdf9e0",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T15:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-31T10:15) closed at 93.3745 below the event's own lowest_low 93.4878 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "bfdcc526a887",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T15:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c05c9275f212",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-30T15:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d7551fab67ed",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e4577a6b7235",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T10:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "6c0b6ec63b5a",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T11:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d352ed46cd9f",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "9529502a54d6",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b465996706e3",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T13:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "cfe923963b4a",
+    "symbol": "FFF",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-03-31T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "04bd6af1d21b",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T15:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-01T10:00) closed at 96.0425 below the event's own lowest_low 96.3787 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "f779a6ca3a24",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-31T15:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-31T15:30) closed at 97.1463 below the event's own lowest_low 97.1725 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "c5aa42fe90ed",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T09:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-01T11:30) closed at 106.5888 below the event's own lowest_low 106.8341 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "7b7a738f25b0",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b856ab383fbf",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "cbd36e74d112",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T11:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-01T13:30) closed at 93.8215 below the event's own lowest_low 93.9272 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "b8d21d6c07eb",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T12:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T09:45) closed at 93.5194 below the event's own lowest_low 93.7223 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "404d12548e7b",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "49a35abb53d2",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T13:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-01T13:30) closed at 95.1667 below the event's own lowest_low 95.3621 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "25f3026f8ebc",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e57fe85a5d8d",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T15:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T10:45) closed at 101.2621 below the event's own lowest_low 101.4735 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a904a175bff1",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T15:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T09:45) closed at 93.5194 below the event's own lowest_low 93.7503 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "699a305d9ac2",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T16:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T09:45) closed at 93.5194 below the event's own lowest_low 93.7503 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "86442ee6069d",
+    "symbol": "BBB",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-02T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "c81e02d6db16",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "50a9938bd501",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T12:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-06T09:30) closed at 92.4063 below the event's own lowest_low 93.9688 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "78c4eff356a1",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0fadf2d6efa2",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T13:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T15:45) closed at 105.2875 below the event's own lowest_low 105.5544 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "d0eca0c7994d",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T13:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-06T09:30) closed at 92.4063 below the event's own lowest_low 94.3376 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "cc8386ae6506",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T14:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T15:45) closed at 105.2875 below the event's own lowest_low 105.5544 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "958266b98b63",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T14:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-06T11:15) closed at 101.2124 below the event's own lowest_low 101.2173 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "edd9bcd1591a",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T15:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "fe018552659a",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T16:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-06T09:30) closed at 92.4063 below the event's own lowest_low 93.9688 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "7ce7867c0ac2",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-06T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a9a2d2466a52",
+    "symbol": "CCC",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-06T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "4ea1b27f49a0",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "aa8d6e8242b5",
+    "symbol": "EEE",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-06T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "3d4bf9ddf375",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T09:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "14d3b4016f5a",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "dd53c898314a",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "51a5d10ac0ee",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T12:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-06T14:00) closed at 96.7662 below the event's own lowest_low 96.8686 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "a0b728bec287",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "d9ff64ffdae0",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "896c3906396d",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "0ae6360d632a",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "20643ea08cba",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T15:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-07T12:30) closed at 96.5682 below the event's own lowest_low 96.6405 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "b6506016b023",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-06T15:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-07T13:00) closed at 90.2208 below the event's own lowest_low 90.4436 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "131fccedf5aa",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T09:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-07T11:15) closed at 101.005 below the event's own lowest_low 101.1397 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "58f8e2d0556b",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "fe1a282035b5",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1513b70cfa0d",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e6312132f83d",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T10:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-07T11:45) closed at 97.5214 below the event's own lowest_low 97.6267 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "d4abb1258bae",
+    "symbol": "FFF",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-07T12:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "79edbb845bc5",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "11aad9f6889d",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T13:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-07T15:00) closed at 91.7962 below the event's own lowest_low 91.8331 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "ba035736d28e",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-07T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "928dcd4b9da9",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T10:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "514a31b955f5",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ea0d24023f76",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T11:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "8c6bee983418",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T12:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "357e868ca59f",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "76a640c74844",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "be403f40eefa",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T13:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a3d87964a1a3",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T13:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "b31ca58da283",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "5e1ccd61f853",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "ed18e6ef6418",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "3f80f5f7192b",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "55e325b7efc5",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T14:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-08T15:30) closed at 100.2544 below the event's own lowest_low 100.3045 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "7e2dbece6cba",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-08T15:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "3411c872dba5",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T10:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "616f61d8f6e1",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "f1e0ed4d6ad6",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T10:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-09T11:45) closed at 98.1363 below the event's own lowest_low 98.291 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "6e53b8c823f3",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T11:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "15488d0aeb25",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T11:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "a198bb37ce3e",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T12:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "06736e44acdd",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T12:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "87df44deb7c4",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T12:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "e0bb8e92608d",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T14:00:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "6c3ef6d82dfc",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "1769666a4b31",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "631835cd3116",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T14:30:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-09T15:15) closed at 97.9676 below the event's own lowest_low 98.0799 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "e218618c34b4",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T14:45:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "6ec67c8e0b70",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-09T15:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-10T11:45) closed at 92.7473 below the event's own lowest_low 92.7692 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "dc67b995ea6a",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-10T10:15:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-10T13:00) closed at 104.0734 below the event's own lowest_low 104.2279 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "51febc9ecaca",
+    "symbol": "AAA",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-10T10:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "freshness of 240 in-session minutes elapsed (now a historical observation, still retrievable); no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "de4b45d319c1",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-10T13:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "run ended with the event still queued; no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "816b7d542ea8",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-10T14:15:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "run ended with the event still queued; no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   },
+   {
+    "event_id": "001db59f4c8c",
+    "symbol": "DDD",
+    "kind": "closed_below_area_low_after_close_above",
+    "class": "invalidation",
+    "discovered_et": "2026-04-10T14:30:00-04:00",
+    "state": "historical",
+    "disposition": "expired_unseen",
+    "reason": "run ended with the event still queued; no delivery opportunity (scheduled review or wake) occurred while it was fresh"
+   }
+  ],
+  "events_discovered_after_the_last_model_call_of_the_run": 1101,
+  "max_ticks_arg": 20,
+  "log_only_observations_kept": 5274,
+  "observed_not_queued_by_config": {
+   "closed_above_area_high": 1120,
+   "closed_below_area_low": 1318,
+   "closed_inside_area": 2330,
+   "range_touched_area_after_close_above": 506
+  },
+  "caveat": "synthetic bars: tests the mechanism and its stated capacity, says nothing about real-market delivery"
+ },
+ "wake_table": [
+  {
+   "tick_et": "03-02T11:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-02T13:15",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-02T14:15",
+   "kinds": [
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-03T13:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-03T15:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-04T09:45",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-04T15:15",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-05T09:45",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-05T11:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  }
+ ],
+ "delivered_by_kind_and_frame": {
+  "volume_rank_1|15": 38,
+  "mother_sequence_completed_swept_low|15": 15,
+  "mother_sequence_completed_low_not_broken|15": 24,
+  "volume_rank_1|60": 21,
+  "mother_sequence_completed_swept_low|60": 3,
+  "d116_state_change|60": 15,
+  "mother_sequence_completed_low_not_broken|60": 2
+ },
+ "wake_limits": {
+  "min_wake_gap_minutes": 30,
+  "max_wakes_per_day": 3,
+  "max_events_per_batch": 8,
+  "wake_tool_rounds": 2,
+  "max_wake_calls_total": 40,
+  "max_wake_usd": 0.05,
+  "freshness_minutes": 240
+ },
+ "knowledge_delivery": {
+  "library_loaded": true,
+  "units_delivered_in_model_requests": 10,
+  "arabic_teacher_verbatim_units": 5,
+  "units": [
+   {
+    "unit_id": "MSG.968",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 113,
+    "sha256_16": "2d6f888e390e80de",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.14484",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 328,
+    "sha256_16": "fe37ef0ad94f6e2b",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "AAL.L2.006.01",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 836,
+    "sha256_16": "290afa030aa48e38",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.461",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 286,
+    "sha256_16": "39b23bde332e4f50",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.5646",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 68,
+    "sha256_16": "1ee1534a40605080",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "teacher_kb:L18",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 712,
+    "sha256_16": "170c140e4182fa73",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "cvr:L113",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 582,
+    "sha256_16": "d5580a1c1019d5dd",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "cvr:L76",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 502,
+    "sha256_16": "839c4b0cfd6f1c10",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "REG.zone.buyer",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 135,
+    "sha256_16": "c5adaf02472d5d0b",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "cvr:L145",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 895,
+    "sha256_16": "c59d77c6693eeb66",
+    "text_equals_library": true
+   }
+  ]
+ },
+ "request_content": {
+  "wake_requests": 18,
+  "event_items_shown_in_requests": 117,
+  "area_history_answers_in_requests": 0,
+  "market_candle_answers_in_requests": 29
+ },
+ "risk_controls_in_force": {
+  "long_only": true,
+  "risk_per_trade": 0.01,
+  "max_stop_pct": 0.03,
+  "hard_drawdown": 0.05,
+  "max_open_positions": 3,
+  "max_gross_exposure_pct": 1.0,
+  "min_gross_rr_OWNER_ECONOMIC_POLICY": 2.0
+ },
+ "maximum_execution_cost_usd": {
+  "per_call_worst_case": 0.014215,
+  "basis": "31,000 input tokens x 0.30/M + 4,096 output tokens x 1.20/M (DeepSeek Flash prices used in ATIE-001), no cache credit",
+  "scheduled_calls_worst_case_5_sessions_30_ticks": 180,
+  "scheduled_usd_worst_case": 2.559,
+  "wake_calls_cap": 40,
+  "wake_usd_cap_config": 0.05,
+  "wake_usd_worst_case_at_call_cap": 0.569,
+  "wake_usd_hard_bound": 0.107,
+  "wake_usd_hard_bound_basis": "the USD cap is checked before a wake, so one wake (wake_tool_rounds + 2 calls at worst case) can overshoot it",
+  "observed_atie_001": {
+   "calls": 77,
+   "usd": 0.2079,
+   "usd_per_call": 0.0027
+  },
+  "note": "the owner sets the call and USD ceiling; the ledger refuses beyond it. wake spending stops at min(max_wake_calls_total, max_wake_usd)."
+ }
+}

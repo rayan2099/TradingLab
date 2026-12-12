@@ -1,28 +1,31 @@
 {
  "schema": "atie_002a_readiness.v1",
- "integrated_commit": "8abdf1514e3131b7e95c729160d879941167c467",
+ "integrated_commit": "4f0039467bcd4d5da6a26c32f346e4036f146c3a",
  "worktree_dirty_tracked_files": true,
  "data": "synthetic fixtures (6 symbols x 30 sessions); no vendor or protected data",
  "model": "ScriptedModel: no inference, USD 0.00",
  "run": {
-  "ticks": 20,
+  "ticks": 174,
   "wakes": {
-   "count": 9,
-   "calls": 18,
+   "count": 19,
+   "calls": 38,
    "usd": 0.0,
    "by_day": {
     "2026-03-02": 3,
     "2026-03-03": 2,
     "2026-03-04": 2,
-    "2026-03-05": 2
+    "2026-03-05": 3,
+    "2026-03-06": 3,
+    "2026-03-09": 3,
+    "2026-03-10": 3
    },
    "deferred": {
-    "wake_deferred_min_wake_gap": 2,
-    "wake_deferred_max_wakes_per_day": 2
+    "wake_deferred_min_wake_gap": 61,
+    "wake_deferred_max_wakes_per_day": 12
    },
-   "blocked_by_budget": 0
+   "blocked_by_budget": 163
   },
-  "model_calls_scripted": 58,
+  "model_calls_scripted": 386,
   "journal_ok": true,
   "ptdp_chain_ok": true
  },
@@ -33,43 +36,356 @@
  },
  "events": {
   "events_observed": 6610,
-  "unique_events": 4167,
+  "unique_events": 1223,
   "by_kind": {
    "volume_rank_1": 296,
    "mother_sequence_completed_swept_low": 300,
    "mother_sequence_completed_low_not_broken": 277,
-   "closed_above_area_high": 1120,
-   "closed_below_area_low": 1318,
-   "range_touched_area_after_close_above": 506,
    "d116_state_change": 320,
    "closed_below_area_low_after_close_above": 30
   },
   "duplicates_dropped": 113,
-  "delivered": 192,
-  "investigated": 58,
+  "delivered": 1162,
+  "investigated": 415,
   "qualified": 0,
   "executed": 0
  },
  "missed_or_dropped": {
-  "missed_expired_unseen": 3975,
-  "missed_expired_budget_blocked": 0,
+  "missed_expired_unseen": 5,
+  "missed_expired_budget_blocked": 7,
   "missed_evicted_unseen": 0,
-  "delivered_not_investigated": 134,
-  "blocked_by_budget_or_limit": 0
+  "delivered_not_investigated": 747,
+  "blocked_by_budget_or_limit": 419
  },
  "dispositions": {
-  "delivered_not_investigated": 134,
-  "expired_after_investigation": 58,
-  "expired_unseen": 3975
+  "delivered_not_investigated": 747,
+  "superseded_before_delivery": 25,
+  "expired_after_investigation": 415,
+  "expired_unseen": 5,
+  "invalidated_before_delivery": 24,
+  "expired_unseen_budget_blocked": 7
  },
  "investigation_latency_min": {
   "median": 0,
-  "max": 75,
-  "n": 58
+  "max": 195,
+  "n": 415
  },
  "symbol_examination_split": {
-  "examined_in_the_call_that_delivered_the_event": 58,
+  "examined_in_the_call_that_delivered_the_event": 415,
   "events_whose_symbol_was_examined_before_delivery": 0
+ },
+ "delivery_correction": {
+  "owner_directive": "ATIE-002A final event delivery correction, 2026-12-12",
+  "before_file": "BEFORE_FULL_WINDOW_8abdf15.json (commit 8abdf15 code, same fixture, whole window); BEFORE_20_TICK_WINDOW_8abdf15.json is the truncated run behind the figures first audited",
+  "before_investigated_total": 402,
+  "after_investigated_total": 415,
+  "by_kind_before_after": {
+   "closed_above_area_high": {
+    "unique_queued_before": 1120,
+    "delivered_before": 240,
+    "generated_after": 1120,
+    "queued_after": 0,
+    "log_only_not_queued_after": 1120,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "closed_below_area_low": {
+    "unique_queued_before": 1318,
+    "delivered_before": 359,
+    "generated_after": 1318,
+    "queued_after": 0,
+    "log_only_not_queued_after": 1318,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "closed_below_area_low_after_close_above": {
+    "unique_queued_before": 30,
+    "delivered_before": 30,
+    "generated_after": 30,
+    "queued_after": 30,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 30,
+    "delivered_after_via_batch": 30,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 24,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "closed_inside_area": {
+    "unique_queued_before": null,
+    "delivered_before": 0,
+    "generated_after": 2330,
+    "queued_after": 0,
+    "log_only_not_queued_after": 2330,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "d116_state_change": {
+    "unique_queued_before": 320,
+    "delivered_before": 318,
+    "generated_after": 320,
+    "queued_after": 320,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 317,
+    "delivered_after_via_batch": 317,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 72,
+    "superseded_after": 190,
+    "invalidated_after": 0,
+    "expired_unseen_after": 3,
+    "evicted_unseen_after": 0
+   },
+   "mother_sequence_completed_low_not_broken": {
+    "unique_queued_before": 277,
+    "delivered_before": 94,
+    "generated_after": 308,
+    "queued_after": 277,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 260,
+    "delivered_after_via_batch": 259,
+    "delivered_after_via_pull": 1,
+    "investigated_after": 97,
+    "superseded_after": 0,
+    "invalidated_after": 130,
+    "expired_unseen_after": 1,
+    "evicted_unseen_after": 0
+   },
+   "mother_sequence_completed_swept_low": {
+    "unique_queued_before": 300,
+    "delivered_before": 300,
+    "generated_after": 382,
+    "queued_after": 300,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 292,
+    "delivered_after_via_batch": 292,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 170,
+    "superseded_after": 0,
+    "invalidated_after": 89,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "range_touched_area_after_close_above": {
+    "unique_queued_before": 506,
+    "delivered_before": 123,
+    "generated_after": 506,
+    "queued_after": 0,
+    "log_only_not_queued_after": 506,
+    "delivered_after": 0,
+    "delivered_after_via_batch": 0,
+    "delivered_after_via_pull": 0,
+    "investigated_after": 0,
+    "superseded_after": 0,
+    "invalidated_after": 0,
+    "expired_unseen_after": 0,
+    "evicted_unseen_after": 0
+   },
+   "volume_rank_1": {
+    "unique_queued_before": 296,
+    "delivered_before": 131,
+    "generated_after": 296,
+    "queued_after": 296,
+    "log_only_not_queued_after": 0,
+    "delivered_after": 263,
+    "delivered_after_via_batch": 244,
+    "delivered_after_via_pull": 19,
+    "investigated_after": 52,
+    "superseded_after": 127,
+    "invalidated_after": 0,
+    "expired_unseen_after": 8,
+    "evicted_unseen_after": 0
+   }
+  },
+  "by_class_after": {
+   "completed_fakey_candidate": {
+    "queued": 300,
+    "delivered": 292,
+    "delivered_in_a_review_or_wake_batch": 292,
+    "delivered_by_the_agents_own_pull": 0,
+    "investigated": 170,
+    "superseded": 0,
+    "invalidated": 89,
+    "expired_unseen": 0,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   },
+   "invalidation": {
+    "queued": 30,
+    "delivered": 30,
+    "delivered_in_a_review_or_wake_batch": 30,
+    "delivered_by_the_agents_own_pull": 0,
+    "investigated": 24,
+    "superseded": 0,
+    "invalidated": 0,
+    "expired_unseen": 0,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   },
+   "other_methodological": {
+    "queued": 597,
+    "delivered": 577,
+    "delivered_in_a_review_or_wake_batch": 576,
+    "delivered_by_the_agents_own_pull": 1,
+    "investigated": 169,
+    "superseded": 190,
+    "invalidated": 130,
+    "expired_unseen": 4,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   },
+   "volume": {
+    "queued": 296,
+    "delivered": 263,
+    "delivered_in_a_review_or_wake_batch": 244,
+    "delivered_by_the_agents_own_pull": 19,
+    "investigated": 52,
+    "superseded": 127,
+    "invalidated": 0,
+    "expired_unseen": 8,
+    "evicted_unseen": 0,
+    "still_queued": 0
+   }
+  },
+  "high_priority_accounting_after": {
+   "classes": [
+    "position_material",
+    "invalidation",
+    "completed_fakey_candidate"
+   ],
+   "events": 330,
+   "delivered": 322,
+   "not_delivered_with_exact_reason": 8,
+   "unaccounted": 0,
+   "accounting_complete": true,
+   "delivery_wait_in_session_min": {
+    "median": 15,
+    "max": 75,
+    "n": 322
+   },
+   "undelivered_reasons": {
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-09T15:00) closed at 94.7": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T10:00) closed at 100.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T10:15) closed at 98.6": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-11T11:45) closed at 102.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-13T10:15) closed at 99.0": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-03-18T11:15) closed at 100.": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-02T09:45) closed at 93.5": 1,
+    "invalidated_before_delivery: a later closed 15m bar (15m:2026-04-06T09:30) closed at 92.4": 1
+   },
+   "statement": "accounting means every high-priority event has exactly one recorded outcome with its reason; it does not mean every event was delivered"
+  },
+  "high_priority_not_delivered": [
+   {
+    "event_id": "5f4dc2805289",
+    "symbol": "FFF",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-09T14:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-09T15:00) closed at 94.793 below the event's own lowest_low 94.8147 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "0722999c45b1",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T09:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T10:00) closed at 100.6363 below the event's own lowest_low 100.6396 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "3559e5c42a78",
+    "symbol": "DDD",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T10:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T10:15) closed at 98.6282 below the event's own lowest_low 98.7894 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "ee3d5a31d72c",
+    "symbol": "AAA",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-11T11:45:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-11T11:45) closed at 102.1046 below the event's own lowest_low 102.1306 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "6bffaba6749f",
+    "symbol": "EEE",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-13T10:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-13T10:15) closed at 99.0633 below the event's own lowest_low 99.1027 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "d3b44726bcd6",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-03-18T11:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-03-18T11:15) closed at 100.3485 below the event's own lowest_low 100.4038 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "699a305d9ac2",
+    "symbol": "BBB",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-01T16:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-02T09:45) closed at 93.5194 below the event's own lowest_low 93.7503 (a fact, not a methodological ruling)"
+   },
+   {
+    "event_id": "fe018552659a",
+    "symbol": "CCC",
+    "kind": "mother_sequence_completed_swept_low",
+    "class": "completed_fakey_candidate",
+    "discovered_et": "2026-04-02T16:00:00-04:00",
+    "state": "invalidated",
+    "disposition": "invalidated_before_delivery",
+    "reason": "a later closed 15m bar (15m:2026-04-06T09:30) closed at 92.4063 below the event's own lowest_low 93.9688 (a fact, not a methodological ruling)"
+   }
+  ],
+  "events_discovered_after_the_last_model_call_of_the_run": 4,
+  "max_ticks_arg": 400,
+  "log_only_observations_kept": 5274,
+  "observed_not_queued_by_config": {
+   "closed_above_area_high": 1120,
+   "closed_below_area_low": 1318,
+   "closed_inside_area": 2330,
+   "range_touched_area_after_close_above": 506
+  },
+  "caveat": "synthetic bars: tests the mechanism and its stated capacity, says nothing about real-market delivery"
  },
  "wake_table": [
   {
@@ -83,7 +399,6 @@
   {
    "tick_et": "03-02T13:15",
    "kinds": [
-    "closed_above_area_high",
     "mother_sequence_completed_low_not_broken",
     "mother_sequence_completed_swept_low",
     "volume_rank_1"
@@ -99,8 +414,6 @@
   {
    "tick_et": "03-03T13:00",
    "kinds": [
-    "closed_above_area_high",
-    "closed_below_area_low",
     "mother_sequence_completed_low_not_broken",
     "mother_sequence_completed_swept_low"
    ]
@@ -108,8 +421,6 @@
   {
    "tick_et": "03-03T15:00",
    "kinds": [
-    "closed_above_area_high",
-    "closed_below_area_low",
     "mother_sequence_completed_low_not_broken",
     "mother_sequence_completed_swept_low",
     "volume_rank_1"
@@ -118,17 +429,13 @@
   {
    "tick_et": "03-04T09:45",
    "kinds": [
-    "closed_above_area_high",
     "mother_sequence_completed_low_not_broken",
-    "mother_sequence_completed_swept_low",
-    "range_touched_area_after_close_above"
+    "mother_sequence_completed_swept_low"
    ]
   },
   {
    "tick_et": "03-04T15:15",
    "kinds": [
-    "closed_above_area_high",
-    "closed_below_area_low",
     "mother_sequence_completed_low_not_broken",
     "mother_sequence_completed_swept_low",
     "volume_rank_1"
@@ -137,17 +444,89 @@
   {
    "tick_et": "03-05T09:45",
    "kinds": [
-    "closed_above_area_high",
-    "closed_below_area_low",
     "mother_sequence_completed_low_not_broken",
-    "mother_sequence_completed_swept_low"
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
    ]
   },
   {
    "tick_et": "03-05T11:00",
    "kinds": [
-    "closed_above_area_high",
-    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-05T12:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-06T09:45",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-06T10:15",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-06T11:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-09T11:15",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-09T12:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-09T14:00",
+   "kinds": [
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-10T09:45",
+   "kinds": [
+    "d116_state_change",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-10T10:15",
+   "kinds": [
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-10T12:00",
+   "kinds": [
     "mother_sequence_completed_low_not_broken",
     "mother_sequence_completed_swept_low",
     "volume_rank_1"
@@ -155,17 +534,15 @@
   }
  ],
  "delivered_by_kind_and_frame": {
-  "volume_rank_1|15": 41,
-  "mother_sequence_completed_swept_low|15": 15,
-  "mother_sequence_completed_low_not_broken|15": 23,
-  "volume_rank_1|60": 20,
-  "closed_above_area_high|60": 29,
-  "closed_below_area_low|60": 35,
-  "mother_sequence_completed_swept_low|60": 3,
-  "range_touched_area_after_close_above|60": 7,
-  "d116_state_change|60": 15,
-  "mother_sequence_completed_low_not_broken|60": 2,
-  "closed_below_area_low|1440": 2
+  "volume_rank_1|15": 200,
+  "mother_sequence_completed_swept_low|15": 250,
+  "mother_sequence_completed_low_not_broken|15": 222,
+  "volume_rank_1|60": 63,
+  "mother_sequence_completed_swept_low|60": 42,
+  "d116_state_change|60": 285,
+  "mother_sequence_completed_low_not_broken|60": 38,
+  "closed_below_area_low_after_close_above|60": 30,
+  "d116_state_change|1440": 32
  },
  "wake_limits": {
   "min_wake_gap_minutes": 30,
@@ -264,10 +641,10 @@
   ]
  },
  "request_content": {
-  "wake_requests": 18,
-  "event_items_shown_in_requests": 189,
-  "area_history_answers_in_requests": 3,
-  "market_candle_answers_in_requests": 29
+  "wake_requests": 38,
+  "event_items_shown_in_requests": 1142,
+  "area_history_answers_in_requests": 24,
+  "market_candle_answers_in_requests": 193
  },
  "risk_controls_in_force": {
   "long_only": true,

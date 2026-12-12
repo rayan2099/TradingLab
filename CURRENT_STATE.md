@@ -343,3 +343,6 @@ TESTED offline: source inventory from disk, 12,964-unit traceability register, t
 
 ## ATIE-002A readiness (2026-12-12, branch atie-002/integrated)
 TESTED offline with scripted fixtures: 2.0R OWNER_ECONOMIC_POLICY gate, event monitor with wakes and limits, area_history chronology, calendar correction along the whole data path, verbatim-first knowledge in the actual model request. UNVERIFIED: real-model behaviour, semantic relevance, profitability. No live run, USD 0.00. See docs/atie/ATIE_002A_READINESS.md.
+
+## ATIE-002A event-delivery correction (2026-12-12)
+IMPLEMENTED and TESTED offline (synthetic): priority-aware delivery, lifecycle states, exact loss reasons, retrievable log and history, held-symbol promotion, target-evidence verification. High-priority accounting 330 of 330 (322 delivered, 8 invalidated before any delivery opportunity, each with its reason). UNVERIFIED: real-market delivery, model use of events. See docs/atie/ATIE_002A_EVENT_DELIVERY_CORRECTION.md and docs/atie/ATIE_002A_EXECUTION_AUTHORIZATION_REQUEST.md.

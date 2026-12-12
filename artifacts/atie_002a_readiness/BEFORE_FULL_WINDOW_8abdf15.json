@@ -1,0 +1,399 @@
+{
+ "schema": "atie_002a_readiness.v1",
+ "integrated_commit": "8abdf1514e3131b7e95c729160d879941167c467",
+ "worktree_dirty_tracked_files": true,
+ "data": "synthetic fixtures (6 symbols x 30 sessions); no vendor or protected data",
+ "model": "ScriptedModel: no inference, USD 0.00",
+ "run": {
+  "ticks": 174,
+  "wakes": {
+   "count": 19,
+   "calls": 38,
+   "usd": 0.0,
+   "by_day": {
+    "2026-03-02": 3,
+    "2026-03-03": 2,
+    "2026-03-04": 2,
+    "2026-03-05": 3,
+    "2026-03-06": 3,
+    "2026-03-09": 3,
+    "2026-03-10": 3
+   },
+   "deferred": {
+    "wake_deferred_min_wake_gap": 58,
+    "wake_deferred_max_wakes_per_day": 15
+   },
+   "blocked_by_budget": 204
+  },
+  "model_calls_scripted": 386,
+  "journal_ok": true,
+  "ptdp_chain_ok": true
+ },
+ "monitoring_coverage": {
+  "symbol_bars_expected": 4524,
+  "symbol_bars_observed": 4524,
+  "share": 1.0
+ },
+ "events": {
+  "events_observed": 6610,
+  "unique_events": 4167,
+  "by_kind": {
+   "volume_rank_1": 296,
+   "mother_sequence_completed_swept_low": 300,
+   "mother_sequence_completed_low_not_broken": 277,
+   "closed_above_area_high": 1120,
+   "closed_below_area_low": 1318,
+   "range_touched_area_after_close_above": 506,
+   "d116_state_change": 320,
+   "closed_below_area_low_after_close_above": 30
+  },
+  "duplicates_dropped": 113,
+  "delivered": 1595,
+  "investigated": 402,
+  "qualified": 0,
+  "executed": 0
+ },
+ "missed_or_dropped": {
+  "missed_expired_unseen": 153,
+  "missed_expired_budget_blocked": 2419,
+  "missed_evicted_unseen": 0,
+  "delivered_not_investigated": 1193,
+  "blocked_by_budget_or_limit": 2677
+ },
+ "dispositions": {
+  "delivered_not_investigated": 1193,
+  "expired_after_investigation": 402,
+  "expired_unseen": 153,
+  "expired_unseen_budget_blocked": 2419
+ },
+ "investigation_latency_min": {
+  "median": 0,
+  "max": 135,
+  "n": 402
+ },
+ "symbol_examination_split": {
+  "examined_in_the_call_that_delivered_the_event": 402,
+  "events_whose_symbol_was_examined_before_delivery": 0
+ },
+ "wake_table": [
+  {
+   "tick_et": "03-02T11:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-02T13:15",
+   "kinds": [
+    "closed_above_area_high",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-02T14:15",
+   "kinds": [
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-03T13:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-03T15:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-04T09:45",
+   "kinds": [
+    "closed_above_area_high",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "range_touched_area_after_close_above"
+   ]
+  },
+  {
+   "tick_et": "03-04T15:15",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-05T09:45",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-05T11:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-05T12:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-06T09:45",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "range_touched_area_after_close_above",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-06T10:15",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_swept_low",
+    "range_touched_area_after_close_above"
+   ]
+  },
+  {
+   "tick_et": "03-06T11:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-09T11:15",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-09T12:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_swept_low",
+    "range_touched_area_after_close_above",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-09T14:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-10T09:45",
+   "kinds": [
+    "closed_below_area_low",
+    "d116_state_change",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-10T10:15",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-10T12:00",
+   "kinds": [
+    "closed_below_area_low",
+    "mother_sequence_completed_swept_low",
+    "range_touched_area_after_close_above",
+    "volume_rank_1"
+   ]
+  }
+ ],
+ "delivered_by_kind_and_frame": {
+  "volume_rank_1|15": 84,
+  "mother_sequence_completed_swept_low|15": 258,
+  "mother_sequence_completed_low_not_broken|15": 66,
+  "volume_rank_1|60": 47,
+  "closed_above_area_high|60": 219,
+  "closed_below_area_low|60": 294,
+  "mother_sequence_completed_swept_low|60": 42,
+  "range_touched_area_after_close_above|60": 106,
+  "d116_state_change|60": 285,
+  "mother_sequence_completed_low_not_broken|60": 28,
+  "closed_below_area_low|1440": 65,
+  "closed_below_area_low_after_close_above|60": 30,
+  "closed_above_area_high|1440": 21,
+  "range_touched_area_after_close_above|1440": 17,
+  "d116_state_change|1440": 33
+ },
+ "wake_limits": {
+  "min_wake_gap_minutes": 30,
+  "max_wakes_per_day": 3,
+  "max_events_per_batch": 8,
+  "wake_tool_rounds": 2,
+  "max_wake_calls_total": 40,
+  "max_wake_usd": 0.05,
+  "freshness_minutes": 240
+ },
+ "knowledge_delivery": {
+  "library_loaded": true,
+  "units_delivered_in_model_requests": 10,
+  "arabic_teacher_verbatim_units": 5,
+  "units": [
+   {
+    "unit_id": "MSG.968",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 113,
+    "sha256_16": "2d6f888e390e80de",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.14484",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 328,
+    "sha256_16": "fe37ef0ad94f6e2b",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "AAL.L2.006.01",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 836,
+    "sha256_16": "290afa030aa48e38",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.461",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 286,
+    "sha256_16": "39b23bde332e4f50",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.5646",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 68,
+    "sha256_16": "1ee1534a40605080",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "teacher_kb:L18",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 712,
+    "sha256_16": "170c140e4182fa73",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "cvr:L113",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 582,
+    "sha256_16": "d5580a1c1019d5dd",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "cvr:L76",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 502,
+    "sha256_16": "839c4b0cfd6f1c10",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "REG.zone.buyer",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 135,
+    "sha256_16": "c5adaf02472d5d0b",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "cvr:L145",
+    "authority": "AA_DERIVED",
+    "answer_role": "project_compilation_not_his_words",
+    "chars": 895,
+    "sha256_16": "c59d77c6693eeb66",
+    "text_equals_library": true
+   }
+  ]
+ },
+ "request_content": {
+  "wake_requests": 38,
+  "event_items_shown_in_requests": 1495,
+  "area_history_answers_in_requests": 8,
+  "market_candle_answers_in_requests": 193
+ },
+ "risk_controls_in_force": {
+  "long_only": true,
+  "risk_per_trade": 0.01,
+  "max_stop_pct": 0.03,
+  "hard_drawdown": 0.05,
+  "max_open_positions": 3,
+  "max_gross_exposure_pct": 1.0,
+  "min_gross_rr_OWNER_ECONOMIC_POLICY": 2.0
+ },
+ "maximum_execution_cost_usd": {
+  "per_call_worst_case": 0.014215,
+  "basis": "31,000 input tokens x 0.30/M + 4,096 output tokens x 1.20/M (DeepSeek Flash prices used in ATIE-001), no cache credit",
+  "scheduled_calls_worst_case_5_sessions_30_ticks": 180,
+  "scheduled_usd_worst_case": 2.559,
+  "wake_calls_cap": 40,
+  "wake_usd_cap_config": 0.05,
+  "wake_usd_worst_case_at_call_cap": 0.569,
+  "wake_usd_hard_bound": 0.107,
+  "wake_usd_hard_bound_basis": "the USD cap is checked before a wake, so one wake (wake_tool_rounds + 2 calls at worst case) can overshoot it",
+  "observed_atie_001": {
+   "calls": 77,
+   "usd": 0.2079,
+   "usd_per_call": 0.0027
+  },
+  "note": "the owner sets the call and USD ceiling; the ledger refuses beyond it. wake spending stops at min(max_wake_calls_total, max_wake_usd)."
+ }
+}

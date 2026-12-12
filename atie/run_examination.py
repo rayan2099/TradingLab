@@ -157,6 +157,7 @@ def main(argv=None) -> int:
     ap.add_argument("--end")
     ap.add_argument("--max-ticks", type=int)
     ap.add_argument("--accept-smoke-test", action="store_true")
+    ap.add_argument("--monitor", action="store_true", help="ATIE-002A: enable the event monitor with wakes (limits from MonitorConfig; wake calls count inside --max-calls and the ledger USD cap)")
     args = ap.parse_args(argv)
     if args.mode == "plan":
         print(json.dumps(plan(ATIEConfig()), indent=1)); return 0
@@ -181,6 +182,8 @@ def live(args, client=None) -> int:
     cfgm = json.loads(Path(args.model_config).read_text())
     cfg = ATIEConfig(); cfg.budget.cap_usd, cfg.budget.max_calls = args.cap_usd, args.max_calls
     cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = "DEVELOPMENT_SMOKE_TEST"
+    if getattr(args, "monitor", False):
+        cfg.monitor.enabled = cfg.monitor.wake_enabled = True
     validate_config(cfg)
     bad = []
     if lim is None:
