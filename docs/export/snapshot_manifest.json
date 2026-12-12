@@ -1,0 +1,246 @@
+{
+ "git_head": "8043750d9741b6d63b57aa9cbbc9dff6ee9bcf8f",
+ "branch": "atie-002/integrated",
+ "implementation": {
+  "atie/config.py": {
+   "sha256": "c1dc9e6f8869d717b6bdcf31c65a9b5fb1dc130d3af4056bc888d33fbae7898f",
+   "lines": 105,
+   "role": "effective configuration, owner limits, tighten-only validation"
+  },
+  "atie/loop.py": {
+   "sha256": "1c58ebcf39dc905c25b765e22496d1c4d22a82e38312a223e2a27745e576eb99",
+   "lines": 502,
+   "role": "examination loop, system prompt, entry gates, fill-time checks, wakes"
+  },
+  "atie/monitor.py": {
+   "sha256": "56086c35f91cd0a63c37dbaf8f96d0385905c5bf23ad0a5242d12d544636505d",
+   "lines": 486,
+   "role": "event monitor, delivery classes, lifecycle, accounting"
+  },
+  "atie/tools.py": {
+   "sha256": "4ae2ba4e27b037af0356d7113c1836ea1840af4d1e94b97d54bf34ab40a07b1a",
+   "lines": 159,
+   "role": "model-visible tools (market, rules, knowledge, events, area_history)"
+  },
+  "atie/target_evidence.py": {
+   "sha256": "9b907465480471ecb318afea5415fd6e824daf10368fcda43d01010830762eeb",
+   "lines": 56,
+   "role": "mechanical target-evidence verification"
+  },
+  "atie/economics.py": {
+   "sha256": "9d1167bff8072e03c79cf3ad9ff51c32a43d3ea94e34c746b3bc5be74b58d641",
+   "lines": 30,
+   "role": "gross, net and seller-clearance R"
+  },
+  "atie/calendar.py": {
+   "sha256": "13f5862001f94871c6e77afe41c22f324baa7a63ebd15bea6fc12344802ca4fe",
+   "lines": 63,
+   "role": "NYSE calendar, early closes"
+  },
+  "atie/replay.py": {
+   "sha256": "c5856b2c53fc7dbd98f8e1acc20dff10c30c388752a0dc07554a71fa5db7cf86",
+   "lines": 178,
+   "role": "causal replay, session filter, cutoffs"
+  },
+  "atie/area_history.py": {
+   "sha256": "ab6e1c4002e74fd0edabab5bca3fa682bb634d442961e4a1ef8a8e960f761708",
+   "lines": 43,
+   "role": "time-ordered area chronology facts"
+  },
+  "atie/models.py": {
+   "sha256": "3d8f8933533be8a37a77256a03a3096fc3b25d7af945851bfd5da782689a9958",
+   "lines": 162,
+   "role": "budgeted model client, ledger use"
+  },
+  "atie/run_examination.py": {
+   "sha256": "a641a75409f62c7a2be5b3ff5f8d396301ad8215ce979939ddafbb181965c457",
+   "lines": 295,
+   "role": "live runner guards, authorization table"
+  },
+  "atie/report.py": {
+   "sha256": "8f307b1d781437b4d612fe3e19f67800b5e36149198df59c6b653aba1d6dc565",
+   "lines": 162,
+   "role": "pretrade report assembly and required fields"
+  },
+  "core/knowledge_loop.py": {
+   "sha256": "fa338c9b130d5533233e376b6d1a47725852304ce8dc99eec12451055f05f00a",
+   "lines": 212,
+   "role": "knowledge tools, verbatim-first search, rule-id expansion"
+  },
+  "core/market_tools.py": {
+   "sha256": "ac37bfb399bea4b9b61a5b564f3e287d7ba2787220e44d7cf2bc3e6d9ba291cf",
+   "lines": 805,
+   "role": "market operations incl. D-116 structure"
+  },
+  "core/perception.py": {
+   "sha256": "abca6adfdeb0273099c3ac70d80dec41a88ffd420aaf844fc2b115aab5019fbd",
+   "lines": 244,
+   "role": "areas, mother sequences, candle shapes"
+  },
+  "runtime/ptdp.py": {
+   "sha256": "1b93355fb84308d02b51cfabf8081694666bfc1893e71a5c1d70b3b631d3dc7c",
+   "lines": 828,
+   "role": "PTDP v1.0 gate (permits, execution revalidation)"
+  },
+  "runtime/paper.py": {
+   "sha256": "74e6e5c4e0083789f731b3c8e8902a04b553e0fd5b16cdecac025332b559d93c",
+   "lines": 172,
+   "role": "paper account (no real money)"
+  },
+  "core/ai_decision_provider.py": {
+   "sha256": "cdfa4198d9a549370dd57797055a36f85ae5b0ee813917cc250403ae0fc171af",
+   "lines": 2254,
+   "role": "budget reservation ledger"
+  }
+ },
+ "policy_docs": {
+  "AGENTS.md": {
+   "sha256": "77e0a6e4f0632142e80a6b118ae66ff662b75f0a61a5470054bf0728e75c5ab5",
+   "lines": 20
+  },
+  "MASTER_MISSION.md": {
+   "sha256": "d851fc4be66e0e05fa47f91581c7b2692067e2782966543ec00a5f89e3e47482",
+   "lines": 74
+  },
+  "METHODOLOGY_INTEGRITY_POLICY.md": {
+   "sha256": "b2ef51b379617badc739b7bdedc0fadc268c8faa8540b95b81957674f81eb779",
+   "lines": 46
+  },
+  "docs/RISK_POLICY.md": {
+   "sha256": "1cbfeb8c73e5a69a3514ba0fc22c1f0bf7225c474c5debf1bad49b178f6d62dc",
+   "lines": 26
+  },
+  "docs/PRE_TRADE_DECISION_PROTOCOL.md": {
+   "sha256": "bfa0d4fba4a48787fb87302e3888d637c05c348a0b8de48fd442c380dbb9897e",
+   "lines": 134
+  },
+  "docs/governance/TRADINGLAB_OPERATING_PROTOCOL.md": {
+   "sha256": "0064f00c692fa6db63ecdca53d46677d8d3748141ca8cd49e6517539aed51d78",
+   "lines": 44
+  },
+  "docs/atie/ATIE_002_POLICY_DESIGN_AND_CAPABILITIES.md": {
+   "sha256": "52ac4911e6b7a80e55c209fedc140e3e4d091e6f195902978979145edc21db4f",
+   "lines": 60
+  },
+  "docs/atie/ATIE_002A_EVENT_DELIVERY_CORRECTION.md": {
+   "sha256": "b3e5064ba096461791abdb8647f6cc56bcf7dc62816ce03eeecd9a2819393acf",
+   "lines": 49
+  },
+  "docs/atie/ATIE_002A_PREFLIGHT.md": {
+   "sha256": "2b7adc2bff09db0500a4bcfdad59cfd2c94fa24949d393e5292a0dbc03001a41",
+   "lines": 60
+  },
+  "docs/atie/ATIE_002A_OWNER_AUTHORIZATION.md": {
+   "sha256": "e116dcf6a35cff6d719af87170eedb2a4b9876d54ca4b1d9091e24f94da56614",
+   "lines": 48
+  },
+  "docs/atie/ATIE_002A_LIVE_001_EVIDENCE_SUMMARY.md": {
+   "sha256": "9292c0ed270897320bb1d7fb78dab1e363e677ed7a1b9f0286036d0aab16eaa1",
+   "lines": 27
+  },
+  "docs/atie/ATIE_001_ERRATUM_EARLY_CLOSE.md": {
+   "sha256": "c8e0066648dbaa9ff080baed11e957d4e4a879bb23f0525d05b8c3ceb0d9e304",
+   "lines": 13
+  },
+  "docs/knowledge_assurance/TL_KA_001_STATUS.md": {
+   "sha256": "1d3d97f743c3ce44b99fb1bc7290bbbd460cf4b429e26bd793a788c56a07ded8",
+   "lines": 22
+  },
+  "docs/knowledge_assurance/MISSING_SOURCES_AND_OWNER_RULINGS.md": {
+   "sha256": "bc81ab82b147571d32ba403b7a197b7e5d7253397bdb21f852bb1085e4279921",
+   "lines": 33
+  }
+ },
+ "evidence": {
+  "artifacts/atie_002a_readiness/READINESS.json": {
+   "sha256": "e804d21d1dfe1801cbfb49245b159988ddc055f984cc67d2f120c69dd65327c4"
+  },
+  "artifacts/atie_002a_readiness/DRESS_REHEARSAL.json": {
+   "sha256": "fcaad7b35665b2d1245810021c7a3efe19bdde11fca566ae7c86886915b91bfb"
+  },
+  "artifacts/atie_002a_live/ATIE-002A-LIVE-001/ATIE_001_RESULTS.json": {
+   "sha256": "f5ea7c91dc91d01816b99cb762beb4cf971b8aff6234fcd156263653cd1669d4"
+  },
+  "artifacts/atie_002a_live/ATIE-002A-LIVE-001/ATIE_001_DECISION_BY_DECISION_AUDIT.json": {
+   "sha256": "94690a2840ea150329cb8d18d52cff2ef8f3b5071c1282a9d737b6dd4c1cd2af"
+  },
+  "artifacts/atie_002a_live/ATIE-002A-LIVE-001/journal.jsonl": {
+   "sha256": "7824bebe0fcf5bd8120bf2c933ca0633f06ff3e47bdb64c866dea9c41363acec"
+  },
+  "artifacts/atie_002a_live/ATIE-002A-LIVE-001/window_freeze.json": {
+   "sha256": "c9fd010dd03918120e270c871163603f7da4b48954f6b0e69cfb6e3242399d9c"
+  },
+  "artifacts/atie_002a_live/ATIE-002A-LIVE-001/budget_ledger.json": {
+   "sha256": "74dd353fdfe9d3658bf0f3b07d2b01544ce2c141e681e07db55fd86bcf20e36f"
+  },
+  "artifacts/atie_002a_live/ATIE-002A-LIVE-001/citations.json": {
+   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  "artifacts/atie_001_live/ATIE-001-LIVE-001/ATIE_001_RESULTS.json": {
+   "sha256": "9ad4da598441345a1421b14062714582d0adacfa8a03cd3929701b2faeb02383"
+  },
+  "registries/knowledge_assurance/TRACEABILITY_SUMMARY.json": {
+   "sha256": "7fe4ccf597b225b83f66bc4aaaf3fd9aa7417a93c9829abad62dcc76d67a95e2"
+  },
+  "registries/knowledge_assurance/NAMED_RULE_LEXICAL_FLOOR.json": {
+   "sha256": "e10ea6c5fc2157f66cc1ad4b594aa2423e48f1deb10733865f3002bcc5aec16b"
+  },
+  "registries/knowledge_assurance/SOURCE_INVENTORY.json": {
+   "sha256": "623753b3d667638485033e04993f219e636128e58084fd58dab787c4522e8339"
+  }
+ },
+ "tests": {
+  "atie/tests/test_area_history_and_events.py": {
+   "sha256": "f4e7b266a1b70ab43800b61760f32668f0ebe6d465dfd45d584592628d20393f",
+   "lines": 46
+  },
+  "atie/tests/test_atie.py": {
+   "sha256": "dfa9484a57d1758f640e736e9d2b49823cbda70f66a6484a067605609b55b1d8",
+   "lines": 327
+  },
+  "atie/tests/test_calendar_and_mechanics.py": {
+   "sha256": "9bb36cce8a3a95d9416fca616d0624cc53d5eaa9926db3b98cfb75ff0687a1dc",
+   "lines": 173
+  },
+  "atie/tests/test_calendar_data_path.py": {
+   "sha256": "7bdc28fc32006ab08983765126d791d9357954f39dc90cd203b2bff4f35e1753",
+   "lines": 180
+  },
+  "atie/tests/test_event_delivery_priority.py": {
+   "sha256": "abd5897bc0d580a92e0dcfcff36f265a7757949d61b329456c6f5f4ba0c0827f",
+   "lines": 277
+  },
+  "atie/tests/test_execution_gates.py": {
+   "sha256": "df8f349f8e265d211e1ee1ac3551b1b38567271044e55d9f288a357e6bc28856",
+   "lines": 175
+  },
+  "atie/tests/test_integration_monitor.py": {
+   "sha256": "7d9137a8832a3457557366ebf4878a89c0e4669cdf9b174a9aafea72cda6db3f",
+   "lines": 230
+  },
+  "atie/tests/test_monitor.py": {
+   "sha256": "dd787eb16dfefd92c87b15237c5fdee1b1398069cf4324ef24e46a2ddb96e003",
+   "lines": 67
+  },
+  "atie/tests/test_portfolio_guard.py": {
+   "sha256": "f554b937dce5631b876de456155987d4d9c498d687baad2aa57d31282a346721",
+   "lines": 61
+  },
+  "atie/tests/test_preflight.py": {
+   "sha256": "9bd7ad16dcef7312a74a74153b090dbf215a143c7920663989bd6efdc8c426f1",
+   "lines": 424
+  },
+  "atie/tests/test_rr_policy.py": {
+   "sha256": "fc21f823ae644a7af45e4646461992b90ab55adb72f543cf0eb4bc94f9335f53",
+   "lines": 50
+  },
+  "atie/tests/test_target_evidence.py": {
+   "sha256": "051a64401f38c1a4eb551d0b89fd65fd4230390af21bb49b17f1eef1908adf0e",
+   "lines": 137
+  },
+  "core/test_knowledge_original_first.py": {
+   "sha256": "f4345e40c32f403c8ab978f880694daf9f70d1761b7a5903dd42ea59dcb1c9b6",
+   "lines": 98
+  }
+ }
+}

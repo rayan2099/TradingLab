@@ -1,0 +1,103 @@
+"""Evidence export (no policy change, no inference): writes docs/export/CURRENT_POLICY_AND_IMPLEMENTATION_SNAPSHOT.md and docs/export/snapshot_manifest.json from the repository as committed.
+Excludes credentials, transcripts, sealed and protected material by construction (a fixed file list)."""
+import hashlib, json, re, subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT)); sys.path.insert(0, str(ROOT / "runtime"))
+
+
+def sh(*a):
+    return subprocess.run(a, cwd=ROOT, capture_output=True, text=True).stdout.strip()
+
+
+def h(p):
+    return hashlib.sha256((ROOT / p).read_bytes()).hexdigest()
+
+
+def lines(p):
+    return len((ROOT / p).read_text(encoding="utf-8", errors="replace").splitlines())
+
+
+def find(p, pat):
+    out = []
+    for i, l in enumerate((ROOT / p).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+        if re.search(pat, l):
+            out.append(i)
+    return out
+
+
+IMPL = [
+    ("atie/config.py", "effective configuration, owner limits, tighten-only validation"), ("atie/loop.py", "examination loop, system prompt, entry gates, fill-time checks, wakes"),
+    ("atie/monitor.py", "event monitor, delivery classes, lifecycle, accounting"), ("atie/tools.py", "model-visible tools (market, rules, knowledge, events, area_history)"),
+    ("atie/target_evidence.py", "mechanical target-evidence verification"), ("atie/economics.py", "gross, net and seller-clearance R"), ("atie/calendar.py", "NYSE calendar, early closes"),
+    ("atie/replay.py", "causal replay, session filter, cutoffs"), ("atie/area_history.py", "time-ordered area chronology facts"), ("atie/models.py", "budgeted model client, ledger use"),
+    ("atie/run_examination.py", "live runner guards, authorization table"), ("atie/report.py", "pretrade report assembly and required fields"), ("core/knowledge_loop.py", "knowledge tools, verbatim-first search, rule-id expansion"),
+    ("core/market_tools.py", "market operations incl. D-116 structure"), ("core/perception.py", "areas, mother sequences, candle shapes"), ("runtime/ptdp.py", "PTDP v1.0 gate (permits, execution revalidation)"),
+    ("runtime/paper.py", "paper account (no real money)"), ("core/ai_decision_provider.py", "budget reservation ledger"),
+]
+POLICY_DOCS = ["AGENTS.md", "MASTER_MISSION.md", "METHODOLOGY_INTEGRITY_POLICY.md", "docs/RISK_POLICY.md", "docs/PRE_TRADE_DECISION_PROTOCOL.md", "docs/governance/TRADINGLAB_OPERATING_PROTOCOL.md",
+               "docs/atie/ATIE_002_POLICY_DESIGN_AND_CAPABILITIES.md", "docs/atie/ATIE_002A_EVENT_DELIVERY_CORRECTION.md", "docs/atie/ATIE_002A_PREFLIGHT.md", "docs/atie/ATIE_002A_OWNER_AUTHORIZATION.md",
+               "docs/atie/ATIE_002A_LIVE_001_EVIDENCE_SUMMARY.md", "docs/atie/ATIE_001_ERRATUM_EARLY_CLOSE.md", "docs/knowledge_assurance/TL_KA_001_STATUS.md", "docs/knowledge_assurance/MISSING_SOURCES_AND_OWNER_RULINGS.md"]
+EVIDENCE = ["artifacts/atie_002a_readiness/READINESS.json", "artifacts/atie_002a_readiness/DRESS_REHEARSAL.json", "artifacts/atie_002a_live/ATIE-002A-LIVE-001/ATIE_001_RESULTS.json",
+            "artifacts/atie_002a_live/ATIE-002A-LIVE-001/ATIE_001_DECISION_BY_DECISION_AUDIT.json", "artifacts/atie_002a_live/ATIE-002A-LIVE-001/journal.jsonl", "artifacts/atie_002a_live/ATIE-002A-LIVE-001/window_freeze.json",
+            "artifacts/atie_002a_live/ATIE-002A-LIVE-001/budget_ledger.json", "artifacts/atie_002a_live/ATIE-002A-LIVE-001/citations.json", "artifacts/atie_001_live/ATIE-001-LIVE-001/ATIE_001_RESULTS.json",
+            "registries/knowledge_assurance/TRACEABILITY_SUMMARY.json", "registries/knowledge_assurance/NAMED_RULE_LEXICAL_FLOOR.json", "registries/knowledge_assurance/SOURCE_INVENTORY.json"]
+TESTS = sorted(str(p.relative_to(ROOT)) for p in list((ROOT / "atie/tests").glob("test_*.py")) + [ROOT / "core/test_knowledge_original_first.py"])
+
+
+def main():
+    from atie.config import ATIEConfig
+    from atie import run_examination as R
+    cfg = ATIEConfig(); cfg.monitor.enabled = cfg.monitor.wake_enabled = True
+    head, branch = sh("git", "rev-parse", "HEAD"), sh("git", "rev-parse", "--abbrev-ref", "HEAD")
+    man = {"git_head": head, "branch": branch, "implementation": {p: {"sha256": h(p), "lines": lines(p), "role": r} for p, r in IMPL},
+           "policy_docs": {p: {"sha256": h(p), "lines": lines(p)} for p in POLICY_DOCS if (ROOT / p).exists()},
+           "evidence": {p: {"sha256": h(p)} for p in EVIDENCE if (ROOT / p).exists()}, "tests": {p: {"sha256": h(p), "lines": lines(p)} for p in TESTS}}
+    (ROOT / "docs/export/snapshot_manifest.json").write_text(json.dumps(man, indent=1))
+    dec = [l for l in (ROOT / "DECISION_LOG.md").read_text(encoding="utf-8").splitlines() if re.match(r"^#+ D-1(1[0-9]|[2-6][0-9])", l)]
+    md = []
+    a = md.append
+    a("# Current policy and implementation snapshot\n")
+    a(f"Repository `rayan2099/TradingLab` worktree `wt_tl_issue_003`, branch `{branch}`, commit `{head}` (local, not pushed). Generated by `scripts/export_examiner_snapshot.py` from files as committed. Hashes: `docs/export/snapshot_manifest.json`. Generated at export time; later commits are not reflected.\n")
+    a("No credential, transcript, sealed or protected data, `eval_set_v1`, B001 to B003, or reference answer is included. Market data from vendors is not included.\n")
+    a("## 1. Authority and who said what")
+    a("| layer | what it is | where |\n|---|---|---|")
+    a("| Abu Abdullah's teaching | the exclusive methodological authority; verbatim units `AA_ORIGINAL` (lessons 1 to 5 raw, Telegram and X posts by him) | knowledge library under `~/TradingLab_Data/knowledge_library` (not in git) |")
+    a("| Other instructors and group members | `MOD`, `OTHER_TEACHER` units | same library, labelled by authority |")
+    a("| Project compilations | `AA_DERIVED`, `EXTERNAL_COMPILED` (the 23-lesson collection, 605 units), `AA_OCR` | same library; never his own words |")
+    a("| Owner policies | OWNER_ECONOMIC_POLICY (2.0R gross minimum, target evidence), OWNER_ENGINEERING_RESTRICTION (seller clearance), D-116 operational definition | `AGENTS.md`, `DECISION_LOG.md`, `atie/config.py` |")
+    a("| Engineering policies | risk limits, budget ledger, monitor delivery rules, calendar | `docs/RISK_POLICY.md`, `atie/*` |\n")
+    a("## 2. Effective configuration of the ATIE-002A run (monitor on, as executed; the model's paid ledger cap is set by the runner)")
+    a("```json\n" + cfg.to_json() + "\n```")
+    a("Live authorization table (`atie/run_examination.py` `AUTH_LIMITS`): ATIE-002A-LIVE-001: cap USD 3.00, 220 calls, 31,000 input and 4,096 output tokens per call, 5 sessions, six symbols, model `deepseek-flash`, monitor on. Ledger cap used = authorized cap minus one maximum call (USD 2.985785). Pricing: USD 0.30 input (cache miss, peak reservation), USD 1.20 output per million tokens.\n")
+    a("## 3. Policies in force (summary, each with its source)")
+    pol = [("Long only, paper only, no leverage, no real money", "OWNER policy; `PortfolioConfig.long_only`, PTDP `LIVE_EXECUTION_ENABLED` is False"), ("1% maximum risk per trade; 3% maximum stop distance; 5% drawdown halt (latched); 3 positions; 3% total open risk", "owner limits, tighten-only in `validate_config`; stop 3% is also an existing methodological ruling"),
+           ("Gross reward-to-risk (target - entry) / (entry - stop) >= 2.0, re-checked at the actual fill open", "OWNER_ECONOMIC_POLICY (D-155, D-164), not a teacher rule"), ("Target must not exceed one cited, host-verified market level (candle high or area boundary)", "OWNER_ECONOMIC_POLICY (D-162), `atie/target_evidence.py`; methodological support stays in `target_rationale_ar`, the agent's"),
+           ("Seller-zone clearance judgement", "OWNER_ENGINEERING_RESTRICTION, agent-judged, separate from the 2.0R gate"), ("D-116 structure labels (60m and daily only)", "owner-approved operational definition, not teacher-certified; does not replace the trend restriction `zone.downtrend` formally"),
+           ("PTDP v1.0 pre-trade report and permit before any open; execution revalidation (stop, deviation in R, stop distance at the open, size, drawdown)", "`docs/PRE_TRADE_DECISION_PROTOCOL.md`, `runtime/ptdp.py`"), ("Calendar: NYSE sessions, early closes 13:00, no decision on or after the close, 60m rebuilt from filtered 15m", "`atie/calendar.py`, `docs/atie/ATIE_001_ERRATUM_EARLY_CLOSE.md`"),
+           ("Monitor: every symbol at every completed 15m bar; neutral events; priority classes (position-material, invalidation, Fakey candidates, other methodological, volume); log-only generic crossings; invalidated candidates not pushed but alerts for shown or held ones", "D-156, D-159 to D-163, `atie/monitor.py`"),
+           ("Knowledge: verbatim-first search, named-rule slots, lexical floor; reach is not relevance", "D-153, D-154, D-158, `core/knowledge_loop.py`"), ("Spending: ledger refuses above cap and call ceiling; single-use authorization ids", "`core/ai_decision_provider.py`, `atie/run_examination.py`")]
+    a("| policy | authority and location |\n|---|---|")
+    for x, y in pol:
+        a(f"| {x} | {y} |")
+    a("\n### Decision-log entries touching these policies (headings only)")
+    a("\n".join(f"- {l.lstrip('# ')}" for l in dec) + "\n")
+    a("## 4. Implementation files (hash, lines, role)\n| file | sha256 | lines | role |\n|---|---|---|---|")
+    for p, r in IMPL:
+        a(f"| `{p}` | `{man['implementation'][p]['sha256'][:16]}` | {man['implementation'][p]['lines']} | {r} |")
+    a("\nKey line anchors:")
+    anchors = [("atie/loop.py", r"OWNER_ECONOMIC_POLICY"), ("atie/loop.py", r"fills_refused_min_gross_rr_at_open"), ("atie/loop.py", r"verify_target_evidence"), ("atie/config.py", r"min_gross_rr"), ("atie/monitor.py", r"CLASS_RANK ="), ("atie/monitor.py", r"INVALIDATION_REF ="),
+               ("atie/run_examination.py", r"AUTH_LIMITS ="), ("core/knowledge_loop.py", r"def _search_original_first")]
+    for p, pat in anchors:
+        a(f"- `{p}` `{pat}`: lines {find(p, pat)[:6]}")
+    a("\n## 5. Tests\n" + "\n".join(f"- `{t}` ({man['tests'][t]['lines']} lines)" for t in TESTS))
+    a("\nLast full results at this commit family: 171 ATIE and knowledge tests, 393 core, 299 runtime (4 skipped), 40 practice: all OK (session record `docs/sessions/2026-12-12T1300Z_claude-code_atie-002a-preflight.md`). Commands: `PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -m unittest <atie.tests.* modules> core.test_knowledge_original_first`; `unittest discover -s core|runtime|practice -p \"test_*.py\"`.\n")
+    a("## 6. Sanitized development examination evidence\n" + "\n".join(f"- `{p}` sha256 `{h(p)[:16]}`" for p in EVIDENCE if (ROOT / p).exists()))
+    a("\nATIE-002A-LIVE-001 (DEVELOPMENT_SMOKE_TEST on exposed data): 27 ticks, 12 wakes, 99 calls, USD 0.358, no entries, no trades; ATIE-001: early-close flaw recorded in `docs/atie/ATIE_001_ERRATUM_EARLY_CLOSE.md`. The model transcripts are withheld from this export because they embed vendor market observations; the decision-by-decision audit and journal are included.\n")
+    a("## 7. Not established\nRelevance, understanding and correct application of any retrieved teaching; competence; profitability; independent reference answers (none exist yet; DeepSeek authors them). Lessons 6 onward are not held. See the completeness register.")
+    (ROOT / "docs/export/CURRENT_POLICY_AND_IMPLEMENTATION_SNAPSHOT.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    print(len(md), "sections written; head", head[:7])
+
+
+main()
