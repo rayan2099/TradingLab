@@ -1300,3 +1300,6 @@ Owner message 2026-12-10T10:06Z authorized `ATIE-001-LIVE-001` (DeepSeek Flash, 
 
 ## D-152 (2026-12-10): ATIE-001-LIVE-001 executed
 One run, window 2026-11-25..12-02, six symbols, DEVELOPMENT_SMOKE_TEST. 30/30 ticks, 77 calls, USD 0.2079 of 0.50, 0 interventions, 0 trades, 6 malformed (JSON-mode `type` key echo), 0 gate rejections. Entry path, management and citations NOT exercised; intelligence UNREVIEWED. Authorization consumed. Evidence `artifacts/atie_001_live/ATIE-001-LIVE-001/`, reports `docs/atie/live_001/`. TL-ISSUE-003 stays FAILED (D-149).
+
+## D-153 (2026-12-12): TL-KA-001 knowledge assurance, first findings and fix
+Found: in ATIE-001-LIVE-001 every knowledge unit served to the agent was a project compilation (cvr) or registry paraphrase; none was Abu Abdullah's verbatim text (`registries/knowledge_assurance/REQUEST_AUDIT_ATIE_001.json`). Decision: the ATIE tool host searches verbatim-first with rule-id expansion (`core/knowledge_loop.py`, off by default for every other caller; frozen V1 prompts untouched). Not decided: whether registry-to-original links are correct (needs an independent reviewer), the status of the 23 `RAY` lesson analyses, any transcription. Evidence: `docs/knowledge_assurance/TL_KA_001_STATUS.md`.
