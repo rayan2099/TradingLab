@@ -145,6 +145,23 @@ class LiveGuards(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("cap or call limit above the authorization", buf.getvalue())
 
+    def test_wake_setting_is_030_and_every_ceiling_still_stands(self):
+        from atie.config import ATIEConfig, validate_config
+        c = ATIEConfig(); validate_config(c); m = c.monitor
+        self.assertEqual((m.max_wake_usd, m.max_wake_calls_total, m.reserve_calls_per_scheduled_tick), (0.30, 40, 3))
+        per_call = 31000 / 1e6 * 0.30 + 4096 / 1e6 * 1.20
+        self.assertLess(m.max_wake_usd + (m.wake_tool_rounds + 2) * per_call, 3.00)          # the wake budget alone can never reach the aggregate ceiling
+        from atie import run_examination as R
+        self.assertEqual((R.AUTH_LIMITS["ATIE-002A-LIVE-001"]["cap_usd"], R.AUTH_LIMITS["ATIE-002A-LIVE-001"]["max_calls"]), (3.00, 220))
+
+    def test_wake_spend_cannot_starve_the_scheduled_reviews_or_pass_the_call_ceiling(self):
+        # the loop refuses a wake when the model's remaining calls minus the wake's own calls would fall below the reserve for the scheduled ticks still to come
+        import inspect
+        from atie.loop import Examination
+        src = inspect.getsource(Examination.maybe_wake)
+        self.assertIn("reserved_for_scheduled_ticks", src)
+        self.assertIn("rem - need < sched_left * mc.reserve_calls_per_scheduled_tick", src)
+
     def test_production_configuration_has_target_evidence_monitor_and_all_limits(self):
         from atie.config import ATIEConfig, validate_config
         c = ATIEConfig()

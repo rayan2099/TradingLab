@@ -64,7 +64,7 @@ class MonitorConfig:
     max_events_per_symbol_in_batch: int = 3
     wake_tool_rounds: int = 2                     # tool rounds in a wake (a scheduled tick keeps context.max_tool_rounds)
     max_wake_calls_total: int = 40                # inference calls spent on wakes in one examination
-    max_wake_usd: float = 0.05                    # expenditure spent on wakes in one examination
+    max_wake_usd: float = 0.30                    # expenditure spent on wakes in one examination (owner 2026-12-12T12:33Z: USD 0.30, inside the aggregate USD 3.00 ledger ceiling; was 0.05). Checked before each wake; the ledger cap and the 220-call ceiling still apply to every call
     reserve_calls_per_scheduled_tick: int = 3     # calls kept back for every scheduled tick still to come
     log_only_kinds: tuple = ("closed_inside_area", "closed_above_area_high", "closed_below_area_low", "range_touched_area_after_close_above")   # generic area crossings and touches: kept in a retrievable log (events tool, scope "log"), never queued for proactive delivery unless the symbol has an open or pending position; "closed_below_area_low_after_close_above" (an invalidation) stays queued; change by config, never silently
     wake_kinds: tuple = ("mother_sequence_completed_swept_low", "closed_below_area_low_after_close_above", "d116_state_change", "held_close_below_stated_reference", "tracked_candidate_invalidated")
