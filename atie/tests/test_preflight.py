@@ -396,7 +396,7 @@ class RealWindowHTF(unittest.TestCase):
         win = FZ.window(full, syms, 5)
         data = ReplayData(root, syms, win["start_ms"], win["end_ms"])
         ticks = [t for t in data.event_times if is_tick(t, 60)]
-        self.assertEqual(len(ticks), 30)
+        self.assertEqual(len(ticks), 27)             # 11-27 is a 13:00 early close: 3 hourly ticks, not 6 (calendar-aware)
         for t in ticks:
             day = iso_et(t)[:10]
             for s in syms:

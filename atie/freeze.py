@@ -13,16 +13,17 @@ from typing import Any, Dict, List, Sequence
 from atie.replay import ReplayData, iso_et
 
 ROOT = Path(__file__).resolve().parents[1]
-BARS_PER_SESSION = 26
 LAST_EXPOSED_DATE = "2026-12-02"           # atie/data_exposure_registry.json: nothing later exists locally
 
 
 def eligible_sessions(data: ReplayData, symbols: Sequence[str], last_date: str = LAST_EXPOSED_DATE) -> List[str]:
-    """A session is eligible when EVERY symbol has all 26 regular-session 15m bars on that date, none flagged short-session. Prices are never consulted."""
+    """A session is eligible when it is a trading day per atie/calendar.py and EVERY symbol has exactly the calendar's expected number of regular-session
+    15m bars (26 on a full day, 14 on a 13:00 early close), none flagged short-session. Prices are never consulted."""
+    from atie import calendar as CAL
     per = {}
     for s in symbols:
         c = collections.Counter(b["et_date"] for b in data.market[s].bars_15m if not b.get("short_session_bar"))
-        per[s] = {d for d, n in c.items() if n == BARS_PER_SESSION}
+        per[s] = {d for d, n in c.items() if n == CAL.expected_bars(d)}
     return sorted(d for d in set.intersection(*per.values()) if d <= last_date)
 
 
@@ -30,7 +31,7 @@ def window(data: ReplayData, symbols: Sequence[str], sessions: int) -> Dict[str,
     dates = eligible_sessions(data, symbols)[-sessions:]
     bars = [b for s in symbols for b in data.market[s].bars_15m if b["et_date"] in dates]
     return {"dates": dates, "start_ms": min(b["t"] for b in bars), "end_ms": max(b["end"] for b in bars), "start_et": iso_et(min(b["t"] for b in bars)),
-            "end_et": iso_et(max(b["end"] for b in bars)), "rule": f"last {sessions} sessions, <= {LAST_EXPOSED_DATE}, all symbols with {BARS_PER_SESSION} regular 15m bars and none flagged short; chosen without reference to prices or outcomes"}
+            "end_et": iso_et(max(b["end"] for b in bars)), "rule": f"last {sessions} sessions, <= {LAST_EXPOSED_DATE}, trading days per atie/calendar.py with the calendar's expected regular 15m bar count for every symbol and none flagged short; chosen without reference to prices or outcomes"}
 
 
 def sha256_file(p: Path) -> str:

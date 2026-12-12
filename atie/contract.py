@@ -34,8 +34,20 @@ class ContractError(ValueError):
     pass
 
 
+TRANSPORT_ARTIFACT_KEY, TRANSPORT_ARTIFACT_VALUE = "type", "json_object"
+
+
 def parse_reply(text: str) -> Tuple[str, Dict[str, Any]]:
-    """Return ('tools'|'decision', obj). Raise ContractError on anything malformed (fail closed)."""
+    form, obj, _ = parse_reply_ex(text)
+    return form, obj
+
+
+def parse_reply_ex(text: str) -> Tuple[str, Dict[str, Any], List[str]]:
+    """Return ('tools'|'decision', obj, notes). Raise ContractError on anything malformed (fail closed).
+    The only tolerated deviation is EXACTLY the echo of the provider's response-format setting: a top-level key "type" whose value is exactly the string
+    "json_object" (ATIE-001-LIVE-001: 5 of 6 malformed replies). It carries no analysis, is removed and reported in `notes`; the raw reply is kept by the
+    caller. Any other unknown key, any other value under "type", or a nested occurrence still fails closed."""
+    notes: List[str] = []
     t = (text or "").strip()
     m = FENCE.match(t)
     if m:
@@ -48,13 +60,16 @@ def parse_reply(text: str) -> Tuple[str, Dict[str, Any]]:
         raise ContractError(f"unparseable reply: {str(e)[:120]}")
     if not isinstance(obj, dict):
         raise ContractError("reply is not a JSON object")
+    if obj.get(TRANSPORT_ARTIFACT_KEY) == TRANSPORT_ARTIFACT_VALUE and isinstance(obj.get(TRANSPORT_ARTIFACT_KEY), str):
+        obj = {k: v for k, v in obj.items() if k != TRANSPORT_ARTIFACT_KEY}
+        notes.append('removed top-level {"type":"json_object"} (response-format echo)')
     keys = set(obj)
     if "requests" in keys:
         if keys - TOP_TOOLS:
             raise ContractError(f"tool reply has extra keys {sorted(keys - TOP_TOOLS)}; ask or decide, not both")
         if not isinstance(obj["requests"], list) or not obj["requests"]:
             raise ContractError("requests must be a non-empty list")
-        return "tools", obj
+        return "tools", obj, notes
     if keys - TOP_DECISION:
         raise ContractError(f"unknown keys {sorted(keys - TOP_DECISION)}")
     for k in ("summary",):
@@ -75,7 +90,7 @@ def parse_reply(text: str) -> Tuple[str, Dict[str, Any]]:
     u = obj.get("uncertainty")
     if u is not None and (not isinstance(u, dict) or u.get("kind") not in UNCERTAINTY_KINDS):
         raise ContractError("uncertainty.kind must be one of " + "|".join(sorted(UNCERTAINTY_KINDS)))
-    return "decision", obj
+    return "decision", obj, notes
 
 
 class Episode:

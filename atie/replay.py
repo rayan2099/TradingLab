@@ -19,6 +19,7 @@ for _p in (str(_ROOT), str(_ROOT / "runtime")):
 
 from paper import Account, RiskLimitError  # noqa: E402
 
+from atie import calendar as CAL  # noqa: E402
 from atie.config import PortfolioConfig  # noqa: E402
 from core.market_tools import load_developed_market  # noqa: E402
 
@@ -29,12 +30,41 @@ def iso_et(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000.0, ET).isoformat()
 
 
+class SessionFilteredMarket:
+    """The V1 causal source restricted to the exchange calendar's regular session: bars outside it (post-close prints on early-close days, holidays)
+    never reach any frame. 60m is re-aggregated from the filtered 15m bars; the 5m frame is filtered the same way. The V1 engine is not modified."""
+
+    def __init__(self, base):
+        from core.deterministic_engine import aggregate_rth_60m_causal
+        self._base = base
+        keep = lambda bars: [b for b in bars if CAL.in_session(b["t"], b["end"])]
+        self.bars_15m = keep(base.bars_15m)
+        self.ltf_bars = self.bars_15m if base.ltf_frame == 15 else keep(base.ltf_bars)
+        self.ltf_ends = [b["end"] for b in self.ltf_bars]
+        self.bars_60m = aggregate_rth_60m_causal(self.bars_15m, cutoff_ms=10 ** 18)
+        self.h1_ends = [b["end"] for b in self.bars_60m]
+        self.bars_5m = keep(getattr(base, "bars_5m", []))
+        self.ends_5m = [b["end"] for b in self.bars_5m]
+        self.dropped_out_of_session = len(base.bars_15m) - len(self.bars_15m)
+
+    def __getattr__(self, name):
+        return getattr(self._base, name)
+
+    def causal_frames(self, cutoff_ms: int):
+        i15, i60 = bisect.bisect_right(self.ltf_ends, cutoff_ms), bisect.bisect_right(self.h1_ends, cutoff_ms)
+        i_d = bisect.bisect_right(self._base.daily_ends, cutoff_ms)
+        fr = {self._base.ltf_frame: self.ltf_bars[:i15], 60: self.bars_60m[:i60], 1440: self._base.daily_bars[:i_d]}
+        if self.bars_5m:
+            fr[5] = self.bars_5m[:bisect.bisect_right(self.ends_5m, cutoff_ms)]
+        return fr
+
+
 class ReplayData:
     def __init__(self, data_root: Path, symbols: Sequence[str], start_ms: Optional[int] = None, end_ms: Optional[int] = None):
         self.root, self.symbols = Path(data_root), list(symbols)
         self.market, self.bars15, self.ends = {}, {}, {}
         for s in self.symbols:
-            self.market[s] = load_developed_market(self.root, s, 15)
+            self.market[s] = SessionFilteredMarket(load_developed_market(self.root, s, 15))
             bars = [b for b in self.market[s].bars_15m if (start_ms is None or b["end"] >= start_ms) and (end_ms is None or b["end"] <= end_ms)]
             self.bars15[s], self.ends[s] = bars, [b["end"] for b in bars]
         self.event_times = sorted({e for s in self.symbols for e in self.ends[s]})
@@ -56,9 +86,13 @@ class ReplayData:
 
 
 def is_tick(end_ms: int, tick_minutes: int) -> bool:
+    """A decision tick is a completed bar end inside the session, a whole number of tick intervals after the open, strictly before that day's close."""
     d = datetime.fromtimestamp(end_ms / 1000.0, ET)
-    since_open = d.hour * 60 + d.minute - 570
-    return since_open > 0 and since_open % tick_minutes == 0 and d.hour * 60 + d.minute < 960
+    s = CAL.session_minutes(d.date().isoformat())
+    if s is None:
+        return False
+    m = d.hour * 60 + d.minute
+    return m - s[0] > 0 and (m - s[0]) % tick_minutes == 0 and m < s[1]
 
 
 class RealisticAccount(Account):

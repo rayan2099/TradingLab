@@ -22,6 +22,15 @@ TOOL_MENU = {
 }
 
 
+DEFAULT_SHAPES_LIMIT = 5
+
+
+def suggested_limit(r: Dict[str, Any], tokens: int, cap: int) -> int:
+    """Rows to ask for so the same request fits the result cap, from the observed size of this answer (rows echo `limit`)."""
+    cur = r.get("limit") if isinstance(r.get("limit"), int) and r.get("limit") > 0 else (DEFAULT_SHAPES_LIMIT if r.get("op") == "shapes" else 30)
+    return max(1, int(cur * cap * 0.8 / max(tokens, 1)))
+
+
 class ToolHost:
     def __init__(self, data, library, journal, portfolio_view, cfg, cutoff_ms: int, episode: Episode):
         self.data, self.cfg, self.cutoff, self.ep = data, cfg, int(cutoff_ms), episode
@@ -41,6 +50,8 @@ class ToolHost:
         tool = r.get("tool")
         if tool == "market":
             params = {k: v for k, v in r.items() if k not in ("tool", "symbol")}
+            if params.get("op") == "shapes" and "limit" not in params:
+                params["limit"] = DEFAULT_SHAPES_LIMIT                 # bounded by default: a full 30-row page is 11-13K tokens (ATIE-001-LIVE-001)
             return self._view(str(r.get("symbol"))).execute([params])[0]["results"][0]
         if tool == "knowledge":
             if self.kt is None:
@@ -75,6 +86,8 @@ class ToolHost:
             if tokens > self.cfg.max_result_tokens:
                 res = {"ok": False, "refused": "result_too_large", "tokens": tokens, "cap": self.cfg.max_result_tokens,
                        "hint": "ask for less: smaller n or limit, a narrower op, or page with offset. Nothing was cut; the data exists."}
+                if isinstance(r, dict) and r.get("tool") == "market":
+                    res["suggested_limit"] = suggested_limit(r, tokens, self.cfg.max_result_tokens)
             elif isinstance(r, dict) and res.get("ok", True) is not False:   # only what the model was actually shown becomes citable
                 self.ep.absorb(res, kind="knowledge" if r.get("tool") == "knowledge" else "market")
             out.append({"request": r, "result": res})

@@ -20,6 +20,7 @@ from atie import report as RPT
 from atie.config import ATIEConfig, validate_config
 from atie.journal import Journal
 from atie.models import BudgetBreach, BudgetedModel
+from atie.economics import reward_to_risk
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
 from core.ai_decision_provider import estimate_tokens
@@ -133,14 +134,17 @@ class Examination:
             self.consecutive_transport = 0
             out.calls += 1
             try:
-                form, obj = C.parse_reply(comp.text)
+                form, obj, pnotes = C.parse_reply_ex(comp.text)
+                if pnotes:
+                    self.stats["transport_artifacts_removed"] += 1
+                    self.journal.append("transport_artifact_removed", {"tick": iso_et(t), "notes": pnotes, "raw_head": (comp.text or "")[:120]})
             except C.ContractError as e:
                 self.stats["malformed_replies"] += 1
                 self.journal.append("malformed_reply", {"tick": iso_et(t), "error": str(e), "raw_head": (comp.text or "")[:200]})
                 if repaired:
                     out.kind = "abstain_malformed"; return out                  # fail closed: no decision, loop continues
                 repaired = True
-                msgs += ([{"role": "assistant", "content": comp.text}] if comp.text else []) + [{"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B)."}]
+                msgs += ([{"role": "assistant", "content": comp.text}] if comp.text else []) + [{"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B). Do not add a \"type\" key; use only the keys of the forms."}]
                 continue
             if form == "tools":
                 if force:
@@ -253,8 +257,11 @@ class Examination:
             return self.refuse(t, sym, (miss or review.errors or ["no permit issued"])[:8], stage="ptdp")
         self.pending_entries[sym] = {"entry": float(e["entry"]), "stop": float(e["stop"]), "target": float(e["target"]), "permit": review.permit, "decided_ms": t, "sha": review.sha256,
                                      "hypothesis": e["hypothesis"], "assessments": rows, "citations": cites, "warnings": warn}
+        sz = pt.get("seller_zone") if isinstance(pt.get("seller_zone"), dict) else {}
+        rr = reward_to_risk(float(e["entry"]), float(e["stop"]), float(e["target"]), eq, self.cfg.portfolio.costs, self.cfg.portfolio.risk_per_trade, sz.get("lo"))
+        self.pending_entries[sym]["rr"] = rr
         self.stats["entries_accepted"] += 1
-        self.journal.append("entry_queued", {"tick": iso_et(t), "symbol": sym, "entry": e["entry"], "stop": e["stop"], "target": e["target"], "sha256": review.sha256, "warnings": warn})
+        self.journal.append("entry_queued", {"tick": iso_et(t), "symbol": sym, "entry": e["entry"], "stop": e["stop"], "target": e["target"], "sha256": review.sha256, "warnings": warn, "rr": rr})
 
     def gate_account(self, eq: float):
         s = self.account.state(self.prices)
