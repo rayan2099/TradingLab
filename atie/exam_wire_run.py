@@ -39,7 +39,7 @@ def frozen_description(model_config: Path, view: Optional[W.TeachingView], allow
                                                                                                                        "result_token_cap": 6000, "max_calls_method": MAX_CALLS_METHOD, "max_calls_comparison": MAX_CALLS_COMPARISON, "temperature": "provider default (unchanged from production)"},
             "system_wire_sha256": hashlib.sha256(W.SYSTEM_WIRE.encode()).hexdigest(), "system_comparison_sha256": hashlib.sha256(W.SYSTEM_COMPARISON.encode()).hexdigest(),
             "knowledge": {"allowed_authorities": list(TEACHING_AUTHORITIES), "view_digest": view.digest() if view else None, "units_in_view": sum(1 for u in view._lib.units if view.ok(u)) if view else None,
-                          "native_semantics": "core.knowledge_loop.KnowledgeTools(original_first=True); search, fetch, provenance only; no all_authorities", "allowed_expansion_rule_ids": list(allowed_rule_ids)},
+                          "native_semantics": "core.knowledge_loop.KnowledgeTools(original_first=True); search, fetch, provenance only; no all_authorities", "allowed_expansion_rule_ids_count": len(list(allowed_rule_ids))},
             "limits": {"items": ITEMS, "max_calls_per_item": PER_ITEM_CALLS, "max_calls_run": ITEMS * PER_ITEM_CALLS, "worst_case_usd_per_call": round(per_call, 6), "worst_case_usd_run": round(ITEMS * PER_ITEM_CALLS * per_call, 3)}}
 
 
@@ -153,11 +153,24 @@ def main(argv=None) -> int:
     ap.add_argument("--self-check", action="store_true", required=True)
     ap.add_argument("--model-config", default=str(ROOT / "atie" / "model_config_deepseek_flash.json"))
     ap.add_argument("--out")
+    ap.add_argument("--allowlist", help="examiner-approved unit ids (operator-run; the file is read locally, never printed)")
+    ap.add_argument("--expansions", help="screened expansion rule ids (operator-run)")
+    ap.add_argument("--convention", default="native_v1", choices=list(W.TeachingView.CONVENTIONS))
     a = ap.parse_args(argv)
     from core.knowledge_library import load_library
     lib = load_library(Path.home() / "TradingLab_Data" / "knowledge_library")
-    view = W.TeachingView(lib, TEACHING_AUTHORITIES)
-    rec = frozen_description(Path(a.model_config), view)
+    if a.allowlist:
+        from atie.exam_view_verify import read_ids
+        view = W.TeachingView(lib, allowed_unit_ids=[u for u in read_ids(Path(a.allowlist)) if u in lib.units])
+    else:
+        view = W.TeachingView(lib, TEACHING_AUTHORITIES)
+    rules = [r for r in (__import__("atie.exam_view_verify", fromlist=["read_ids"]).read_ids(Path(a.expansions)) if a.expansions else []) if r in (getattr(lib, "expansions", {}) or {})]
+    rec = frozen_description(Path(a.model_config), view, rules)
+    rec["knowledge"]["digest_convention"] = a.convention
+    rec["knowledge"]["view_digest"] = view.digest(a.convention)
+    rec["knowledge"]["all_digests"] = view.all_digests()
+    rec["knowledge"]["allowed_expansion_ids_count"] = len(rules)
+    rec["knowledge"]["production_library_units_sha256"] = sha_file(Path.home() / "TradingLab_Data" / "knowledge_library" / "units.jsonl")
     out = json.dumps(rec, indent=1)
     if a.out:
         Path(a.out).write_text(out)

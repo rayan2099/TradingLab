@@ -297,6 +297,14 @@ class TeachingView:
         self._lib, self.allowed, self.ex_ids, self.ex_src = lib, set(allowed_authorities), set(excluded_unit_ids), tuple(excluded_sources)
         self.allow_ids = None if allowed_unit_ids is None else set(allowed_unit_ids)
         self.excluded_hits = 0
+        self._iso = None
+        if self.allow_ids is not None:                       # an isolated in-memory index over ONLY the approved units (native ranking inside the view); the production library object is never modified
+            try:
+                from core.knowledge_library import KnowledgeLibrary
+                if isinstance(lib, KnowledgeLibrary):
+                    self._iso = KnowledgeLibrary([lib.units[i] for i in sorted(self.allow_ids) if i in lib.units and self.ok(i)], expansions=getattr(lib, "expansions", {}))
+            except Exception:
+                self._iso = None
 
     def ok(self, uid: str) -> bool:
         u = self._lib.units.get(uid)
@@ -321,6 +329,8 @@ class TeachingView:
         return {c: self.digest(c) for c in self.CONVENTIONS}
 
     def search(self, query, k=5, authorities=None, concept_ids=()):
+        if self._iso is not None:
+            return [(i, sc) for i, sc in self._iso.search(query, k=k, authorities=None, concept_ids=concept_ids)]
         if self.allow_ids is not None:
             res = self._lib.search(query, k=max(k * 8, 40), authorities=authorities, concept_ids=concept_ids)
             keep = [(i, s) for i, s in res if self.ok(i)][:k]
@@ -335,12 +345,14 @@ class TeachingView:
     def fetch(self, uid, before=0, after=0):
         if not self.ok(uid):
             raise KeyError(uid)
-        return [u for u in self._lib.fetch(uid, before=before, after=after) if self.ok(u["id"])]
+        src = self._iso if self._iso is not None else self._lib
+        return [u for u in src.fetch(uid, before=before, after=after) if self.ok(u["id"])]
 
     def provenance(self, uid):
         if not self.ok(uid):
             raise KeyError(uid)
-        orig, missing = self._lib.provenance(uid)
+        src = self._iso if self._iso is not None else self._lib
+        orig, missing = src.provenance(uid)
         return [u for u in orig if self.ok(u["id"])], missing
 
     def __getattr__(self, name):
