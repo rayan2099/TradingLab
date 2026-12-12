@@ -16,7 +16,7 @@ from core.market_tools import MarketView
 from core.perception import rows_of
 
 FORBIDDEN_KEYS = {"entry", "stop", "target", "side", "action", "signal", "score", "valid", "buy", "sell", "qty", "recommendation"}
-NOTE = "neutral measurements, not trade signals; they say nothing about whether any trade is valid. Investigate, interpret and decide yourself."
+NOTE = "neutral measurements, not trade signals; they say nothing about whether any trade is valid. Investigate, interpret and decide yourself. delivery_class is only the order events are shown in, never a confirmation or a quality ranking. Superseded, invalidated and stale events and generic area crossings are not pushed: pull them with the events tool (scope history or log)."
 VOLUME_LOOKBACK = 20          # the op's own parameter; rank 1 is the op's definition, no multiplier is applied
 STRUCTURE_FRAMES = (60, 1440)  # D-116 is approved for 60m and daily only
 AREA_FRAMES = (1440, 60)       # higher frames the course uses for zones; origin candles come from core.perception.candidate_areas (no new definition)
@@ -25,14 +25,30 @@ DEFAULT_WAKE_KINDS = ("mother_sequence_completed_swept_low", "closed_below_area_
 # Area crossings and range touches fire at almost every bar (measured: they exhausted the daily wake cap on every full day); they are delivered in scheduled batches and by the `events` pull.
 
 
+# Delivery classes: an ORDER for bounded delivery, chosen by the owner's 2026-12-12 correction. A class is not a quality ranking, not a confirmation and not a recommendation.
+CLASS_RANK = {"position_material": 0, "invalidation": 1, "completed_fakey_candidate": 2, "other_methodological": 3, "volume": 4, "area_routine": 5}
+KIND_CLASS = {"held_close_below_stated_reference": "invalidation", "closed_below_area_low_after_close_above": "invalidation",
+              "mother_sequence_completed_swept_low": "completed_fakey_candidate",
+              "mother_sequence_completed_low_not_broken": "other_methodological", "d116_state_change": "other_methodological",
+              "volume_rank_1": "volume"}
+HIGH_PRIORITY_RANK = 2          # classes 0..2 are the ones whose accounting must be complete
+SUPERSEDE_KINDS = ("d116_state_change", "volume_rank_1")     # a newer event of the same kind, symbol and frame replaces the older as the CURRENT state; the older stays retrievable
+INVALIDATION_REF = {"mother_sequence_completed_swept_low": "lowest_low", "mother_sequence_completed_low_not_broken": "mother_low"}   # the event's OWN stated number
+
+
 def _side(c: float, lo: float, hi: float) -> str:
     return "above" if c > hi else "below" if c < lo else "inside"
 
 
 class Monitor:
-    def __init__(self, data, queue_max: int = 40, freshness_ms: int = 4 * 3600_000, wake_kinds=DEFAULT_WAKE_KINDS, log_only_kinds=()):
+    def __init__(self, data, queue_max: int = 40, freshness_ms: int = 4 * 3600_000, wake_kinds=DEFAULT_WAKE_KINDS, log_only_kinds=(), log_max: int = 200_000):
         self.data, self.queue_max, self.fresh, self.wake_kinds = data, queue_max, freshness_ms, set(wake_kinds)
         self.log_only = set(log_only_kinds)
+        self.log_max = log_max
+        self.log: List[Dict[str, Any]] = []                      # log-only observations: kept and retrievable, never queued for proactive delivery
+        self.store: Dict[str, Dict[str, Any]] = {}               # every queued event, kept after it leaves the queue (history stays retrievable)
+        self.held: set = set()
+        self.generated = collections.Counter()
         self._et = sorted(getattr(data, "event_times", []))           # in-session bar ends: freshness is counted along this clock, so overnight and weekends do not age an event
         self.fresh_min = freshness_ms // 60_000
         self.queue: "collections.OrderedDict[str, Dict[str, Any]]" = collections.OrderedDict()
@@ -50,10 +66,11 @@ class Monitor:
         return {"event_id": eid, "symbol": sym, "kind": kind, "candle": candle, "observed_at_ms": t, "facts": facts, "provenance": {"op": op, "cutoff_ms": t}}
 
     # ---- observation ----
-    def observe(self, t: int, watch: Optional[Dict[str, Dict[str, Any]]] = None) -> List[Dict[str, Any]]:
+    def observe(self, t: int, watch: Optional[Dict[str, Dict[str, Any]]] = None, held=()) -> List[Dict[str, Any]]:
         """Called once per completed 15m bar time t (the cutoff). Reads only data closed at or before t. `watch`: symbol -> references the AGENT itself stated for a
         held or pending hypothesis (zone_lo, pattern_low, level): the monitor only reports closes relative to those numbers."""
         new: List[Dict[str, Any]] = []
+        self.held = set(held) | set((watch or {}).keys())
         due = self.data.bars_ending_at(t)
         self.coverage["symbol_bars_expected"] += len(self.data.symbols) if due else 0
         for sym, bar in due:
@@ -64,6 +81,7 @@ class Monitor:
             except Exception:
                 self.stats["read_errors"] += 1
                 continue
+            self._lifecycle(sym, frames, t)
             for fn in (self._volume, self._structure, self._mother, self._areas, self._watch):
                 try:
                     new += fn(sym, bar, frames, v, t, watch or {})
@@ -185,26 +203,80 @@ class Monitor:
         return out
 
     # ---- queue and ledger ----
+    def klass(self, e: Dict[str, Any]) -> str:
+        if e["symbol"] in self.held:
+            return "position_material"                         # any development on a symbol with an open or pending position of the agent
+        return KIND_CLASS.get(e["kind"], "area_routine")
+
     def _enqueue(self, e: Dict[str, Any], t: int) -> None:
         self.stats["events_observed"] += 1
-        if e["kind"] in self.log_only:                       # counted, never queued: a configured choice to keep the queue for what the owner wants the agent to see
+        self.generated[e["kind"]] += 1
+        if e["kind"] in self.log_only and e["symbol"] not in self.held:     # a held symbol's events are material to the open position and are queued
             self.stats["log_only_" + e["kind"]] += 1
+            if len(self.log) < self.log_max:
+                self.log.append(e)
+            else:
+                self.stats["log_overflow_not_kept"] += 1
             return
         if e["event_id"] in self.seen:
             self.stats["duplicates_dropped"] += 1
             return
         self.seen.add(e["event_id"])
-        self.ledger[e["event_id"]] = {"symbol": e["symbol"], "kind": e["kind"], "frame": e["facts"].get("frame"), "discovered_ms": t, "delivered_ms": None, "first_investigated_ms": None, "qualified": None,
-                                      "executed": None, "disposition": "queued"}
+        cls = self.klass(e)
+        self.ledger[e["event_id"]] = {"symbol": e["symbol"], "kind": e["kind"], "frame": e["facts"].get("frame"), "class": cls, "discovered_ms": t, "delivered_ms": None,
+                                      "first_investigated_ms": None, "qualified": None, "executed": None, "disposition": "queued", "state": "actionable", "state_reason": None,
+                                      "skips": 0, "last_skip_reason": None, "terminal_reason": None}
         self.queue[e["event_id"]] = e
+        self.store[e["event_id"]] = e
+        if e["kind"] in SUPERSEDE_KINDS:
+            for k, o in list(self.queue.items()):
+                lo = self.ledger[k]
+                if k != e["event_id"] and o["symbol"] == e["symbol"] and o["kind"] == e["kind"] and o["facts"].get("frame") == e["facts"].get("frame") and lo["state"] == "actionable":
+                    self._retire(k, "superseded", f"a newer {e['kind']} for the same symbol and frame was observed ({e['event_id']}); the older stays retrievable", t)
         while len(self.queue) > self.queue_max:
-            old, _ = self.queue.popitem(last=False)
-            led = self.ledger[old]
-            if led["delivered_ms"] is None:
-                led["disposition"] = "evicted_unseen"
-                self.stats["missed_evicted"] += 1
-            else:
-                led["disposition"] = "evicted_after_delivery"
+            worst = max(self.queue, key=lambda k: (CLASS_RANK[self.ledger[k]["class"]], -self.queue[k]["observed_at_ms"]))      # lowest class first, oldest first
+            self._retire(worst, "historical", "evicted: queue capacity reached; the lowest-priority, oldest event leaves first", t, evicted=True)
+
+    def _retire(self, eid: str, state: str, reason: str, t: int, evicted: bool = False) -> None:
+        """Remove from the delivery queue; the event stays in `store`/ledger with its exact reason and remains retrievable. Nothing disappears silently."""
+        self.queue.pop(eid, None)
+        led = self.ledger[eid]
+        if led["state"] == "actionable":
+            led["state"], led["state_reason"] = state, reason
+        led["retired_ms"] = t
+        if led["delivered_ms"] is None:
+            tag = {"superseded": "superseded_before_delivery", "invalidated": "invalidated_before_delivery"}.get(state, "evicted_unseen" if evicted else "expired_unseen")
+            why = reason
+            if state in ("superseded", "invalidated"):
+                pass
+            elif led.get("blocked"):
+                tag, why = ("evicted_unseen" if evicted else "expired_unseen_budget_blocked"), f"{reason}; last wake blocked by {led['blocked']}"
+            elif led["last_skip_reason"] and state == "historical":
+                why = f"{reason}; skipped {led['skips']} time(s), last reason: {led['last_skip_reason']}"
+            elif state == "historical":
+                why = f"{reason}; no delivery opportunity (scheduled review or wake) occurred while it was fresh" if not evicted else reason
+            led["disposition"], led["terminal_reason"] = tag, why
+            self.stats[{"superseded_before_delivery": "superseded_unseen", "invalidated_before_delivery": "invalidated_unseen", "evicted_unseen": "missed_evicted"}.get(tag, "missed_expired_budget_blocked" if tag == "expired_unseen_budget_blocked" else "missed_expired")] += 1
+        else:
+            led["disposition"] = "delivered_not_investigated" if led["first_investigated_ms"] is None else "expired_after_investigation"
+            led["terminal_reason"] = reason
+            if led["first_investigated_ms"] is None:
+                self.stats["delivered_not_investigated"] += 1
+
+    def _lifecycle(self, sym: str, frames: Dict[int, Any], t: int) -> None:
+        """Mechanical state of queued pattern candidates: a LATER closed 15m bar whose close is below the event's own stated low marks it invalidated (a fact about a number the event
+        itself carries; whether the pattern is methodologically invalid is the agent's judgement)."""
+        bars = frames.get(15) or []
+        if not bars or bars[-1]["end"] != t:
+            return
+        c, cid = bars[-1]["c"], self._cid(bars[-1], 15)
+        for k, e in list(self.queue.items()):
+            ref = INVALIDATION_REF.get(e["kind"])
+            if e["symbol"] != sym or ref is None or e["observed_at_ms"] >= t or self.ledger[k]["state"] != "actionable":
+                continue
+            lvl = e["facts"].get(ref)
+            if isinstance(lvl, (int, float)) and c < lvl:
+                self._retire(k, "invalidated", f"a later closed 15m bar ({cid}) closed at {c} below the event's own {ref} {lvl} (a fact, not a methodological ruling)", t)
 
     def age_session_min(self, observed: int, t: int) -> int:
         """Minutes of IN-SESSION 15m bars between two cutoffs (15 per bar of the replay clock). An event seen on the closing bar is 15 minutes old at the next session's first bar."""
@@ -212,53 +284,85 @@ class Monitor:
 
     def expire(self, t: int, force: bool = False) -> None:
         for eid in [k for k, e in self.queue.items() if force or self.age_session_min(e["observed_at_ms"], t) > self.fresh_min]:
-            self.queue.pop(eid)
-            led = self.ledger[eid]
-            if led["delivered_ms"] is None:
-                led["disposition"] = "expired_unseen_budget_blocked" if led.get("blocked") else "expired_unseen"
-                self.stats["missed_expired_budget_blocked" if led.get("blocked") else "missed_expired"] += 1
-            elif led["first_investigated_ms"] is None:
-                led["disposition"] = "delivered_not_investigated"
-                self.stats["delivered_not_investigated"] += 1
-            else:
-                led["disposition"] = "expired_after_investigation"
+            self._retire(eid, "historical", "run ended with the event still queued" if force else f"freshness of {self.fresh_min} in-session minutes elapsed (now a historical observation, still retrievable)", t)
+
+    def retrievable_counts(self) -> Dict[str, int]:
+        c = collections.Counter(self.ledger[k]["state"] for k in self.store if k not in self.queue)
+        return {"history_total": sum(c.values()), "history_superseded": c["superseded"], "history_invalidated": c["invalidated"], "history_historical": c["historical"], "log_only_observations": len(self.log)}
 
     def undelivered(self) -> List[Dict[str, Any]]:
-        return [e for k, e in self.queue.items() if self.ledger[k]["delivered_ms"] is None]
+        return [e for k, e in self.queue.items() if self.ledger[k]["delivered_ms"] is None and self.ledger[k]["state"] == "actionable"]
 
     def wake_candidates(self) -> List[Dict[str, Any]]:
-        return [e for e in self.undelivered() if e["kind"] in self.wake_kinds]
+        return [e for e in self.undelivered() if e["kind"] in self.wake_kinds or self.ledger[e["event_id"]]["class"] == "position_material"]
 
-    def deliver(self, t: int, limit: int = 8, per_symbol: int = 3) -> List[Dict[str, Any]]:
-        """One bounded batch of not-yet-delivered fresh events, newest first. Nothing here ranks or recommends. Events beyond the batch stay queued."""
-        out, per = [], collections.Counter()
-        # display order only: events of the kinds that may wake the agent first, then newest first. This is not a ranking of trade quality and not a recommendation.
-        order = sorted(reversed(self.undelivered()), key=lambda e: e["kind"] not in self.wake_kinds)
-        for e in order:
-            if len(out) >= limit:
-                break
-            if per[e["symbol"]] >= per_symbol:
-                continue
-            per[e["symbol"]] += 1
-            self.ledger[e["event_id"]]["delivered_ms"] = t
-            out.append({"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_session_min": self.age_session_min(e["observed_at_ms"], t),
-                        "facts": e["facts"], "provenance": e["provenance"]})
-        self.stats["events_delivered"] += len(out)
+    def note_wake_deferred(self, reason: str) -> None:
+        for e in self.wake_candidates():
+            led = self.ledger[e["event_id"]]
+            led["last_skip_reason"] = f"wake_deferred_{reason} (still delivered at the next scheduled review or wake)"
+
+    def _view(self, e: Dict[str, Any], t: int, extra: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        led = self.ledger[e["event_id"]]
+        out = {"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "delivery_class": led["class"], "state": led["state"],
+               "age_session_min": self.age_session_min(e["observed_at_ms"], t), "facts": e["facts"], "provenance": e["provenance"]}
+        if led["state_reason"]:
+            out["state_reason"] = led["state_reason"]
+        if extra:
+            out.update(extra)
         return out
 
-    def browse(self, t: int, symbol: Optional[str] = None, kind: Optional[str] = None, offset: int = 0, limit: int = 10) -> Dict[str, Any]:
-        """On-demand view of the fresh queue (the agent pulls what the bounded batch could not show). Returned events count as delivered."""
-        rows = [e for e in reversed(list(self.queue.values())) if (symbol is None or e["symbol"] == symbol) and (kind is None or e["kind"] == kind)]
-        sel = rows[offset:offset + limit]
-        for e in sel:
+    def deliver(self, t: int, limit: int = 8, per_symbol: int = 3) -> List[Dict[str, Any]]:
+        """One bounded batch of not-yet-delivered ACTIONABLE events in class order (position-material, invalidation, completed Fakey candidates, other methodological, volume), newest first
+        inside a class. The per-symbol cap applies to the classes below 'completed_fakey_candidate' only. This is a delivery order, not a ranking of trade quality and not a recommendation.
+        Events that do not fit stay queued and carry the exact reason they were skipped."""
+        out, per, skipped = [], collections.Counter(), []
+        order = sorted(reversed(self.undelivered()), key=lambda e: CLASS_RANK[self.ledger[e["event_id"]]["class"]])
+        for e in order:
             led = self.ledger[e["event_id"]]
-            if led["delivered_ms"] is None:
-                led["delivered_ms"] = t
-                self.stats["events_delivered"] += 1
-        counts = collections.Counter(e["kind"] for e in self.queue.values())
-        return {"ok": True, "queue_total": len(self.queue), "matching": len(rows), "offset": offset, "limit": limit, "kinds_in_queue": dict(counts),
-                "events": [{"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_session_min": self.age_session_min(e["observed_at_ms"], t),
-                            "facts": e["facts"], "provenance": e["provenance"]} for e in sel], "note": NOTE}
+            if len(out) >= limit:
+                led["skips"] += 1; led["last_skip_reason"] = "batch_full: the bounded batch was filled by events of the same or a higher delivery class"
+                continue
+            if CLASS_RANK[led["class"]] > HIGH_PRIORITY_RANK and per[e["symbol"]] >= per_symbol:
+                led["skips"] += 1; led["last_skip_reason"] = "per_symbol_cap: the batch already holds the per-symbol maximum for this symbol"
+                continue
+            if CLASS_RANK[led["class"]] > HIGH_PRIORITY_RANK:
+                per[e["symbol"]] += 1
+            led["delivered_ms"], led["delivery_wait_min"] = t, self.age_session_min(led["discovered_ms"], t)
+            out.append(e)
+        by_bar = collections.defaultdict(list)
+        for e in out:
+            by_bar[(e["symbol"], e["observed_at_ms"])].append(e["event_id"])
+        self.stats["events_delivered"] += len(out)
+        return [self._view(e, t, {"same_symbol_same_bar_event_ids": [i for i in by_bar[(e["symbol"], e["observed_at_ms"])] if i != e["event_id"]]}) for e in out]
+
+    def browse(self, t: int, symbol: Optional[str] = None, kind: Optional[str] = None, offset: int = 0, limit: int = 10, scope: str = "queue", state: Optional[str] = None) -> Dict[str, Any]:
+        """On-demand retrieval. scope 'queue' = fresh actionable events not shown yet (returned ones count as delivered); 'history' = every queued event that has left the queue (superseded,
+        invalidated, expired, evicted), with its exact state and reason; 'log' = the log-only observations (generic area crossings and touches). History and log reads are not deliveries."""
+        if scope not in ("queue", "history", "log"):
+            raise ValueError("scope must be queue, history or log")
+        if scope == "log":
+            pool = list(reversed(self.log))
+        elif scope == "history":
+            pool = [e for k, e in reversed(list(self.store.items())) if k not in self.queue]
+        else:
+            pool = [e for e in reversed(list(self.queue.values()))]
+        rows = [e for e in pool if (symbol is None or e["symbol"] == symbol) and (kind is None or e["kind"] == kind)
+                and (state is None or scope == "log" or self.ledger[e["event_id"]]["state"] == state)]
+        sel = rows[offset:offset + limit]
+        if scope == "queue":
+            sel_actionable = [e for e in sel if self.ledger[e["event_id"]]["state"] == "actionable"]
+            for e in sel_actionable:
+                led = self.ledger[e["event_id"]]
+                if led["delivered_ms"] is None:
+                    led["delivered_ms"], led["delivery_wait_min"] = t, self.age_session_min(led["discovered_ms"], t)
+                    self.stats["events_delivered"] += 1
+        counts = collections.Counter(e["kind"] for e in pool)
+        if scope == "log":
+            ev = [{"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_session_min": self.age_session_min(e["observed_at_ms"], t),
+                   "facts": e["facts"], "provenance": e["provenance"], "state": "log_only_observation"} for e in sel]
+        else:
+            ev = [self._view(e, t) for e in sel]
+        return {"ok": True, "scope": scope, "pool_total": len(pool), "matching": len(rows), "offset": offset, "limit": limit, "kinds_in_pool": dict(counts), "events": ev, "note": NOTE}
 
     def note_blocked(self, reason: str) -> int:
         n = 0
@@ -315,9 +419,45 @@ class Monitor:
                 "stages_kept_separate": ["discovered", "delivered", "first_investigated", "qualified", "executed"],
                 "delivered_by_kind_and_frame": {f"{k}|{f}": n for (k, f), n in collections.Counter((x["kind"], x["frame"]) for x in L if x["delivered_ms"] is not None).items()},
                 "qualified": sum(1 for x in L if x["qualified"]), "executed": sum(1 for x in L if x["executed"]),
+                "by_kind_table": self._table(lambda x: x["kind"]), "by_class_table": self._table(lambda x: x["class"]),
+                "high_priority_accounting": self._high_priority(),
+                "log_only_observations_kept": len(self.log), "log_overflow_not_kept": self.stats["log_overflow_not_kept"],
                 "symbol_examination_split": {"examined_in_the_call_that_delivered_the_event": len(inv),
                                              "events_whose_symbol_was_examined_before_delivery": self.stats["events_whose_symbol_was_examined_before_delivery"]},
                 "note": "'investigated' means the symbol was examined in the call that delivered the event; it is a system-assisted measurement and never evidence of unaided discovery or of understanding"}
+
+
+    def _table(self, keyf) -> Dict[str, Dict[str, Any]]:
+        rows: Dict[str, Dict[str, Any]] = {}
+        for k, x in self.ledger.items():
+            r = rows.setdefault(keyf(x), collections.Counter())
+            r["queued"] += 1
+            r["delivered"] += x["delivered_ms"] is not None
+            r["investigated"] += x["first_investigated_ms"] is not None
+            r["superseded"] += x["state"] == "superseded"
+            r["invalidated"] += x["state"] == "invalidated"
+            d = x["disposition"]
+            r["expired_unseen"] += d in ("expired_unseen", "expired_unseen_budget_blocked")
+            r["evicted_unseen"] += d == "evicted_unseen"
+            r["still_queued"] += d == "queued"
+        for kind, n in self.generated.items():
+            if keyf is not None and keyf({"kind": kind, "class": KIND_CLASS.get(kind, "area_routine")}) == kind:
+                rows.setdefault(kind, collections.Counter())["generated"] = n
+                if kind in self.log_only:
+                    rows[kind]["log_only_not_queued"] = self.stats["log_only_" + kind]
+        return {k: dict(v) for k, v in sorted(rows.items())}
+
+    def _high_priority(self) -> Dict[str, Any]:
+        hp = {k: x for k, x in self.ledger.items() if CLASS_RANK[x["class"]] <= HIGH_PRIORITY_RANK}
+        unaccounted = [k for k, x in hp.items() if x["disposition"] == "queued" or not x["terminal_reason"] and x["delivered_ms"] is None]
+        waits = sorted(x["delivery_wait_min"] for x in hp.values() if x.get("delivery_wait_min") is not None)
+        reasons = collections.Counter((x["disposition"], (x["terminal_reason"] or "")[:60]) for x in hp.values() if x["delivered_ms"] is None)
+        return {"classes": [c for c, r in CLASS_RANK.items() if r <= HIGH_PRIORITY_RANK], "events": len(hp), "delivered": sum(1 for x in hp.values() if x["delivered_ms"] is not None),
+                "not_delivered_with_exact_reason": sum(1 for x in hp.values() if x["delivered_ms"] is None and x["terminal_reason"]),
+                "unaccounted": len(unaccounted), "accounting_complete": not unaccounted,
+                "delivery_wait_in_session_min": {"median": waits[len(waits) // 2] if waits else None, "max": waits[-1] if waits else None, "n": len(waits)},
+                "undelivered_reasons": {f"{d}: {r}": n for (d, r), n in reasons.items()},
+                "statement": "accounting means every high-priority event has exactly one recorded outcome with its reason; it does not mean every event was delivered"}
 
 
 def assert_neutral(event: Dict[str, Any]) -> None:

@@ -25,7 +25,7 @@ class Base(unittest.TestCase):
     def tearDown(self):
         self._td.cleanup()
 
-    def entry_run(self, assess=None, mutate=None, **kw):
+    def entry_run(self, assess=None, mutate=None, target_evidence=False, **kw):
         data = build(self.td)
         class Agent(A.EnterOnce):
             def __call__(s, m, n):
@@ -38,7 +38,7 @@ class Base(unittest.TestCase):
                         mutate(o["entries"][0])
                     return json.dumps(o)
                 return out
-        return run(self.td, Agent(data, "AAA", 20, **kw), data=data)
+        return run(self.td, Agent(data, "AAA", 20, **kw), data=data, target_evidence=target_evidence)
 
 
 class P1MandatoryRules(Base):

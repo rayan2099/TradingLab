@@ -19,8 +19,8 @@ TOOL_MENU = {
                   "note": "a search answers first with Abu Abdullah's own verbatim words (answer_role teacher_verbatim, mostly Arabic), then project compilations; naming rule_ids adds that rule's Arabic and English terms to your query, so an English question can reach his Arabic words. Cite what you use by unit_id (optional [start,end] character span); the host renders the exact passage"},
     "area_history": {"call": {"tool": "area_history", "symbol": "AAPL", "frame": 1440, "origin": "1d:2025-12-09", "offset": 0, "limit": 30},
                      "note": "time-ordered facts for one origin-candle area from `areas`: closes relative to its range, departure, re-entries after a close outside; no verdict"},
-    "events": {"call": {"tool": "events", "symbol": "optional", "kind": "optional", "offset": 0, "limit": 10},
-               "note": "pull fresh neutral monitor events the brief batch could not show (only when a monitor runs); measurements, not signals"},
+    "events": {"call": {"tool": "events", "symbol": "optional", "kind": "optional", "scope": "queue|history|log", "state": "optional: actionable|superseded|invalidated|historical", "offset": 0, "limit": 10},
+               "note": "queue = fresh events the batch could not show; history = events that left the queue (superseded, invalidated, expired, evicted) with exact reasons; log = generic area crossings and touches kept as observations. Neutral measurements, not signals"},
     "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
     "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
@@ -78,7 +78,7 @@ class ToolHost:
             lim, off = r.get("limit", 10), r.get("offset", 0)
             if not all(isinstance(x, int) and not isinstance(x, bool) for x in (lim, off)) or not (1 <= lim <= 15) or off < 0:
                 raise ValueError("limit must be an integer in [1, 15] and offset an integer >= 0")
-            return self.monitor.browse(self.cutoff, r.get("symbol"), r.get("kind"), off, lim)
+            return self.monitor.browse(self.cutoff, r.get("symbol"), r.get("kind"), off, lim, str(r.get("scope", "queue")), r.get("state"))
         if tool == "area_history":
             from atie.area_history import area_history
             sym = str(r.get("symbol"))

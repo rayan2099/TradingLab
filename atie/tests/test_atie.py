@@ -29,11 +29,14 @@ def build(td, **kw):
     return ReplayData(td / "data", SYMS)
 
 
-def run(td, script, cfg=None, model=None, max_ticks=None, data=None, lib=True):
+def run(td, script, cfg=None, model=None, max_ticks=None, data=None, lib=True, target_evidence=False):
+    """target_evidence: scripted fixtures do not cite a verified market level, so it is OFF unless a test asks for it (the production default is ON)."""
     data = data or build(td)
+    cfg = cfg or ATIEConfig()
+    cfg.portfolio.require_target_evidence = bool(target_evidence)
     model = model or BudgetedModel(ScriptedModel(script))
     gate = Gate(ReportStore(td / "ptdp"), protocols={"atie-001": {"id": "atie-001"}})
-    ex = Examination(cfg or ATIEConfig(), data, F.FakeLibrary() if lib else None, model, td / "out", gate, max_ticks=max_ticks)
+    ex = Examination(cfg, data, F.FakeLibrary() if lib else None, model, td / "out", gate, max_ticks=max_ticks)
     return ex, ex.run(), data, gate
 
 

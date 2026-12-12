@@ -15,7 +15,7 @@ class Mon(unittest.TestCase):
         return M.Monitor(D(), queue_max=3, freshness_ms=3600_000)
 
     def ev(self, m, i, t):
-        return m._event("AAA", "volume_rank_1", f"c{i}", t, {"rank": 1}, {"op": "volume"})
+        return m._event(f"S{i}", "volume_rank_1", f"c{i}", t, {"rank": 1}, {"op": "volume"})
 
     def test_dedupe_eviction_and_expiry_are_counted_as_missed(self):
         m = self.mk()

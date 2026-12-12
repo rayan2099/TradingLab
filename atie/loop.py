@@ -35,7 +35,7 @@ B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS 
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
 pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2026-12-01T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
-Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on evidence you cite, the host never moves it; the seller-zone clearance judgement stays separate and yours).
+Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on market evidence you cite in pretrade.target_evidence {kind:candle_high|area_low|area_high,frame,ref:candle or area-origin id you were shown,price} and must not exceed that level, the host verifies it and never moves the target; the seller-zone clearance judgement stays separate and yours).
 ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
 Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA.
 Events: the brief may carry `events`, neutral measurements made by a host monitor that watches every symbol at every completed 15m bar. They are not signals and say nothing about whether a trade is valid; you may ignore them, look into them, or look elsewhere. A brief of kind "event_wake" is an extra, bounded look between the hourly reviews: decide as at any tick (not trading is valid) and keep tool rounds few."""
@@ -116,8 +116,12 @@ class Examination:
         if self.monitor is not None:
             b["kind"] = "event_wake" if wake else "scheduled_review"
             b["events"] = {"note": EVENT_NOTE, "batch": events or [], "still_queued_not_shown": len(self.monitor.undelivered()),
-                           "pull_more": {"tool": "events", "symbol": "optional", "kind": "optional", "limit": 10}}
+                           "retrievable_not_proactively_delivered": self.monitor.retrievable_counts(),
+                           "pull_more": {"tool": "events", "scope": "queue|history|log", "symbol": "optional", "kind": "optional", "state": "optional", "limit": 10}}
         return json.dumps(b, ensure_ascii=False, separators=(",", ":"))
+
+    def held_symbols(self) -> set:
+        return set(self.pending_entries) | {p["symbol"] for p in self.account.positions.values()}
 
     def watch_refs(self) -> Dict[str, Dict[str, Any]]:
         out: Dict[str, Dict[str, Any]] = {}
@@ -275,6 +279,15 @@ class Examination:
             if gross < self.cfg.portfolio.min_gross_rr - 1e-12:
                 self.stats["rejected_min_gross_rr"] += 1
                 reasons.append(f"OWNER_ECONOMIC_POLICY: gross reward-to-risk {gross:.3f} is below the {self.cfg.portfolio.min_gross_rr}R minimum (target-entry)/(entry-stop); the target was not moved by the host")
+        te_facts: Dict[str, Any] = {}
+        if self.cfg.portfolio.require_target_evidence and not reasons:
+            from atie.target_evidence import verify_target_evidence
+            pt0 = e.get("pretrade")
+            te_errs, te_facts = verify_target_evidence(pt0.get("target_evidence") if isinstance(pt0, dict) else None, float(e["entry"]), float(e["target"]),
+                                                       self.data.frames_at(sym, t), sym, t)
+            if te_errs:
+                self.stats["rejected_target_evidence"] += 1
+                reasons += ["OWNER_ECONOMIC_POLICY target evidence: " + r for r in te_errs]
         if reasons:
             return self.refuse(t, sym, reasons)
         pt = e.get("pretrade")
@@ -304,6 +317,7 @@ class Examination:
         if self.monitor is not None:
             self.monitor.mark_symbol_outcome(sym, qualified=True)
         hist_hi = max([b["h"] for b in bars15] or [0.0])
+        rr["target_evidence_verified"] = te_facts or {"checked": False, "reason": "require_target_evidence is off in this configuration"}
         rr["target_vs_visible_history"] = {"highest_high_in_15m_history_held": hist_hi, "target_above_every_held_high": float(e["target"]) > hist_hi,
                                            "note": "fact only: the target needs methodological and market evidence in target_rationale_ar; the host does not move it or judge it"}
         self.stats["entries_accepted"] += 1
@@ -395,6 +409,7 @@ class Examination:
             budget = "reserved_for_scheduled_ticks"
         if deferred:
             self.stats[f"wake_deferred_{deferred}"] += 1
+            mon.note_wake_deferred(deferred)
             return
         if budget:
             n = mon.note_blocked(budget)
@@ -435,7 +450,7 @@ class Examination:
                 self.journal.append("halt", {"at": iso_et(t), "drawdown_events": self.account.halt_events[-1:] if self.account.halt_events else []})
             if self.monitor is not None:
                 try:
-                    self.monitor.observe(t, self.watch_refs())
+                    self.monitor.observe(t, self.watch_refs(), held=self.held_symbols())
                 except Exception as ex:
                     self.host_exception(t, "monitor", ex)
             sched = is_tick(t, self.cfg.context.tick_minutes)

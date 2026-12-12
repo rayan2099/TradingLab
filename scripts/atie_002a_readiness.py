@@ -66,8 +66,9 @@ def delivered_units(messages):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument("--out", default=str(ROOT / "artifacts" / "atie_002a_readiness"))
-    out = Path(ap.parse_args().out); out.mkdir(parents=True, exist_ok=True)
+    ap = argparse.ArgumentParser(); ap.add_argument("--out", default=str(ROOT / "artifacts" / "atie_002a_readiness")); ap.add_argument("--max-ticks", type=int, default=400)
+    args = ap.parse_args()
+    out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
     dirty = bool(subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=ROOT, capture_output=True, text=True).stdout.strip())
     td = Path(tempfile.mkdtemp())
@@ -77,13 +78,14 @@ def main():
     lib = K.load_library(LIB) if (LIB / "units.jsonl").exists() else None
     cfg = ATIEConfig()
     cfg.monitor.enabled, cfg.monitor.wake_enabled = True, True
+    cfg.budget.max_calls, cfg.budget.cap_usd = 100000, 1000.0     # scripted model: no cost; lets the fixture run the whole 30-session window so every event has its delivery opportunities
     agent = ReadinessAgent()
     seen_messages = []
 
     def script(messages, n):
         seen_messages.append(json.loads(json.dumps(messages)))
         return agent(messages, n)
-    ex = Examination(cfg, data, lib, BudgetedModel(ScriptedModel(script)), td / "out", Gate(ReportStore(td / "ptdp"), protocols={"atie-001": {"id": "atie-001"}}), max_ticks=20)
+    ex = Examination(cfg, data, lib, BudgetedModel(ScriptedModel(script)), td / "out", Gate(ReportStore(td / "ptdp"), protocols={"atie-001": {"id": "atie-001"}}), max_ticks=args.max_ticks)
     res = ex.run()
     rep = ex.monitor_report
 
@@ -97,6 +99,25 @@ def main():
     ev_in_requests = sum(len((json.loads(m[1]["content"]).get("events") or {}).get("batch") or []) for m in seen_messages if not m[-1]["content"].startswith("RESULTS:"))
     area_hist = sum(1 for m in seen_messages for it in (json.loads(x["content"][8:]) for x in m if x["role"] == "user" and x["content"].startswith("RESULTS:")) for r in it
                     if r.get("request", {}).get("tool") == "area_history" and r["result"].get("ok"))
+    from atie.monitor import CLASS_RANK, HIGH_PRIORITY_RANK
+    from atie.replay import iso_et
+    hp_undelivered = [{"event_id": k, "symbol": x["symbol"], "kind": x["kind"], "class": x["class"], "discovered_et": iso_et(x["discovered_ms"]), "state": x["state"], "disposition": x["disposition"],
+                       "reason": x["terminal_reason"]} for k, x in ex.monitor.ledger.items() if CLASS_RANK[x["class"]] <= HIGH_PRIORITY_RANK and x["delivered_ms"] is None]
+    last_call = ex.last_call_ms
+    no_opportunity = sum(1 for x in ex.monitor.ledger.values() if last_call is not None and x["discovered_ms"] > last_call)
+    before_p = out / "BEFORE_FULL_WINDOW_8abdf15.json"
+    before = json.loads(before_p.read_text()) if before_p.exists() else None
+    bdel = {}
+    if before:
+        for kf, n in before["delivered_by_kind_and_frame"].items():
+            bdel[kf.split("|")[0]] = bdel.get(kf.split("|")[0], 0) + n
+    compare = {}
+    for kind in sorted(set(rep["by_kind_table"]) | set((before or {}).get("events", {}).get("by_kind", {}))):
+        a = rep["by_kind_table"].get(kind, {})
+        compare[kind] = {"unique_queued_before": (before or {}).get("events", {}).get("by_kind", {}).get(kind), "delivered_before": bdel.get(kind, 0) if before else None,
+                         "generated_after": a.get("generated"), "queued_after": a.get("queued", 0), "log_only_not_queued_after": a.get("log_only_not_queued", 0), "delivered_after": a.get("delivered", 0),
+                         "investigated_after": a.get("investigated", 0), "superseded_after": a.get("superseded", 0), "invalidated_after": a.get("invalidated", 0),
+                         "expired_unseen_after": a.get("expired_unseen", 0), "evicted_unseen_after": a.get("evicted_unseen", 0)}
     per_call = 31000 * 0.30 / 1e6 + 4096 * 1.20 / 1e6
     cx, mc = cfg.context, cfg.monitor
     sched_ticks_5_sessions = 5 * 6
@@ -108,6 +129,12 @@ def main():
         "monitoring_coverage": rep["coverage"], "events": {k: rep[k] for k in ("events_observed", "unique_events", "by_kind", "duplicates_dropped", "delivered", "investigated", "qualified", "executed")},
         "missed_or_dropped": {k: rep[k] for k in ("missed_expired_unseen", "missed_expired_budget_blocked", "missed_evicted_unseen", "delivered_not_investigated", "blocked_by_budget_or_limit")},
         "dispositions": rep["dispositions_at_report"], "investigation_latency_min": rep["investigation_latency_min"], "symbol_examination_split": rep["symbol_examination_split"],
+        "delivery_correction": {"owner_directive": "ATIE-002A final event delivery correction, 2026-12-12", "before_file": "BEFORE_FULL_WINDOW_8abdf15.json (commit 8abdf15 code, same fixture, whole window); BEFORE_20_TICK_WINDOW_8abdf15.json is the truncated run behind the figures first audited",
+                                "before_investigated_total": (before or {}).get("events", {}).get("investigated"), "after_investigated_total": rep["investigated"],
+                                "by_kind_before_after": compare, "by_class_after": rep["by_class_table"], "high_priority_accounting_after": rep["high_priority_accounting"],
+                                "high_priority_not_delivered": hp_undelivered, "events_discovered_after_the_last_model_call_of_the_run": no_opportunity, "max_ticks_arg": args.max_ticks,
+                                "log_only_observations_kept": rep["log_only_observations_kept"], "observed_not_queued_by_config": rep["observed_not_queued_by_config"],
+                                "caveat": "synthetic bars: tests the mechanism and its stated capacity, says nothing about real-market delivery"},
         "wake_table": wake_table, "delivered_by_kind_and_frame": rep["delivered_by_kind_and_frame"],
         "wake_limits": {k: getattr(mc, k) for k in ("min_wake_gap_minutes", "max_wakes_per_day", "max_events_per_batch", "wake_tool_rounds", "max_wake_calls_total", "max_wake_usd", "freshness_minutes")},
         "knowledge_delivery": {"library_loaded": lib is not None, "units_delivered_in_model_requests": len(knowledge), "arabic_teacher_verbatim_units": len(arabic_verbatim),

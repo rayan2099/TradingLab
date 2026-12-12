@@ -25,6 +25,7 @@ class PortfolioConfig:
     daily_loss_limit_pct: float = 0.03                             # (E) emergency stop for the session day; tighten-only
     long_only: bool = True
     min_gross_rr: float = 2.0                                      # OWNER_ECONOMIC_POLICY (owner 2026-12-12): mechanical minimum gross R = (target-entry)/(entry-stop); NOT a teacher-derived rule; tighten-only
+    require_target_evidence: bool = True                           # owner economic policy: the target must not exceed ONE cited, host-verified market level (atie/target_evidence.py); live runs refuse False
     costs: Dict[str, float] = field(default_factory=lambda: {"commission_pct": 0.0005, "commission_min": 0.02, "commission_max": None, "slippage_pct": 0.001})  # (E) per side; forward-protocol style
     fill_rule: str = "next_bar_open"                               # decision on closed bars, fill at the next 15m bar open; gaps fill at the open
 
@@ -65,7 +66,7 @@ class MonitorConfig:
     max_wake_calls_total: int = 40                # inference calls spent on wakes in one examination
     max_wake_usd: float = 0.05                    # expenditure spent on wakes in one examination
     reserve_calls_per_scheduled_tick: int = 3     # calls kept back for every scheduled tick still to come
-    log_only_kinds: tuple = ("closed_inside_area",)   # counted in the report, not queued (the highest-volume, lowest-information kind); change by config, never silently
+    log_only_kinds: tuple = ("closed_inside_area", "closed_above_area_high", "closed_below_area_low", "range_touched_area_after_close_above")   # generic area crossings and touches: kept in a retrievable log (events tool, scope "log"), never queued for proactive delivery unless the symbol has an open or pending position; "closed_below_area_low_after_close_above" (an invalidation) stays queued; change by config, never silently
     wake_kinds: tuple = ("mother_sequence_completed_swept_low", "closed_below_area_low_after_close_above", "d116_state_change", "held_close_below_stated_reference")
 
 
