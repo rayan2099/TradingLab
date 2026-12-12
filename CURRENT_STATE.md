@@ -337,3 +337,6 @@ IMPLEMENTED and TESTED offline: integrated autonomous examination loop (`atie/`)
 
 ## ATIE-001 live smoke test (2026-12-10)
 TESTED live (development smoke test): 30/30 ticks, 0 human interventions, USD 0.2079 spent, no trades. UNVERIFIED: entry path with a real model, position management, citation semantics, all perception and methodology judgments (independent review pending). `atie-001` protocol registered locally, PR review pending.
+
+## TL-KA-001 (2026-12-12)
+TESTED offline: source inventory from disk, 12,964-unit traceability register, text of all 11,575 lesson, Telegram and X units equals the raw files, verbatim-first knowledge search for the ATIE tool path. UNVERIFIED: that retrieved passages support the rules, any understanding or application. BLOCKED: independent test authoring, lessons beyond 5, voice transcription, status of the `RAY` lesson analyses (owner asked).

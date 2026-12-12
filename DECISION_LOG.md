@@ -1303,3 +1303,6 @@ One run, window 2026-11-25..12-02, six symbols, DEVELOPMENT_SMOKE_TEST. 30/30 ti
 
 ## D-154 (2026-12-12): ATIE-001 early-close erratum
 ATIE-001-LIVE-001 treated the 2026-11-27 early close as a full session (15 of 30 ticks saw post-close bars). Frozen evidence is left untouched, the run is not repeated, and the flaw is recorded in `docs/atie/ATIE_001_ERRATUM_EARLY_CLOSE.md`. Offline fix: exchange calendar and session filter in the ATIE layer only.
+
+## D-153 (2026-12-12): TL-KA-001 knowledge assurance, first findings and fix
+Found: in ATIE-001-LIVE-001 every knowledge unit served to the agent was a project compilation (cvr) or registry paraphrase; none was Abu Abdullah's verbatim text (`registries/knowledge_assurance/REQUEST_AUDIT_ATIE_001.json`). Decision: the ATIE tool host searches verbatim-first with rule-id expansion (`core/knowledge_loop.py`, off by default for every other caller; frozen V1 prompts untouched). Not decided: whether registry-to-original links are correct (needs an independent reviewer), the status of the 23 `RAY` lesson analyses, any transcription. Evidence: `docs/knowledge_assurance/TL_KA_001_STATUS.md`.

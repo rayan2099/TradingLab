@@ -324,3 +324,8 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 1. Independent review of `ATIE_001_DECISION_BY_DECISION_AUDIT.json` (30 ticks, review sheets pending).
 2. Owner decides: fix the JSON-mode `type` key echo (contract or prompt) and the unbounded `shapes` request, then whether any second run is authorized; the genuinely unseen forward-data examination remains a separate mission.
 3. Reviewed PR for the `atie-001` protocol entry.
+
+## TL-KA-001 next
+1. Owner answers: lessons 6 onward of the course, the 3 voice messages, who the `RAY` analyses belong to, an independent test author, TRADINGLAB_OPERATING_PROTOCOL.md.
+2. Independent review of rule-to-original candidates (`his_words_retrieval_candidates_unreviewed`).
+3. ATIE-002 offline work: monitor layer, ATIE-001 early-close erratum, D-116 status note.

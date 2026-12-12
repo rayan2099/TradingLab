@@ -54,8 +54,10 @@ class FakeLibrary:
         self.units = {"cvr:L1": {"id": "cvr:L1", "authority": "AA_DERIVED", "kind": "rule", "source": "cvr", "heading": "h", "text": "A buyer zone is where price rose away from a base."},
                       "cvr:L2": {"id": "cvr:L2", "authority": "AA_DERIVED", "kind": "rule", "source": "cvr", "heading": "h2", "text": "Do not enter against a broken zone."}}
 
-    def search(self, query, k=5, authorities=None):
-        return [(u, 1.0) for u in list(self.units)[:k]]
+    expansions = {}
+
+    def search(self, query, k=5, authorities=None, concept_ids=()):
+        return [(u, 1.0) for u in list(self.units)[:k] if authorities is None or self.units[u]["authority"] in authorities]
 
     def fetch(self, uid, before=0, after=0):
         return [self.units[uid]]
