@@ -116,7 +116,9 @@ def main():
     tick_times = [r["payload"]["tick"] for r in J if r["kind"] == "tick"]
     wake_times = [r["payload"]["tick"] for r in J if r["kind"] == "wake"]
     late = [x for x in tick_times + wake_times if x[11:16] >= "16:00" or (x[:10] == "2026-11-27" and x[11:16] > "12:45")]
-    ev = {"schema": "atie_002a_dress_rehearsal.v1", "client": "injected offline fake: no network, no key, USD 0.00", "return_code": rc, "auth_id_used": "ATIE-002A-REHEARSAL-OFFLINE (never the real id)",
+    import subprocess
+    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+    ev = {"schema": "atie_002a_dress_rehearsal.v1", "integrated_commit": head, "client": "injected offline fake: no network, no key, USD 0.00", "return_code": rc, "auth_id_used": "ATIE-002A-REHEARSAL-OFFLINE (never the real id)",
           "window": frz.get("window") or frz, "model_config_public": json.loads(cfgm.read_text()) | {"key_env": "(not read)"},
           "ledger": {"cap_authorized": 3.00, "ledger_cap_used": led["max_budget_usd"], "max_requests": led["max_requests"], "committed_usd": led["committed_usd"], "reserved_usd_at_end": led["reserved_usd"],
                      "requests_committed": led["requests_committed"], "fake_calls": fake.calls},
