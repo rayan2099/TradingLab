@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"error","type":"object","properties":{"ok":{"const":false},"code":{"enum":["SCHEMA","STATE","SCOPE","DIGEST","CONFLICT","UNAVAILABLE","LIMIT","ISOLATION"]},"retryable":{"type":"boolean"}},"required":["ok","code","retryable"],"additionalProperties":false}

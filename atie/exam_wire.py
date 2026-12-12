@@ -288,21 +288,44 @@ class AliasStore:
 
 # ------------------------------------------------------------------------------------ the isolated teaching-only knowledge view
 class TeachingView:
-    """A frozen, teaching-only view of the approved library: only the allowed authorities, never an excluded unit or source. search, fetch (neighbours included) and provenance all pass the SAME filter."""
+    """A frozen, teaching-only view of the approved library (the production library itself is never copied or changed): by authority, or by an examiner-supplied unit-id allowlist, minus excluded ids and
+    sources. search, fetch (neighbours included) and provenance all pass the SAME filter. Digest conventions are named so that the examiner can pick the one its own digest uses."""
 
-    def __init__(self, lib, allowed_authorities: Sequence[str], excluded_unit_ids: Sequence[str] = (), excluded_sources: Sequence[str] = ()):
+    CONVENTIONS = ("native_v1", "ids_sorted_lf", "id_text_sha_lines")
+
+    def __init__(self, lib, allowed_authorities: Sequence[str] = (), excluded_unit_ids: Sequence[str] = (), excluded_sources: Sequence[str] = (), allowed_unit_ids: Optional[Sequence[str]] = None):
         self._lib, self.allowed, self.ex_ids, self.ex_src = lib, set(allowed_authorities), set(excluded_unit_ids), tuple(excluded_sources)
+        self.allow_ids = None if allowed_unit_ids is None else set(allowed_unit_ids)
         self.excluded_hits = 0
 
     def ok(self, uid: str) -> bool:
         u = self._lib.units.get(uid)
-        return bool(u) and u["authority"] in self.allowed and uid not in self.ex_ids and not any(u["source"].startswith(s) for s in self.ex_src)
+        if not u or uid in self.ex_ids or any(u["source"].startswith(s) for s in self.ex_src):
+            return False
+        return (uid in self.allow_ids) if self.allow_ids is not None else (u["authority"] in self.allowed)
 
-    def digest(self) -> str:
-        rows = sorted((uid, u["authority"], sha(u["text"].encode())) for uid, u in self._lib.units.items() if self.ok(uid))
-        return sha(json.dumps(rows).encode())
+    def member_ids(self) -> List[str]:
+        return sorted(uid for uid in self._lib.units if self.ok(uid))
+
+    def digest(self, convention: str = "native_v1") -> str:
+        ids = self.member_ids()
+        if convention == "native_v1":                       # sha256 of the JSON list of [unit_id, authority, sha256(text of UTF-8)], sorted by unit_id
+            return sha(json.dumps([(i, self._lib.units[i]["authority"], sha(self._lib.units[i]["text"].encode())) for i in ids]).encode())
+        if convention == "ids_sorted_lf":                   # sha256 of the sorted unit ids, each followed by one LF
+            return sha(("\n".join(ids) + "\n").encode()) if ids else sha(b"")
+        if convention == "id_text_sha_lines":               # sha256 of lines "<unit_id>TAB<sha256 of the text>" sorted by unit id, each followed by one LF
+            return sha("".join(f"{i}\t{sha(self._lib.units[i]['text'].encode())}\n" for i in ids).encode())
+        raise ValueError(f"unknown digest convention {convention!r}")
+
+    def all_digests(self) -> Dict[str, str]:
+        return {c: self.digest(c) for c in self.CONVENTIONS}
 
     def search(self, query, k=5, authorities=None, concept_ids=()):
+        if self.allow_ids is not None:
+            res = self._lib.search(query, k=max(k * 8, 40), authorities=authorities, concept_ids=concept_ids)
+            keep = [(i, s) for i, s in res if self.ok(i)][:k]
+            self.excluded_hits += len(res) - len([1 for i, _ in res if self.ok(i)])
+            return keep
         auth = tuple(a for a in (authorities or self.allowed) if a in self.allowed)
         res = self._lib.search(query, k=k, authorities=auth, concept_ids=concept_ids)
         keep = [(i, s) for i, s in res if self.ok(i)]
@@ -334,11 +357,14 @@ class AdapterSession:
     """One alias, one private channel. Methods map one-to-one to the wire messages."""
 
     def __init__(self, root: Path, channel_alias: str, model, *, schemas: Optional[Schemas] = None, market_service: Optional[Callable[[str, str, str, str], bytes]] = None, view: Optional[TeachingView] = None,
-                 expected_view_digest: Optional[str] = None, allowed_rule_ids: Sequence[str] = (), clock: Optional[Callable[[], _dt.datetime]] = None, event_clock: Optional[Callable[[], _dt.datetime]] = None, max_calls: int = 8, result_token_cap: int = 6000,
+                 expected_view_digest: Optional[str] = None, view_digest_convention: str = "native_v1", allowed_rule_ids: Sequence[str] = (),
+                 audit_channel: Optional[Callable[[Dict[str, Any]], None]] = None, evidence_sync: Optional[Callable[[str, bytes, Dict[str, bytes]], str]] = None, clock: Optional[Callable[[], _dt.datetime]] = None, event_clock: Optional[Callable[[], _dt.datetime]] = None, max_calls: int = 8, result_token_cap: int = 6000,
                  max_output_tokens: int = 4096, modes_enabled: Sequence[str] = ("dummy",)):
         self.schemas = schemas or Schemas()
         self.model, self.market_service, self.view = model, market_service, view
-        self.expected_view_digest, self.allowed_rules = expected_view_digest, set(allowed_rule_ids)
+        self.expected_view_digest, self.allowed_rules, self.view_convention = expected_view_digest, set(allowed_rule_ids), view_digest_convention
+        self.audit_channel, self.evidence_sync = audit_channel, evidence_sync
+        self.routing_bound: Optional[bytes] = None
         self.clock = clock or (lambda: _dt.datetime.now(_dt.timezone.utc))
         self.store = AliasStore(root, channel_alias, self.clock, event_clock)
         self.alias = channel_alias
@@ -365,8 +391,29 @@ class AdapterSession:
         self.store.set_state(s)
 
     # ------------------------------------------------------------ NEW: routing then item
-    def open(self, routing_bytes: bytes, item_bytes: bytes) -> bytes:
+    def bind_routing(self, routing_bytes: bytes) -> Optional[bytes]:
+        """Trusted operator metadata (alias, block, mode): never candidate input. Needed before the one-argument form open(item_bytes)."""
         try:
+            r = self.schemas.check("routing", strict_parse(routing_bytes))
+            if r["alias"] != self.alias:
+                raise WireError("ISOLATION", "routing alias differs from the channel's bound alias")
+            self.routing_bound = routing_bytes
+            return None
+        except WireError as e:
+            self.store.incident(where="bind_routing", code=e.code, why=e.why)
+            return e.wire()
+
+    def open(self, *args: bytes) -> bytes:
+        """open(item_bytes) after bind_routing(routing_bytes), or open(routing_bytes, item_bytes). Returns methodSubmit bytes, or error bytes."""
+        try:
+            if self._state() != "NEW":
+                raise WireError("STATE", "alias already opened")
+            if len(args) == 2:
+                routing_bytes, item_bytes = args
+            elif len(args) == 1 and self.routing_bound is not None:
+                routing_bytes, item_bytes = self.routing_bound, args[0]
+            else:
+                raise WireError("SCHEMA", "routing is missing")
             return self._open(routing_bytes, item_bytes)
         except WireError as e:
             self.store.incident(where="open", code=e.code, why=e.why)
@@ -386,7 +433,7 @@ class AdapterSession:
         if item["alias"] != self.alias or item["stage"] != "method":
             raise WireError("ISOLATION", "item alias differs from the bound alias")
         if block in ("B", "C"):
-            if self.view is None or self.expected_view_digest is None or self.view.digest() != self.expected_view_digest:
+            if self.view is None or self.expected_view_digest is None or self.view.digest(self.view_convention) != self.expected_view_digest:
                 raise WireError("ISOLATION", "teaching-only knowledge view unavailable or its digest differs from the frozen one")
             self.kt = KnowledgeTools(self.view, max_requests_per_round=10 ** 6, original_first=True)
         self.block, self.item = block, item
@@ -493,7 +540,7 @@ class AdapterSession:
                 self.schemas.check("marketRequest", parsed)
                 if parsed["symbol"] != self.item["evidence"]["symbol"]:
                     raise WireError("SCOPE", "cross-symbol request")
-                out = self._market(parsed)
+                out = self._market(parsed, req_bytes)
             else:
                 self.schemas.check("knowledgeRequest", parsed, "SCHEMA")
                 out = self._knowledge(parsed)
@@ -506,13 +553,24 @@ class AdapterSession:
             return b
         self.store.journal("lookup_executed", request_id=rid, request_kind=kind)
         self.store.append_event("market_result" if kind == "market" else "knowledge_result", rid, out)   # appended once delivery is confirmed (it is handed straight to the model turn)
+        ack = getattr(self.market_service, "ack_delivery", None) if kind == "market" else None
+        if ack:
+            ack(sha(out))                                                             # delivery acknowledgement: SHA-256 of the exact bytes delivered to the model
+        self.store.journal("delivery_confirmed", request_id=rid, delivered_sha256=sha(out))
         return out
 
-    def _market(self, req: Dict[str, Any]) -> bytes:
+    def _market(self, req: Dict[str, Any], req_bytes: bytes) -> bytes:
         if self.market_service is None:
             raise WireError("UNAVAILABLE", "no market service")
-        raw = self.market_service(self.alias, req["symbol"], req["series"], self.item["evidence"]["cutoff"])
-        res = self.schemas.check("marketResult", strict_parse(raw), "SCHEMA")
+        raw = self.market_service(req_bytes)                      # channel-bound transport call: raw marketRequest bytes in, raw marketResult or error bytes out
+        if not isinstance(raw, (bytes, bytearray)):
+            raise WireError("UNAVAILABLE", "market service did not return bytes")
+        raw = bytes(raw)
+        parsed = strict_parse(raw)
+        if isinstance(parsed, dict) and parsed.get("ok") is False:
+            self.schemas.check("error", parsed)
+            raise WireError(parsed["code"], "service reported an error")
+        res = self.schemas.check("marketResult", parsed, "SCHEMA")
         if res["symbol"] != req["symbol"] or res["series"] != req["series"] or res["cutoff"] != self.item["evidence"]["cutoff"]:
             raise WireError("SCOPE", "service answered a different symbol, series or cutoff")
         if req["series"] not in self.requested:
@@ -537,6 +595,9 @@ class AdapterSession:
             self.schemas.check("knowledgeResult", out)
         except WireError:
             raise WireError("ISOLATION", "a unit carried fields outside the wire projection")
+        if self.audit_channel is not None:
+            self.audit_channel({"alias": self.alias, "kind": "knowledge_delivery", "request": req, "delivery_sha256": sha(json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")),
+                                "units": [{"unit_id": u["unit_id"], "authority": u["authority"], "text": u["text"], "text_sha256": sha(u["text"].encode())} for u in units], "host_only_diagnostics": diag})
         self.store.journal("knowledge_diagnostics_host_only", diag=diag, units=[{"unit_id": u["unit_id"], "authority": u["authority"], "text_sha256": sha(u["text"].encode())} for u in units])
         self.ep.absorb(out["results"] and [{"results": out["results"]}], kind="knowledge")
         return json.dumps(out, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -576,6 +637,8 @@ class AdapterSession:
                 refs = strict_parse(raw[ks:ke])
                 self.schemas.check("knowledgeRefs", refs)
                 cites_k, problems = C.resolve_knowledge(refs, self.ep)
+                if self.audit_channel is not None:
+                    self.audit_channel({"alias": self.alias, "kind": "citation_audit", "resolved": [{"unit_id": c["unit_id"], "span": c["span"], "authority": c["authority"]} for c in cites_k], "problems": problems})
                 self.store.journal("knowledge_refs_audit", resolved=len(cites_k), problems=problems)
             except WireError as ex:
                 self.store.journal("knowledge_refs_invalid", why=ex.why)
@@ -583,6 +646,15 @@ class AdapterSession:
         if self._state() != "METHOD":
             raise WireError("STATE", "not in METHOD")
         ev = self.store.evidence_bytes()
+        if self.evidence_sync is not None:                       # the host and the adapter must hold the same event bytes: independently timestamped logs are not presumed identical
+            blobs = {p.name: p.read_bytes() for p in (self.store.dir / "blobs").iterdir() if p.is_file()}
+            host_digest = self.evidence_sync(self.alias, ev, blobs)
+            if host_digest != sha(ev):
+                self.store.incident(where="evidence_sync", code="DIGEST", adapter=sha(ev), host=str(host_digest))
+                raise WireError("DIGEST", "the host's evidence log digest differs from the adapter's: integration blocked")
+            self.store.journal("evidence_synchronized", evidence_log_digest=sha(ev))
+        else:
+            self.store.journal("evidence_not_synchronized", note="no evidence_sync callback was provided")
         env = b'{"alias":' + json.dumps(self.alias).encode() + b',"stage":"method","response":' + resp + b',"evidence_log_digest":"' + sha(ev).encode() + b'"}'
         self.schemas.check("methodSubmit", strict_parse(env))
         assert b'"response":' + resp in env

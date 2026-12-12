@@ -1,0 +1,1 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"marketRequest","type":"object","properties":{"symbol":{"type":"string","minLength":1},"series":{"enum":["daily","hourly","15m"]}},"required":["symbol","series"],"additionalProperties":false}

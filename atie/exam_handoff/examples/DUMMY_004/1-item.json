@@ -1,0 +1,1 @@
+{"alias":"DUMMY_004","stage":"method","instructions":"Dummy transport only. No trading analysis.","question":"Exercise the three dummy data channels and echo the row identifiers.","evidence":{"symbol":"SANDBOX_Z","cutoff":"TEST-END","initial_view":["MIN_Z",11,14,10,12,7]}}

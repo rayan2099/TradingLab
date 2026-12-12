@@ -43,16 +43,109 @@ def frozen_description(model_config: Path, view: Optional[W.TeachingView], allow
             "limits": {"items": ITEMS, "max_calls_per_item": PER_ITEM_CALLS, "max_calls_run": ITEMS * PER_ITEM_CALLS, "worst_case_usd_per_call": round(per_call, 6), "worst_case_usd_run": round(ITEMS * PER_ITEM_CALLS * per_call, 3)}}
 
 
-class CandidateFactory:
-    """One isolated session per alias. The examiner owns the channel, the market service and the lock; this factory only wires the production model client and the frozen teaching-only view."""
+class OfflineBudgetedModel:
+    """Inference-disabled stand-in with the surface of BudgetedModel: it can only return canned text from a script; it never constructs a client or touches a ledger. `synthetic_only` marks it for the dummy
+    binder (the marker is not a sandbox)."""
+    synthetic_only = True
+    paid = False
 
-    def __init__(self, root: Path, model, view: W.TeachingView, expected_view_digest: str, *, market_service, allowed_rule_ids: Sequence[str] = (), schemas: Optional[W.Schemas] = None):
+    def __init__(self, script, name: str = "offline-script"):
+        self.script, self.name = script, name
+        self.calls = self.failures = 0
+        self.spent_usd, self.halted, self.tag, self.transcript_path = 0.0, None, None, None
+        self.log: list = []
+
+    def complete(self, messages, max_output_tokens):
+        from atie.models import Completion
+        self.calls += 1
+        text = self.script(messages, self.calls)
+        self.log.append({"est_in": None, "usage": None})
+        return Completion(text, None)
+
+    def remaining_calls(self):
+        return None
+
+    def close(self):
+        return None
+
+
+class ZeroAuthorizationModel:
+    """What a candidate has until the owner authorizes spending: any call is refused. Effective authorization: 0 calls, USD 0.00."""
+    synthetic_only = False
+    paid = False
+    name = "zero-authorization"
+    calls, failures, spent_usd, halted, tag, transcript_path = 0, 0, 0.0, "authorization is zero", None, None
+
+    def complete(self, messages, max_output_tokens):
+        from atie.models import BudgetBreach
+        raise BudgetBreach("LEDGER_NOT_BOUND: effective authorization is zero (no owner authorization reference); no call was made")
+
+    def remaining_calls(self):
+        return 0
+
+    def close(self):
+        return None
+
+
+class RunBudget:
+    """ONE persistent run-wide ledger for the whole administration (all aliases share it): at most 480 calls and, proposed, USD 7.00 (the ledger cap is the ceiling minus one maximum call). It is NOT bound
+    until `model()` is given an owner authorization reference and an authorization id: by default the effective authorization is zero."""
+    MAX_CALLS = ITEMS * PER_ITEM_CALLS
+    CEILING_USD = 7.00
+
+    def __init__(self, ledger_path: Path, model_config: Path):
+        self.ledger_path = Path(ledger_path)
+        self.cfgm = json.loads(Path(model_config).read_text())
+        cx = ATIEConfig().context
+        pr = self.cfgm["pricing_usd_per_1m"]
+        self.pricing, self.cx = pr, cx
+        self.one_max_call = cx.max_input_tokens_per_call / 1e6 * pr["input_cache_miss"] + cx.max_output_tokens / 1e6 * pr["output"]
+        self.ledger_cap = round(self.CEILING_USD - self.one_max_call, 6)
+
+    def describe(self) -> Dict[str, Any]:
+        st = json.loads(self.ledger_path.read_text()) if self.ledger_path.exists() else {}
+        return {"ledger_path": str(self.ledger_path), "max_requests": self.MAX_CALLS, "usd_ceiling_proposed": self.CEILING_USD, "ledger_cap_used": self.ledger_cap, "worst_case_usd_per_call": round(self.one_max_call, 6),
+                "authorization_bound": bool(st.get("active_authorization_id")), "effective_authorization_calls": 0 if not st.get("active_authorization_id") else self.MAX_CALLS,
+                "effective_authorization_usd": 0.0 if not st.get("active_authorization_id") else self.CEILING_USD, "committed_usd": st.get("committed_usd", 0.0), "requests_committed": st.get("requests_committed", 0)}
+
+    def model(self, client, *, owner_authorization_ref: Optional[str] = None, auth_id: Optional[str] = None):
+        if not owner_authorization_ref or not auth_id:
+            return ZeroAuthorizationModel()
+        from atie.models import BudgetedModel
+        from core.ai_decision_provider import BudgetReservationLedger
+        return BudgetedModel(client, ledger=BudgetReservationLedger(self.ledger_path), auth_id=auth_id, cap_usd=self.ledger_cap, max_calls=self.MAX_CALLS, pricing=self.pricing,
+                             safety=self.cx.provider_token_safety, input_bound=self.cx.max_input_tokens_per_call)
+
+
+def confine_market_service(svc) -> None:
+    """The candidate runtime may receive ONLY a transport proxy: a callable taking raw request bytes. Never the examiner's service object, a path, a mapping or an object exposing stores or items."""
+    import collections.abc as cabc
+    bad_types = (str, bytes, Path, cabc.Mapping, list, tuple, set)
+    exposed = [a for a in ("order", "item", "items", "bars", "store", "root", "path", "bank", "answers", "reference", "rubric") if hasattr(svc, a)]
+    if svc is None or isinstance(svc, bad_types) or not callable(svc) or exposed:
+        raise W.WireError("ISOLATION", f"market service must be a transport proxy (a callable on raw request bytes); got {type(svc).__name__} exposing {exposed}")
+
+
+class CandidateFactory:
+    """One isolated session per alias. The examiner owns the channel, the market service and the lock; this factory only wires the production model client and the frozen teaching-only view.
+    CandidateFactory(root, model, view, view_digest, market_service=market_rpc).session(alias)"""
+
+    def __init__(self, root: Path, model, view: Optional[W.TeachingView], expected_view_digest: Optional[str], *, market_service, allowed_rule_ids: Sequence[str] = (), schemas: Optional[W.Schemas] = None,
+                 audit_channel=None, evidence_sync=None, view_digest_convention: str = "native_v1"):
+        confine_market_service(market_service)
         self.root, self.model, self.view, self.digest = Path(root), model, view, expected_view_digest
         self.market, self.rules, self.schemas = market_service, tuple(allowed_rule_ids), schemas or W.Schemas()
+        self.audit, self.sync, self.convention = audit_channel, evidence_sync, view_digest_convention
+
+    def _kw(self) -> Dict[str, Any]:
+        return dict(schemas=self.schemas, market_service=self.market, view=self.view, expected_view_digest=self.digest, view_digest_convention=self.convention, allowed_rule_ids=self.rules,
+                    audit_channel=self.audit, evidence_sync=self.sync, max_calls=MAX_CALLS_METHOD)
 
     def session(self, alias: str) -> W.AdapterSession:
-        return W.AdapterSession(self.root, alias, self.model, schemas=self.schemas, market_service=self.market, view=self.view, expected_view_digest=self.digest, allowed_rule_ids=self.rules,
-                                max_calls=MAX_CALLS_METHOD)
+        return W.AdapterSession(self.root, alias, self.model, **self._kw())
+
+    def recover(self, alias: str) -> W.AdapterSession:
+        return W.AdapterSession.recover(self.root, alias, self.model, **self._kw())
 
 
 def main(argv=None) -> int:

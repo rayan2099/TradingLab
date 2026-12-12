@@ -79,9 +79,11 @@ def market_from(d: Path):
         j = json.loads(p.read_bytes())
         res[j["series"]] = p.read_bytes()
 
-    def svc(alias, symbol, series, cutoff):
-        return res[series]
-    return svc
+    def rpc(request_bytes):
+        return res[json.loads(request_bytes)["series"]]
+    rpc.acks = []
+    rpc.ack_delivery = rpc.acks.append
+    return rpc
 
 
 class Base(unittest.TestCase):
@@ -329,11 +331,11 @@ class Recovery(Base):
         d = EX / "DUMMY_004"
         calls = {"n": 0}
         base = market_from(d)
-        def crashing(alias, symbol, series, cutoff):
+        def crashing(request_bytes):
             calls["n"] += 1
             if calls["n"] == 2:
                 raise KeyboardInterrupt("simulated crash during the second lookup")
-            return base(alias, symbol, series, cutoff)
+            return base(request_bytes)
         view, dg = make_view()
         s = W.AdapterSession(self.td / "a", "DUMMY_004", ExampleModel(d), schemas=self.schemas, market_service=crashing, view=view, expected_view_digest=dg, event_clock=counter_clock())
         with self.assertRaises(KeyboardInterrupt):
