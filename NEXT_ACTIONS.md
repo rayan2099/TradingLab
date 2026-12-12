@@ -344,3 +344,7 @@ Independent review of the decision-by-decision audit and transcripts (DeepSeek).
 
 ## TL-INT-48
 Owner/examiner: decisions in docs/atie/TL_INT_48_READINESS_REPORT.md section 9; no administration without explicit authorization.
+
+
+## Production intelligence correction follow-up
+Owner decision needed: authorize a data window from 2026-12-04, a new run id and limits (proposal in docs/atie/PRODUCTION_INTELLIGENCE_CORRECTION.md section 7). Until then no replay. The closed TL-INT-48 sitting awaits the examiner's grading.

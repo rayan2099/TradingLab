@@ -23,11 +23,16 @@ from atie.models import BudgetBreach, BudgetedModel
 from atie.economics import reward_to_risk
 from atie.monitor import Monitor, NOTE as EVENT_NOTE
 from atie import context as CTX
+from atie import investigation as INV
+import hashlib
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
 from core.ai_decision_provider import estimate_tokens
 from paper import RiskLimitError
 from ptdp import Gate, PTDPError, ReportStore
+
+RAW_REPLY_CAP = 20000          # a reply is journaled whole up to this size (its sha256 and true length are always kept)
+
 
 SYSTEM = """You are an autonomous trading analyst operating a PAPER portfolio (no real money) on US stocks with Abu Abdullah's methodology (zones, volume, candles, patterns). You decide what to look at. Nothing here tells you which symbol or setup to choose.
 Reply with ONE JSON object and nothing else, in one of two forms.
@@ -51,6 +56,7 @@ class TickOutcome:
     tool_rounds: int = 0
     recovered_format: bool = False
     notes: List[str] = field(default_factory=list)
+    tool_requests: List[Dict[str, Any]] = field(default_factory=list)      # what was asked this tick and whether it answered (counts only); journaled so investigation can be measured
 
 
 class Examination:
@@ -88,6 +94,7 @@ class Examination:
         self.wake_calls = 0
         self.wake_usd = 0.0
         self._tools: Optional[ToolHost] = None
+        self._tick_flags: Dict[str, Any] = {}
         self._delivered_now: List[Dict[str, Any]] = []
         self.monitor_report: Optional[Dict[str, Any]] = None
 
@@ -155,6 +162,8 @@ class Examination:
         ep = C.Episode()
         tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep, self.monitor)
         self._tools = tools
+        out.tool_requests = tools.request_log
+        self._tick_flags = {"nudged": False, "entry_repair": False, "tool_rounds": 0, "event_symbols": sorted({e.get("symbol") for e in events or [] if isinstance(e, dict) and e.get("symbol")})}
         rounds_cap = self.tool_round_cap(n)
         if wake:
             rounds_cap = min(rounds_cap, self.cfg.monitor.wake_tool_rounds)
@@ -162,6 +171,7 @@ class Examination:
         msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t, rounds_cap, events, wake)}]
         repaired = False
         nudged = False
+        entry_repaired = False
         if hasattr(self.model, "tag"):
             self.model.tag = iso_et(t)
         for rnd in range(rounds_cap + 2):
@@ -190,7 +200,9 @@ class Examination:
                     self.journal.append("transport_artifact_removed", {"tick": iso_et(t), "notes": pnotes, "raw_head": (comp.text or "")[:120]})
             except C.ContractError as e:
                 self.stats["malformed_replies"] += 1
-                self.journal.append("malformed_reply", {"tick": iso_et(t), "error": str(e), "raw_head": (comp.text or "")[:200]})
+                raw = comp.text or ""
+                self.journal.append("malformed_reply", {"tick": iso_et(t), "error": str(e), "raw_head": raw[:200], "raw": raw[:RAW_REPLY_CAP], "raw_truncated": len(raw) > RAW_REPLY_CAP,
+                                                        "raw_sha256": hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest(), "raw_chars": len(raw)})
                 if repaired:
                     out.kind = "abstain_malformed"; return out                  # fail closed: no decision, loop continues
                 repaired = True
@@ -210,20 +222,110 @@ class Examination:
                 else:
                     msgs += add
                 out.tool_rounds += 1
+                self._tick_flags["tool_rounds"] = out.tool_rounds
                 self.stats["tool_requests"] += len(obj["requests"])
                 continue
             unc = obj.get("uncertainty") or {}
             if (not nudged and unc.get("kind") == "MISSING_EVIDENCE" and unc.get("missing") and not obj.get("entries") and out.tool_rounds < rounds_cap and rnd < rounds_cap):
                 nudged = True
+                self._tick_flags["nudged"] = True
                 self.stats["investigation_nudges"] += 1
                 msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"INVESTIGATE_NOW: you declared MISSING_EVIDENCE and still have {rounds_cap - out.tool_rounds} tool round(s) this tick. "
                          "If your tools can obtain what is missing, request it now (form A). If you judge it should not or cannot be obtained now, reply again with form B and say why in the summary. Nothing here suggests any conclusion."}]
                 continue
+            cov = INV.coverage(obj, tools.request_log, self.data.symbols)
+            if cx.coverage_follow_up and not nudged and out.tool_rounds < rounds_cap and rnd < rounds_cap:
+                fu = INV.follow_up_text(cov, rounds_cap - out.tool_rounds, bool(obj.get("entries")) and cov["knowledge_requests_answered"] == 0)
+                if fu:
+                    nudged = True
+                    self._tick_flags["nudged"] = True
+                    self.stats["coverage_nudges"] += 1
+                    self.journal.append("coverage_follow_up", {"tick": iso_et(t), "facts": cov, "text": fu})
+                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": fu}]
+                    continue
+            if obj.get("entries") and cx.entry_repair_rounds > 0 and rnd < rounds_cap + 1:
+                probs = [] if entry_repaired else self.entry_repair_problems(t, obj["entries"][0], ep)
+                if probs:
+                    entry_repaired = True
+                    self._tick_flags["entry_repair"] = True
+                    self.stats["entry_repair_rounds"] += 1
+                    self.journal_reply(t, comp.text, "entry_as_first_written")
+                    self.journal.append("entry_repair_offered", {"tick": iso_et(t), "problems": probs})
+                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "ENTRY_NOT_ACCEPTABLE_AS_WRITTEN: the host found these problems with your entry, quoted exactly: " + json.dumps(probs, ensure_ascii=False)
+                             + ". Nothing was changed, filled in or substituted by the host, and no price was touched. You may re-send your decision with the problems corrected only from evidence you were actually shown, "
+                             "request more evidence (form A), or reply with a decision that has no entry. Risk limits and the owner economic policy are unchanged."}]
+                    continue
+            if entry_repaired and obj.get("entries"):
+                self.journal_reply(t, comp.text, "entry_after_repair_message")
+                self.stats["entry_repairs_resent"] += 1
             out.kind = "decision"
             self.apply_decision(t, n, obj, ep, out)
             return out
         out.kind = "abstain_rounds"
         return out
+
+    # ------------------------------------------------------------------ investigation support (atie/investigation.py)
+    def journal_reply(self, t: int, raw: str, role: str) -> None:
+        raw = raw or ""
+        self.journal.append("model_reply", {"tick": iso_et(t), "role": role, "raw": raw[:RAW_REPLY_CAP], "raw_truncated": len(raw) > RAW_REPLY_CAP,
+                                            "raw_sha256": hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest(), "raw_chars": len(raw)})
+
+    def entry_repair_problems(self, t: int, e: Any, ep: C.Episode) -> List[str]:
+        """Problems with an entry that are about its COMPLETENESS or the evidence it cites, in the exact words `try_entry` would refuse with, found WITHOUT side effects so the agent can be told once
+        and may correct them from evidence it was shown. Price and risk problems are never repairable here: if any price/risk gate would refuse the entry, this returns [] and `try_entry` refuses as before
+        (no target, stop or entry is ever suggested, adjusted or filled in by the host)."""
+        if not isinstance(e, dict) or "symbol" not in e:
+            return []
+        sym = str(e["symbol"])
+        if sym not in self.data.symbols:
+            return [f"symbol {sym!r} is not in the universe"]
+        try:
+            risk = self.guard.refuse_reasons(self.account, sym, e["entry"], e["stop"], self.pending_entries, self.prices)
+            if e["target"] <= e["entry"]:
+                risk.append("target must be above entry")
+            elif 0 < e["stop"] < e["entry"] and (e["target"] - e["entry"]) / (e["entry"] - e["stop"]) < self.cfg.portfolio.min_gross_rr - 1e-12:
+                risk.append("min gross R")
+        except Exception:
+            return []
+        if risk:
+            return []
+        out: List[str] = []
+        bad_ev = [i for i in (e.get("evidence_ids") or []) if i not in ep.candle_ids]
+        if bad_ev:
+            out.append(f"evidence ids not shown to the model this tick: {bad_ev[:5]}")
+        shown_for = ep.candle_ids_by_symbol.get(sym, set())
+        cross = [i for i in (e.get("evidence_ids") or []) if i in ep.candle_ids and i not in shown_for]
+        if cross:
+            out.append(f"candle ids {cross[:5]} were not shown for {sym} this tick (a candle id carries no symbol: the same id exists on every symbol)")
+        if not e.get("evidence_ids"):
+            out.append("no evidence ids cited")
+        rows, block, _warn = C.check_assessments(e.get("rule_assessments"))
+        if block or not rows:
+            out += (block or ["no rule assessments"])
+        else:
+            out += [x for x in C.entry_blockers(rows) if x.startswith("mandatory ")]      # an omitted mandatory rule is repairable; a REQUIREMENT that is NOT_MET is the agent's own finding and is not
+        if out:
+            return out
+        pt = e.get("pretrade")
+        if self.cfg.portfolio.require_target_evidence:
+            from atie.target_evidence import verify_target_evidence
+            try:
+                te_errs, _ = verify_target_evidence(pt.get("target_evidence") if isinstance(pt, dict) else None, float(e["entry"]), float(e["target"]), self.data.frames_at(sym, t), sym, t)
+            except Exception:
+                te_errs = []
+            out += ["OWNER_ECONOMIC_POLICY target evidence: " + r for r in te_errs]
+        bars15 = self.data.closed_15m(sym, t)
+        out += RPT.verify_trigger(pt.get("trigger") or {}, bars15, t) if isinstance(pt, dict) and isinstance(pt.get("trigger"), dict) else ["pretrade.trigger missing"]
+        if out:
+            return out
+        try:
+            rule_ids = [r["rule_id"] for r in rows if r["status"] in ("MET", "OBSERVED")]
+            eq = self.account.equity(self.prices)
+            _rep, miss = RPT.assemble(report_id=f"atie-{sym}-{t}", protocol=self.cfg.protocol_id, symbol=sym, plan=e, pt=RPT.with_iso_trigger(pt, bars15), analysis_ms=t, equity=eq, cash=self.account.cash,
+                                      costs=self.cfg.portfolio.costs, max_risk_pct=self.cfg.portfolio.risk_per_trade, rule_ids=rule_ids, chart_to=iso_et(t))
+        except Exception:
+            return []
+        return [f"missing or empty pretrade field (yours to write, never completed by the host): {m}" for m in miss[:8]]
 
     # ------------------------------------------------------------------ decision handling
     def apply_decision(self, t: int, n: int, d: Dict[str, Any], ep: C.Episode, out: TickOutcome) -> None:
@@ -236,8 +338,12 @@ class Examination:
         self.stats["observations_checked"] += len(checked)
         self.stats["observations_contradicted_or_rejected"] += len(bad)
         self.last_claim_check = [c for c in stored if c["verdict"] in ("contradicted", "malformed") or str(c["verdict"]).startswith("rejected")]
+        fl = getattr(self, "_tick_flags", {}) or {}
+        cov = INV.coverage(d, self._tools.request_log if self._tools is not None else [], self.data.symbols)
+        basis = INV.decision_basis(d, cov, fl.get("tool_rounds", 0), bool(fl.get("entry_repair")), bool(fl.get("nudged")), fl.get("event_symbols", []))
+        self.stats["basis_" + basis["label"]] += 1
         self.journal.append("decision", {"tick": iso_et(t), "n": n, "summary": d["summary"], "focus": d.get("focus") or [], "uncertainty": d.get("uncertainty"),
-                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored})
+                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored, "basis": basis})
         if d.get("focus"):
             self.stats["focus_symbols"] += len(set(d["focus"]))
         if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):
@@ -483,7 +589,7 @@ class Examination:
         self.wake_usd += (getattr(self.model, "spent_usd", 0.0) or 0.0) - usd0
         self.stats["wakes"] += 1
         self.stats["model_calls"] += o.calls
-        self.journal.append("wake", {"tick": iso_et(t), "kind": o.kind, "calls": o.calls, "events_delivered": [e["event_id"] for e in events], "notes": o.notes})
+        self.journal.append("wake", {"tick": iso_et(t), "kind": o.kind, "calls": o.calls, "events_delivered": [e["event_id"] for e in events], "notes": o.notes, "tool_requests": o.tool_requests})
 
     # ------------------------------------------------------------------ main loop
     def run(self) -> Dict[str, Any]:
@@ -523,7 +629,7 @@ class Examination:
                 self.host_exception(t, "run_tick", ex); o = TickOutcome(t, "abstain_exception")
             self.after_call(t, o, events)
             self.ticks.append(o)
-            self.journal.append("tick", {"tick": iso_et(t), "n": n_ticks, "kind": o.kind, "calls": o.calls, "tool_rounds": o.tool_rounds, "notes": o.notes})
+            self.journal.append("tick", {"tick": iso_et(t), "n": n_ticks, "kind": o.kind, "calls": o.calls, "tool_rounds": o.tool_rounds, "notes": o.notes, "tool_requests": o.tool_requests})
             self.stats["model_calls"] += o.calls
         last_t = self.data.event_times[-1] if self.data.event_times else 0
         for pos in list(self.account.positions.values()):                      # flat at the end, flagged

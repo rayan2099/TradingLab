@@ -42,6 +42,8 @@ class ContextConfig:
     memory_decisions: int = 5
     provider_token_safety: float = 1.10
     order_valid_minutes: int = 30                # a pending order not filled on the first bar after the decision (+ this window) expires
+    coverage_follow_up: bool = True              # one neutral message per tick when a terminal decision names a symbol the agent requested no market evidence for (atie/investigation.py); never forces a tool or a conclusion
+    entry_repair_rounds: int = 1                 # 0 = off; at most this many (1) exact-feedback rounds per tick for an entry's completeness or evidence problems; price and risk gates are never repaired
 
 
 @dataclass

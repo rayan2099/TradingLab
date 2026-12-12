@@ -355,3 +355,7 @@ EXECUTED once (INDEPENDENTLY VALIDATED: no). 27 ticks, 99 calls, USD 0.358 of 3.
 
 ## TL-INT-48 preparation (2026-12-12)
 IMPLEMENTED and TESTED offline: contextual correction; wire-contract adapter (kit verify.py passes; golden bytes reproduced). UNVERIFIED: real model behaviour, the examiner's real driver and market service. BLOCKED on owner/examiner: view membership, expansion ids, model confirmation, authorization. See docs/atie/TL_INT_48_READINESS_REPORT.md.
+
+
+## Production intelligence correction (2026-12-12)
+IMPLEMENTED and TESTED offline (276 atie tests pass, 18 new): coverage follow-up, entry repair round, raw reply preservation, tool-request journaling, decision-basis measurement. UNVERIFIED: any effect on a real model. BLOCKED: unseen-market replay (no unseen data on disk, no owner authorization). Report: docs/atie/PRODUCTION_INTELLIGENCE_CORRECTION.md; evidence: artifacts/production_intelligence/.

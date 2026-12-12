@@ -32,7 +32,10 @@ def build(td, **kw):
 def run(td, script, cfg=None, model=None, max_ticks=None, data=None, lib=True, target_evidence=False):
     """target_evidence: scripted fixtures do not cite a verified market level, so it is OFF unless a test asks for it (the production default is ON)."""
     data = data or build(td)
-    cfg = cfg or ATIEConfig()
+    if cfg is None:
+        cfg = ATIEConfig()
+        cfg.context.coverage_follow_up = False        # the PRE-correction path (one decision per tick, immediate refusal) is what these older tests pin; the corrected path is tested in test_production_intelligence.py
+        cfg.context.entry_repair_rounds = 0
     cfg.portfolio.require_target_evidence = bool(target_evidence)
     model = model or BudgetedModel(ScriptedModel(script))
     gate = Gate(ReportStore(td / "ptdp"), protocols={"atie-001": {"id": "atie-001"}})

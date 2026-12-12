@@ -62,6 +62,7 @@ class ToolHost:
         self.requests_made = 0
         self.symbols_requested: set = set()
         self.monitor = monitor
+        self.request_log: List[Dict[str, Any]] = []        # what was asked this tick and what came back (counts only, no content): the basis for measuring investigation, never a gate
 
     def _view(self, symbol: str) -> MarketView:
         if symbol not in self.data.symbols:
@@ -136,6 +137,9 @@ class ToolHost:
                 if r.get("tool") == "events":
                     self.ep.absorb(res.get("events", []), kind="events")
                 self.ep.absorb(res, kind="knowledge" if r.get("tool") == "knowledge" else "market", symbol=str(r.get("symbol")) if r.get("tool") in ("market", "area_history") else None)
+            if isinstance(r, dict):
+                self.request_log.append({"tool": r.get("tool"), "op": r.get("op"), "symbol": r.get("symbol"), "frame": r.get("frame"), "ok": res.get("ok", True) is not False,
+                                         "refused": res.get("refused"), "tokens": tokens})
             out.append({"request": r, "result": res})
         return out
 
