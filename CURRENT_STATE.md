@@ -352,3 +352,6 @@ TESTED offline: dress rehearsal through the live entry point on the real 5-sessi
 
 ## ATIE-002A-LIVE-001 (2026-12-12)
 EXECUTED once (INDEPENDENTLY VALIDATED: no). 27 ticks, 99 calls, USD 0.358 of 3.00, no entries, no trades. Evidence summary: docs/atie/ATIE_002A_LIVE_001_EVIDENCE_SUMMARY.md. UNVERIFIED: whether the standing-aside decisions were correct; relevance of delivered knowledge.
+
+## TL-INT-48 preparation (2026-12-12)
+IMPLEMENTED and TESTED offline: contextual correction; wire-contract adapter (kit verify.py passes; golden bytes reproduced). UNVERIFIED: real model behaviour, the examiner's real driver and market service. BLOCKED on owner/examiner: view membership, expansion ids, model confirmation, authorization. See docs/atie/TL_INT_48_READINESS_REPORT.md.

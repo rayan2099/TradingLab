@@ -341,3 +341,6 @@ Owner: authorize the exact command in docs/atie/ATIE_002A_PREFLIGHT.md section 6
 
 ## After ATIE-002A-LIVE-001
 Independent review of the decision-by-decision audit and transcripts (DeepSeek). No further run is authorized.
+
+## TL-INT-48
+Owner/examiner: decisions in docs/atie/TL_INT_48_READINESS_REPORT.md section 9; no administration without explicit authorization.
