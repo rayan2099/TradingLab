@@ -340,3 +340,6 @@ TESTED live (development smoke test): 30/30 ticks, 0 human interventions, USD 0.
 
 ## TL-KA-001 (2026-12-12)
 TESTED offline: source inventory from disk, 12,964-unit traceability register, text of all 11,575 lesson, Telegram and X units equals the raw files, verbatim-first knowledge search for the ATIE tool path. UNVERIFIED: that retrieved passages support the rules, any understanding or application. BLOCKED: independent test authoring, lessons beyond 5, voice transcription, status of the `RAY` lesson analyses (owner asked).
+
+## ATIE-002A readiness (2026-12-12, branch atie-002/integrated)
+TESTED offline with scripted fixtures: 2.0R OWNER_ECONOMIC_POLICY gate, event monitor with wakes and limits, area_history chronology, calendar correction along the whole data path, verbatim-first knowledge in the actual model request. UNVERIFIED: real-model behaviour, semantic relevance, profitability. No live run, USD 0.00. See docs/atie/ATIE_002A_READINESS.md.

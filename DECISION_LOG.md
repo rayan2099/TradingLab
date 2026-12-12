@@ -1306,3 +1306,12 @@ ATIE-001-LIVE-001 treated the 2026-11-27 early close as a full session (15 of 30
 
 ## D-153 (2026-12-12): TL-KA-001 knowledge assurance, first findings and fix
 Found: in ATIE-001-LIVE-001 every knowledge unit served to the agent was a project compilation (cvr) or registry paraphrase; none was Abu Abdullah's verbatim text (`registries/knowledge_assurance/REQUEST_AUDIT_ATIE_001.json`). Decision: the ATIE tool host searches verbatim-first with rule-id expansion (`core/knowledge_loop.py`, off by default for every other caller; frozen V1 prompts untouched). Not decided: whether registry-to-original links are correct (needs an independent reviewer), the status of the 23 `RAY` lesson analyses, any transcription. Evidence: `docs/knowledge_assurance/TL_KA_001_STATUS.md`.
+
+## D-155 (2026-12-12): OWNER_ECONOMIC_POLICY mechanical 2.0R gross minimum
+Owner clarified (continuation authorization 2026-12-12): long proposals need gross R = (target-entry)/(entry-stop) >= 2.0, enforced mechanically; net R (costs and slippage on both outcomes) is calculated separately; the seller-clearance restriction stays separate; the host never moves a target. Not a teacher-derived rule. Supersedes my earlier reading of "2R" as the seller-clearance policy only. Implemented in `atie/loop.py` and `atie/config.py`, tested in `atie/tests/test_rr_policy.py`. Open: whether target evidence becomes a mechanical test. Historical results and frozen V1 untouched.
+
+## D-156 (2026-12-12): event monitor integration approved and implemented
+Monitor wired into the ATIE loop behind `ATIEConfig.monitor` (default OFF): every symbol at every completed 15m bar, neutral events, bounded batches, configurable wake and spend limits, dropped and expired events recorded, event-assisted discovery kept apart from agent-initiated. Design and evidence: `docs/atie/ATIE_002_POLICY_DESIGN_AND_CAPABILITIES.md`, `docs/atie/ATIE_002A_READINESS.md`.
+
+## D-157 (2026-12-12): TL-KA-001 and ATIE-002 integrated on `atie-002/integrated`
+Branches merged; one examination configuration. TL-KA-001 is NOT declared complete (owner ruling). The reconstructed operating protocol is preserved at `docs/governance/TRADINGLAB_OPERATING_PROTOCOL.md` with its own caveat (not byte-identical to the missing original; AGENTS.md and owner rulings take precedence). The 23-lesson collection keeps authority EXTERNAL_COMPILED. DeepSeek authors the independent knowledge examinations.

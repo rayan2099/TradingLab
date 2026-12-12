@@ -899,9 +899,10 @@
  "items_authored": 0,
  "authoring_status": "NO independent items exist. Auto-generated cloze items were tried and dropped: spoken text gives 1 usable item in the lessons, and a cloze tests memory of wording, not understanding.",
  "understanding": {
-  "status": "BLOCKED: no independent gold. The owner adjudication file is PENDING_OWNER_OR_TEACHER_ADJUDICATION. Needs an independent author who is not this agent, or owner-approved questions with the teacher's answers."
+  "status": "BLOCKED: awaiting DeepSeek-authored items (owner ruling 2026-12-12)"
  },
  "application": {
-  "status": "BLOCKED for new items; ATIE-002A on unseen data is the application test. Protected benchmark cases (B001-B003, eval_set_v1) are never used here."
- }
+  "status": "BLOCKED: awaiting DeepSeek-authored items (owner ruling 2026-12-12); protected cases never used here"
+ },
+ "owner_ruling_2026_12_12": "DeepSeek will prepare and adjudicate independent recall, understanding and application examinations; this agent authors none and does not see references. Item schema and deterministic retrieval scorer ready."
 }

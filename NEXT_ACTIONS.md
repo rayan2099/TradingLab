@@ -329,3 +329,6 @@ No model call, strategy change or order is authorized. Details: `docs/HYBRID_PER
 1. Owner answers: lessons 6 onward of the course, the 3 voice messages, who the `RAY` analyses belong to, an independent test author, TRADINGLAB_OPERATING_PROTOCOL.md.
 2. Independent review of rule-to-original candidates (`his_words_retrieval_candidates_unreviewed`).
 3. ATIE-002 offline work: monitor layer, ATIE-001 early-close erratum, D-116 status note.
+
+## ATIE-002A next (owner decisions)
+Authorization and ceiling for any live run; unexposed data; target-evidence rule; wake limits; DeepSeek examinations; lessons 6+; D-116 verification. See docs/atie/ATIE_002A_READINESS.md.

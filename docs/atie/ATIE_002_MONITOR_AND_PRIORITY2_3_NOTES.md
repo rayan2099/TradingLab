@@ -1,6 +1,6 @@
 ---
 type: notes
-status: IMPLEMENTED and TESTED offline (monitor, 4 tests); UNVERIFIED in any live run. Monitor is not wired into the loop (default OFF).
+status: SUPERSEDED for the monitor by ATIE_002_POLICY_DESIGN_AND_CAPABILITIES.md (monitor is now wired into the loop, default OFF). Priority 2 and D-116 notes still apply.
 ---
 # ATIE-002 notes: monitor layer, Priority 2 inventory, D-116 status
 

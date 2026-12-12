@@ -119,6 +119,7 @@ def main():
             "per_call_worst_case": round(per_call, 6), "basis": "31,000 input tokens x 0.30/M + 4,096 output tokens x 1.20/M (DeepSeek Flash prices used in ATIE-001), no cache credit",
             "scheduled_calls_worst_case_5_sessions_30_ticks": worst_sched_calls, "scheduled_usd_worst_case": round(worst_sched_calls * per_call, 3),
             "wake_calls_cap": mc.max_wake_calls_total, "wake_usd_cap_config": mc.max_wake_usd, "wake_usd_worst_case_at_call_cap": round(mc.max_wake_calls_total * per_call, 3),
+            "wake_usd_hard_bound": round(mc.max_wake_usd + (mc.wake_tool_rounds + 2) * per_call, 3), "wake_usd_hard_bound_basis": "the USD cap is checked before a wake, so one wake (wake_tool_rounds + 2 calls at worst case) can overshoot it",
             "observed_atie_001": {"calls": 77, "usd": 0.2079, "usd_per_call": round(0.2079 / 77, 5)},
             "note": "the owner sets the call and USD ceiling; the ledger refuses beyond it. wake spending stops at min(max_wake_calls_total, max_wake_usd)."}}
     (out / "READINESS.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=1))
