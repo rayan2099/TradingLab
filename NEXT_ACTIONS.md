@@ -335,3 +335,6 @@ Authorization and ceiling for any live run; unexposed data; target-evidence rule
 
 ## ATIE-002A after the delivery correction
 Owner decision on docs/atie/ATIE_002A_EXECUTION_AUTHORIZATION_REQUEST.md (id, window, ceilings, smoke-test classification). Supply the original DeepSeek diagnosis text. Everything else as listed above.
+
+## ATIE-002A execution
+Owner: authorize the exact command in docs/atie/ATIE_002A_PREFLIGHT.md section 6 (cite your authorizing message id), confirm the provider prices, and decide the wake USD cap.

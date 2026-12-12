@@ -346,3 +346,6 @@ TESTED offline with scripted fixtures: 2.0R OWNER_ECONOMIC_POLICY gate, event mo
 
 ## ATIE-002A event-delivery correction (2026-12-12)
 IMPLEMENTED and TESTED offline (synthetic): priority-aware delivery, lifecycle states, exact loss reasons, retrievable log and history, held-symbol promotion, target-evidence verification. High-priority accounting 330 of 330 (322 delivered, 8 invalidated before any delivery opportunity, each with its reason). UNVERIFIED: real-market delivery, model use of events. See docs/atie/ATIE_002A_EVENT_DELIVERY_CORRECTION.md and docs/atie/ATIE_002A_EXECUTION_AUTHORIZATION_REQUEST.md.
+
+## ATIE-002A preflight (2026-12-12)
+TESTED offline: dress rehearsal through the live entry point on the real 5-session window with an injected fake client (USD 0.00), production configuration, real budget ledger. READY FOR OWNER AUTHORIZATION; not authorized, not run. See docs/atie/ATIE_002A_PREFLIGHT.md.

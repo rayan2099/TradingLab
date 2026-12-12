@@ -204,6 +204,10 @@ def live(args, client=None) -> int:
         bad.append("a rehearsal id may only be used with an injected offline client, never against the provider")
     if not cfg.portfolio.require_target_evidence:
         bad.append("target-evidence enforcement is off in the production configuration")
+    if "REHEARSAL" not in (args.auth_id or ""):
+        dirty = FZ.git_state()["dirty_tracked_files"]
+        if dirty:
+            bad.append(f"the working tree has uncommitted tracked changes ({len(dirty)}); the frozen commit must be the committed code: {dirty[:3]}")
     if getattr(args, "max_ticks", None) is not None:
         bad.append("--max-ticks must not be set on a live run: observation and decision windows must be the same")
     if lim is None:

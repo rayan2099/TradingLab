@@ -114,5 +114,45 @@ class HardUsdCeiling(unittest.TestCase):
         self.assertLessEqual(made, 1)
 
 
+class LiveGuards(unittest.TestCase):
+    def args(self, **kw):
+        import types
+        d = dict(auth_id="ATIE-002A-LIVE-001", model_config=str(Path(__file__).resolve().parents[1] / "model_config_deepseek_flash.json"), cap_usd=3.0, max_calls=220,
+                 symbols="AAPL,MSFT,NVDA,AMZN,META,GOOGL", sessions=5, out="/nonexistent/atie_002a_guard_test", accept_smoke_test=True, owner_authorization_ref=None, max_ticks=None, monitor=False)
+        d.update(kw)
+        return types.SimpleNamespace(**d)
+
+    def test_atie_002a_is_refused_without_the_owners_authorization_reference(self):
+        from atie import run_examination as R
+        self.assertTrue(any("owner-authorization-ref" in e for e in R.live_guards(self.args())))
+        self.assertFalse(any("owner-authorization-ref" in e for e in R.live_guards(self.args(owner_authorization_ref="cmsg_x"))))
+
+    def test_a_rehearsal_id_cannot_reach_the_provider(self):
+        import io, contextlib
+        from atie import run_examination as R
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            rc = R.live(self.args(auth_id="ATIE-002A-REHEARSAL-OFFLINE"), client=None)
+        self.assertEqual(rc, 2)
+        self.assertIn("rehearsal id may only be used with an injected offline client", buf.getvalue())
+
+    def test_limits_above_the_prepared_authorization_are_refused(self):
+        import io, contextlib
+        from atie import run_examination as R
+        buf = io.StringIO()
+        with contextlib.redirect_stderr(buf):
+            rc = R.live(self.args(cap_usd=3.5, max_calls=300, owner_authorization_ref="cmsg_x"), client=object())
+        self.assertEqual(rc, 2)
+        self.assertIn("cap or call limit above the authorization", buf.getvalue())
+
+    def test_production_configuration_has_target_evidence_monitor_and_all_limits(self):
+        from atie.config import ATIEConfig, validate_config
+        c = ATIEConfig()
+        validate_config(c)
+        self.assertTrue(c.portfolio.require_target_evidence)
+        self.assertEqual((c.portfolio.min_gross_rr, c.portfolio.risk_per_trade, c.portfolio.max_stop_pct, c.portfolio.hard_drawdown, c.portfolio.max_open_positions, c.portfolio.long_only),
+                         (2.0, 0.01, 0.03, 0.05, 3, True))
+
+
 if __name__ == "__main__":
     unittest.main()

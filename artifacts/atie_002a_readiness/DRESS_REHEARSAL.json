@@ -1,0 +1,130 @@
+{
+ "schema": "atie_002a_dress_rehearsal.v1",
+ "integrated_commit": "574ed4cd3bf2406688b3f47f27819df04c7af949",
+ "client": "injected offline fake: no network, no key, USD 0.00",
+ "return_code": 0,
+ "auth_id_used": "ATIE-002A-REHEARSAL-OFFLINE (never the real id)",
+ "window": {
+  "dates": [
+   "2026-11-25",
+   "2026-11-27",
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "start_ms": 1795617000000,
+  "end_ms": 1796245200000,
+  "start_et": "2026-11-25T09:30:00-05:00",
+  "end_et": "2026-12-02T16:00:00-05:00",
+  "rule": "last 5 sessions, <= 2026-12-02, trading days per atie/calendar.py with the calendar's expected regular 15m bar count for every symbol and none flagged short; chosen without reference to prices or outcomes"
+ },
+ "model_config_public": {
+  "name": "deepseek-flash",
+  "base_url": "https://api.deepseek.com/chat/completions",
+  "model": "deepseek-flash",
+  "key_env": "(not read)",
+  "pricing_usd_per_1m": {
+   "input_cache_miss": 0.3,
+   "output": 1.2
+  },
+  "pricing_note": "peak tier, cache-miss, no cache credit: the ledger worst case used by core.ai_decision_provider.PROPOSED_INFERENCE_SPEC (verified 2026-12-07)"
+ },
+ "ledger": {
+  "cap_authorized": 3.0,
+  "ledger_cap_used": 2.985785,
+  "max_requests": 220,
+  "committed_usd": 0.2040717,
+  "reserved_usd_at_end": 0.0,
+  "requests_committed": 74,
+  "fake_calls": 74
+ },
+ "run": {
+  "ticks": 27,
+  "stats": {
+   "tool_requests": 111,
+   "focus_symbols": 37,
+   "entries_proposed": 1,
+   "entries_accepted": 1,
+   "model_calls": 74,
+   "fills": 1,
+   "wake_deferred_min_wake_gap": 32,
+   "wakes": 10,
+   "wake_deferred_max_wakes_per_day": 13,
+   "wake_blocked_budget": 24
+  },
+  "halt_reason": null,
+  "journal_ok": true,
+  "ptdp_chain_ok": true
+ },
+ "journal_kinds": {
+  "start": 1,
+  "decision": 37,
+  "ptdp_review": 1,
+  "entry_queued": 1,
+  "tick": 27,
+  "fill": 1,
+  "wake": 10,
+  "wake_skipped": 24,
+  "outcome": 1,
+  "monitor_report": 1,
+  "end": 1
+ },
+ "monitor": null,
+ "knowledge_in_requests": {
+  "units": 12,
+  "arabic_aa_original_units": 7,
+  "text_equals_library": true
+ },
+ "event_items_in_requests": 564,
+ "isolation": {
+  "banned_markers_found_in_any_request": [],
+  "library_source_families": [
+   "aa_lessons_1_5_raw",
+   "backtesting_reqs",
+   "compact_v1",
+   "course_rule_registry_v08",
+   "cvr",
+   "entry_exit_rules",
+   "extra_compiled",
+   "hypotheses",
+   "market_filters",
+   "methodology_knowledge",
+   "mod_kb",
+   "ocr_aa",
+   "owner_adjudication",
+   "research_report",
+   "risk_rules",
+   "rule_conflicts",
+   "strategy_comparison",
+   "strategy_specs",
+   "teacher_kb",
+   "telegram_aa",
+   "telegram_mod",
+   "trading_rules_master",
+   "unresolved_questions",
+   "volume_rules",
+   "x_aa"
+  ],
+  "atie_code_references_to_sealed_or_reference_material": "none (static grep in preflight document)"
+ },
+ "entry_attempted": true,
+ "calendar_and_cutoff": {
+  "candle_ids_checked_in_requests": 5918,
+  "violations": {
+   "15m_candle_not_closed_at_cutoff": 0,
+   "60m_candle_not_closed_at_cutoff": 0,
+   "daily_candle_of_the_same_or_later_day": 0
+  },
+  "decision_times_at_or_after_the_close_or_after_12:45_on_the_early_close_day": [],
+  "scheduled_ticks": 27,
+  "wakes": 10,
+  "session_dates": [
+   "2026-11-25",
+   "2026-11-27",
+   "2026-11-30",
+   "2026-12-01",
+   "2026-12-02"
+  ],
+  "observation_window_equals_decision_window": "one ReplayData object bounds both; max_ticks must be None (the runner refuses otherwise)"
+ }
+}
