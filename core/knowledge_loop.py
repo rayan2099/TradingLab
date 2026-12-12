@@ -33,9 +33,9 @@ class KnowledgeTools:
     conservative automatic expansion when the query itself names a rule's English tokens."""
 
     def __init__(self, library, k: int = 5, max_requests_per_round: int = 3, max_chars_per_result: int = 2400, authorities=DEFAULT_AUTHORITIES,
-                 original_first: bool = False, k_original: int = 3):
+                 original_first: bool = False, k_original: int = 3, k_named: int = 2):
         self.lib, self.k, self.max_req, self.max_chars, self.authorities = library, k, max_requests_per_round, max_chars_per_result, authorities
-        self.original_first, self.k_original = original_first, k_original
+        self.original_first, self.k_original, self.k_named = original_first, k_original, k_named
 
     def auto_concepts(self, query: str) -> List[str]:
         """Concept ids whose English name tokens ALL occur in the query ("zone" + "buyer"; "fakey"). Generic single words alone ("zone", "high") never trigger."""
@@ -49,24 +49,42 @@ class KnowledgeTools:
                 out.append(cid)
         return out
 
+    @staticmethod
+    def _arabic_terms(expansions: List[str]) -> List[str]:
+        return [t for t in dict.fromkeys(expansions) if re.search(r"[\u0600-\u06FF]", t)]
+
     def _search_original_first(self, query: str, rule_ids) -> List[Dict[str, Any]]:
+        """Each EXPLICITLY NAMED rule id gets its own search (the library's terms for that rule only) and its own slot of up to `k_named` verbatim units, so a named rule is never
+        crowded out by generic query words; the query's own auto-detected concepts then add the remaining verbatim slots. Then project compilations, labelled."""
         exp = getattr(self.lib, "expansions", {})
-        known = [c for c in (rule_ids or []) if c in exp]
-        unknown = [c for c in (rule_ids or []) if c not in exp]
-        concepts = list(dict.fromkeys(known + self.auto_concepts(query)))
-        orig = self.lib.search(query, k=self.k_original, authorities=(AA_ORIGINAL,), concept_ids=concepts)
-        derived = self.lib.search(query, k=self.k, authorities=self.authorities, concept_ids=concepts)
-        seen, res = set(), []
-        for i, sc in orig:
-            seen.add(i)
-            res.append({**self._view(self.lib.units[i], sc), "answer_role": "teacher_verbatim"})
-        for i, sc in derived:
+        known = [c for c in dict.fromkeys(rule_ids or []) if c in exp]
+        unknown = [c for c in dict.fromkeys(rule_ids or []) if c not in exp]
+        auto = [c for c in self.auto_concepts(query) if c not in known]
+        seen, res, floor = set(), [], {}
+        for rid in known:
+            hits = self.lib.search(query, k=self.k_named, authorities=(AA_ORIGINAL,), concept_ids=[rid])
+            terms = self._arabic_terms(exp[rid])
+            got = []
+            for i, sc in hits:
+                if i not in seen:
+                    seen.add(i)
+                    res.append({**self._view(self.lib.units[i], sc), "answer_role": "teacher_verbatim", "for_rule_id": rid})
+                got.append(i)
+            floor[rid] = {"verbatim_units_for_rule": got,
+                          "units_containing_one_of_the_rule_arabic_terms": [i for i in got if any(t in self.lib.units[i]["text"] for t in terms)],
+                          "meaning": "lexical floor only: a unit contains one of the library's own Arabic terms for this rule; this does not show it supports the rule"}
+        concepts = list(dict.fromkeys(known + auto))
+        for i, sc in self.lib.search(query, k=self.k_original, authorities=(AA_ORIGINAL,), concept_ids=auto):
+            if i not in seen:
+                seen.add(i)
+                res.append({**self._view(self.lib.units[i], sc), "answer_role": "teacher_verbatim"})
+        for i, sc in self.lib.search(query, k=self.k, authorities=self.authorities, concept_ids=concepts):
             if i not in seen and self.lib.units[i]["authority"] != AA_ORIGINAL:
                 seen.add(i)
                 res.append({**self._view(self.lib.units[i], sc), "answer_role": "project_compilation_not_his_words"})
         if concepts or unknown:
-            res.append({"search_note": {"expanded_with_rule_ids": concepts, "unknown_rule_ids": unknown,
-                                        "how": "the library's bilingual terms for these rules were added to your query; Arabic wording in the units is his"}})
+            res.append({"search_note": {"expanded_with_rule_ids": concepts, "named_rule_ids": known, "unknown_rule_ids": unknown, "lexical_floor_per_named_rule": floor,
+                                        "how": "each named rule has its own verbatim slot; the library's bilingual terms were added to the query; Arabic wording in the units is his"}})
         return res
 
     def _view(self, u: Dict[str, Any], score: Optional[float] = None) -> Dict[str, Any]:

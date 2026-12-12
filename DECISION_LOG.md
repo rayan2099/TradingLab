@@ -1315,3 +1315,6 @@ Monitor wired into the ATIE loop behind `ATIEConfig.monitor` (default OFF): ever
 
 ## D-157 (2026-12-12): TL-KA-001 and ATIE-002 integrated on `atie-002/integrated`
 Branches merged; one examination configuration. TL-KA-001 is NOT declared complete (owner ruling). The reconstructed operating protocol is preserved at `docs/governance/TRADINGLAB_OPERATING_PROTOCOL.md` with its own caveat (not byte-identical to the missing original; AGENTS.md and owner rulings take precedence). The 23-lesson collection keeps authority EXTERNAL_COMPILED. DeepSeek authors the independent knowledge examinations.
+
+## D-158 (2026-12-12): review corrections before ATIE-002A readiness
+(1) Named `rule_ids` in a knowledge search get their own verbatim slot and a reported lexical floor; (2) wake kinds narrowed to sparse kinds after the first readiness run showed area crossings exhausted the daily cap; (3) event freshness is counted in in-session minutes (daily-frame D-116 changes were undeliverable before); (4) the discovery split was removed: 'investigated' means the symbol was examined in the delivering call, and examination before delivery is recorded without withdrawing or crediting events. Evidence: `docs/atie/ATIE_002A_READINESS.md`.

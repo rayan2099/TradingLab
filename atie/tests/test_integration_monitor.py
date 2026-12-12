@@ -65,7 +65,7 @@ class MonitorInLoop(Base):
         self.assertTrue(shown)
         for e in shown:
             M.assert_neutral(e)
-            self.assertIn("age_min", e)
+            self.assertIn("age_session_min", e)
         self.assertTrue(all(b["kind"] == "scheduled_review" for b in ag.briefs))
         self.assertIn("not trade signals", ag.briefs[0]["events"]["note"])
 
@@ -112,7 +112,7 @@ class MonitorInLoop(Base):
         ex, res, ag, data = self.go(wake_enabled=True)
         rep = ex.monitor_report
         self.assertGreater(rep["investigated"], 0)
-        self.assertEqual(set(rep["discovery_split"]) <= {"event_assisted", "agent_initiated"}, True)
+        self.assertEqual(rep["symbol_examination_split"]["examined_in_the_call_that_delivered_the_event"], rep["investigated"])
         self.assertIsNotNone(rep["investigation_latency_min"]["median"])
         self.assertEqual(rep["qualified"], 0)                              # the scripted agent never proposes an entry
         self.assertEqual(rep["executed"], 0)
@@ -165,6 +165,57 @@ class EventKinds(Base):
         for e in evs:
             M.assert_neutral(e)
         self.assertEqual(mon.stats["read_errors"], 0)
+
+
+class Wanderer:
+    """Examines the LAST symbol alphabetically on every call regardless of events: any credit it earned would be an attribution error."""
+
+    def __call__(self, messages, n):
+        if messages[-1]["content"].startswith("RESULTS:"):
+            return json.dumps({"summary": "x", "focus": [], "uncertainty": {"kind": "NONE"}, "notes_for_next_tick": "n"})
+        return json.dumps({"requests": [{"tool": "market", "symbol": "BBB", "op": "candles", "frame": 15, "n": 2}]})
+
+
+class Attribution(Base):
+    def test_examining_a_symbol_does_not_withdraw_or_credit_its_undelivered_events(self):
+        data = build(self.td)
+        ex, res, data, _ = run(self.td, Wanderer(), cfg=cfg_with(max_events_per_batch=1, max_events_per_symbol_in_batch=1), data=data, max_ticks=6)
+        rep = ex.monitor_report
+        self.assertGreater(rep["symbol_examination_split"]["events_whose_symbol_was_examined_before_delivery"], 0)
+        self.assertNotIn("agent_investigated_before_delivery", rep["dispositions_at_report"])
+        credited = [led for led in ex.monitor.ledger.values() if led["first_investigated_ms"] is not None]
+        for led in credited:                                              # credit only where the event itself was delivered in the same call
+            self.assertEqual(led["discovery"], "examined_after_delivery")
+            self.assertEqual(led["symbol"], "BBB")
+        self.assertIn("never evidence of unaided discovery", rep["note"])
+
+
+class Freshness(Base):
+    def test_an_event_on_the_closing_bar_is_still_fresh_at_the_next_sessions_first_reviews(self):
+        data = build(self.td)
+        mon = M.Monitor(data, freshness_ms=240 * 60_000)
+        et = data.event_times
+        close = next(t for t in et if iso_et(t)[11:16] == "16:00")
+        nxt = next(t for t in et if t > close and iso_et(t)[11:16] == "10:30")
+        self.assertGreater(nxt - close, 17 * 3600_000 - 1)                 # wall clock: well over the 240-minute freshness
+        self.assertEqual(mon.age_session_min(close, nxt), 60)              # session clock: 09:45, 10:00, 10:15, 10:30
+        e = mon._event("AAA", "d116_state_change", "1d@x", close, {"frame": 1440}, {"op": "structure"})
+        mon._enqueue(e, close)
+        mon.expire(nxt)
+        self.assertIn(e["event_id"], mon.queue)
+        self.assertEqual(mon.deliver(nxt)[0]["age_session_min"], 60)
+
+    def test_daily_frame_structure_events_reach_a_scheduled_review(self):
+        data = build(self.td, days=30)
+        mon = M.Monitor(data, queue_max=5000, freshness_ms=240 * 60_000)
+        seen = []
+        for t in data.event_times:
+            mon.observe(t)
+            if iso_et(t)[11:16] == "10:30":
+                seen += [e for e in mon.deliver(t, limit=25, per_symbol=25)]
+        daily = [e for e in seen if e["kind"] == "d116_state_change" and e["facts"].get("frame") == 1440]
+        total_daily = [k for k, e in mon.ledger.items() if e["kind"] == "d116_state_change"]
+        self.assertTrue(daily or not total_daily, "daily-frame D-116 changes must be deliverable")
 
 
 class RiskLimitsUntouched(Base):

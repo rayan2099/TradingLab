@@ -87,6 +87,7 @@ def main():
     res = ex.run()
     rep = ex.monitor_report
 
+    wake_table = [{"tick_et": r["payload"]["tick"][5:16], "kinds": sorted({ex.monitor.ledger[i]["kind"] for i in r["payload"]["events_delivered"]})} for r in ex.journal.rows if r["kind"] == "wake"]
     wake_reqs = [m for m in seen_messages if json.loads(m[1]["content"]).get("kind") == "event_wake"]
     knowledge = {}
     for m in seen_messages:
@@ -106,7 +107,8 @@ def main():
         "run": {"ticks": res["ticks"], "wakes": rep["wakes"], "model_calls_scripted": agent.calls, "journal_ok": res["journal_ok"], "ptdp_chain_ok": res["ptdp_chain_ok"]},
         "monitoring_coverage": rep["coverage"], "events": {k: rep[k] for k in ("events_observed", "unique_events", "by_kind", "duplicates_dropped", "delivered", "investigated", "qualified", "executed")},
         "missed_or_dropped": {k: rep[k] for k in ("missed_expired_unseen", "missed_expired_budget_blocked", "missed_evicted_unseen", "delivered_not_investigated", "blocked_by_budget_or_limit")},
-        "dispositions": rep["dispositions_at_report"], "investigation_latency_min": rep["investigation_latency_min"], "discovery_split": rep["discovery_split"],
+        "dispositions": rep["dispositions_at_report"], "investigation_latency_min": rep["investigation_latency_min"], "symbol_examination_split": rep["symbol_examination_split"],
+        "wake_table": wake_table, "delivered_by_kind_and_frame": rep["delivered_by_kind_and_frame"],
         "wake_limits": {k: getattr(mc, k) for k in ("min_wake_gap_minutes", "max_wakes_per_day", "max_events_per_batch", "wake_tool_rounds", "max_wake_calls_total", "max_wake_usd", "freshness_minutes")},
         "knowledge_delivery": {"library_loaded": lib is not None, "units_delivered_in_model_requests": len(knowledge), "arabic_teacher_verbatim_units": len(arabic_verbatim),
                                "units": [{"unit_id": u["unit_id"], "authority": u["authority"], "answer_role": u.get("answer_role"), "chars": len(u.get("text", "")),
@@ -123,7 +125,7 @@ def main():
             "observed_atie_001": {"calls": 77, "usd": 0.2079, "usd_per_call": round(0.2079 / 77, 5)},
             "note": "the owner sets the call and USD ceiling; the ledger refuses beyond it. wake spending stops at min(max_wake_calls_total, max_wake_usd)."}}
     (out / "READINESS.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=1))
-    print(json.dumps({k: evidence[k] for k in ("integrated_commit", "run", "monitoring_coverage", "missed_or_dropped", "investigation_latency_min", "discovery_split", "request_content")}, ensure_ascii=False, indent=1))
+    print(json.dumps({k: evidence[k] for k in ("integrated_commit", "run", "monitoring_coverage", "missed_or_dropped", "investigation_latency_min", "symbol_examination_split", "request_content")}, ensure_ascii=False, indent=1))
     print("knowledge:", evidence["knowledge_delivery"]["units_delivered_in_model_requests"], "units;", evidence["knowledge_delivery"]["arabic_teacher_verbatim_units"], "Arabic verbatim")
     return evidence
 

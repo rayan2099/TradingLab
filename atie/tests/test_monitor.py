@@ -11,6 +11,7 @@ class Mon(unittest.TestCase):
     def mk(self):
         class D:
             symbols = []
+            event_times = [1000 + i * 900_000 for i in range(40)]
         return M.Monitor(D(), queue_max=3, freshness_ms=3600_000)
 
     def ev(self, m, i, t):
@@ -23,21 +24,21 @@ class Mon(unittest.TestCase):
         m._enqueue(self.ev(m, 4, 1004), 1005)                       # duplicate
         self.assertEqual(m.report()["duplicates_dropped"], 1)
         self.assertEqual(m.report()["missed_evicted_unseen"], 2)
-        m.expire(1000 + 2 * 3600_000)
+        m.expire(1000 + 20 * 900_000)
         self.assertEqual(m.report()["missed_expired_unseen"], 3)
 
     def test_delivery_investigation_qualification_execution_are_separate(self):
         m = self.mk()
-        e = self.ev(m, 1, 0)
-        m._enqueue(e, 0)
-        got = m.deliver(60_000)
-        self.assertEqual(got[0]["age_min"], 1)
+        e = self.ev(m, 1, 1000)
+        m._enqueue(e, 1000)
+        got = m.deliver(1000 + 900_000)
+        self.assertEqual(got[0]["age_session_min"], 15)
         led = m.ledger[e["event_id"]]
         self.assertIsNone(led["first_investigated_ms"])
-        m.mark_investigated(e["event_id"], 600_000, "event_assisted")
-        self.assertEqual(led["latency_min"], 10)
+        m.mark_investigated(e["event_id"], 1000 + 10 * 900_000, "examined_after_delivery")
+        self.assertEqual(led["latency_min"], 150)
         self.assertIsNone(led["qualified"]); self.assertIsNone(led["executed"])
-        self.assertEqual(m.report()["discovery_split"], {"event_assisted": 1})
+        self.assertEqual(m.report()["symbol_examination_split"]["examined_in_the_call_that_delivered_the_event"], 1)
 
     def test_neutrality_guard(self):
         m = self.mk()

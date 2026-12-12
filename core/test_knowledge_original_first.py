@@ -41,6 +41,15 @@ class Mechanism(unittest.TestCase):
         note = [x for x in r if "search_note" in x][0]["search_note"]
         self.assertEqual((note["expanded_with_rule_ids"], note["unknown_rule_ids"]), (["pattern.fakey"], ["no.such"]))
 
+    def test_a_named_rule_keeps_its_own_slot_when_the_query_is_dominated_by_another_concept(self):
+        kt = KnowledgeTools(mini(), k=3, original_first=True, k_original=1, k_named=1)
+        r = kt.execute([{"op": "search", "query": "seller zone origin candle drop from high", "rule_ids": ["pattern.fakey"]}])[0]["results"]
+        named = [x for x in r if x.get("for_rule_id") == "pattern.fakey"]
+        self.assertEqual([x["unit_id"] for x in named], ["O1"])
+        floor = [x for x in r if "search_note" in x][0]["search_note"]["lexical_floor_per_named_rule"]["pattern.fakey"]
+        self.assertEqual(floor["units_containing_one_of_the_rule_arabic_terms"], ["O1"])
+        self.assertIn("does not show it supports", floor["meaning"])
+
     def test_generic_words_do_not_trigger_expansion(self):
         kt = KnowledgeTools(mini(), original_first=True)
         self.assertEqual(kt.auto_concepts("zone high"), [])

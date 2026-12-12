@@ -361,17 +361,12 @@ class Examination:
         if self.monitor is None:
             return
         asked = set(self._tools.symbols_requested) if self._tools is not None else set()
-        delivered_syms = {e["symbol"] for e in events or []}
         for e in events or []:
             if e["symbol"] in asked:
-                self.monitor.mark_investigated(e["event_id"], t, "event_assisted")
-        independent = asked - delivered_syms
-        self.stats["investigations_without_delivered_event"] += len(independent)
-        for e in list(self.monitor.undelivered()):                           # the agent looked at this symbol on its own: do not spend a later call telling it
-            if e["symbol"] in independent:
-                self.monitor.mark_investigated(e["event_id"], t, "agent_initiated")
-                self.monitor.queue.pop(e["event_id"], None)
-                self.monitor.ledger[e["event_id"]]["disposition"] = "agent_investigated_before_delivery"
+                self.monitor.mark_investigated(e["event_id"], t, "examined_after_delivery")
+        for sym in asked - {e["symbol"] for e in events or []}:
+            self.stats["symbols_examined_without_a_delivered_event"] += 1
+            self.monitor.note_symbol_examined_before_delivery(sym, t)       # recorded as a fact; no event is withdrawn or credited
         self._tools = None
 
     def maybe_wake(self, t: int, n_ticks: int) -> None:
@@ -471,7 +466,7 @@ class Examination:
             self.journal.append("outcome", {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"]})
             self.record_gate_outcome(tr)
         if self.monitor is not None:
-            self.monitor.expire(last_t + self.cfg.monitor.freshness_minutes * 60_000 + 1)       # close the books: whatever is still queued is counted, not left open
+            self.monitor.expire(last_t, force=True)       # close the books: whatever is still queued is counted, not left open
             self.monitor_report = self.monitor.report()
             self.monitor_report["wakes"] = {"count": self.stats["wakes"], "calls": self.wake_calls, "usd": round(self.wake_usd, 6), "by_day": dict(self.wakes_by_day),
                                             "deferred": {k: v for k, v in self.stats.items() if k.startswith("wake_deferred")}, "blocked_by_budget": self.stats["wake_blocked_budget"]}

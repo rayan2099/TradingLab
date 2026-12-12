@@ -30,6 +30,14 @@ class GrossRPolicy(Base):
                 self.assertLess(q["net_r"], q["gross_r"])
                 self.assertIn("target_above_every_held_high", q["target_vs_visible_history"])
 
+    def test_exactly_two_with_unrounded_prices_passes_and_just_below_fails(self):
+        for k, accepted in ((2.0, 1), (1.999999, 0)):
+            with self.subTest(k=k):
+                td = self.td / f"x{k}"; td.mkdir(); old, self.td = self.td, td
+                ex, _, _, _ = self.entry_run(mutate=lambda e, k=k: e.update(stop=e["entry"] * 0.99, target=e["entry"] + k * (e["entry"] - e["entry"] * 0.99)))
+                self.td = old
+                self.assertEqual(ex.stats["entries_accepted"], accepted)
+
     def test_policy_cannot_be_loosened(self):
         c = CF.ATIEConfig()
         self.assertEqual(c.portfolio.min_gross_rr, 2.0)

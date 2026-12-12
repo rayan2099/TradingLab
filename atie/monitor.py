@@ -6,6 +6,7 @@ says a trade is valid. No numeric threshold is introduced here: every number is 
 the ledger keeps discovery, delivery, investigation, qualification and execution separate, so event-assisted discovery is never counted as unaided model discovery."""
 from __future__ import annotations
 
+import bisect
 import collections
 import hashlib
 from typing import Any, Dict, List, Optional
@@ -20,8 +21,8 @@ VOLUME_LOOKBACK = 20          # the op's own parameter; rank 1 is the op's defin
 STRUCTURE_FRAMES = (60, 1440)  # D-116 is approved for 60m and daily only
 AREA_FRAMES = (1440, 60)       # higher frames the course uses for zones; origin candles come from core.perception.candidate_areas (no new definition)
 # What may wake the agent between scheduled ticks is an inference-economy setting, not a methodological ranking; every kind is still queued and delivered at the next tick.
-DEFAULT_WAKE_KINDS = ("mother_sequence_completed_swept_low", "closed_above_area_high", "range_touched_area_after_close_above", "closed_below_area_low_after_close_above",
-                      "d116_state_change", "held_close_below_stated_reference")
+DEFAULT_WAKE_KINDS = ("mother_sequence_completed_swept_low", "closed_below_area_low_after_close_above", "d116_state_change", "held_close_below_stated_reference")
+# Area crossings and range touches fire at almost every bar (measured: they exhausted the daily wake cap on every full day); they are delivered in scheduled batches and by the `events` pull.
 
 
 def _side(c: float, lo: float, hi: float) -> str:
@@ -32,6 +33,8 @@ class Monitor:
     def __init__(self, data, queue_max: int = 40, freshness_ms: int = 4 * 3600_000, wake_kinds=DEFAULT_WAKE_KINDS, log_only_kinds=()):
         self.data, self.queue_max, self.fresh, self.wake_kinds = data, queue_max, freshness_ms, set(wake_kinds)
         self.log_only = set(log_only_kinds)
+        self._et = sorted(getattr(data, "event_times", []))           # in-session bar ends: freshness is counted along this clock, so overnight and weekends do not age an event
+        self.fresh_min = freshness_ms // 60_000
         self.queue: "collections.OrderedDict[str, Dict[str, Any]]" = collections.OrderedDict()
         self.ledger: Dict[str, Dict[str, Any]] = {}
         self.last_state: Dict[str, str] = {}
@@ -191,7 +194,7 @@ class Monitor:
             self.stats["duplicates_dropped"] += 1
             return
         self.seen.add(e["event_id"])
-        self.ledger[e["event_id"]] = {"symbol": e["symbol"], "kind": e["kind"], "discovered_ms": t, "delivered_ms": None, "first_investigated_ms": None, "qualified": None,
+        self.ledger[e["event_id"]] = {"symbol": e["symbol"], "kind": e["kind"], "frame": e["facts"].get("frame"), "discovered_ms": t, "delivered_ms": None, "first_investigated_ms": None, "qualified": None,
                                       "executed": None, "disposition": "queued"}
         self.queue[e["event_id"]] = e
         while len(self.queue) > self.queue_max:
@@ -203,8 +206,12 @@ class Monitor:
             else:
                 led["disposition"] = "evicted_after_delivery"
 
-    def expire(self, t: int) -> None:
-        for eid in [k for k, e in self.queue.items() if t - e["observed_at_ms"] > self.fresh]:
+    def age_session_min(self, observed: int, t: int) -> int:
+        """Minutes of IN-SESSION 15m bars between two cutoffs (15 per bar of the replay clock). An event seen on the closing bar is 15 minutes old at the next session's first bar."""
+        return 15 * (bisect.bisect_right(self._et, t) - bisect.bisect_right(self._et, observed))
+
+    def expire(self, t: int, force: bool = False) -> None:
+        for eid in [k for k, e in self.queue.items() if force or self.age_session_min(e["observed_at_ms"], t) > self.fresh_min]:
             self.queue.pop(eid)
             led = self.ledger[eid]
             if led["delivered_ms"] is None:
@@ -234,7 +241,7 @@ class Monitor:
                 continue
             per[e["symbol"]] += 1
             self.ledger[e["event_id"]]["delivered_ms"] = t
-            out.append({"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_min": (t - e["observed_at_ms"]) // 60000,
+            out.append({"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_session_min": self.age_session_min(e["observed_at_ms"], t),
                         "facts": e["facts"], "provenance": e["provenance"]})
         self.stats["events_delivered"] += len(out)
         return out
@@ -250,7 +257,7 @@ class Monitor:
                 self.stats["events_delivered"] += 1
         counts = collections.Counter(e["kind"] for e in self.queue.values())
         return {"ok": True, "queue_total": len(self.queue), "matching": len(rows), "offset": offset, "limit": limit, "kinds_in_queue": dict(counts),
-                "events": [{"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_min": (t - e["observed_at_ms"]) // 60000,
+                "events": [{"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_session_min": self.age_session_min(e["observed_at_ms"], t),
                             "facts": e["facts"], "provenance": e["provenance"]} for e in sel], "note": NOTE}
 
     def note_blocked(self, reason: str) -> int:
@@ -263,12 +270,24 @@ class Monitor:
         self.stats["events_blocked_by_budget_or_limit"] += n
         return n
 
-    def mark_investigated(self, eid: str, t: int, discovery: str) -> None:
-        """discovery: 'event_assisted' (looked at the symbol in a tick where the event was delivered) or 'agent_initiated' (looked before being told)."""
+    def mark_investigated(self, eid: str, t: int, how: str = "examined_after_delivery") -> None:
+        """Stage 'first_investigated' = the agent requested market data for this event's SYMBOL in the same call that delivered the event. It does not show the agent used or understood the
+        event, and it is not a claim about who discovered what."""
         led = self.ledger.get(eid)
         if led and led["first_investigated_ms"] is None:
-            led["first_investigated_ms"], led["discovery"] = t, discovery
-            led["latency_min"] = max(0, (t - led["discovered_ms"]) // 60000)
+            led["first_investigated_ms"], led["discovery"] = t, how
+            led["latency_min"] = self.age_session_min(led["discovered_ms"], t)
+
+    def note_symbol_examined_before_delivery(self, sym: str, t: int) -> int:
+        """The agent examined a symbol while events for it were still undelivered. Recorded as a fact; nothing is withdrawn and nothing is credited."""
+        n = 0
+        for e in self.undelivered():
+            led = self.ledger[e["event_id"]]
+            if e["symbol"] == sym and led.get("symbol_examined_before_delivery_ms") is None:
+                led["symbol_examined_before_delivery_ms"] = t
+                n += 1
+        self.stats["events_whose_symbol_was_examined_before_delivery"] += n
+        return n
 
     def mark_symbol_outcome(self, sym: str, qualified: Optional[bool] = None, executed: Optional[bool] = None) -> None:
         for led in self.ledger.values():
@@ -294,9 +313,11 @@ class Monitor:
                 "dispositions_at_report": dict(disp),
                 "investigation_latency_min": {"median": lat[len(lat) // 2] if lat else None, "max": lat[-1] if lat else None, "n": len(lat)},
                 "stages_kept_separate": ["discovered", "delivered", "first_investigated", "qualified", "executed"],
+                "delivered_by_kind_and_frame": {f"{k}|{f}": n for (k, f), n in collections.Counter((x["kind"], x["frame"]) for x in L if x["delivered_ms"] is not None).items()},
                 "qualified": sum(1 for x in L if x["qualified"]), "executed": sum(1 for x in L if x["executed"]),
-                "discovery_split": dict(collections.Counter(x.get("discovery") for x in inv)),
-                "note": "event_assisted discovery is a system-assisted measurement, not unaided model discovery"}
+                "symbol_examination_split": {"examined_in_the_call_that_delivered_the_event": len(inv),
+                                             "events_whose_symbol_was_examined_before_delivery": self.stats["events_whose_symbol_was_examined_before_delivery"]},
+                "note": "'investigated' means the symbol was examined in the call that delivered the event; it is a system-assisted measurement and never evidence of unaided discovery or of understanding"}
 
 
 def assert_neutral(event: Dict[str, Any]) -> None:

@@ -1,0 +1,1043 @@
+{
+ "schema": "tl-ka-001.named_rule_floor.v1",
+ "meaning": "lexical floor only; not semantic support",
+ "summary": {
+  "registry_question": {
+   "all": {
+    "rules": 47,
+    "with_a_lexical_floor_unit": 30
+   },
+   "V1_ENTRY": {
+    "rules": 12,
+    "with_a_lexical_floor_unit": 11
+   }
+  },
+  "first_arabic_term": {
+   "all": {
+    "rules": 47,
+    "with_a_lexical_floor_unit": 31
+   },
+   "V1_ENTRY": {
+    "rules": 12,
+    "with_a_lexical_floor_unit": 12
+   }
+  }
+ },
+ "rules": {
+  "candle.gap_down_buy": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.4346",
+     "MSG.7314"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.4346",
+     "MSG.7314"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "candle.gap_up_sell": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.1774",
+     "MSG.4346"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.1774",
+     "MSG.4346"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "candle.prominent_buy": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L2.005.06",
+     "AAL.L1.004.04"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.005.06",
+     "AAL.L1.004.04"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L2.005.06",
+     "AAL.L1.004.04"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.005.06",
+     "AAL.L1.004.04"
+    ]
+   }
+  },
+  "candle.sell": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.871",
+     "AAL.L4.014.09"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.871",
+     "AAL.L4.014.09"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.871",
+     "AAL.L4.014.09"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.871",
+     "AAL.L4.014.09"
+    ]
+   }
+  },
+  "method.auction": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1998128052891717902",
+     "MSG.4505"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1998128052891717902",
+     "MSG.4505"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1998128052891717902",
+     "MSG.4505"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1998128052891717902",
+     "MSG.4505"
+    ]
+   }
+  },
+  "method.confluence": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.5661",
+     "MSG.8369"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.5661",
+     "MSG.8369"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.5661",
+     "MSG.8369"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.5661",
+     "MSG.8369"
+    ]
+   }
+  },
+  "method.entry": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L3.010.01",
+     "AAL.L3D.012.01"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L3.010.01",
+     "AAL.L3D.012.01"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L3.010.01",
+     "AAL.L3D.012.01"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L3.010.01",
+     "AAL.L3D.012.01"
+    ]
+   }
+  },
+  "method.gap_shape": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.3260",
+     "MSG.4872"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.3260",
+     "MSG.4993"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "method.management": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.24328",
+     "TW.1871247604136468975"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.24328"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.24328",
+     "TW.1871247604136468975"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.24328"
+    ]
+   }
+  },
+  "method.news_gap": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.7314",
+     "AAL.L3D.013.05"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.7314",
+     "AAL.L3D.013.05"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "method.stop": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.2137",
+     "TW.1864002240928690582"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.2137"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.2137",
+     "TW.1864002240928690582"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.2137"
+    ]
+   }
+  },
+  "method.stop5": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.3768",
+     "MSG.380"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.3768",
+     "MSG.380"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "method.threshold": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1909137167751721323",
+     "TW.2040696041503129827"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1909137167751721323",
+     "TW.2040696041503129827"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.above_sell": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1954804727482335448",
+     "TW.2038526234657767802"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1954804727482335448",
+     "TW.2038526234657767802"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1954804727482335448",
+     "TW.2038526234657767802"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1954804727482335448",
+     "TW.2038526234657767802"
+    ]
+   }
+  },
+  "pattern.below_buy": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.1607",
+     "MSG.25548"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.1607",
+     "MSG.4033"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.broken_buy": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.2495",
+     "AAL.L3.010.05"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L3.010.05",
+     "AAL.L3D.012.05"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.div_bear": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L2.006.04",
+     "AAL.L2D.009.00"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.04",
+     "AAL.L2D.009.00"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L2.006.04",
+     "AAL.L2D.009.00"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.04",
+     "AAL.L2D.009.00"
+    ]
+   }
+  },
+  "pattern.div_bull": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L3.011.10",
+     "AAL.L2.006.04"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L3.011.10"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L3.011.10",
+     "AAL.L2.006.04"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L3.011.10"
+    ]
+   }
+  },
+  "pattern.doji_bear": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.5666",
+     "MSG.5660"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.5666",
+     "MSG.5660"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.doji_bull": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.1406",
+     "TW.2008829502634569789"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.1406",
+     "TW.2008829502634569789"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.engulf_bear": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.21766",
+     "MSG.21779"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.21766",
+     "MSG.21779"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.engulf_bull": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1907691255800160430",
+     "TW.1909878259359039797"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1907691255800160430",
+     "TW.1909878259359039797"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.failed_bear": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.3871",
+     "MSG.21779"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.21779",
+     "MSG.3871"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "pattern.fakey": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.1662",
+     "MSG.2214"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.1662",
+     "MSG.2214"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.1662",
+     "MSG.2214"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.1662",
+     "MSG.2214"
+    ]
+   }
+  },
+  "pattern.false_break": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.2078583647477653666",
+     "MSG.3710"
+    ],
+    "with_rule_arabic_term": [
+     "TW.2078583647477653666",
+     "MSG.3710"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.2078583647477653666",
+     "MSG.3710"
+    ],
+    "with_rule_arabic_term": [
+     "TW.2078583647477653666",
+     "MSG.3710"
+    ]
+   }
+  },
+  "pattern.false_breakout": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L2.006.03",
+     "MSG.3710"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.03"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L2.006.03",
+     "AAL.L2.006.02"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.03",
+     "AAL.L2.006.02"
+    ]
+   }
+  },
+  "pattern.inside": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.7914",
+     "TW.2003502519125999995"
+    ],
+    "with_rule_arabic_term": [
+     "TW.2003502519125999995"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.7914",
+     "TW.2003502519125999995"
+    ],
+    "with_rule_arabic_term": [
+     "TW.2003502519125999995"
+    ]
+   }
+  },
+  "pattern.pin": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L3.011.03",
+     "MSG.8363"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L3.011.03"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L3.011.03",
+     "AAL.L3.011.04"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L3.011.03",
+     "AAL.L3.011.04"
+    ]
+   }
+  },
+  "pattern.shooting": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.3921",
+     "TW.1932708142107791758"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.3921",
+     "TW.1932708142107791758"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.3921",
+     "TW.1932708142107791758"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.3921",
+     "TW.1932708142107791758"
+    ]
+   }
+  },
+  "scanner.workflow": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.3573",
+     "MSG.5177"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.3573",
+     "MSG.5177"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.3573",
+     "MSG.5177"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.3573",
+     "MSG.5177"
+    ]
+   }
+  },
+  "volume.above": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.2859",
+     "TW.1977998797210042500"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1977998797210042500"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1830913997450698755",
+     "MSG.2859"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "volume.below": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.2350",
+     "MSG.2411"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.25548",
+     "AAL.L2.005.06"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.25548",
+     "AAL.L2.005.06"
+    ]
+   }
+  },
+  "volume.cause": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L4.014.08",
+     "MSG.3065"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L4.014.08",
+     "MSG.3065"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L4.014.08",
+     "AAL.L4.015.02"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L4.014.08",
+     "AAL.L4.015.02"
+    ]
+   }
+  },
+  "volume.definition": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L4.014.02",
+     "AAL.L4.014.03"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L4.014.03"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.2072579116994343291",
+     "AAL.L4.014.02"
+    ],
+    "with_rule_arabic_term": [
+     "TW.2072579116994343291"
+    ]
+   }
+  },
+  "volume.high": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L4.014.03",
+     "MSG.25123"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L4.014.11",
+     "TW.1793197931077472565"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L4.014.11",
+     "TW.1793197931077472565"
+    ]
+   }
+  },
+  "volume.range": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1916803389742014835",
+     "TW.1765419022839877967"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1916803389742014835",
+     "TW.2122273573427703940"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "zone.broken_high": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.968",
+     "MSG.14484"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.968",
+     "MSG.14484"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.968",
+     "MSG.14484"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.968",
+     "MSG.14484"
+    ]
+   }
+  },
+  "zone.broken_low": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.1472",
+     "MSG.1486"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.1472"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.1472",
+     "AAL.L2.005.08"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.1472",
+     "AAL.L2.005.08"
+    ]
+   }
+  },
+  "zone.buyer": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L2.006.01",
+     "MSG.461"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.01",
+     "MSG.461"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L2.006.01",
+     "MSG.461"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.01",
+     "MSG.461"
+    ]
+   }
+  },
+  "zone.current": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.1362",
+     "MSG.2402"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.1362",
+     "MSG.2402"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.1362",
+     "MSG.2402"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.1362",
+     "MSG.2402"
+    ]
+   }
+  },
+  "zone.downtrend": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ]
+   }
+  },
+  "zone.fib": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.3234",
+     "TW.1792275995824681384"
+    ],
+    "with_rule_arabic_term": []
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.3234",
+     "TW.1792272006462787872"
+    ],
+    "with_rule_arabic_term": []
+   }
+  },
+  "zone.opposite": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.924",
+     "MSG.754"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.924",
+     "MSG.754"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.924",
+     "MSG.754"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.924",
+     "MSG.754"
+    ]
+   }
+  },
+  "zone.prior_high": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L2.006.04",
+     "AAL.L4.015.02"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.04",
+     "AAL.L4.015.02"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L4.015.02",
+     "TW.1957122162734571797"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L4.015.02",
+     "TW.1957122162734571797"
+    ]
+   }
+  },
+  "zone.prior_low": {
+   "scope": "OUTSIDE_V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "MSG.2325",
+     "AAL.L1.004.01"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.2325",
+     "AAL.L1.004.01"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "MSG.20463",
+     "MSG.2325"
+    ],
+    "with_rule_arabic_term": [
+     "MSG.20463",
+     "MSG.2325"
+    ]
+   }
+  },
+  "zone.seller": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "AAL.L2.006.01",
+     "AAL.L2D.008.00"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.01",
+     "AAL.L2D.008.00"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "AAL.L2.006.01",
+     "AAL.L2D.008.00"
+    ],
+    "with_rule_arabic_term": [
+     "AAL.L2.006.01",
+     "AAL.L2D.008.00"
+    ]
+   }
+  },
+  "zone.uptrend": {
+   "scope": "V1_ENTRY",
+   "in_expansions": true,
+   "registry_question": {
+    "verbatim_units": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ]
+   },
+   "first_arabic_term": {
+    "verbatim_units": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ],
+    "with_rule_arabic_term": [
+     "TW.1985761257639514403",
+     "TW.1928036426009981208"
+    ]
+   }
+  }
+ }
+}
