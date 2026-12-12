@@ -1,0 +1,115 @@
+{
+ "schema": "tl-ka-001.request_audit.v1",
+ "run": "ATIE-001-LIVE-001",
+ "model_calls": 77,
+ "knowledge_searches": 3,
+ "searches": [
+  {
+   "tick": "2026-11-25T10:30:00-05:00",
+   "request": {
+    "tool": "knowledge",
+    "op": "search",
+    "query": "seller zone origin candle drop from high, structure daily downtrend"
+   },
+   "units_served": [
+    {
+     "unit_id": "cvr:L251",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L89",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L110",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L241",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L113",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    }
+   ]
+  },
+  {
+   "tick": "2026-12-01T14:30:00-05:00",
+   "request": {
+    "tool": "knowledge",
+    "op": "search",
+    "query": "fakey mother high broken high buyer zone retest"
+   },
+   "units_served": [
+    {
+     "unit_id": "REG.zone.broken_high",
+     "authority": "AA_DERIVED",
+     "source": "course_rule_registry_v08"
+    },
+    {
+     "unit_id": "cvr:L193",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L91",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L113",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "REG.zone.buyer",
+     "authority": "AA_DERIVED",
+     "source": "course_rule_registry_v08"
+    }
+   ]
+  },
+  {
+   "tick": "2026-12-02T12:30:00-05:00",
+   "request": {
+    "tool": "knowledge",
+    "op": "search",
+    "query": "fakey mother candle close above high stop at low two R target seller"
+   },
+   "units_served": [
+    {
+     "unit_id": "cvr:L193",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L198",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L161",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L170",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    },
+    {
+     "unit_id": "cvr:L241",
+     "authority": "AA_DERIVED",
+     "source": "cvr"
+    }
+   ]
+  }
+ ],
+ "aa_original_units_served_in_whole_run": 0,
+ "finding": "every unit the agent received was an AA_DERIVED project compilation (cvr) or registry paraphrase; none was his verbatim text. Exact text of each served unit equalled the library unit (no truncation)."
+}

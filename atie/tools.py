@@ -32,6 +32,23 @@ def suggested_limit(r: Dict[str, Any], tokens: int, cap: int) -> int:
     return max(1, int(cur * cap * 0.8 / max(tokens, 1)))
 
 
+_CANDIDATES: Dict[Any, Dict[str, Any]] = {}
+
+
+def his_words_candidates(library, rule_id: str, k: int = 2, preview: int = 110) -> List[Dict[str, Any]]:
+    """Up to k of Abu Abdullah's own verbatim units that the library's bilingual terms for this rule retrieve. A retrieval result, NOT a verified
+    statement that the passage supports the rule: the agent fetches the unit and judges. Only AA_ORIGINAL units are offered."""
+    from core.knowledge_library import AA_ORIGINAL
+    key = (id(library), rule_id)
+    if key not in _CANDIDATES:
+        try:
+            hits = library.search(" ".join(library.expansions.get(rule_id, [])[:3]) or rule_id, k=k, authorities=(AA_ORIGINAL,), concept_ids=[rule_id])
+            _CANDIDATES[key] = [{"unit_id": i, "preview": library.units[i]["text"][:preview]} for i, _ in hits]
+        except Exception:
+            _CANDIDATES[key] = []
+    return _CANDIDATES[key]
+
+
 class ToolHost:
     def __init__(self, data, library, journal, portfolio_view, cfg, cutoff_ms: int, episode: Episode):
         self.data, self.cfg, self.cutoff, self.ep = data, cfg, int(cutoff_ms), episode
@@ -62,7 +79,8 @@ class ToolHost:
         if tool == "rules":
             from atie.contract import MANDATORY_FOR_ENTER, RULE_ROLE_REGISTRY
             rows = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "passes_enter_with": v.get("passing_status_for_enter"),
-                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER, "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": [rid]}, "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
+                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER, "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": [rid]},
+                     "his_words_retrieval_candidates_unreviewed": his_words_candidates(self.kt.lib, rid) if self.kt is not None else [], "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
                     for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if v.get("scope") == "V1_ENTRY"]
             return {"ok": True, "rules": rows, "other_ids": "any other registry id may be assessed as an OBSERVATION"}
         if tool == "portfolio":

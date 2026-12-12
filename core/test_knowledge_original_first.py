@@ -74,3 +74,16 @@ class RealLibrary(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Scorer(unittest.TestCase):
+    def test_recall_scorer_is_deterministic_and_checks_all_gold_units(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        import ka_build_tests as T
+        lib = mini()
+        items = [{"item_id": "a", "question_ar": "الفيكي باترن", "gold_unit_ids": ["O1"], "rule_ids": ["pattern.fakey"]},
+                 {"item_id": "b", "question_ar": "الفيكي باترن", "gold_unit_ids": ["O1", "O2"]}]
+        r = T.score_recall_items(lib, items)
+        self.assertEqual([x["passed"] for x in r], [True, False])
+        self.assertEqual(r[1]["missing"], ["O2"])

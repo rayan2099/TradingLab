@@ -1,0 +1,907 @@
+{
+ "schema": "tl-ka-001.tests_prepared.v1",
+ "no_model_call_made": true,
+ "retrieval_recall_measured_now": {
+  "definition": "share of (rule, query form) searches that return at least one AA_ORIGINAL unit in the answer",
+  "summary": {
+   "original_units_old_search": {
+    "all": [
+     0.4434,
+     106
+    ],
+    "V1_ENTRY": [
+     0.3333,
+     36
+    ]
+   },
+   "original_units_new_search": {
+    "all": [
+     0.9057,
+     106
+    ],
+    "V1_ENTRY": [
+     0.8611,
+     36
+    ]
+   },
+   "original_units_new_search_with_rule_id": {
+    "all": [
+     1.0,
+     106
+    ],
+    "V1_ENTRY": [
+     1.0,
+     36
+    ]
+   }
+  },
+  "rows": [
+   {
+    "rule_id": "candle.gap_down_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.gap_down_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.gap_up_sell",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.gap_up_sell",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.prominent_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.prominent_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.sell",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "candle.sell",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.auction",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.auction",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.confluence",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.confluence",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.entry",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.entry",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.entry",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.gap_shape",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.gap_shape",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.management",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.management",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.news_gap",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.news_gap",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.stop",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.stop",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.stop",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.stop5",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.stop5",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.threshold",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "method.threshold",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.above_sell",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.above_sell",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.below_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.below_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.broken_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.broken_buy",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.div_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.div_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.div_bull",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.div_bull",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.doji_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.doji_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.doji_bull",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.doji_bull",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.engulf_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.engulf_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.engulf_bull",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.engulf_bull",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.failed_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.failed_bear",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 2,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.fakey",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.fakey",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.fakey",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.false_break",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.false_break",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.false_breakout",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.false_breakout",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.inside",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.inside",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.pin",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.pin",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.shooting",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "pattern.shooting",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "scanner.workflow",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "scanner.workflow",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.above",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.above",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.below",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.below",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.below",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.cause",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.cause",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.definition",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.definition",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.definition",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.high",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.high",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.range",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "volume.range",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 3,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.broken_high",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.broken_high",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.broken_high",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.broken_low",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.broken_low",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.buyer",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.buyer",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.buyer",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.current",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.current",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.downtrend",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.downtrend",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.downtrend",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.fib",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.fib",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.opposite",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.opposite",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.opposite",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.prior_high",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.prior_high",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.prior_high",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.prior_low",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.prior_low",
+    "scope": "OUTSIDE_V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.seller",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.seller",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.seller",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 5,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.uptrend",
+    "scope": "V1_ENTRY",
+    "query_form": "english_question",
+    "original_units_old_search": 0,
+    "original_units_new_search": 0,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.uptrend",
+    "scope": "V1_ENTRY",
+    "query_form": "english_id_words",
+    "original_units_old_search": 0,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   },
+   {
+    "rule_id": "zone.uptrend",
+    "scope": "V1_ENTRY",
+    "query_form": "arabic_term",
+    "original_units_old_search": 4,
+    "original_units_new_search": 3,
+    "original_units_new_search_with_rule_id": 3
+   }
+  ]
+ },
+ "item_schema": {
+  "item_id": "str",
+  "kind": "recall|understanding|application",
+  "question_ar": "str, written by an independent author",
+  "author": "must not be the agent under test",
+  "gold_unit_ids": "ids of the verbatim units that answer it (recall items), checked by retrieval",
+  "gold_answer_ar": "the teacher's answer, with source unit id (understanding items)",
+  "rubric": "what a correct answer must contain and must not contain (understanding, application)",
+  "status": "AUTHORED|REVIEWED"
+ },
+ "items_authored": 0,
+ "authoring_status": "NO independent items exist. Auto-generated cloze items were tried and dropped: spoken text gives 1 usable item in the lessons, and a cloze tests memory of wording, not understanding.",
+ "understanding": {
+  "status": "BLOCKED: no independent gold. The owner adjudication file is PENDING_OWNER_OR_TEACHER_ADJUDICATION. Needs an independent author who is not this agent, or owner-approved questions with the teacher's answers."
+ },
+ "application": {
+  "status": "BLOCKED for new items; ATIE-002A on unseen data is the application test. Protected benchmark cases (B001-B003, eval_set_v1) are never used here."
+ }
+}
