@@ -34,7 +34,7 @@ B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS 
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
 pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2026-12-01T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
-Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage.
+Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on evidence you cite, the host never moves it; the seller-zone clearance judgement stays separate and yours).
 ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
 Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA."""
 
@@ -239,6 +239,11 @@ class Examination:
         reasons = self.guard.refuse_reasons(self.account, sym, e["entry"], e["stop"], self.pending_entries, self.prices)
         if e["target"] <= e["entry"]:
             reasons.append("target must be above entry")
+        elif 0 < e["stop"] < e["entry"]:
+            gross = (e["target"] - e["entry"]) / (e["entry"] - e["stop"])                  # OWNER_ECONOMIC_POLICY, prices only, costs not subtracted
+            if gross < self.cfg.portfolio.min_gross_rr - 1e-12:
+                self.stats["rejected_min_gross_rr"] += 1
+                reasons.append(f"OWNER_ECONOMIC_POLICY: gross reward-to-risk {gross:.3f} is below the {self.cfg.portfolio.min_gross_rr}R minimum (target-entry)/(entry-stop); the target was not moved by the host")
         if reasons:
             return self.refuse(t, sym, reasons)
         pt = e.get("pretrade")
@@ -260,6 +265,9 @@ class Examination:
         sz = pt.get("seller_zone") if isinstance(pt.get("seller_zone"), dict) else {}
         rr = reward_to_risk(float(e["entry"]), float(e["stop"]), float(e["target"]), eq, self.cfg.portfolio.costs, self.cfg.portfolio.risk_per_trade, sz.get("lo"))
         self.pending_entries[sym]["rr"] = rr
+        hist_hi = max([b["h"] for b in bars15] or [0.0])
+        rr["target_vs_visible_history"] = {"highest_high_in_15m_history_held": hist_hi, "target_above_every_held_high": float(e["target"]) > hist_hi,
+                                           "note": "fact only: the target needs methodological and market evidence in target_rationale_ar; the host does not move it or judge it"}
         self.stats["entries_accepted"] += 1
         self.journal.append("entry_queued", {"tick": iso_et(t), "symbol": sym, "entry": e["entry"], "stop": e["stop"], "target": e["target"], "sha256": review.sha256, "warnings": warn, "rr": rr})
 

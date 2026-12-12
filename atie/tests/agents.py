@@ -66,7 +66,7 @@ class EnterOnce:
             entry = round(tick_bar["c"], 2)
             refs = [{"unit_id": "cvr:L1", "span": [0, 10], "claim": "zone"}] + ([{"unit_id": "not:delivered"}] if self.bad_unit else [])
             self.entered = True
-            return json.dumps({**base, "entries": [{"symbol": self.symbol, "entry": entry, "stop": round(entry * 0.99, 2), "target": round(entry * 1.02, 2), "hypothesis": "h",
+            return json.dumps({**base, "entries": [{"symbol": self.symbol, "entry": entry, "stop": round(entry * 0.99, 2), "target": round(entry + 2.5 * (entry - round(entry * 0.99, 2)), 2), "hypothesis": "h",
                                                      "evidence_ids": ids, "knowledge_refs": refs, "rule_assessments": ASSESS, "pretrade": pt}]})
         if self.exit_tick and self.tick == self.exit_tick and pos:
             return json.dumps({**base, "manage": [{"position_id": pos[0]["position_id"], "action": "EXIT", "reason": "plan"}]})
@@ -108,5 +108,5 @@ class BreakoutStub:
         pt["zone"].update({"lo": round(low * 0.99, 2), "hi": round(low, 2)})
         pt["trigger"].update({"at": t_iso_bar, "level": round(max(x["h"] for x in self.data.closed_15m(s, b["end"])[-13:-1]), 2), "candles": [t_iso_bar], "pattern_low": stop})
         self.entries += 1
-        return json.dumps({**base, "focus": [s], "entries": [{"symbol": s, "entry": entry, "stop": stop, "target": round(entry + 2 * (entry - stop), 2), "hypothesis": "breakout stub",
+        return json.dumps({**base, "focus": [s], "entries": [{"symbol": s, "entry": entry, "stop": stop, "target": round(entry + 2.05 * (entry - stop), 2), "hypothesis": "breakout stub",
                                                                  "evidence_ids": CANDLE_ID.findall(last)[:2], "rule_assessments": ASSESS, "pretrade": pt}]})

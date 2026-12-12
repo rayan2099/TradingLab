@@ -10,6 +10,7 @@ from typing import Dict, Optional
 # (research/RULE_CONFLICTS.md #2, core/rule_roles.py method.stop, V1 protocol). ATIE enforces the STRICTER 3%; 5% stays only as the outer PTDP gate.
 APPROVED = {"risk_per_trade": 0.01, "hard_drawdown": 0.05, "max_stop_pct": 0.03, "repository_stop_ceiling_pct": 0.05, "max_open_positions": 3, "leverage": 1.0}   # RISK_POLICY.md; V1 protocol (3 positions)
 USD_PER_SAR = 1 / 3.75
+OWNER_MIN_GROSS_RR = 2.0          # OWNER_ECONOMIC_POLICY; kept separate from the seller-clearance restriction (zone.seller, agent-judged)
 
 
 @dataclass
@@ -23,6 +24,7 @@ class PortfolioConfig:
     max_gross_exposure_pct: float = 1.0                            # no leverage: cash limited (approved 1x)
     daily_loss_limit_pct: float = 0.03                             # (E) emergency stop for the session day; tighten-only
     long_only: bool = True
+    min_gross_rr: float = 2.0                                      # OWNER_ECONOMIC_POLICY (owner 2026-12-12): mechanical minimum gross R = (target-entry)/(entry-stop); NOT a teacher-derived rule; tighten-only
     costs: Dict[str, float] = field(default_factory=lambda: {"commission_pct": 0.0005, "commission_min": 0.02, "commission_max": None, "slippage_pct": 0.001})  # (E) per side; forward-protocol style
     fill_rule: str = "next_bar_open"                               # decision on closed bars, fill at the next 15m bar open; gaps fill at the open
 
@@ -69,6 +71,7 @@ def validate_config(c: ATIEConfig) -> None:
     if p.max_open_positions > APPROVED["max_open_positions"]: errs.append("max_open_positions above 3")
     if p.max_gross_exposure_pct > APPROVED["leverage"]: errs.append("gross exposure above 1x (no leverage)")
     if not p.long_only: errs.append("shorting is not approved")
+    if p.min_gross_rr < OWNER_MIN_GROSS_RR: errs.append(f"min_gross_rr below the owner economic policy {OWNER_MIN_GROSS_RR}R")
     if p.max_total_open_risk_pct > APPROVED["max_open_positions"] * APPROVED["risk_per_trade"] + 1e-12: errs.append("total open risk above the approved 3 x 1%")
     if p.fill_rule != "next_bar_open": errs.append("only next_bar_open fills are realistic here")
     if c.context.provider_token_safety < 1.0: errs.append("provider_token_safety must be >= 1")
