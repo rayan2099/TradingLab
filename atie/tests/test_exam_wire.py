@@ -373,6 +373,19 @@ class Candidate(Base):
         self.assertTrue(any(x["kind"] == "citation_mismatch" and x["unknown"] == ["daily:NOT_SHOWN"] for x in j))
         self.assertTrue(any(x["kind"] == "candidate_field_ignored" and "policy_verdict" in x["fields"] for x in j))
 
+    def test_arithmetic_audit_logs_mismatching_r_figures_without_changing_the_response(self):
+        d = EX / "DUMMY_002"
+        class M:
+            name = "m"
+            def complete(self, m, n):
+                return Completion('{"response":{"observations":"x","entry":17,"stop":13,"objective":19,"gross_R":3.0,"room_R":0.25}}', None)
+        s, _ = self.session("DUMMY_002", model=M())
+        s.open((d / "routing.json").read_bytes(), (d / "1-item.json").read_bytes())
+        j = [json.loads(l) for l in (s.store.dir / "journal.jsonl").read_text().splitlines()]
+        a = [x for x in j if x["kind"] == "arithmetic_audit"][0]["rows"]
+        self.assertEqual([(r["field"], r["match"]) for r in a], [("gross_R", False), ("room_R", True)])        # (19-17)/(17-13)=0.5, stated 3.0; room (18-17)/4=0.25
+        self.assertIn(b'"gross_R":3.0', s.method_response)
+
     def test_strict_parsing_rejects_bom_trailing_newline_duplicates_nonfinite_and_lone_surrogates(self):
         for raw in (b"\xef\xbb\xbf{}", b"{}\n", b'{"a":1,"a":2}', b'{"a":NaN}', b'{"a":"\\ud800"}'):
             with self.assertRaises(W.WireError):

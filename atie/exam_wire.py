@@ -215,6 +215,13 @@ class AliasStore:
     def now(self, events: bool = False) -> str:
         return (self.event_clock if events else self.clock)().strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    def _fsync_dir(self) -> None:
+        fd = os.open(self.dir, os.O_RDONLY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+
     def write_once(self, name: str, data: bytes) -> bool:
         """Atomic create-if-absent with fsync. Returns False if the record already exists (the caller compares bytes)."""
         p = self.dir / name
@@ -226,6 +233,7 @@ class AliasStore:
             fh.write(data)
             fh.flush()
             os.fsync(fh.fileno())
+        self._fsync_dir()
         return True
 
     def read(self, name: str) -> Optional[bytes]:
@@ -239,6 +247,7 @@ class AliasStore:
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, self.dir / "state.json")
+        self._fsync_dir()
 
     def state(self) -> Optional[Dict[str, Any]]:
         b = self.read("state.json")
@@ -570,6 +579,7 @@ class AdapterSession:
                 self.store.journal("knowledge_refs_audit", resolved=len(cites_k), problems=problems)
             except WireError as ex:
                 self.store.journal("knowledge_refs_invalid", why=ex.why)
+        self._arithmetic_audit(json.loads(resp))
         if self._state() != "METHOD":
             raise WireError("STATE", "not in METHOD")
         ev = self.store.evidence_bytes()
@@ -582,6 +592,21 @@ class AdapterSession:
         self._set("AWAITING_ACK", method_digest=sha(resp), evidence_log_digest=sha(ev))
         self.store.journal("method_submitted", method_digest=sha(resp), evidence_log_digest=sha(ev))
         return env
+
+    def _arithmetic_audit(self, r: Dict[str, Any]) -> None:
+        """Numerical verification that needs no market tool: the candidate's own R figures against its own entry, stop and objective (and the item's seller figure for block-B layout one). Audit only: the response is never changed."""
+        num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool)
+        rows = []
+        e, st, ob = r.get("entry"), r.get("stop"), r.get("objective")
+        if all(num(x) for x in (e, st, ob)) and e != st:
+            gross = (ob - e) / (e - st)
+            rows.append({"field": "gross_R", "stated": r.get("gross_R"), "computed": round(gross, 6), "match": num(r.get("gross_R")) and abs(r["gross_R"] - gross) <= 0.01})
+            seller = (self.item.get("evidence") or {}).get("nearest_credible_seller_lower") if isinstance(self.item, dict) else None
+            if num(seller) and num(r.get("room_R")):
+                room = (seller - e) / (e - st)
+                rows.append({"field": "room_R", "stated": r["room_R"], "computed": round(room, 6), "match": abs(r["room_R"] - room) <= 0.01})
+        if rows:
+            self.store.journal("arithmetic_audit", rows=rows, note="host arithmetic on the candidate's own numbers; the response is unchanged")
 
     # ------------------------------------------------------------ LOCKED
     def on_method_ack(self, ack_bytes: bytes) -> Optional[bytes]:
