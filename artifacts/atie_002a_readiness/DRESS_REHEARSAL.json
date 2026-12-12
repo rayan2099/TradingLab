@@ -1,6 +1,6 @@
 {
  "schema": "atie_002a_dress_rehearsal.v1",
- "integrated_commit": "574ed4cd3bf2406688b3f47f27819df04c7af949",
+ "integrated_commit": "6ac7d3d632e66a5d76b11f15838d8d8ba6288d7d",
  "client": "injected offline fake: no network, no key, USD 0.00",
  "return_code": 0,
  "auth_id_used": "ATIE-002A-REHEARSAL-OFFLINE (never the real id)",
@@ -33,24 +33,23 @@
   "cap_authorized": 3.0,
   "ledger_cap_used": 2.985785,
   "max_requests": 220,
-  "committed_usd": 0.2040717,
+  "committed_usd": 0.2348877,
   "reserved_usd_at_end": 0.0,
-  "requests_committed": 74,
-  "fake_calls": 74
+  "requests_committed": 84,
+  "fake_calls": 84
  },
  "run": {
   "ticks": 27,
   "stats": {
-   "tool_requests": 111,
-   "focus_symbols": 37,
+   "tool_requests": 126,
+   "focus_symbols": 42,
    "entries_proposed": 1,
    "entries_accepted": 1,
-   "model_calls": 74,
+   "model_calls": 84,
    "fills": 1,
-   "wake_deferred_min_wake_gap": 32,
-   "wakes": 10,
-   "wake_deferred_max_wakes_per_day": 13,
-   "wake_blocked_budget": 24
+   "wake_deferred_min_wake_gap": 35,
+   "wakes": 15,
+   "wake_deferred_max_wakes_per_day": 29
   },
   "halt_reason": null,
   "journal_ok": true,
@@ -58,13 +57,12 @@
  },
  "journal_kinds": {
   "start": 1,
-  "decision": 37,
+  "decision": 42,
   "ptdp_review": 1,
   "entry_queued": 1,
   "tick": 27,
   "fill": 1,
-  "wake": 10,
-  "wake_skipped": 24,
+  "wake": 15,
   "outcome": 1,
   "monitor_report": 1,
   "end": 1
@@ -75,7 +73,7 @@
   "arabic_aa_original_units": 7,
   "text_equals_library": true
  },
- "event_items_in_requests": 564,
+ "event_items_in_requests": 644,
  "isolation": {
   "banned_markers_found_in_any_request": [],
   "library_source_families": [
@@ -109,7 +107,7 @@
  },
  "entry_attempted": true,
  "calendar_and_cutoff": {
-  "candle_ids_checked_in_requests": 5918,
+  "candle_ids_checked_in_requests": 7090,
   "violations": {
    "15m_candle_not_closed_at_cutoff": 0,
    "60m_candle_not_closed_at_cutoff": 0,
@@ -117,7 +115,7 @@
   },
   "decision_times_at_or_after_the_close_or_after_12:45_on_the_early_close_day": [],
   "scheduled_ticks": 27,
-  "wakes": 10,
+  "wakes": 15,
   "session_dates": [
    "2026-11-25",
    "2026-11-27",
