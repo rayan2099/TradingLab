@@ -1,0 +1,17 @@
+[
+ {
+  "tick": "2026-11-25T10:30:00-05:00",
+  "symbol": "AMZN",
+  "unit_id": "MSG.968",
+  "authority": "AA_ORIGINAL",
+  "source": "telegram_aa",
+  "span": [
+   0,
+   40
+  ],
+  "passage": "ممتاز القمة المخترقة نحدد اعلاها وادناها",
+  "claim": "x",
+  "mechanical_validity": "VALID_DELIVERED_UNIT",
+  "semantic_support": "UNREVIEWED"
+ }
+]

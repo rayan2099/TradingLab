@@ -1,0 +1,99 @@
+{
+ "schema": "atie.results.v1",
+ "label": "LIVE_MODEL_DEVELOPMENT_SMOKE_TEST",
+ "run_class": "DEVELOPMENT_SMOKE_TEST",
+ "model": "offline-fake",
+ "window": [
+  "2026-11-25",
+  "2026-11-27",
+  "2026-11-30",
+  "2026-12-01",
+  "2026-12-02"
+ ],
+ "loop": {
+  "ticks": 27,
+  "stats": {
+   "tool_requests": 126,
+   "focus_symbols": 42,
+   "entries_proposed": 1,
+   "entries_accepted": 1,
+   "model_calls": 84,
+   "fills": 1,
+   "wake_deferred_min_wake_gap": 35,
+   "wakes": 15,
+   "wake_deferred_max_wakes_per_day": 29
+  },
+  "halt_reason": null,
+  "account_halted": false,
+  "human_interventions": 0,
+  "journal_ok": true,
+  "ptdp_chain_ok": true
+ },
+ "performance": {
+  "trades": 1,
+  "meaningful": false,
+  "net_pnl_usd": 20.9477,
+  "net_return_pct": 7.8553,
+  "final_equity": 287.6177,
+  "max_drawdown_pct": 1.26,
+  "win_rate": 1.0,
+  "profit_factor": "inf",
+  "expectancy_usd": 20.9477,
+  "fees_usd": 0.2163,
+  "time_in_market_fraction": 0.9661,
+  "inference_cost_usd": 0.234888,
+  "net_after_inference_usd": 20.7128,
+  "halted": false,
+  "risk_adjusted": "NOT_REPORTED: fewer than 30 trades",
+  "gap_exits": 0,
+  "end_of_examination_exits": 1
+ },
+ "baselines": {
+  "cash": {
+   "return_pct": 0.0
+  },
+  "buy_and_hold": {
+   "name": "equal_weight_buy_and_hold",
+   "return_pct": 5.2643,
+   "symbols": 6,
+   "note": "fully invested, no risk limit: a different risk profile"
+  },
+  "random_matched": {
+   "name": "random_matched_entries",
+   "samples": 200,
+   "trades_matched": 1,
+   "mean_pnl_usd": 1.853,
+   "p05": -2.9499,
+   "p50": -0.4322,
+   "p95": 17.637,
+   "seed": 7
+  }
+ },
+ "autonomy": {
+  "human_interventions": 0,
+  "ticks": 27,
+  "ticks_with_investigation": 27,
+  "tool_requests": 126,
+  "independent_focus_symbols": 42,
+  "format_recoveries": 0,
+  "malformed_replies": 0,
+  "ticks_abstained_malformed": 0,
+  "model_halted": false,
+  "failures_handled_without_stopping": 0
+ },
+ "intelligence": {
+  "entries_proposed": 1,
+  "entries_accepted": 1,
+  "entries_refused": 0,
+  "citations_rendered": 1,
+  "citation_problems": 0,
+  "mechanical_citation_validity": "host-rendered from delivered units",
+  "semantic_support": "UNREVIEWED: exported for independent review (citations.json), never auto-scored",
+  "uncertainty_declared_ticks": 0,
+  "decision_consistency": "to be assessed by repeat runs; not measured in one run"
+ },
+ "verdict_rules": [
+  "Development smoke test on exposed data: no out-of-sample, generalization or profitability claim.",
+  "P&L is not the primary evaluation."
+ ]
+}

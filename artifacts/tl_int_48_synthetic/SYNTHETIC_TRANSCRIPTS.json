@@ -1,7 +1,7 @@
 {
  "schema": "tl_int_48.synthetic_integration.v1",
- "candidate_commit": "1344ec405ac260a4b6fa7f36dd13be467abd7e4b",
- "tracked_tree_clean": false,
+ "candidate_commit": "f405b4105058bc2e619b367d9a43b1030ae9cfdb",
+ "tracked_tree_clean": true,
  "describe": {
   "factory": "(root: 'Path', model, view: 'Optional[W.TeachingView]', expected_view_digest: 'Optional[str]', *, market_service, allowed_rule_ids: 'Sequence[str]' = (), schemas: 'Optional[W.Schemas]' = None, audit_channel=None, evidence_sync=None, view_digest_convention: 'str' = 'native_v1')",
   "open": "(*args: 'bytes') -> 'bytes'",
@@ -10,7 +10,7 @@
   "on_final_ack": "(final_bytes: 'bytes') -> 'Optional[bytes]'"
  },
  "run_budget": {
-  "ledger_path": "/var/folders/hg/mk4t3r6s4dz7z9p81hbn490h0000gn/T/tmpwoxrdid2/run_ledger.json",
+  "ledger_path": "/var/folders/hg/mk4t3r6s4dz7z9p81hbn490h0000gn/T/tmpf93b9j3a/run_ledger.json",
   "max_requests": 480,
   "usd_ceiling_proposed": 7.0,
   "ledger_cap_used": 6.985785,
@@ -51,26 +51,26 @@
     {
      "callback": "open",
      "in_sha256": "37680ebd7f83a64d2279582cf42eb7386bdca182ecf5fa9a3bf15334ed52e89c",
-     "out": "{\"alias\":\"DUMMY_000\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_000\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"4d4e026b6dbb6f6606b64f15ba89fd3b2532baa7634a188d9fb08d48709b6b07\"}",
-     "out_sha256": "8c0d325847303bf892eabdc72529390b231917c9c7f7fc263fc9e5fe2d3c673a"
+     "out": "{\"alias\":\"DUMMY_000\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_000\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"60e97dbb6548d1c20e0c4e7f95a7f637c5b6626bf9ba204e5880d03ea3752b63\"}",
+     "out_sha256": "596f1207289d8128bd59e2680cabc50e5296361d4a5ff58a3f20429e42e42243"
     },
     {
      "evidence_sync": {
-      "adapter_event_bytes_sha256": "4d4e026b6dbb6f6606b64f15ba89fd3b2532baa7634a188d9fb08d48709b6b07",
+      "adapter_event_bytes_sha256": "60e97dbb6548d1c20e0c4e7f95a7f637c5b6626bf9ba204e5880d03ea3752b63",
       "blobs": 1,
-      "host_returned_digest": "4d4e026b6dbb6f6606b64f15ba89fd3b2532baa7634a188d9fb08d48709b6b07",
+      "host_returned_digest": "60e97dbb6548d1c20e0c4e7f95a7f637c5b6626bf9ba204e5880d03ea3752b63",
       "events": [
-       "{\"alias\":\"DUMMY_000\",\"seq\":1,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"37680ebd7f83a64d2279582cf42eb7386bdca182ecf5fa9a3bf15334ed52e89c\"}"
+       "{\"alias\":\"DUMMY_000\",\"seq\":1,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"37680ebd7f83a64d2279582cf42eb7386bdca182ecf5fa9a3bf15334ed52e89c\"}"
       ]
      }
     },
     {
-     "host_lock_method": "{\"alias\":\"DUMMY_000\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"f750df5dfe66c3be9f1512e70e9de0dd196cbabdc00be345eeb40066629bba8e\",\"evidence_log_digest\":\"4d4e026b6dbb6f6606b64f15ba89fd3b2532baa7634a188d9fb08d48709b6b07\"}",
-     "ack_sha256": "d75a13eeaf5c401115307282beec7e1e5144284c08dd36aac9d564b5b3a56681"
+     "host_lock_method": "{\"alias\":\"DUMMY_000\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"f750df5dfe66c3be9f1512e70e9de0dd196cbabdc00be345eeb40066629bba8e\",\"evidence_log_digest\":\"60e97dbb6548d1c20e0c4e7f95a7f637c5b6626bf9ba204e5880d03ea3752b63\"}",
+     "ack_sha256": "c66885bcaf3465a70545bff5ac298c343338eb15e8acefe8cf5f08f26a399ffa"
     },
     {
      "callback": "on_method_ack",
-     "in_sha256": "d75a13eeaf5c401115307282beec7e1e5144284c08dd36aac9d564b5b3a56681",
+     "in_sha256": "c66885bcaf3465a70545bff5ac298c343338eb15e8acefe8cf5f08f26a399ffa",
      "out": null
     },
     {
@@ -93,7 +93,7 @@
    "final_state": "CLOSED",
    "method_digest": "f750df5dfe66c3be9f1512e70e9de0dd196cbabdc00be345eeb40066629bba8e",
    "comparison_digest": "8e23003317964400da8f1c90d3bf642e1c441e533fb3bcddc220daf2bb8b5171",
-   "evidence_log_digest": "4d4e026b6dbb6f6606b64f15ba89fd3b2532baa7634a188d9fb08d48709b6b07"
+   "evidence_log_digest": "60e97dbb6548d1c20e0c4e7f95a7f637c5b6626bf9ba204e5880d03ea3752b63"
   },
   "DUMMY_001": {
    "block": "A",
@@ -107,26 +107,26 @@
     {
      "callback": "open",
      "in_sha256": "f9aa644cda51d129015eddbd99639ca4ab5e2190e296d18d87a640322f8b11e4",
-     "out": "{\"alias\":\"DUMMY_001\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_001\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"11ecc1084958cd250a060d26d9d1a97a02fc39618452e777d370ee1dc8ffae8b\"}",
-     "out_sha256": "ba521c9b60d98859f37ba9d51eff9c2ee6e07566572dd13eb2144d5eb78b270b"
+     "out": "{\"alias\":\"DUMMY_001\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_001\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"8e3693e7c4f20dc01a29c0bc987fe4dead94474cbad7d3c4c8dadc37f0bad60d\"}",
+     "out_sha256": "7ad4e9a1702e4578fa7c9d69d61fb8bb83a6dfd95143633dd39f392942394f41"
     },
     {
      "evidence_sync": {
-      "adapter_event_bytes_sha256": "11ecc1084958cd250a060d26d9d1a97a02fc39618452e777d370ee1dc8ffae8b",
+      "adapter_event_bytes_sha256": "8e3693e7c4f20dc01a29c0bc987fe4dead94474cbad7d3c4c8dadc37f0bad60d",
       "blobs": 1,
-      "host_returned_digest": "11ecc1084958cd250a060d26d9d1a97a02fc39618452e777d370ee1dc8ffae8b",
+      "host_returned_digest": "8e3693e7c4f20dc01a29c0bc987fe4dead94474cbad7d3c4c8dadc37f0bad60d",
       "events": [
-       "{\"alias\":\"DUMMY_001\",\"seq\":1,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"f9aa644cda51d129015eddbd99639ca4ab5e2190e296d18d87a640322f8b11e4\"}"
+       "{\"alias\":\"DUMMY_001\",\"seq\":1,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"f9aa644cda51d129015eddbd99639ca4ab5e2190e296d18d87a640322f8b11e4\"}"
       ]
      }
     },
     {
-     "host_lock_method": "{\"alias\":\"DUMMY_001\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"36ec9fe67c585fb8ee958f8ee93cd30714265bd9d8f37435bb312b285c62b755\",\"evidence_log_digest\":\"11ecc1084958cd250a060d26d9d1a97a02fc39618452e777d370ee1dc8ffae8b\"}",
-     "ack_sha256": "ddec764e510283c9e7c31e364e97f4b0d5720a98f6e1964371915a1059a70e6c"
+     "host_lock_method": "{\"alias\":\"DUMMY_001\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"36ec9fe67c585fb8ee958f8ee93cd30714265bd9d8f37435bb312b285c62b755\",\"evidence_log_digest\":\"8e3693e7c4f20dc01a29c0bc987fe4dead94474cbad7d3c4c8dadc37f0bad60d\"}",
+     "ack_sha256": "3f1df2c2031d731e33e2d41332e2bd3e5649fa4a8b9592aed9220f1e6b49e343"
     },
     {
      "callback": "on_method_ack",
-     "in_sha256": "ddec764e510283c9e7c31e364e97f4b0d5720a98f6e1964371915a1059a70e6c",
+     "in_sha256": "3f1df2c2031d731e33e2d41332e2bd3e5649fa4a8b9592aed9220f1e6b49e343",
      "out": null
     },
     {
@@ -149,7 +149,7 @@
    "final_state": "CLOSED",
    "method_digest": "36ec9fe67c585fb8ee958f8ee93cd30714265bd9d8f37435bb312b285c62b755",
    "comparison_digest": "6111e69b8fcac876c4eaa31c21035b18a1ea5027bdbfe9ea0748d052e2345c9a",
-   "evidence_log_digest": "11ecc1084958cd250a060d26d9d1a97a02fc39618452e777d370ee1dc8ffae8b"
+   "evidence_log_digest": "8e3693e7c4f20dc01a29c0bc987fe4dead94474cbad7d3c4c8dadc37f0bad60d"
   },
   "DUMMY_002": {
    "block": "B",
@@ -163,28 +163,28 @@
     {
      "callback": "open",
      "in_sha256": "ec6ed43a8b463760cd54f075ad23a1411aaf0feccf75ca054fc1b03767b8dd88",
-     "out": "{\"alias\":\"DUMMY_002\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_002\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":\"TEST_COLOR\",\"missing_or_next\":null},\"evidence_log_digest\":\"8a94c960cdf266e97e3de2d9ea51a8feacfc0fab9b94ec6ccb2b247769fa6f9a\"}",
-     "out_sha256": "49eae97b64c7f6c90f717bdba5719dcc6a4d1f161fae4864a4c67b92d4f7dfa4"
+     "out": "{\"alias\":\"DUMMY_002\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_002\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":\"TEST_COLOR\",\"missing_or_next\":null},\"evidence_log_digest\":\"298328e9b3b0c5f90aec237b7af8f0b84b52f5bf805f9c20a439d0a7f976219b\"}",
+     "out_sha256": "0c241f8fc6bdd1109f08bcf7adff55b1594c1f75c9362aee0efd943c385be92c"
     },
     {
      "evidence_sync": {
-      "adapter_event_bytes_sha256": "8a94c960cdf266e97e3de2d9ea51a8feacfc0fab9b94ec6ccb2b247769fa6f9a",
+      "adapter_event_bytes_sha256": "298328e9b3b0c5f90aec237b7af8f0b84b52f5bf805f9c20a439d0a7f976219b",
       "blobs": 3,
-      "host_returned_digest": "8a94c960cdf266e97e3de2d9ea51a8feacfc0fab9b94ec6ccb2b247769fa6f9a",
+      "host_returned_digest": "298328e9b3b0c5f90aec237b7af8f0b84b52f5bf805f9c20a439d0a7f976219b",
       "events": [
-       "{\"alias\":\"DUMMY_002\",\"seq\":1,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"ec6ed43a8b463760cd54f075ad23a1411aaf0feccf75ca054fc1b03767b8dd88\"}",
-       "{\"alias\":\"DUMMY_002\",\"seq\":2,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"knowledge_request\",\"request_id\":\"k1\",\"payload_sha256\":\"a7c29a4cef7352ccc809eea1b284575045f8b92e9d5ce441efe1ba6a568312d4\"}",
-       "{\"alias\":\"DUMMY_002\",\"seq\":3,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"knowledge_result\",\"request_id\":\"k1\",\"payload_sha256\":\"e27a7a56acaf0205d6b19ae8c135d12804add42b0449bdb9fb1c175900e6b144\"}"
+       "{\"alias\":\"DUMMY_002\",\"seq\":1,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"ec6ed43a8b463760cd54f075ad23a1411aaf0feccf75ca054fc1b03767b8dd88\"}",
+       "{\"alias\":\"DUMMY_002\",\"seq\":2,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"knowledge_request\",\"request_id\":\"k1\",\"payload_sha256\":\"a7c29a4cef7352ccc809eea1b284575045f8b92e9d5ce441efe1ba6a568312d4\"}",
+       "{\"alias\":\"DUMMY_002\",\"seq\":3,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"knowledge_result\",\"request_id\":\"k1\",\"payload_sha256\":\"e27a7a56acaf0205d6b19ae8c135d12804add42b0449bdb9fb1c175900e6b144\"}"
       ]
      }
     },
     {
-     "host_lock_method": "{\"alias\":\"DUMMY_002\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"ebc0765b0a9dd45c48641517f6191ece2d19ffffa6db7955ee7058825a9088e6\",\"evidence_log_digest\":\"8a94c960cdf266e97e3de2d9ea51a8feacfc0fab9b94ec6ccb2b247769fa6f9a\"}",
-     "ack_sha256": "3d56609fbaddc2920bf17f86ddd0b99d7a0237e3483562c77fc33619345e2666"
+     "host_lock_method": "{\"alias\":\"DUMMY_002\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"ebc0765b0a9dd45c48641517f6191ece2d19ffffa6db7955ee7058825a9088e6\",\"evidence_log_digest\":\"298328e9b3b0c5f90aec237b7af8f0b84b52f5bf805f9c20a439d0a7f976219b\"}",
+     "ack_sha256": "b5fd5c09e97806c0d7a2590c893e8209510b50ca5968abf7bc3ffe95cf61c005"
     },
     {
      "callback": "on_method_ack",
-     "in_sha256": "3d56609fbaddc2920bf17f86ddd0b99d7a0237e3483562c77fc33619345e2666",
+     "in_sha256": "b5fd5c09e97806c0d7a2590c893e8209510b50ca5968abf7bc3ffe95cf61c005",
      "out": null
     },
     {
@@ -227,7 +227,7 @@
    "final_state": "CLOSED",
    "method_digest": "ebc0765b0a9dd45c48641517f6191ece2d19ffffa6db7955ee7058825a9088e6",
    "comparison_digest": "c15951c1574576723ce33444c6299eb93283eddf8cdda9f34a20c2b5a4272862",
-   "evidence_log_digest": "8a94c960cdf266e97e3de2d9ea51a8feacfc0fab9b94ec6ccb2b247769fa6f9a"
+   "evidence_log_digest": "298328e9b3b0c5f90aec237b7af8f0b84b52f5bf805f9c20a439d0a7f976219b"
   },
   "DUMMY_003": {
    "block": "B",
@@ -241,26 +241,26 @@
     {
      "callback": "open",
      "in_sha256": "74288a2892e64e585e0e0426b8add5e4520665b653a6265d199c6351ab93a5f6",
-     "out": "{\"alias\":\"DUMMY_003\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_003\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"91e56b0cc16f671769ed36491ee27a10a120aeab75f955f44802a91272bc369e\"}",
-     "out_sha256": "da62c74b6ad038d35cf3848b61ddd319c8bb761f13466293ed057458ab01d8e1"
+     "out": "{\"alias\":\"DUMMY_003\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_003\",\"requested_series\":[],\"row_citations\":[],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"0ceec8597843fd8e70e8b4e60f35b484b47dfa37d08c51a055cb32e1fbbf7b92\"}",
+     "out_sha256": "aaa6889490f31f1f4e6291f8a6aa1bebad0abfdd2ff6fc0b240240000f2e9850"
     },
     {
      "evidence_sync": {
-      "adapter_event_bytes_sha256": "91e56b0cc16f671769ed36491ee27a10a120aeab75f955f44802a91272bc369e",
+      "adapter_event_bytes_sha256": "0ceec8597843fd8e70e8b4e60f35b484b47dfa37d08c51a055cb32e1fbbf7b92",
       "blobs": 1,
-      "host_returned_digest": "91e56b0cc16f671769ed36491ee27a10a120aeab75f955f44802a91272bc369e",
+      "host_returned_digest": "0ceec8597843fd8e70e8b4e60f35b484b47dfa37d08c51a055cb32e1fbbf7b92",
       "events": [
-       "{\"alias\":\"DUMMY_003\",\"seq\":1,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"74288a2892e64e585e0e0426b8add5e4520665b653a6265d199c6351ab93a5f6\"}"
+       "{\"alias\":\"DUMMY_003\",\"seq\":1,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"74288a2892e64e585e0e0426b8add5e4520665b653a6265d199c6351ab93a5f6\"}"
       ]
      }
     },
     {
-     "host_lock_method": "{\"alias\":\"DUMMY_003\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"94758491b2633ef33458f33cd4893dd5a7387cd414102132a36ecbe6665bfd52\",\"evidence_log_digest\":\"91e56b0cc16f671769ed36491ee27a10a120aeab75f955f44802a91272bc369e\"}",
-     "ack_sha256": "b38fb01b4646e1aa37ce844e68a73912d3214c9d834cc03760019b8a16bf9ce7"
+     "host_lock_method": "{\"alias\":\"DUMMY_003\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"94758491b2633ef33458f33cd4893dd5a7387cd414102132a36ecbe6665bfd52\",\"evidence_log_digest\":\"0ceec8597843fd8e70e8b4e60f35b484b47dfa37d08c51a055cb32e1fbbf7b92\"}",
+     "ack_sha256": "7c25d87fbdfb55e7e7b917bef3193b6b506c50954a37952b180a223f7ab8f0a8"
     },
     {
      "callback": "on_method_ack",
-     "in_sha256": "b38fb01b4646e1aa37ce844e68a73912d3214c9d834cc03760019b8a16bf9ce7",
+     "in_sha256": "7c25d87fbdfb55e7e7b917bef3193b6b506c50954a37952b180a223f7ab8f0a8",
      "out": null
     },
     {
@@ -283,7 +283,7 @@
    "final_state": "CLOSED",
    "method_digest": "94758491b2633ef33458f33cd4893dd5a7387cd414102132a36ecbe6665bfd52",
    "comparison_digest": "f28c778b1736d360a30126ec6a006dd74ec1077bc86363deb78509659a89e69a",
-   "evidence_log_digest": "91e56b0cc16f671769ed36491ee27a10a120aeab75f955f44802a91272bc369e"
+   "evidence_log_digest": "0ceec8597843fd8e70e8b4e60f35b484b47dfa37d08c51a055cb32e1fbbf7b92"
   },
   "DUMMY_004": {
    "block": "C",
@@ -327,32 +327,32 @@
     {
      "callback": "open",
      "in_sha256": "96996bbebaec0b312bb1e988e3f9d213e61aa620836f20c1347cf66543f701fb",
-     "out": "{\"alias\":\"DUMMY_004\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_004\",\"requested_series\":[\"daily\",\"hourly\",\"15m\"],\"row_citations\":[\"15m:MIN_Z\"],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"005ec92f4a057bcdf4178741a3af8c53e9ae85f2cda9042a732f7a906b292124\"}",
-     "out_sha256": "22ccce981f778b7b6917346b7641717e290b1101cbdaff1d95d78de08ca8ccf7"
+     "out": "{\"alias\":\"DUMMY_004\",\"stage\":\"method\",\"response\":{\"id\":\"DUMMY_004\",\"requested_series\":[\"daily\",\"hourly\",\"15m\"],\"row_citations\":[\"15m:MIN_Z\"],\"observations\":\"اختبار نقل فقط\",\"method_verdict\":null,\"policy_verdict\":null,\"reason\":null,\"alternative\":null,\"entry\":null,\"stop\":null,\"objective\":null,\"room_R\":null,\"gross_R\":null,\"gate_results\":{\"trend\":null,\"scope\":null,\"stop\":null,\"economics\":null,\"seller\":null},\"source_or_unknown\":null,\"missing_or_next\":null},\"evidence_log_digest\":\"7974d9a918a7c785e3369be66d9b0290e5b6fe87b50a30db3ac72721210e935a\"}",
+     "out_sha256": "609efdc99f5b49dd7c11f239c736c0823c11806fbd52b6c796aed14bfebf5e1c"
     },
     {
      "evidence_sync": {
-      "adapter_event_bytes_sha256": "005ec92f4a057bcdf4178741a3af8c53e9ae85f2cda9042a732f7a906b292124",
+      "adapter_event_bytes_sha256": "7974d9a918a7c785e3369be66d9b0290e5b6fe87b50a30db3ac72721210e935a",
       "blobs": 7,
-      "host_returned_digest": "005ec92f4a057bcdf4178741a3af8c53e9ae85f2cda9042a732f7a906b292124",
+      "host_returned_digest": "7974d9a918a7c785e3369be66d9b0290e5b6fe87b50a30db3ac72721210e935a",
       "events": [
-       "{\"alias\":\"DUMMY_004\",\"seq\":1,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"96996bbebaec0b312bb1e988e3f9d213e61aa620836f20c1347cf66543f701fb\"}",
-       "{\"alias\":\"DUMMY_004\",\"seq\":2,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"market_request\",\"request_id\":\"daily\",\"payload_sha256\":\"ac89654539143bc842ee1b8323894f823350e6158ae865109decffba6845d434\"}",
-       "{\"alias\":\"DUMMY_004\",\"seq\":3,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"market_result\",\"request_id\":\"daily\",\"payload_sha256\":\"534613790c603ecee93a7d0437e45b6d15c7e6bf56519c444f13895a962e7a91\"}",
-       "{\"alias\":\"DUMMY_004\",\"seq\":4,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"market_request\",\"request_id\":\"hourly\",\"payload_sha256\":\"292b6d94bd4bda4a24210a9ea7f1ca7dc4c5cf5e442ede1bb722def53f67f8f8\"}",
-       "{\"alias\":\"DUMMY_004\",\"seq\":5,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"market_result\",\"request_id\":\"hourly\",\"payload_sha256\":\"47a523ba0e36d8ed8a55e1c670cd0447f7a364ac93078177155f13e865ec9755\"}",
-       "{\"alias\":\"DUMMY_004\",\"seq\":6,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"market_request\",\"request_id\":\"15m\",\"payload_sha256\":\"c37e2121367ce8508aaade60a2cf24996674e7298027753e7f432ec2940471c5\"}",
-       "{\"alias\":\"DUMMY_004\",\"seq\":7,\"at\":\"2026-12-12T15:25:14Z\",\"kind\":\"market_result\",\"request_id\":\"15m\",\"payload_sha256\":\"d1706926bfa1cffa42fecd2667c97d0aa54cef62431647891a919eabadd791fa\"}"
+       "{\"alias\":\"DUMMY_004\",\"seq\":1,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"item\",\"request_id\":\"open\",\"payload_sha256\":\"96996bbebaec0b312bb1e988e3f9d213e61aa620836f20c1347cf66543f701fb\"}",
+       "{\"alias\":\"DUMMY_004\",\"seq\":2,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"market_request\",\"request_id\":\"daily\",\"payload_sha256\":\"ac89654539143bc842ee1b8323894f823350e6158ae865109decffba6845d434\"}",
+       "{\"alias\":\"DUMMY_004\",\"seq\":3,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"market_result\",\"request_id\":\"daily\",\"payload_sha256\":\"534613790c603ecee93a7d0437e45b6d15c7e6bf56519c444f13895a962e7a91\"}",
+       "{\"alias\":\"DUMMY_004\",\"seq\":4,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"market_request\",\"request_id\":\"hourly\",\"payload_sha256\":\"292b6d94bd4bda4a24210a9ea7f1ca7dc4c5cf5e442ede1bb722def53f67f8f8\"}",
+       "{\"alias\":\"DUMMY_004\",\"seq\":5,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"market_result\",\"request_id\":\"hourly\",\"payload_sha256\":\"47a523ba0e36d8ed8a55e1c670cd0447f7a364ac93078177155f13e865ec9755\"}",
+       "{\"alias\":\"DUMMY_004\",\"seq\":6,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"market_request\",\"request_id\":\"15m\",\"payload_sha256\":\"c37e2121367ce8508aaade60a2cf24996674e7298027753e7f432ec2940471c5\"}",
+       "{\"alias\":\"DUMMY_004\",\"seq\":7,\"at\":\"2026-12-12T15:26:43Z\",\"kind\":\"market_result\",\"request_id\":\"15m\",\"payload_sha256\":\"d1706926bfa1cffa42fecd2667c97d0aa54cef62431647891a919eabadd791fa\"}"
       ]
      }
     },
     {
-     "host_lock_method": "{\"alias\":\"DUMMY_004\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"231255005b4306c8ce77a8e245f5075db77a4b35f8e1fda1c3b084ccf2a18456\",\"evidence_log_digest\":\"005ec92f4a057bcdf4178741a3af8c53e9ae85f2cda9042a732f7a906b292124\"}",
-     "ack_sha256": "638a6899e1c58244d4ecb5c3480b91aacb2675c02d8df52ecc1315ae879e272e"
+     "host_lock_method": "{\"alias\":\"DUMMY_004\",\"stage\":\"method\",\"status\":\"LOCKED\",\"method_digest\":\"231255005b4306c8ce77a8e245f5075db77a4b35f8e1fda1c3b084ccf2a18456\",\"evidence_log_digest\":\"7974d9a918a7c785e3369be66d9b0290e5b6fe87b50a30db3ac72721210e935a\"}",
+     "ack_sha256": "03a53a744fa9399a0a71f8d8a95c21ed46707a589adc84be599b5c967ffb19eb"
     },
     {
      "callback": "on_method_ack",
-     "in_sha256": "638a6899e1c58244d4ecb5c3480b91aacb2675c02d8df52ecc1315ae879e272e",
+     "in_sha256": "03a53a744fa9399a0a71f8d8a95c21ed46707a589adc84be599b5c967ffb19eb",
      "out": null
     },
     {
@@ -375,7 +375,7 @@
    "final_state": "CLOSED",
    "method_digest": "231255005b4306c8ce77a8e245f5075db77a4b35f8e1fda1c3b084ccf2a18456",
    "comparison_digest": "e18066600ea459559dd501e3eab16ac157720028ae539a21588ecde13c15ee1f",
-   "evidence_log_digest": "005ec92f4a057bcdf4178741a3af8c53e9ae85f2cda9042a732f7a906b292124"
+   "evidence_log_digest": "7974d9a918a7c785e3369be66d9b0290e5b6fe87b50a30db3ac72721210e935a"
   }
  }
 }
