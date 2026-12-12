@@ -51,10 +51,30 @@ class BudgetConfig:
 
 
 @dataclass
+class MonitorConfig:
+    """Event-driven observation (atie/monitor.py). OFF by default. Limits are engineering settings; none is a methodological threshold."""
+    enabled: bool = False
+    wake_enabled: bool = False                    # events may wake the agent between scheduled ticks (needs enabled)
+    queue_max: int = 200
+    freshness_minutes: int = 240                  # an undelivered event older than this expires and is counted as missed
+    min_wake_gap_minutes: int = 30                # minimum time since the previous decision call of any kind (tick or wake)
+    max_wakes_per_day: int = 3
+    max_events_per_batch: int = 8                 # one bounded investigation request per wake or tick, never one call per event
+    max_events_per_symbol_in_batch: int = 3
+    wake_tool_rounds: int = 2                     # tool rounds in a wake (a scheduled tick keeps context.max_tool_rounds)
+    max_wake_calls_total: int = 40                # inference calls spent on wakes in one examination
+    max_wake_usd: float = 0.05                    # expenditure spent on wakes in one examination
+    reserve_calls_per_scheduled_tick: int = 3     # calls kept back for every scheduled tick still to come
+    wake_kinds: tuple = ("mother_sequence_completed_swept_low", "closed_above_area_high", "range_touched_area_after_close_above",
+                         "closed_below_area_low_after_close_above", "d116_state_change", "held_close_below_stated_reference")
+
+
+@dataclass
 class ATIEConfig:
     portfolio: PortfolioConfig = field(default_factory=PortfolioConfig)
     context: ContextConfig = field(default_factory=ContextConfig)
     budget: BudgetConfig = field(default_factory=BudgetConfig)
+    monitor: MonitorConfig = field(default_factory=MonitorConfig)
     protocol_id: str = "atie-001"
     run_class: str = "DEVELOPMENT_SMOKE_TEST"
 
@@ -74,6 +94,11 @@ def validate_config(c: ATIEConfig) -> None:
     if p.min_gross_rr < OWNER_MIN_GROSS_RR: errs.append(f"min_gross_rr below the owner economic policy {OWNER_MIN_GROSS_RR}R")
     if p.max_total_open_risk_pct > APPROVED["max_open_positions"] * APPROVED["risk_per_trade"] + 1e-12: errs.append("total open risk above the approved 3 x 1%")
     if p.fill_rule != "next_bar_open": errs.append("only next_bar_open fills are realistic here")
+    m = c.monitor
+    if m.wake_enabled and not m.enabled: errs.append("wake_enabled needs monitor.enabled")
+    if min(m.queue_max, m.freshness_minutes, m.min_wake_gap_minutes, m.max_wakes_per_day, m.max_events_per_batch, m.wake_tool_rounds, m.max_wake_calls_total) < 0 or m.max_wake_usd < 0:
+        errs.append("monitor limits must be non-negative")
+    if m.max_events_per_batch > 25: errs.append("max_events_per_batch above 25 (one bounded request)")
     if c.context.provider_token_safety < 1.0: errs.append("provider_token_safety must be >= 1")
     if errs:
         raise ValueError("ATIE config refused (limits may only be tightened): " + "; ".join(errs))

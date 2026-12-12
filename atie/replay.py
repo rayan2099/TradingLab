@@ -95,6 +95,16 @@ def is_tick(end_ms: int, tick_minutes: int) -> bool:
     return m - s[0] > 0 and (m - s[0]) % tick_minutes == 0 and m < s[1]
 
 
+def can_decide(end_ms: int) -> bool:
+    """A decision may be taken on a completed bar inside the session and strictly before that day's close (the order fills at the next in-session bar open)."""
+    d = datetime.fromtimestamp(end_ms / 1000.0, ET)
+    s = CAL.session_minutes(d.date().isoformat())
+    if s is None:
+        return False
+    m = d.hour * 60 + d.minute
+    return m - s[0] > 0 and m < s[1]
+
+
 class RealisticAccount(Account):
     """paper.Account with gap-aware exits. Entry, sizing, fees, slippage, halt latch and the PTDP permit requirement are inherited unchanged."""
 

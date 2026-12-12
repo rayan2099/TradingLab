@@ -17,6 +17,8 @@ TOOL_MENU = {
                "note": "same causal data for every symbol; frames 5, 15, 60, 1440, 10080; an answer over the size cap is refused with its size, page with n/offset/limit"},
     "knowledge": {"call": {"tool": "knowledge", "op": "search|fetch|provenance", "query": "...", "rule_ids": ["optional rule ids from the rules tool"], "unit_id": "..."},
                   "note": "a search answers first with Abu Abdullah's own verbatim words (answer_role teacher_verbatim, mostly Arabic), then project compilations; naming rule_ids adds that rule's Arabic and English terms to your query, so an English question can reach his Arabic words. Cite what you use by unit_id (optional [start,end] character span); the host renders the exact passage"},
+    "area_history": {"call": {"tool": "area_history", "symbol": "AAPL", "frame": 1440, "origin": "1d:2025-12-09", "offset": 0, "limit": 30},
+                     "note": "time-ordered facts for one origin-candle area from `areas`: closes relative to its range, departure, re-entries after a close outside; no verdict"},
     "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
     "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
@@ -56,6 +58,7 @@ class ToolHost:
         self.journal, self.portfolio_view = journal, portfolio_view
         self._views: Dict[str, MarketView] = {}
         self.requests_made = 0
+        self.symbols_requested: set = set()
 
     def _view(self, symbol: str) -> MarketView:
         if symbol not in self.data.symbols:
@@ -66,7 +69,19 @@ class ToolHost:
 
     def _one(self, r: Dict[str, Any]) -> Dict[str, Any]:
         tool = r.get("tool")
+        if tool == "area_history":
+            from atie.area_history import area_history
+            sym = str(r.get("symbol"))
+            self.symbols_requested.add(sym)
+            frame = r.get("frame")
+            if frame not in (15, 60, 1440):
+                raise ValueError("frame must be 15, 60 or 1440")
+            lim, off = r.get("limit", 30), r.get("offset", 0)
+            if not all(isinstance(x, int) and not isinstance(x, bool) for x in (lim, off)) or not (1 <= lim <= 100) or off < 0:
+                raise ValueError("limit must be an integer in [1, 100] and offset an integer >= 0")
+            return {"ok": True, **area_history(self._view(sym).bars(frame), frame, str(r.get("origin")), off, lim)}
         if tool == "market":
+            self.symbols_requested.add(str(r.get("symbol")))
             params = {k: v for k, v in r.items() if k not in ("tool", "symbol")}
             if params.get("op") == "shapes" and "limit" not in params:
                 params["limit"] = DEFAULT_SHAPES_LIMIT                 # bounded by default: a full 30-row page is 11-13K tokens (ATIE-001-LIVE-001)

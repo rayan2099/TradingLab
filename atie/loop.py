@@ -21,7 +21,8 @@ from atie.config import ATIEConfig, validate_config
 from atie.journal import Journal
 from atie.models import BudgetBreach, BudgetedModel
 from atie.economics import reward_to_risk
-from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, is_tick, iso_et
+from atie.monitor import Monitor, NOTE as EVENT_NOTE
+from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
 from core.ai_decision_provider import estimate_tokens
 from paper import RiskLimitError
@@ -36,7 +37,8 @@ pretrade (Arabic narrative written by you, every analytical claim yours): trend_
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
 Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on evidence you cite, the host never moves it; the seller-zone clearance judgement stays separate and yours).
 ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
-Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA."""
+Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA.
+Events: the brief may carry `events`, neutral measurements made by a host monitor that watches every symbol at every completed 15m bar. They are not signals and say nothing about whether a trade is valid; you may ignore them, look into them, or look elsewhere. A brief of kind "event_wake" is an extra, bounded look between the hourly reviews: decide as at any tick (not trading is valid) and keep tool rounds few."""
 
 
 @dataclass
@@ -74,6 +76,15 @@ class Examination:
         self.halted_at: Optional[int] = None
         self._closed_seen = 0
         self.citations: List[Dict[str, Any]] = []
+        mc = cfg.monitor
+        self.monitor: Optional[Monitor] = Monitor(data, mc.queue_max, mc.freshness_minutes * 60_000, mc.wake_kinds) if mc.enabled else None
+        self.last_call_ms: Optional[int] = None
+        self.wakes_by_day: Counter = Counter()
+        self.wake_calls = 0
+        self.wake_usd = 0.0
+        self._tools: Optional[ToolHost] = None
+        self._delivered_now: List[Dict[str, Any]] = []
+        self.monitor_report: Optional[Dict[str, Any]] = None
 
     # ------------------------------------------------------------------ views
     def portfolio_view(self) -> Dict[str, Any]:
@@ -95,22 +106,39 @@ class Examination:
         allowed = max(2, int(rem * 0.9 // rem_ticks))
         return max(0, min(cx.max_tool_rounds, allowed - 1))
 
-    def brief(self, t: int, rounds: Optional[int] = None) -> str:
+    def brief(self, t: int, rounds: Optional[int] = None, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> str:
         held = {p["symbol"] for p in self.account.positions.values()} | set(self.pending_entries)
         mem = [{"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")} for d in self.journal.recent("decision", self.cfg.context.memory_decisions)]
         b = {"tick_et": iso_et(t), "portfolio": self.portfolio_view(), "memory": mem,
              "universe_overview": {"selection_by_host": "none; alphabetical; neutral measures only", "rows": universe_overview(self.data, t, held, self.cfg.context.brief_universe_rows)},
              "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds if rounds is None else rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
                                              "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
+        if self.monitor is not None:
+            b["kind"] = "event_wake" if wake else "scheduled_review"
+            b["events"] = {"note": EVENT_NOTE, "batch": events or [], "still_queued_not_shown": len(self.monitor.undelivered())}
         return json.dumps(b, ensure_ascii=False, separators=(",", ":"))
 
+    def watch_refs(self) -> Dict[str, Dict[str, Any]]:
+        out: Dict[str, Dict[str, Any]] = {}
+        for sym, v in self.pending_entries.items():
+            if v.get("refs"):
+                out[sym] = v["refs"]
+        for p in self.account.positions.values():
+            if p.get("refs"):
+                out[p["symbol"]] = p["refs"]
+        return out
+
     # ------------------------------------------------------------------ one tick
-    def run_tick(self, t: int, n: int) -> TickOutcome:
+    def run_tick(self, t: int, n: int, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> TickOutcome:
         out, cx = TickOutcome(t, "no_decision"), self.cfg.context
         ep = C.Episode()
         tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep)
+        self._tools = tools
         rounds_cap = self.tool_round_cap(n)
-        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t, rounds_cap)}]
+        if wake:
+            rounds_cap = min(rounds_cap, self.cfg.monitor.wake_tool_rounds)
+        ep.absorb(events or [])                                              # candle ids the model was shown inside events are citable, nothing else
+        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t, rounds_cap, events, wake)}]
         repaired = False
         if hasattr(self.model, "tag"):
             self.model.tag = iso_et(t)
@@ -213,6 +241,8 @@ class Examination:
 
     def refuse(self, t: int, sym: str, why: Any, **extra) -> None:
         self.stats["entries_refused"] += 1
+        if self.monitor is not None:
+            self.monitor.mark_symbol_outcome(sym, qualified=False)
         self.journal.append("entry_refused", {"tick": iso_et(t), "symbol": sym, "reasons": why if isinstance(why, list) else [why], **extra})
 
     def try_entry(self, t: int, e: Dict[str, Any], ep: C.Episode) -> None:
@@ -265,6 +295,13 @@ class Examination:
         sz = pt.get("seller_zone") if isinstance(pt.get("seller_zone"), dict) else {}
         rr = reward_to_risk(float(e["entry"]), float(e["stop"]), float(e["target"]), eq, self.cfg.portfolio.costs, self.cfg.portfolio.risk_per_trade, sz.get("lo"))
         self.pending_entries[sym]["rr"] = rr
+        refs = {}
+        for name, val in (("zone_lo", (pt.get("zone") or {}).get("lo")), ("pattern_low", (pt.get("trigger") or {}).get("pattern_low")), ("level", (pt.get("trigger") or {}).get("level"))):
+            if isinstance(val, (int, float)) and not isinstance(val, bool):
+                refs[name] = float(val)
+        self.pending_entries[sym]["refs"] = refs
+        if self.monitor is not None:
+            self.monitor.mark_symbol_outcome(sym, qualified=True)
         hist_hi = max([b["h"] for b in bars15] or [0.0])
         rr["target_vs_visible_history"] = {"highest_high_in_15m_history_held": hist_hi, "target_above_every_held_high": float(e["target"]) > hist_hi,
                                            "note": "fact only: the target needs methodological and market evidence in target_rationale_ar; the host does not move it or judge it"}
@@ -289,6 +326,9 @@ class Examination:
             try:
                 pos = self.account.open_long(sym, b["o"], pend["stop"], pend["target"], iso_et(b["t"]), permit=pend["permit"])
                 pos["hypothesis"] = pend["hypothesis"]
+                pos["refs"] = pend.get("refs") or {}
+                if self.monitor is not None:
+                    self.monitor.mark_symbol_outcome(sym, executed=True)
                 self.journal.append("fill", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "price": b["o"], "qty": pos["qty"], "position_id": pos["id"], "sha256": pend["sha"]})
                 self.stats["fills"] += 1
             except (PTDPError, RiskLimitError) as ex:
@@ -312,6 +352,75 @@ class Examination:
         if sha:
             self.gate.record_outcome(sha, {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4)})
 
+    # ------------------------------------------------------------------ event wake-ups
+    def after_call(self, t: int, o: TickOutcome, events: Optional[List[Dict[str, Any]]]) -> None:
+        """Bookkeeping after any decision call (scheduled or wake): when it happened, and which delivered events the agent actually investigated."""
+        if o.calls:
+            self.last_call_ms = t
+        if self.monitor is None:
+            return
+        asked = set(self._tools.symbols_requested) if self._tools is not None else set()
+        delivered_syms = {e["symbol"] for e in events or []}
+        for e in events or []:
+            if e["symbol"] in asked:
+                self.monitor.mark_investigated(e["event_id"], t, "event_assisted")
+        independent = asked - delivered_syms
+        self.stats["investigations_without_delivered_event"] += len(independent)
+        for e in list(self.monitor.undelivered()):                           # the agent looked at this symbol on its own: do not spend a later call telling it
+            if e["symbol"] in independent:
+                self.monitor.mark_investigated(e["event_id"], t, "agent_initiated")
+                self.monitor.queue.pop(e["event_id"], None)
+                self.monitor.ledger[e["event_id"]]["disposition"] = "agent_investigated_before_delivery"
+        self._tools = None
+
+    def maybe_wake(self, t: int, n_ticks: int) -> None:
+        mc, mon = self.cfg.monitor, self.monitor
+        if not can_decide(t) or (self.max_ticks is not None and n_ticks >= self.max_ticks):
+            return
+        cands = mon.wake_candidates()
+        if not cands:
+            return
+        day = iso_et(t)[:10]
+        rem = getattr(self.model, "remaining_calls", lambda: None)()
+        sched_left = max(0, self.planned_ticks - n_ticks)
+        need = mc.wake_tool_rounds + 1
+        deferred = budget = None
+        if self.last_call_ms is not None and t - self.last_call_ms < mc.min_wake_gap_minutes * 60_000:
+            deferred = "min_wake_gap"
+        elif self.wakes_by_day[day] >= mc.max_wakes_per_day:
+            deferred = "max_wakes_per_day"
+        elif self.wake_calls + need > mc.max_wake_calls_total:
+            budget = "max_wake_calls_total"
+        elif self.wake_usd >= mc.max_wake_usd:
+            budget = "max_wake_usd"
+        elif getattr(self.model, "halted", None):
+            budget = "model_halted"
+        elif rem is not None and rem - need < sched_left * mc.reserve_calls_per_scheduled_tick:
+            budget = "reserved_for_scheduled_ticks"
+        if deferred:
+            self.stats[f"wake_deferred_{deferred}"] += 1
+            return
+        if budget:
+            n = mon.note_blocked(budget)
+            if n:
+                self.stats["wake_blocked_budget"] += 1
+                self.journal.append("wake_skipped", {"tick": iso_et(t), "reason": budget, "events_blocked": n})
+            return
+        events = mon.deliver(t, mc.max_events_per_batch, mc.max_events_per_symbol_in_batch)
+        self.wakes_by_day[day] += 1
+        usd0 = getattr(self.model, "spent_usd", 0.0) or 0.0
+        try:
+            o = self.run_tick(t, n_ticks, events, wake=True)
+        except Exception as ex:
+            self.host_exception(t, "run_wake", ex); o = TickOutcome(t, "abstain_exception")
+        o.kind = "wake:" + o.kind
+        self.after_call(t, o, events)
+        self.wake_calls += o.calls
+        self.wake_usd += (getattr(self.model, "spent_usd", 0.0) or 0.0) - usd0
+        self.stats["wakes"] += 1
+        self.stats["model_calls"] += o.calls
+        self.journal.append("wake", {"tick": iso_et(t), "kind": o.kind, "calls": o.calls, "events_delivered": [e["event_id"] for e in events], "notes": o.notes})
+
     # ------------------------------------------------------------------ main loop
     def run(self) -> Dict[str, Any]:
         n_ticks = 0
@@ -328,15 +437,27 @@ class Examination:
             if self.account.halted and self.halted_at is None:
                 self.halted_at = t
                 self.journal.append("halt", {"at": iso_et(t), "drawdown_events": self.account.halt_events[-1:] if self.account.halt_events else []})
-            if self.halt_reason or self.account.halted or not is_tick(t, self.cfg.context.tick_minutes):
+            if self.monitor is not None:
+                try:
+                    self.monitor.observe(t, self.watch_refs())
+                except Exception as ex:
+                    self.host_exception(t, "monitor", ex)
+            sched = is_tick(t, self.cfg.context.tick_minutes)
+            if self.halt_reason or self.account.halted:
+                continue
+            if not sched:
+                if self.monitor is not None and self.cfg.monitor.wake_enabled:
+                    self.maybe_wake(t, n_ticks)
                 continue
             if self.max_ticks is not None and n_ticks >= self.max_ticks:
                 continue
             n_ticks += 1
+            events = self.monitor.deliver(t, self.cfg.monitor.max_events_per_batch, self.cfg.monitor.max_events_per_symbol_in_batch) if self.monitor is not None else None
             try:
-                o = self.run_tick(t, n_ticks)
+                o = self.run_tick(t, n_ticks, events)
             except Exception as ex:
                 self.host_exception(t, "run_tick", ex); o = TickOutcome(t, "abstain_exception")
+            self.after_call(t, o, events)
             self.ticks.append(o)
             self.journal.append("tick", {"tick": iso_et(t), "n": n_ticks, "kind": o.kind, "calls": o.calls, "tool_rounds": o.tool_rounds, "notes": o.notes})
             self.stats["model_calls"] += o.calls
@@ -348,6 +469,12 @@ class Examination:
             tr = self.account.closed_trades[self._closed_seen]; self._closed_seen += 1
             self.journal.append("outcome", {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"]})
             self.record_gate_outcome(tr)
+        if self.monitor is not None:
+            self.monitor.expire(last_t + self.cfg.monitor.freshness_minutes * 60_000 + 1)       # close the books: whatever is still queued is counted, not left open
+            self.monitor_report = self.monitor.report()
+            self.monitor_report["wakes"] = {"count": self.stats["wakes"], "calls": self.wake_calls, "usd": round(self.wake_usd, 6), "by_day": dict(self.wakes_by_day),
+                                            "deferred": {k: v for k, v in self.stats.items() if k.startswith("wake_deferred")}, "blocked_by_budget": self.stats["wake_blocked_budget"]}
+            self.journal.append("monitor_report", self.monitor_report)
         res = {"ticks": n_ticks, "stats": dict(self.stats), "halt_reason": self.halt_reason, "account_halted": self.account.halted, "human_interventions": self.human_interventions,
                "journal_ok": Journal.verify(self.journal.path), "ptdp_chain_ok": self.gate.store.verify_chain()}
         self.journal.append("end", res)
