@@ -115,7 +115,7 @@ def main():
     for kind in sorted(set(rep["by_kind_table"]) | set((before or {}).get("events", {}).get("by_kind", {}))):
         a = rep["by_kind_table"].get(kind, {})
         compare[kind] = {"unique_queued_before": (before or {}).get("events", {}).get("by_kind", {}).get(kind), "delivered_before": bdel.get(kind, 0) if before else None,
-                         "generated_after": a.get("generated"), "queued_after": a.get("queued", 0), "log_only_not_queued_after": a.get("log_only_not_queued", 0), "delivered_after": a.get("delivered", 0),
+                         "generated_after": a.get("generated"), "queued_after": a.get("queued", 0), "log_only_not_queued_after": a.get("log_only_not_queued", 0), "delivered_after": a.get("delivered", 0), "delivered_after_via_batch": a.get("delivered_in_a_review_or_wake_batch", 0), "delivered_after_via_pull": a.get("delivered_by_the_agents_own_pull", 0),
                          "investigated_after": a.get("investigated", 0), "superseded_after": a.get("superseded", 0), "invalidated_after": a.get("invalidated", 0),
                          "expired_unseen_after": a.get("expired_unseen", 0), "evicted_unseen_after": a.get("evicted_unseen", 0)}
     per_call = 31000 * 0.30 / 1e6 + 4096 * 1.20 / 1e6

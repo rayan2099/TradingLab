@@ -327,7 +327,7 @@ class Monitor:
                 continue
             if CLASS_RANK[led["class"]] > HIGH_PRIORITY_RANK:
                 per[e["symbol"]] += 1
-            led["delivered_ms"], led["delivery_wait_min"] = t, self.age_session_min(led["discovered_ms"], t)
+            led["delivered_ms"], led["delivery_wait_min"], led["delivered_via"] = t, self.age_session_min(led["discovered_ms"], t), "batch"
             out.append(e)
         by_bar = collections.defaultdict(list)
         for e in out:
@@ -354,7 +354,7 @@ class Monitor:
             for e in sel_actionable:
                 led = self.ledger[e["event_id"]]
                 if led["delivered_ms"] is None:
-                    led["delivered_ms"], led["delivery_wait_min"] = t, self.age_session_min(led["discovered_ms"], t)
+                    led["delivered_ms"], led["delivery_wait_min"], led["delivered_via"] = t, self.age_session_min(led["discovered_ms"], t), "pull_tool"
                     self.stats["events_delivered"] += 1
         counts = collections.Counter(e["kind"] for e in pool)
         if scope == "log":
@@ -433,6 +433,8 @@ class Monitor:
             r = rows.setdefault(keyf(x), collections.Counter())
             r["queued"] += 1
             r["delivered"] += x["delivered_ms"] is not None
+            r["delivered_in_a_review_or_wake_batch"] += x.get("delivered_via") == "batch"
+            r["delivered_by_the_agents_own_pull"] += x.get("delivered_via") == "pull_tool"
             r["investigated"] += x["first_investigated_ms"] is not None
             r["superseded"] += x["state"] == "superseded"
             r["invalidated"] += x["state"] == "invalidated"
