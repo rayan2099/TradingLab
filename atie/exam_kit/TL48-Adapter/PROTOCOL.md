@@ -1,0 +1,30 @@
+# Submission, locking and collection | wire 1.0
+
+## Evidence collection
+
+The trusted host owns the ledger; the candidate never supplies timestamps, digests, routing or receipts. Use one append-only evidence.ndjson per alias. Transfer its exact bytes and payload blobs to the examiner over a private audit channel before accepting methodSubmit. If the examiner is the host, use the same local store. Bind the authenticated operator channel to one administration and alias; hashes establish integrity, not authorization.
+
+1. Store the exact opening item bytes. Append event seq 1, kind item, request_id open. For each operation persist request bytes and event before executing, then store the exact result or delivered error and append the matching terminal event. Do not append a result until delivery is confirmed. A delivery failure is not candidate-visible evidence. For failures retain the error object and flag undelivered status in the private journal. Never represent an unconfirmed delivery as a successful result.
+2. Each event is exactly schemas/event.json. seq starts at 1, no gaps. UTC RFC 3339 at with Z. Unique request_id per attempt within alias, shared by its request and terminal event. Identical user-requested retries are separate attempts, with identical response bytes. Market and knowledge operations are serialized. Refusals use refusal, delivery or service failures use failure. Protocol faults outside METHOD go only into a separate incident journal. A prohibited request is logged and refused, not executed.
+3. payload_sha256 = lower-case hex SHA-256 of the complete raw application message bytes, excluding transport wrappers. Store blobs by digest. The evidence stream contains each original single-line JSON event followed by exactly one byte 0x0a, including the last event. No blank lines or CR. evidence_log_digest = lower-case hex SHA-256 of this entire byte stream. Preserve the original event encoding and key order. Do not rebuild the stream from parsed objects. The opening event is mandatory even with no tool calls.
+4. In the private audit journal retain raw model turns, tool request/return and delivery UTC times, refusal or outage details, delivery status, limits, blob paths, citation issues, and per delivered unit ID, authority, SHA-256 of UTF-8 text and referenced spans. Retain links to alias and seq. Never place confidential notes inside the model's evidence stream. Record comparison card, submissions, receipts and later faults outside the sealed evidence stream.
+
+## Exact lock definition
+
+Serialize the nested response object once as compact UTF-8 JSON. Store the exact bytes from its opening brace through its matching closing brace, including all interior bytes. Embed that byte sequence unchanged as the value of response in the submission envelope. No wrapper bytes, whitespace outside those braces, line termination, BOM, base64 or JSON string quoting are part of the response digest. Use a token-aware parser with source offsets on receipt. Do not parse and re-dump to compute the digest. Golden vectors supply standalone methodResponse.json and comparisonResponse.json byte-for-byte equal to the embedded objects.
+
+- method_digest = SHA256hex(methodResponse bytes). This is not the hash of methodSubmit, the item or the evidence log.
+- comparison_digest = SHA256hex(comparisonResponse bytes). Bind via alias and method_digest in comparisonSubmit, not by changing the frozen method document.
+- Also retain the exact full submission digest for idempotency, and the locked evidence digest alongside the method receipt. An identical response across contexts never substitutes for channel and alias validation.
+
+## State and recovery
+
+The examiner is the authoritative lock owner. Validate route, stage, strict schema, id = alias, evidence receipts and digest, no pending request, and method linkage before success. At method submission suspend tools. In one durable transaction compare the active stage, insert a unique (administration,alias,stage) record with original bytes and digests, seal evidence and store the acknowledgement. Return LOCKED only after commit. Next, issue comparisonCard exactly once logically, bound to the saved method_digest. It may be resent byte-identically on transport loss. Never release it to an unacknowledged method session. Lock comparison analogously and return CLOSED. Neither receipt contains feedback.
+
+If acknowledgement is lost, retry identical submission bytes on the same channel. Check for an existing committed record before checking current state. If byte-identical, return the original receipt without adding evidence, another model turn or another transition. Otherwise return CONFLICT and preserve the first record. Concurrent writers must encounter the same unique constraint. After restart restore durable state, never reset to METHOD. No overwrite, reset, silent retry with changed responses or late evidence. Missing durable state, undelivered evidence or digest failure means stop and notify the examiner; no automated re-answer. Transport errors before durable commit may be retried only with the same saved bytes after reconciliation.
+
+## Errors and conformance
+
+Use schemas/error.json. SCHEMA malformed or duplicate keys; STATE out of order or late lookup; SCOPE wrong active item, series or disallowed operation; DIGEST mismatched evidence or method reference; CONFLICT changed retry; LIMIT insufficient capacity; ISOLATION unverified boundary; UNAVAILABLE temporary delivery issue. Only UNAVAILABLE may be tagged retryable. No private detail or hints. No retries based on answer quality. Keep candidate mistakes intact; separate them from operator faults.
+
+Sonnet should replay the test vectors against a local, inference-disabled stub and additionally test concurrent commits, interrupted persistence, stale receipts, changed-body retries, unknown citations, size caps, cross-alias reads and post-lock tools. verify.py checks static contracts and byte vectors only, not production isolation, concurrency or crash safety. Never use actual examination material for these tests.

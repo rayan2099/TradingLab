@@ -22,6 +22,7 @@ from atie.journal import Journal
 from atie.models import BudgetBreach, BudgetedModel
 from atie.economics import reward_to_risk
 from atie.monitor import Monitor, NOTE as EVENT_NOTE
+from atie import context as CTX
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
 from core.ai_decision_provider import estimate_tokens
@@ -31,7 +32,8 @@ from ptdp import Gate, PTDPError, ReportStore
 SYSTEM = """You are an autonomous trading analyst operating a PAPER portfolio (no real money) on US stocks with Abu Abdullah's methodology (zones, volume, candles, patterns). You decide what to look at. Nothing here tells you which symbol or setup to choose.
 Reply with ONE JSON object and nothing else, in one of two forms.
 A) Ask for information: {"requests":[{"tool":"market","symbol":"AAPL","op":"structure","frame":60}, {"tool":"knowledge","op":"search","query":"..."}, {"tool":"portfolio"}, {"tool":"journal","op":"recent","n":5}]}
-B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember"}
+B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember","observations":[{"symbol":"NVDA","frame":1440,"kind":"structure_state","value":"ESTABLISHED_UP","status":"confirmed|hypothesis|unresolved","source":"tool|event|brief|memory|inference","source_ref":"event id if source is event"}]}
+Observations (optional, recommended for every structural or numerical statement a decision rests on): one per symbol and frame, never grouped. "confirmed" = measured this tick (a tool answer, an event or the brief's symbol_context); a memory or an inference is at most a hypothesis. kind candle_value takes candle (id) and field o|h|l|c|v. The host compares confirmed values with its own measurement and rejects an event attributed to the wrong symbol; contradictions come back in the next brief. The brief's symbol_context is measured for EVERY symbol at this cutoff: use it instead of remembering. Your notes are not evidence. If you declare MISSING_EVIDENCE while tool rounds remain, investigate first.
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
 pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2025-06-02T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
@@ -64,6 +66,9 @@ class Examination:
         self.guard = PortfolioGuard(p)
         self.prices: Dict[str, float] = {}
         self.pending_entries: Dict[str, Dict[str, Any]] = {}
+        self._tick_claims: List[Dict[str, Any]] = []
+        self.last_claim_check: List[Dict[str, Any]] = []
+        self.prev_struct: Optional[Dict[str, Dict[str, str]]] = None
         self.pending_exits: Dict[int, Dict[str, Any]] = {}
         self.equity_curve: List[Dict[str, Any]] = []
         self.ticks: List[TickOutcome] = []
@@ -108,9 +113,20 @@ class Examination:
 
     def brief(self, t: int, rounds: Optional[int] = None, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> str:
         held = {p["symbol"] for p in self.account.positions.values()} | set(self.pending_entries)
-        mem = [{"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")} for d in self.journal.recent("decision", self.cfg.context.memory_decisions)]
+        mem = []
+        for d in self.journal.recent("decision", self.cfg.context.memory_decisions):
+            row = {"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")}
+            cl = [c for c in (d.get("observations_checked") or []) if c.get("kind") == "structure_state"][:12]
+            if cl:
+                row["claims_restated_with_the_current_host_value"] = CTX.restate_claims(cl, data=self.data, cutoff_ms=t)
+            mem.append(row)
+        sc = CTX.structure_context(self.data, t, self.prev_struct)
+        self.prev_struct = {s_: {k: v for k, v in row.items() if k in ("60m", "1d")} for s_, row in sc.items()}
         b = {"tick_et": iso_et(t), "portfolio": self.portfolio_view(), "memory": mem,
              "universe_overview": {"selection_by_host": "none; alphabetical; neutral measures only", "rows": universe_overview(self.data, t, held, self.cfg.context.brief_universe_rows)},
+             "symbol_context": {"note": "host measurements at this cutoff (D-116 operational definition, owner-approved on 60m and daily only; not teacher doctrine) for EVERY symbol; your notes are not evidence, these are measurements; `changed_since_last_brief` lists flips",
+                                "as_of": iso_et(t), "rows": sc},
+             "claims_contradicted_or_rejected_last_tick": self.last_claim_check,
              "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds if rounds is None else rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
                                              "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
         if self.monitor is not None:
@@ -142,9 +158,10 @@ class Examination:
         rounds_cap = self.tool_round_cap(n)
         if wake:
             rounds_cap = min(rounds_cap, self.cfg.monitor.wake_tool_rounds)
-        ep.absorb(events or [])                                              # candle ids the model was shown inside events are citable, nothing else
+        ep.absorb(events or [], kind="events")                                # candle ids the model was shown inside events are citable FOR THAT EVENT'S SYMBOL, nothing else
         msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": self.brief(t, rounds_cap, events, wake)}]
         repaired = False
+        nudged = False
         if hasattr(self.model, "tag"):
             self.model.tag = iso_et(t)
         for rnd in range(rounds_cap + 2):
@@ -195,6 +212,13 @@ class Examination:
                 out.tool_rounds += 1
                 self.stats["tool_requests"] += len(obj["requests"])
                 continue
+            unc = obj.get("uncertainty") or {}
+            if (not nudged and unc.get("kind") == "MISSING_EVIDENCE" and unc.get("missing") and not obj.get("entries") and out.tool_rounds < rounds_cap and rnd < rounds_cap):
+                nudged = True
+                self.stats["investigation_nudges"] += 1
+                msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"INVESTIGATE_NOW: you declared MISSING_EVIDENCE and still have {rounds_cap - out.tool_rounds} tool round(s) this tick. "
+                         "If your tools can obtain what is missing, request it now (form A). If you judge it should not or cannot be obtained now, reply again with form B and say why in the summary. Nothing here suggests any conclusion."}]
+                continue
             out.kind = "decision"
             self.apply_decision(t, n, obj, ep, out)
             return out
@@ -203,8 +227,17 @@ class Examination:
 
     # ------------------------------------------------------------------ decision handling
     def apply_decision(self, t: int, n: int, d: Dict[str, Any], ep: C.Episode, out: TickOutcome) -> None:
+        checked = CTX.check_observations(d.get("observations") or [], data=self.data, cutoff_ms=t, universe=list(self.data.symbols), shown_events=dict(ep.event_symbols))
+        self._tick_claims = checked
+        stored = [{"tick": iso_et(t)[5:16], "symbol": c["observation"].get("symbol"), "frame": c["observation"].get("frame"), "kind": c["observation"].get("kind"), "value": c["observation"].get("value"),
+                   "declared_status": c.get("declared_status"), "effective_status": c.get("effective_status"), "verdict": c["verdict"], "source": c["observation"].get("source"), "host_value": c.get("host_value"),
+                   "why": c.get("why")} for c in checked if isinstance(c.get("observation"), dict)]
+        bad = [c for c in stored if c["verdict"] not in ("verified", "unverified", "unverifiable")]
+        self.stats["observations_checked"] += len(checked)
+        self.stats["observations_contradicted_or_rejected"] += len(bad)
+        self.last_claim_check = [c for c in stored if c["verdict"] in ("contradicted", "malformed") or str(c["verdict"]).startswith("rejected")]
         self.journal.append("decision", {"tick": iso_et(t), "n": n, "summary": d["summary"], "focus": d.get("focus") or [], "uncertainty": d.get("uncertainty"),
-                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units)})
+                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored})
         if d.get("focus"):
             self.stats["focus_symbols"] += len(set(d["focus"]))
         if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):
@@ -258,6 +291,16 @@ class Examination:
         bad_ev = [i for i in (e.get("evidence_ids") or []) if i not in ep.candle_ids]
         if bad_ev:
             return self.refuse(t, sym, f"evidence ids not shown to the model this tick: {bad_ev[:5]}")
+        shown_for = ep.candle_ids_by_symbol.get(sym, set())
+        cross = [i for i in (e.get("evidence_ids") or []) if i not in shown_for]
+        if cross:
+            self.stats["rejected_cross_symbol_evidence"] += 1
+            return self.refuse(t, sym, f"cross-symbol evidence attribution: candle ids {cross[:5]} were not shown for {sym} this tick (a candle id carries no symbol: the same id exists on every symbol; they were shown for another symbol or only in notes)")
+        bad_claims = [c for c in self._tick_claims if c.get("verdict") in ("contradicted", "rejected_cross_symbol_attribution", "rejected_unknown_event", "rejected_candle_not_visible") and c["observation"].get("symbol") == sym
+                      and c["declared_status"] == "confirmed"]
+        if bad_claims:
+            self.stats["rejected_entry_on_contradicted_claim"] += 1
+            return self.refuse(t, sym, [f"the entry rests on a confirmed observation the host measurement contradicts or that is mis-attributed: {c['verdict']} {json.dumps(c['observation'], ensure_ascii=False)[:120]} host value {c.get('host_value')}" for c in bad_claims[:3]])
         if not e.get("evidence_ids"):
             return self.refuse(t, sym, "no evidence ids cited")
         rows, block, warn = C.check_assessments(e.get("rule_assessments"))

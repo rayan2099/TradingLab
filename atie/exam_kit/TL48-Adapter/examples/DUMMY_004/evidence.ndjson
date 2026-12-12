@@ -1,0 +1,7 @@
+{"alias":"DUMMY_004","seq":1,"at":"2000-01-01T00:00:01Z","kind":"item","request_id":"open","payload_sha256":"96996bbebaec0b312bb1e988e3f9d213e61aa620836f20c1347cf66543f701fb"}
+{"alias":"DUMMY_004","seq":2,"at":"2000-01-01T00:00:02Z","kind":"market_request","request_id":"daily","payload_sha256":"ac89654539143bc842ee1b8323894f823350e6158ae865109decffba6845d434"}
+{"alias":"DUMMY_004","seq":3,"at":"2000-01-01T00:00:03Z","kind":"market_result","request_id":"daily","payload_sha256":"534613790c603ecee93a7d0437e45b6d15c7e6bf56519c444f13895a962e7a91"}
+{"alias":"DUMMY_004","seq":4,"at":"2000-01-01T00:00:04Z","kind":"market_request","request_id":"hourly","payload_sha256":"292b6d94bd4bda4a24210a9ea7f1ca7dc4c5cf5e442ede1bb722def53f67f8f8"}
+{"alias":"DUMMY_004","seq":5,"at":"2000-01-01T00:00:05Z","kind":"market_result","request_id":"hourly","payload_sha256":"47a523ba0e36d8ed8a55e1c670cd0447f7a364ac93078177155f13e865ec9755"}
+{"alias":"DUMMY_004","seq":6,"at":"2000-01-01T00:00:06Z","kind":"market_request","request_id":"15m","payload_sha256":"c37e2121367ce8508aaade60a2cf24996674e7298027753e7f432ec2940471c5"}
+{"alias":"DUMMY_004","seq":7,"at":"2000-01-01T00:00:07Z","kind":"market_result","request_id":"15m","payload_sha256":"d1706926bfa1cffa42fecd2667c97d0aa54cef62431647891a919eabadd791fa"}

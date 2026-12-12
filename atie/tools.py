@@ -133,7 +133,9 @@ class ToolHost:
                 if isinstance(r, dict) and r.get("tool") == "market":
                     res["suggested_limit"] = suggested_limit(r, tokens, self.cfg.max_result_tokens)
             elif isinstance(r, dict) and res.get("ok", True) is not False:   # only what the model was actually shown becomes citable
-                self.ep.absorb(res, kind="knowledge" if r.get("tool") == "knowledge" else "market")
+                if r.get("tool") == "events":
+                    self.ep.absorb(res.get("events", []), kind="events")
+                self.ep.absorb(res, kind="knowledge" if r.get("tool") == "knowledge" else "market", symbol=str(r.get("symbol")) if r.get("tool") in ("market", "area_history") else None)
             out.append({"request": r, "result": res})
         return out
 

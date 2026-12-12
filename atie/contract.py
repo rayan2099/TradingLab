@@ -17,7 +17,7 @@ from core.ai_decision_provider import ROLE_STATUSES, RULE_ROLE_REGISTRY, reject_
 
 SCHEMA = "atie_v1"
 TOP_TOOLS = {"requests"}
-TOP_DECISION = {"summary", "focus", "entries", "manage", "uncertainty", "notes_for_next_tick"}
+TOP_DECISION = {"summary", "focus", "entries", "manage", "uncertainty", "notes_for_next_tick", "observations"}
 ENTRY_KEYS = {"symbol", "entry", "stop", "target", "hypothesis", "evidence_ids", "knowledge_refs", "rule_assessments", "pretrade"}
 MANAGE_KEYS = {"position_id", "action", "new_stop", "reason"}
 MANAGE_ACTIONS = {"HOLD", "EXIT", "TIGHTEN_STOP"}
@@ -84,6 +84,9 @@ def parse_reply_ex(text: str) -> Tuple[str, Dict[str, Any], List[str]]:
         for k in ("entry", "stop", "target"):
             if not isinstance(e[k], (int, float)) or isinstance(e[k], bool):
                 raise ContractError(f"entry.{k} must be a number")
+    if "observations" in obj:
+        if not isinstance(obj["observations"], list) or len(obj["observations"]) > 40:
+            raise ContractError("observations must be a list of at most 40 items")
     for mg in obj.get("manage") or []:
         if not isinstance(mg, dict) or set(mg) - MANAGE_KEYS or mg.get("action") not in MANAGE_ACTIONS or "position_id" not in mg:
             raise ContractError("manage item malformed (position_id, action in HOLD|EXIT|TIGHTEN_STOP, optional new_stop, reason)")
@@ -98,12 +101,22 @@ class Episode:
 
     def __init__(self):
         self.candle_ids: set = set()
+        self.candle_ids_by_symbol: Dict[str, set] = {}      # ids shown FOR a symbol (a candle id carries no symbol; the same id exists on every symbol)
+        self.event_symbols: Dict[str, str] = {}             # event_id -> symbol of the events delivered or pulled
         self.units: Dict[str, Dict[str, Any]] = {}          # unit_id -> record (exact text as delivered)
         self.retrieved_after_brief: set = set()
 
-    def absorb(self, obj: Any, *, kind: str = "market") -> None:
+    def absorb(self, obj: Any, *, kind: str = "market", symbol: Optional[str] = None) -> None:
         text = json.dumps(obj, ensure_ascii=False)
-        self.candle_ids.update(CANDLE_ID.findall(text))
+        ids = CANDLE_ID.findall(text)
+        self.candle_ids.update(ids)
+        if symbol is not None:
+            self.candle_ids_by_symbol.setdefault(symbol, set()).update(ids)
+        if kind == "events":
+            for e in obj if isinstance(obj, list) else []:
+                if isinstance(e, dict) and "event_id" in e and "symbol" in e:
+                    self.event_symbols[e["event_id"]] = e["symbol"]
+                    self.candle_ids_by_symbol.setdefault(e["symbol"], set()).update(CANDLE_ID.findall(json.dumps(e, ensure_ascii=False)))
         if kind == "knowledge":
             for r in obj if isinstance(obj, list) else [obj]:
                 for u in (r.get("results") or []) if isinstance(r, dict) else []:
