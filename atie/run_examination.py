@@ -32,6 +32,13 @@ from atie.replay import ReplayData  # noqa: E402
 from core.ai_decision_provider import BudgetReservationLedger, estimate_tokens  # noqa: E402
 from ptdp import Gate, ReportStore, load_protocols  # noqa: E402
 
+CONSUMED_FILE = Path.home() / "TradingLab_Data" / "atie_consumed_auth_ids.txt"
+
+
+def consumed_ids_on_disk():
+    return set(CONSUMED_FILE.read_text().split()) if CONSUMED_FILE.exists() else set()
+
+
 CONSUMED_IDS = {"TL-ISSUE-002-LIVE-PILOT-20261210-001", "TL-ISSUE-003-LIVE-VALIDATION-20261210-001"}
 
 
@@ -121,10 +128,12 @@ def plan(cfg: ATIEConfig, sessions_options=(5, 10, 20), symbols_n: int = 22, mea
 # ----------------------------------------------------------------------------------------------------- live guard
 def live_guards(args) -> List[str]:
     errs = []
-    if not args.auth_id or "ATIE-001" not in args.auth_id:
-        errs.append("a new owner-issued authorization id containing 'ATIE-001' is required")
-    if args.auth_id in CONSUMED_IDS:
+    if not args.auth_id or not ("ATIE-001" in args.auth_id or "ATIE-002A" in args.auth_id):
+        errs.append("a new owner-issued authorization id containing 'ATIE-001' or 'ATIE-002A' is required")
+    if args.auth_id in CONSUMED_IDS or args.auth_id in consumed_ids_on_disk():
         errs.append("that authorization id was already consumed")
+    if args.auth_id and "ATIE-002A" in args.auth_id and not getattr(args, "owner_authorization_ref", None):
+        errs.append("ATIE-002A needs --owner-authorization-ref: the id of the owner's own message that authorizes this exact run")
     try:
         if "atie-001" not in load_protocols():
             errs.append("PTDP protocol 'atie-001' is not registered in runtime/ptdp_protocols.json (owner-reviewed change required; proposal in atie/ptdp_protocol_atie001_proposal.json)")
@@ -157,6 +166,7 @@ def main(argv=None) -> int:
     ap.add_argument("--end")
     ap.add_argument("--max-ticks", type=int)
     ap.add_argument("--accept-smoke-test", action="store_true")
+    ap.add_argument("--owner-authorization-ref", help="id of the owner's own message authorizing this run (required for ATIE-002A ids)")
     ap.add_argument("--monitor", action="store_true", help="ATIE-002A: enable the event monitor with wakes (limits from MonitorConfig; wake calls count inside --max-calls and the ledger USD cap)")
     args = ap.parse_args(argv)
     if args.mode == "plan":
@@ -170,8 +180,12 @@ def main(argv=None) -> int:
     return live(args)
 
 
-AUTH_LIMITS = {"ATIE-001-LIVE-001": {"cap_usd": 0.50, "max_calls": 105, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5,
-                                     "universe": ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"], "model": "deepseek-flash"}}
+_UNIVERSE = ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"]
+AUTH_LIMITS = {"ATIE-001-LIVE-001": {"cap_usd": 0.50, "max_calls": 105, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash"},
+               # PREPARED for ATIE-002A, NOT AUTHORIZED: the limits proposed by the owner on 2026-12-12 (220 calls, USD 3.00). The runner still refuses without --owner-authorization-ref.
+               "ATIE-002A-LIVE-001": {"cap_usd": 3.00, "max_calls": 220, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True},
+               # offline dress rehearsal only: refused from the command line (needs an injected client)
+               "ATIE-002A-REHEARSAL-OFFLINE": {"cap_usd": 3.00, "max_calls": 220, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True}}
 
 
 def live(args, client=None) -> int:
@@ -182,10 +196,16 @@ def live(args, client=None) -> int:
     cfgm = json.loads(Path(args.model_config).read_text())
     cfg = ATIEConfig(); cfg.budget.cap_usd, cfg.budget.max_calls = args.cap_usd, args.max_calls
     cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = "DEVELOPMENT_SMOKE_TEST"
-    if getattr(args, "monitor", False):
+    if getattr(args, "monitor", False) or (lim or {}).get("monitor"):
         cfg.monitor.enabled = cfg.monitor.wake_enabled = True
     validate_config(cfg)
     bad = []
+    if "REHEARSAL" in (args.auth_id or "") and client is None:
+        bad.append("a rehearsal id may only be used with an injected offline client, never against the provider")
+    if not cfg.portfolio.require_target_evidence:
+        bad.append("target-evidence enforcement is off in the production configuration")
+    if getattr(args, "max_ticks", None) is not None:
+        bad.append("--max-ticks must not be set on a live run: observation and decision windows must be the same")
     if lim is None:
         bad.append("no recorded authorization limits for this id")
     else:
@@ -221,9 +241,18 @@ def live(args, client=None) -> int:
     freeze = FZ.write_freeze(out, cfg_json=cfg.to_json(), model_cfg_public=public, auth={"id": args.auth_id, **lim}, symbols=syms, win=win, system_prompt=SYSTEM, tool_menu=TOOL_MENU,
                              novelty=novelty_audit.audit()["classification"])
     print("FROZEN", json.dumps({"window": win["dates"], "freeze_sha256": freeze["freeze_file_sha256"], "git": freeze["git"]["head"]}))
+    # USD hard ceiling: the ledger refuses a call whose worst case would pass its cap, and settles at the provider's billed usage. A call billed ABOVE its reservation can pass the cap by at most that
+    # excess, and the run halts at once. The ledger cap is therefore the authorized cap minus one maximum call, so the authorized figure itself cannot be passed unless one call is billed more than
+    # one maximum call above its own reservation (the halt guards and the provider's max_tokens make that outside the tested envelope).
+    one_max_call = cfg.context.max_input_tokens_per_call / 1e6 * cfg.budget.pricing_usd_per_1m["input_cache_miss"] + cfg.context.max_output_tokens / 1e6 * cfg.budget.pricing_usd_per_1m["output"]
+    ledger_cap = round(args.cap_usd - one_max_call, 6)
+    if "REHEARSAL" not in (args.auth_id or ""):
+        CONSUMED_FILE.parent.mkdir(parents=True, exist_ok=True)
+        with open(CONSUMED_FILE, "a") as fh:
+            fh.write(args.auth_id + "\n")                           # single use: consumed from the moment the ledger is bound, whatever happens next
     ledger = BudgetReservationLedger(out / "budget_ledger.json")
     client = client or ChatCompletionsClient(cfgm["base_url"], cfgm["model"], cfgm["key_env"], name=cfgm.get("name"))
-    model = BudgetedModel(client, ledger=ledger, auth_id=args.auth_id, cap_usd=args.cap_usd, max_calls=args.max_calls, pricing=cfg.budget.pricing_usd_per_1m,
+    model = BudgetedModel(client, ledger=ledger, auth_id=args.auth_id, cap_usd=ledger_cap, max_calls=args.max_calls, pricing=cfg.budget.pricing_usd_per_1m,
                           safety=cfg.context.provider_token_safety, input_bound=cfg.context.max_input_tokens_per_call)
     model.transcript_path = out / "transcripts.jsonl"
     gate = Gate(ReportStore(out / "ptdp"))

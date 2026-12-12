@@ -21,13 +21,13 @@ VOLUME_LOOKBACK = 20          # the op's own parameter; rank 1 is the op's defin
 STRUCTURE_FRAMES = (60, 1440)  # D-116 is approved for 60m and daily only
 AREA_FRAMES = (1440, 60)       # higher frames the course uses for zones; origin candles come from core.perception.candidate_areas (no new definition)
 # What may wake the agent between scheduled ticks is an inference-economy setting, not a methodological ranking; every kind is still queued and delivered at the next tick.
-DEFAULT_WAKE_KINDS = ("mother_sequence_completed_swept_low", "closed_below_area_low_after_close_above", "d116_state_change", "held_close_below_stated_reference")
+DEFAULT_WAKE_KINDS = ("mother_sequence_completed_swept_low", "closed_below_area_low_after_close_above", "d116_state_change", "held_close_below_stated_reference", "tracked_candidate_invalidated")
 # Area crossings and range touches fire at almost every bar (measured: they exhausted the daily wake cap on every full day); they are delivered in scheduled batches and by the `events` pull.
 
 
 # Delivery classes: an ORDER for bounded delivery, chosen by the owner's 2026-12-12 correction. A class is not a quality ranking, not a confirmation and not a recommendation.
 CLASS_RANK = {"position_material": 0, "invalidation": 1, "completed_fakey_candidate": 2, "other_methodological": 3, "volume": 4, "area_routine": 5}
-KIND_CLASS = {"held_close_below_stated_reference": "invalidation", "closed_below_area_low_after_close_above": "invalidation",
+KIND_CLASS = {"held_close_below_stated_reference": "invalidation", "closed_below_area_low_after_close_above": "invalidation", "tracked_candidate_invalidated": "invalidation",
               "mother_sequence_completed_swept_low": "completed_fakey_candidate",
               "mother_sequence_completed_low_not_broken": "other_methodological", "d116_state_change": "other_methodological",
               "volume_rank_1": "volume"}
@@ -276,7 +276,17 @@ class Monitor:
                 continue
             lvl = e["facts"].get(ref)
             if isinstance(lvl, (int, float)) and c < lvl:
+                led = self.ledger[k]
+                tracked = led["delivered_ms"] is not None or sym in self.held         # shown to the agent earlier, or the symbol has an open or pending position
                 self._retire(k, "invalidated", f"a later closed 15m bar ({cid}) closed at {c} below the event's own {ref} {lvl} (a fact, not a methodological ruling)", t)
+                if tracked:
+                    # owner decision 2026-12-12: an invalidated candidate is not pushed as an opportunity, but an invalidation that touches something the agent was shown or holds is an ALERT
+                    self.stats["tracked_invalidation_alerts"] += 1
+                    self._enqueue(self._event(sym, "tracked_candidate_invalidated", cid, t,
+                                              {"frame": 15, "reference_name": k, "original_event_id": k, "original_kind": e["kind"], "original_candle": e["candle"], "reference": ref, "reference_value": lvl,
+                                               "close": c, "closing_bar": cid, "original_was_delivered": led["delivered_ms"] is not None, "symbol_held_or_pending": sym in self.held,
+                                               "note": "a measured fact about the event's own stated number, not a ruling on the pattern or on any position"},
+                                              {"tool": "host", "fn": "lifecycle_invalidation_check"}), t)
 
     def age_session_min(self, observed: int, t: int) -> int:
         """Minutes of IN-SESSION 15m bars between two cutoffs (15 per bar of the replay clock). An event seen on the closing bar is 15 minutes old at the next session's first bar."""

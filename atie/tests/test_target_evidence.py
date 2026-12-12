@@ -121,11 +121,14 @@ class InLoop(Base):
                     info["entry"], info["target"], info["stop"] = e["entry"], e["target"], e["stop"]
                     return json.dumps(o)
                 return out
-        ex, _, _, _ = run(self.td, Agent(data, "AAA", 20), data=data, target_evidence=True)
+        ex, res, _, gate = run(self.td, Agent(data, "AAA", 20, exit_tick=24), data=data, target_evidence=True)
         if info.get("target", 0) <= info.get("entry", 1e9) or abs(info["entry"] - info["stop"]) / info["entry"] > 0.03:
             self.skipTest(f"synthetic history has no usable level above the entry within the stop limit: {info}")
         self.assertEqual(ex.stats["entries_accepted"], 1, [r["payload"] for r in ex.journal.rows if r["kind"] == "entry_refused"])
         q = [r["payload"] for r in ex.journal.rows if r["kind"] == "entry_queued"][0]["rr"]
+        self.assertEqual(ex.stats["fills"], 1)                                                  # end to end: proposal, verification, PTDP permit, fill at the next open, agent exit
+        self.assertEqual(ex.stats["closed_trades"], 1)
+        self.assertTrue(res["journal_ok"]); self.assertTrue(res["ptdp_chain_ok"])
         self.assertEqual(q["target_evidence_verified"]["kind"], "candle_high")
         self.assertTrue(q["target_evidence_verified"]["target_not_above_cited_level"])
 

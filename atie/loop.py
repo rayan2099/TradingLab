@@ -33,7 +33,7 @@ Reply with ONE JSON object and nothing else, in one of two forms.
 A) Ask for information: {"requests":[{"tool":"market","symbol":"AAPL","op":"structure","frame":60}, {"tool":"knowledge","op":"search","query":"..."}, {"tool":"portfolio"}, {"tool":"journal","op":"recent","n":5}]}
 B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember"}
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
-pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2026-12-01T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
+pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2025-06-02T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
 Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on market evidence you cite in pretrade.target_evidence {kind:candle_high|area_low|area_high,frame,ref:candle or area-origin id you were shown,price} and must not exceed that level, the host verifies it and never moves the target; the seller-zone clearance judgement stays separate and yours).
 ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
@@ -336,6 +336,16 @@ class Examination:
             if b["t"] - pend["decided_ms"] > self.cfg.context.order_valid_minutes * 60_000:
                 self.stats["orders_expired"] += 1
                 self.journal.append("order_expired", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "decided": iso_et(pend["decided_ms"])})
+                pend = None
+        if pend is not None and b["t"] >= pend["decided_ms"]:
+            gap_refusal = None
+            if b["o"] > pend["stop"]:
+                gross_fill = (pend["target"] - b["o"]) / (b["o"] - pend["stop"])           # OWNER_ECONOMIC_POLICY re-evaluated at the ACTUAL open, prices only (the entry can gap)
+                if gross_fill < self.cfg.portfolio.min_gross_rr - 1e-12:
+                    gap_refusal = f"OWNER_ECONOMIC_POLICY at execution: gross reward-to-risk {gross_fill:.3f} at the open {b['o']} (planned entry {pend['entry']}) is below the {self.cfg.portfolio.min_gross_rr}R minimum; no order was placed and the target was not moved"
+            if gap_refusal:
+                self.stats["fills_refused"] += 1; self.stats["fills_refused_min_gross_rr_at_open"] += 1
+                self.journal.append("fill_refused", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "reason": gap_refusal, "planned_entry": pend["entry"], "open": b["o"]})
                 pend = None
         if pend is not None and b["t"] >= pend["decided_ms"]:
             try:
