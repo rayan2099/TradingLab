@@ -77,7 +77,7 @@ class Examination:
         self._closed_seen = 0
         self.citations: List[Dict[str, Any]] = []
         mc = cfg.monitor
-        self.monitor: Optional[Monitor] = Monitor(data, mc.queue_max, mc.freshness_minutes * 60_000, mc.wake_kinds) if mc.enabled else None
+        self.monitor: Optional[Monitor] = Monitor(data, mc.queue_max, mc.freshness_minutes * 60_000, mc.wake_kinds, mc.log_only_kinds) if mc.enabled else None
         self.last_call_ms: Optional[int] = None
         self.wakes_by_day: Counter = Counter()
         self.wake_calls = 0
@@ -115,7 +115,8 @@ class Examination:
                                              "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
         if self.monitor is not None:
             b["kind"] = "event_wake" if wake else "scheduled_review"
-            b["events"] = {"note": EVENT_NOTE, "batch": events or [], "still_queued_not_shown": len(self.monitor.undelivered())}
+            b["events"] = {"note": EVENT_NOTE, "batch": events or [], "still_queued_not_shown": len(self.monitor.undelivered()),
+                           "pull_more": {"tool": "events", "symbol": "optional", "kind": "optional", "limit": 10}}
         return json.dumps(b, ensure_ascii=False, separators=(",", ":"))
 
     def watch_refs(self) -> Dict[str, Dict[str, Any]]:
@@ -132,7 +133,7 @@ class Examination:
     def run_tick(self, t: int, n: int, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> TickOutcome:
         out, cx = TickOutcome(t, "no_decision"), self.cfg.context
         ep = C.Episode()
-        tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep)
+        tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep, self.monitor)
         self._tools = tools
         rounds_cap = self.tool_round_cap(n)
         if wake:

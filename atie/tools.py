@@ -19,6 +19,8 @@ TOOL_MENU = {
                   "note": "a search answers first with Abu Abdullah's own verbatim words (answer_role teacher_verbatim, mostly Arabic), then project compilations; naming rule_ids adds that rule's Arabic and English terms to your query, so an English question can reach his Arabic words. Cite what you use by unit_id (optional [start,end] character span); the host renders the exact passage"},
     "area_history": {"call": {"tool": "area_history", "symbol": "AAPL", "frame": 1440, "origin": "1d:2025-12-09", "offset": 0, "limit": 30},
                      "note": "time-ordered facts for one origin-candle area from `areas`: closes relative to its range, departure, re-entries after a close outside; no verdict"},
+    "events": {"call": {"tool": "events", "symbol": "optional", "kind": "optional", "offset": 0, "limit": 10},
+               "note": "pull fresh neutral monitor events the brief batch could not show (only when a monitor runs); measurements, not signals"},
     "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
     "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
@@ -52,13 +54,14 @@ def his_words_candidates(library, rule_id: str, k: int = 2, preview: int = 110) 
 
 
 class ToolHost:
-    def __init__(self, data, library, journal, portfolio_view, cfg, cutoff_ms: int, episode: Episode):
+    def __init__(self, data, library, journal, portfolio_view, cfg, cutoff_ms: int, episode: Episode, monitor=None):
         self.data, self.cfg, self.cutoff, self.ep = data, cfg, int(cutoff_ms), episode
         self.kt = KnowledgeTools(library, max_requests_per_round=10 ** 6, original_first=True) if library is not None else None
         self.journal, self.portfolio_view = journal, portfolio_view
         self._views: Dict[str, MarketView] = {}
         self.requests_made = 0
         self.symbols_requested: set = set()
+        self.monitor = monitor
 
     def _view(self, symbol: str) -> MarketView:
         if symbol not in self.data.symbols:
@@ -69,6 +72,13 @@ class ToolHost:
 
     def _one(self, r: Dict[str, Any]) -> Dict[str, Any]:
         tool = r.get("tool")
+        if tool == "events":
+            if self.monitor is None:
+                return {"ok": False, "error": "no event monitor in this run"}
+            lim, off = r.get("limit", 10), r.get("offset", 0)
+            if not all(isinstance(x, int) and not isinstance(x, bool) for x in (lim, off)) or not (1 <= lim <= 15) or off < 0:
+                raise ValueError("limit must be an integer in [1, 15] and offset an integer >= 0")
+            return self.monitor.browse(self.cutoff, r.get("symbol"), r.get("kind"), off, lim)
         if tool == "area_history":
             from atie.area_history import area_history
             sym = str(r.get("symbol"))

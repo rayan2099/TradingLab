@@ -29,8 +29,9 @@ def _side(c: float, lo: float, hi: float) -> str:
 
 
 class Monitor:
-    def __init__(self, data, queue_max: int = 40, freshness_ms: int = 4 * 3600_000, wake_kinds=DEFAULT_WAKE_KINDS):
+    def __init__(self, data, queue_max: int = 40, freshness_ms: int = 4 * 3600_000, wake_kinds=DEFAULT_WAKE_KINDS, log_only_kinds=()):
         self.data, self.queue_max, self.fresh, self.wake_kinds = data, queue_max, freshness_ms, set(wake_kinds)
+        self.log_only = set(log_only_kinds)
         self.queue: "collections.OrderedDict[str, Dict[str, Any]]" = collections.OrderedDict()
         self.ledger: Dict[str, Dict[str, Any]] = {}
         self.last_state: Dict[str, str] = {}
@@ -183,6 +184,9 @@ class Monitor:
     # ---- queue and ledger ----
     def _enqueue(self, e: Dict[str, Any], t: int) -> None:
         self.stats["events_observed"] += 1
+        if e["kind"] in self.log_only:                       # counted, never queued: a configured choice to keep the queue for what the owner wants the agent to see
+            self.stats["log_only_" + e["kind"]] += 1
+            return
         if e["event_id"] in self.seen:
             self.stats["duplicates_dropped"] += 1
             return
@@ -221,7 +225,9 @@ class Monitor:
     def deliver(self, t: int, limit: int = 8, per_symbol: int = 3) -> List[Dict[str, Any]]:
         """One bounded batch of not-yet-delivered fresh events, newest first. Nothing here ranks or recommends. Events beyond the batch stay queued."""
         out, per = [], collections.Counter()
-        for e in reversed(self.undelivered()):
+        # display order only: events of the kinds that may wake the agent first, then newest first. This is not a ranking of trade quality and not a recommendation.
+        order = sorted(reversed(self.undelivered()), key=lambda e: e["kind"] not in self.wake_kinds)
+        for e in order:
             if len(out) >= limit:
                 break
             if per[e["symbol"]] >= per_symbol:
@@ -232,6 +238,20 @@ class Monitor:
                         "facts": e["facts"], "provenance": e["provenance"]})
         self.stats["events_delivered"] += len(out)
         return out
+
+    def browse(self, t: int, symbol: Optional[str] = None, kind: Optional[str] = None, offset: int = 0, limit: int = 10) -> Dict[str, Any]:
+        """On-demand view of the fresh queue (the agent pulls what the bounded batch could not show). Returned events count as delivered."""
+        rows = [e for e in reversed(list(self.queue.values())) if (symbol is None or e["symbol"] == symbol) and (kind is None or e["kind"] == kind)]
+        sel = rows[offset:offset + limit]
+        for e in sel:
+            led = self.ledger[e["event_id"]]
+            if led["delivered_ms"] is None:
+                led["delivered_ms"] = t
+                self.stats["events_delivered"] += 1
+        counts = collections.Counter(e["kind"] for e in self.queue.values())
+        return {"ok": True, "queue_total": len(self.queue), "matching": len(rows), "offset": offset, "limit": limit, "kinds_in_queue": dict(counts),
+                "events": [{"event_id": e["event_id"], "symbol": e["symbol"], "kind": e["kind"], "candle": e["candle"], "age_min": (t - e["observed_at_ms"]) // 60000,
+                            "facts": e["facts"], "provenance": e["provenance"]} for e in sel], "note": NOTE}
 
     def note_blocked(self, reason: str) -> int:
         n = 0
@@ -266,7 +286,7 @@ class Monitor:
         by_kind = collections.Counter(x["kind"] for x in L)
         exp, obs = self.coverage["symbol_bars_expected"], self.coverage["symbol_bars_observed"]
         return {"coverage": {"symbol_bars_expected": exp, "symbol_bars_observed": obs, "share": round(obs / exp, 4) if exp else None},
-                "events_observed": self.stats["events_observed"], "unique_events": len(L), "duplicates_dropped": self.stats["duplicates_dropped"], "by_kind": dict(by_kind),
+                "events_observed": self.stats["events_observed"], "observed_not_queued_by_config": {k[9:]: v for k, v in self.stats.items() if k.startswith("log_only_")}, "unique_events": len(L), "duplicates_dropped": self.stats["duplicates_dropped"], "by_kind": dict(by_kind),
                 "delivered": sum(1 for x in L if x["delivered_ms"] is not None), "investigated": len(inv),
                 "missed_expired_unseen": self.stats["missed_expired"], "missed_expired_budget_blocked": self.stats["missed_expired_budget_blocked"],
                 "missed_evicted_unseen": self.stats["missed_evicted"], "delivered_not_investigated": self.stats["delivered_not_investigated"],

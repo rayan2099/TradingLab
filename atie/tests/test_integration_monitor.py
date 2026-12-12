@@ -118,6 +118,55 @@ class MonitorInLoop(Base):
         self.assertEqual(rep["executed"], 0)
 
 
+class Puller:
+    def __init__(self):
+        self.pulled = []
+
+    def __call__(self, messages, n):
+        brief = json.loads(messages[1]["content"])
+        last = messages[-1]["content"]
+        if last.startswith("RESULTS:"):
+            for it in json.loads(last[8:]):
+                if it["request"].get("tool") == "events":
+                    self.pulled.append(it["result"])
+            return json.dumps({"summary": "pulled", "focus": [], "uncertainty": {"kind": "NONE"}, "notes_for_next_tick": "n"})
+        return json.dumps({"requests": [{"tool": "events", "limit": 5}, {"tool": "events", "kind": "volume_rank_1", "limit": 99}]})
+
+
+class PullEvents(Base):
+    def test_agent_can_pull_events_the_batch_could_not_show(self):
+        ag = Puller()
+        data = build(self.td)
+        ex, res, data, _ = run(self.td, ag, cfg=cfg_with(max_events_per_batch=2), data=data, max_ticks=6)
+        ok = [p for p in ag.pulled if p.get("ok")]
+        self.assertTrue(ok)
+        self.assertLessEqual(max(len(p["events"]) for p in ok), 5)
+        for p in ok:
+            for e in p["events"]:
+                M.assert_neutral(e)
+        refused = [p for p in ag.pulled if not p.get("ok")]
+        self.assertTrue(refused)                                           # limit 99 is refused, nothing silently cut
+        self.assertGreater(ex.monitor_report["delivered"], 2 * 6 // 2)
+
+
+class EventKinds(Base):
+    def test_every_documented_kind_can_be_produced_and_stays_neutral(self):
+        data = build(self.td)
+        mon = M.Monitor(data, queue_max=5000)
+        evs = []
+        for t in data.event_times:
+            evs += mon.observe(t, {"AAA": {"zone_lo": 10 ** 6, "pattern_low": 10 ** 6}})
+        kinds = {e["kind"] for e in evs}
+        for k in ("held_close_below_stated_reference", "d116_state_change", "closed_above_area_high", "closed_below_area_low", "range_touched_area_after_close_above", "volume_rank_1"):
+            self.assertIn(k, kinds, k)
+        self.assertTrue(any(k.startswith("mother_sequence_completed") for k in kinds))
+        w = next(e for e in evs if e["kind"] == "held_close_below_stated_reference")
+        self.assertIn("agent itself stated", w["facts"]["source"])
+        for e in evs:
+            M.assert_neutral(e)
+        self.assertEqual(mon.stats["read_errors"], 0)
+
+
 class RiskLimitsUntouched(Base):
     def test_limits_in_the_brief_are_the_approved_ones(self):
         ex, res, ag, data = self.go(wake_enabled=True)
