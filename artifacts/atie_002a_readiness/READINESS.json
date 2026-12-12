@@ -1,28 +1,28 @@
 {
  "schema": "atie_002a_readiness.v1",
- "integrated_commit": "07540efaa7681da71d98624ac73a80336b7caf51",
- "worktree_dirty_tracked_files": false,
+ "integrated_commit": "8abdf1514e3131b7e95c729160d879941167c467",
+ "worktree_dirty_tracked_files": true,
  "data": "synthetic fixtures (6 symbols x 30 sessions); no vendor or protected data",
  "model": "ScriptedModel: no inference, USD 0.00",
  "run": {
   "ticks": 20,
   "wakes": {
-   "count": 11,
-   "calls": 22,
+   "count": 9,
+   "calls": 18,
    "usd": 0.0,
    "by_day": {
     "2026-03-02": 3,
-    "2026-03-03": 3,
-    "2026-03-04": 3,
+    "2026-03-03": 2,
+    "2026-03-04": 2,
     "2026-03-05": 2
    },
    "deferred": {
-    "wake_deferred_min_wake_gap": 15,
-    "wake_deferred_max_wakes_per_day": 14
+    "wake_deferred_min_wake_gap": 2,
+    "wake_deferred_max_wakes_per_day": 2
    },
    "blocked_by_budget": 0
   },
-  "model_calls_scripted": 62,
+  "model_calls_scripted": 58,
   "journal_ok": true,
   "ptdp_chain_ok": true
  },
@@ -45,30 +45,127 @@
    "closed_below_area_low_after_close_above": 30
   },
   "duplicates_dropped": 113,
-  "delivered": 165,
+  "delivered": 192,
   "investigated": 58,
   "qualified": 0,
   "executed": 0
  },
  "missed_or_dropped": {
-  "missed_expired_unseen": 4002,
+  "missed_expired_unseen": 3975,
   "missed_expired_budget_blocked": 0,
   "missed_evicted_unseen": 0,
-  "delivered_not_investigated": 107,
+  "delivered_not_investigated": 134,
   "blocked_by_budget_or_limit": 0
  },
  "dispositions": {
-  "delivered_not_investigated": 107,
+  "delivered_not_investigated": 134,
   "expired_after_investigation": 58,
-  "expired_unseen": 4002
+  "expired_unseen": 3975
  },
  "investigation_latency_min": {
   "median": 0,
-  "max": 45,
+  "max": 75,
   "n": 58
  },
- "discovery_split": {
-  "event_assisted": 58
+ "symbol_examination_split": {
+  "examined_in_the_call_that_delivered_the_event": 58,
+  "events_whose_symbol_was_examined_before_delivery": 0
+ },
+ "wake_table": [
+  {
+   "tick_et": "03-02T11:00",
+   "kinds": [
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-02T13:15",
+   "kinds": [
+    "closed_above_area_high",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-02T14:15",
+   "kinds": [
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-03T13:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-03T15:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-04T09:45",
+   "kinds": [
+    "closed_above_area_high",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "range_touched_area_after_close_above"
+   ]
+  },
+  {
+   "tick_et": "03-04T15:15",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  },
+  {
+   "tick_et": "03-05T09:45",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low"
+   ]
+  },
+  {
+   "tick_et": "03-05T11:00",
+   "kinds": [
+    "closed_above_area_high",
+    "closed_below_area_low",
+    "mother_sequence_completed_low_not_broken",
+    "mother_sequence_completed_swept_low",
+    "volume_rank_1"
+   ]
+  }
+ ],
+ "delivered_by_kind_and_frame": {
+  "volume_rank_1|15": 41,
+  "mother_sequence_completed_swept_low|15": 15,
+  "mother_sequence_completed_low_not_broken|15": 23,
+  "volume_rank_1|60": 20,
+  "closed_above_area_high|60": 29,
+  "closed_below_area_low|60": 35,
+  "mother_sequence_completed_swept_low|60": 3,
+  "range_touched_area_after_close_above|60": 7,
+  "d116_state_change|60": 15,
+  "mother_sequence_completed_low_not_broken|60": 2,
+  "closed_below_area_low|1440": 2
  },
  "wake_limits": {
   "min_wake_gap_minutes": 30,
@@ -81,9 +178,25 @@
  },
  "knowledge_delivery": {
   "library_loaded": true,
-  "units_delivered_in_model_requests": 8,
-  "arabic_teacher_verbatim_units": 3,
+  "units_delivered_in_model_requests": 10,
+  "arabic_teacher_verbatim_units": 5,
   "units": [
+   {
+    "unit_id": "MSG.968",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 113,
+    "sha256_16": "2d6f888e390e80de",
+    "text_equals_library": true
+   },
+   {
+    "unit_id": "MSG.14484",
+    "authority": "AA_ORIGINAL",
+    "answer_role": "teacher_verbatim",
+    "chars": 328,
+    "sha256_16": "fe37ef0ad94f6e2b",
+    "text_equals_library": true
+   },
    {
     "unit_id": "AAL.L2.006.01",
     "authority": "AA_ORIGINAL",
@@ -101,11 +214,11 @@
     "text_equals_library": true
    },
    {
-    "unit_id": "MSG.14437",
+    "unit_id": "MSG.5646",
     "authority": "AA_ORIGINAL",
     "answer_role": "teacher_verbatim",
-    "chars": 387,
-    "sha256_16": "ecac7b5d6760170c",
+    "chars": 68,
+    "sha256_16": "1ee1534a40605080",
     "text_equals_library": true
    },
    {
@@ -151,10 +264,10 @@
   ]
  },
  "request_content": {
-  "wake_requests": 22,
-  "event_items_shown_in_requests": 159,
-  "area_history_answers_in_requests": 15,
-  "market_candle_answers_in_requests": 31
+  "wake_requests": 18,
+  "event_items_shown_in_requests": 189,
+  "area_history_answers_in_requests": 3,
+  "market_candle_answers_in_requests": 29
  },
  "risk_controls_in_force": {
   "long_only": true,
