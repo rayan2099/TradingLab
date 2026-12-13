@@ -15,7 +15,8 @@ from atie.tests import agents as A
 from atie.tests.test_atie import build, run
 from core.ai_decision_provider import BudgetReservationLedger, estimate_tokens
 
-EXPECTED_MANDATORY = ["method.stop", "pattern.fakey", "zone.broken_high", "zone.downtrend", "zone.seller"]
+EXPECTED_MANDATORY = ["method.stop", "zone.downtrend", "zone.seller"]      # TL-MAC-001: plus whichever one zone and one pattern the agent chose
+CHOSEN = ["pattern.fakey", "zone.broken_high"]                                 # the planted setup of tests/agents.py
 
 
 class Base(unittest.TestCase):
@@ -46,7 +47,7 @@ class P1MandatoryRules(Base):
         self.assertEqual(sorted(C.MANDATORY_FOR_ENTER), EXPECTED_MANDATORY)
 
     def test_each_omitted_mandatory_rule_blocks_the_permit(self):
-        for rid in EXPECTED_MANDATORY:
+        for rid in EXPECTED_MANDATORY + CHOSEN:
             with self.subTest(omitted=rid):
                 td = self.td / rid.replace(".", "_"); td.mkdir()
                 self.td_backup, self.td = self.td, td
@@ -54,7 +55,7 @@ class P1MandatoryRules(Base):
                 self.td = self.td_backup
                 self.assertEqual(ex.stats["entries_accepted"], 0)
                 ref = [r["payload"] for r in ex.journal.rows if r["kind"] == "entry_refused"][0]
-                self.assertTrue(any(rid in x and "not evaluated" in x for x in ref["reasons"]), ref)
+                self.assertTrue(any(rid in x and ("not evaluated" if rid in EXPECTED_MANDATORY else "your chosen") in x for x in ref["reasons"]), ref)
                 self.assertEqual([e for e in gate.store.entries if e["kind"] == "execution"], [])
 
     def test_failing_requirement_or_present_disqualifier_blocks(self):

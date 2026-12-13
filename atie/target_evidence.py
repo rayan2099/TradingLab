@@ -24,14 +24,15 @@ def verify_target_evidence(ev: Any, entry: float, target: float, frames: Dict[in
     kind, frame, ref, price = ev.get("kind"), ev.get("frame"), ev.get("ref"), ev.get("price")
     if kind not in KINDS:
         return [f"target_evidence.kind must be one of {list(KINDS)}"], {}
-    if frame not in (15, 60, 1440) or (kind != "candle_high" and frame not in (60, 1440)):
-        return ["target_evidence.frame must be 15, 60 or 1440 (areas: 60 or 1440)"], {}
+    if frame not in (5, 15, 60, 1440, 10080) or (kind != "candle_high" and frame not in (60, 1440)):
+        return ["target_evidence.frame must be 5, 15, 60, 1440 or 10080 (areas: 60 or 1440)"], {}
     if not isinstance(ref, str) or isinstance(price, bool) or not isinstance(price, (int, float)):
         return ["target_evidence.ref must be a candle id string and price a number"], {}
     found = None
     if kind == "candle_high":
-        for b in frames.get(frame) or []:
-            if b["end"] <= cutoff_ms and PERC.candle_id(b, frame) == ref:
+        view = MarketView(frames, symbol, cutoff_ms)
+        for b in (view.frames.get(frame) or []):
+            if b["end"] <= cutoff_ms and view.cid(b, frame) == ref:
                 found = b["h"]
                 break
         if found is None:

@@ -354,3 +354,6 @@ Owner decision only: whether to authorize a new window, id and limits. Open ques
 
 ## Before any further paid replay
 Owner decision: whether to authorize one, and on what window length. The V1 screen passed about two cases a month on these six symbols in exposed data, so a six-session window can barely test detection.
+
+## After TL-MAC-001
+Owner review of docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md, including whether an evidence-backed challenge should override the D-116 downtrend refusal. ATIE-003 stays paused until then; a replay needs a new owner authorization.

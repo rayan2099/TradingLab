@@ -5,6 +5,7 @@ import json
 import re
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from atie import contract as C
@@ -76,8 +77,10 @@ class T(unittest.TestCase):
         self.assertEqual(len(out), 1); self.assertEqual(len(probs), 3)
 
     def test_roles_assigned_by_host_and_observation_slip_is_warning(self):
-        rows, block, warn = C.check_assessments([{"rule_id": "pattern.engulf_bull", "status": "MET"}])
+        rows, block, warn = C.check_assessments([{"rule_id": "pattern.div_bull", "status": "MET"}])
         self.assertEqual(rows[0]["role"], "OBSERVATION"); self.assertTrue(warn); self.assertFalse(block)
+        rows, block, warn = C.check_assessments([{"rule_id": "pattern.engulf_bull", "status": "MET"}])      # a chosen pattern may be said MET (TL-MAC-001)
+        self.assertEqual((rows[0]["status_valid"], warn, block), (True, [], []))
         _, block, _ = C.check_assessments([{"rule_id": "no.such.rule", "status": "MET"}])
         self.assertTrue(block)
         _, block, _ = C.check_assessments([{"rule_id": "pattern.engulf_bull", "status": "OBSERVED", "role": "REQUIREMENT"}])
@@ -174,6 +177,7 @@ class T(unittest.TestCase):
         self.assertEqual(ex.stats["entries_accepted"], 0)
         self.assertIn("evidence ids not shown", json.dumps([r["payload"] for r in ex.journal.rows if r["kind"] == "entry_refused"]))
 
+    @mock.patch("atie.context.measure_structure", lambda d, s, t, f: "UNDETERMINED")      # about fills, not the downtrend restriction (tested in test_methodology_authority)
     def test_gap_through_stop_fills_at_open_and_loses_more_than_planned(self):
         data = build(self.td, gap_day=7, gap_pct=-0.06, days=25)
         ex, _, _, _ = run(self.td, A.EnterOnce(data, "AAA", enter_tick=42), data=data)     # tick 42 = last tick of day 7 (6 ticks/day); gap opens day 8
@@ -184,6 +188,7 @@ class T(unittest.TestCase):
         planned = ex.cfg.portfolio.initial_capital_usd * ex.cfg.portfolio.risk_per_trade
         self.assertGreater(-tr[0]["pnl"], planned * 1.5)
 
+    @mock.patch("atie.context.measure_structure", lambda d, s, t, f: "UNDETERMINED")      # about fills, not the downtrend restriction (tested in test_methodology_authority)
     def test_drawdown_halt_latches_and_loop_continues_safely(self):
         data = build(self.td, gap_day=7, gap_pct=-0.06, days=25)
         cfg = ATIEConfig(); cfg.portfolio.hard_drawdown = 0.003          # tightened: allowed

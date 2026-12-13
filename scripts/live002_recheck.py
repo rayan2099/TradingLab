@@ -69,7 +69,7 @@ for r in J:
 last = reply_obj(T[-1])                                                  # call 72: the META decision (it was never journaled because the run halted)
 tick = T[-1]["tick"]
 cov = INV.coverage(last, requests[tick], SYMS)
-text = INV.follow_up_text(cov, 2, False)
+text = INV.follow_up_text(cov, 2)
 view = MarketView(data.frames_at("META", cutoff(tick)), "META", cutoff(tick))
 answer = view.execute([{"op": "pivots", "frame": 1440, "limit": 60}])[0]["results"][0]
 dates = sorted({c[3:13] for c in CANDLE_ID.findall(json.dumps(answer)) if c.startswith("1d:")})

@@ -13,6 +13,7 @@ import json
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from atie.methodology import BULL_PATTERNS, BUYER_ZONES
 from core.ai_decision_provider import ROLE_STATUSES, RULE_ROLE_REGISTRY, reject_constant, unique_object
 
 SCHEMA = "atie_v1"
@@ -26,8 +27,12 @@ CANDLE_ID = re.compile(r"\b(?:5m|15m|60m):\d{4}-\d{2}-\d{2}T\d{2}:\d{2}\b|\b1d:\
 FENCE = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.S)
 
 
-# Rules the existing registry (core/rule_roles.py, V1 entry scope) requires to be listed for ENTER. Derived, not invented here.
-MANDATORY_FOR_ENTER = tuple(sorted(rid for rid, v in RULE_ROLE_REGISTRY.items() if v.get("must_be_listed_for_enter") and v.get("scope") == "V1_ENTRY"))
+# Owner instruction TL-MAC-001 (2026-12-13): no single zone or pattern is exclusive. ENTER needs method.stop and the two owner execution disqualifiers assessed, plus ONE buy zone and ONE bullish
+# pattern of the agent's choice from atie/methodology.py, each assessed present and then verified against market data. core/rule_roles.py (the V1 pipelines) is unchanged.
+MANDATORY_FOR_ENTER = ("method.stop", "zone.downtrend", "zone.seller")
+ALTERNATIVE_IDS = tuple(sorted(set(BUYER_ZONES) | set(BULL_PATTERNS) | {"zone.opposite"}))      # listing one of these as absent says nothing against a different one
+POLICY_DISQUALIFIERS = ("zone.downtrend", "zone.seller")                                        # owner execution restrictions, not the teacher's qualification
+PRESENT = ("MET", "OBSERVED")
 
 
 class ContractError(ValueError):
@@ -156,24 +161,30 @@ def check_assessments(items: Optional[List[Dict[str, Any]]]) -> Tuple[List[Dict[
         if reg is None:
             block.append(f"unknown rule_id {it.get('rule_id')!r}"); continue
         st = str(it.get("status", "")).upper()
-        ok = st in ROLE_STATUSES[reg["role"]]
+        ok = st in ROLE_STATUSES[reg["role"]] or (it["rule_id"] in ALTERNATIVE_IDS and st in PRESENT)
         if not ok:
-            (warn if reg["role"] == "OBSERVATION" else block).append(f"{it['rule_id']}: status {st!r} is outside the {reg['role']} vocabulary")
+            (warn if reg["role"] == "OBSERVATION" or it["rule_id"] in ALTERNATIVE_IDS else block).append(f"{it['rule_id']}: status {st!r} is outside the {reg['role']} vocabulary")
         rows.append({"rule_id": it["rule_id"], "role": reg["role"], "status": st, "status_valid": ok})
     return rows, block, warn
 
 
-def entry_blockers(rows: List[Dict[str, Any]]) -> List[str]:
-    """Role semantics for ENTER, from what the model itself asserted. The host adds nothing: no assessed rule means no ENTER."""
+def entry_blockers(rows: List[Dict[str, Any]], zone_rule: Optional[str] = None, pattern_rule: Optional[str] = None) -> List[str]:
+    """Role semantics for ENTER, from what the model itself asserted. The host adds nothing: no assessed rule means no ENTER. `zone_rule` and `pattern_rule` are the ones the agent put in its
+    pretrade zone and trigger; they must be assessed present. Other zones or patterns listed as absent do not count against the chosen one."""
     out = []
-    listed = {r["rule_id"] for r in rows}
+    status = {r["rule_id"]: r["status"] for r in rows}
     for rid in MANDATORY_FOR_ENTER:
-        if rid not in listed:
+        if rid not in status:
             out.append(f"mandatory {RULE_ROLE_REGISTRY[rid]['role']} {rid} was not evaluated; an omitted rule never passes")
-    if not any(r["status"] in ("MET", "OBSERVED") for r in rows):
+    for what, rid, allowed in (("buy zone", zone_rule, BUYER_ZONES), ("bullish pattern", pattern_rule, BULL_PATTERNS)):
+        if not isinstance(rid, str) or rid not in allowed:
+            out.append(f"no supported {what} chosen ({rid!r}); choose one of {sorted(allowed)}")
+        elif status.get(rid) not in PRESENT:
+            out.append(f"mandatory assessment: your chosen {what} {rid} must be listed MET or OBSERVED (it is {status.get(rid)!r})")
+    if not any(r["status"] in PRESENT for r in rows):
         out.append("no rule assessed MET or OBSERVED: the model cited nothing that supports the entry")
     for r in rows:
-        if r["role"] == "REQUIREMENT" and r["status"] != "MET":
+        if r["role"] == "REQUIREMENT" and r["status"] not in PRESENT and r["rule_id"] not in ALTERNATIVE_IDS:
             out.append(f"{r['rule_id']} REQUIREMENT is {r['status']}")
         if r["role"] == "DISQUALIFIER" and r["status"] != "ABSENT":
             out.append(f"{r['rule_id']} DISQUALIFIER is {r['status']}")

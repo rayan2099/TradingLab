@@ -8,7 +8,16 @@ frozen commit: 60055a7 (agent code identical to 6ae2da5; only the live runner li
 ---
 # ATIE-002A-LIVE-002 diagnostic
 
-> **Erratum (2026-12-13).** Items 5 and 7 and the "trades / entries proposed" row are wrong where they say no entry was proposed. At call 63 (2026-12-08 09:45) the agent wrote a META entry (668.13, stop 651.37, target 700). The coverage follow-up for "entry with no knowledge request" answered it, the knowledge results did not fit the input bound, and the agent withdrew the entry, so it never reached a gate or the entry count. Run offline, the gates would have refused it (gross R 1.90; target evidence on a 15m area; PTDP zone state). See `METHODOLOGY_AUTHORITY_AUDIT.md`.
+> **Corrected (2026-12-13, TL-MAC-001).** The first version of this report said no entry was proposed. That was wrong. The agent wrote one META proposal; it was withdrawn before reaching any gate, so no order was submitted or executed. The table and items 3, 5 and 7 below are corrected.
+
+| META proposal (call 63, 2026-12-08 09:45 ET) | count |
+|---|---|
+| written by the model (entry 668.13, stop 651.37, target 700) | 1 |
+| submitted to the execution gates | 0 |
+| orders queued | 0 |
+| orders filled | 0 |
+
+What happened: the "entry with no knowledge request" follow-up answered the proposal, the knowledge results did not fit the input bound, and the agent withdrew it. Run offline against the gates of commit 6904841, it would have been refused (gross R 1.90; target evidence on a 15m area; PTDP zone state). See `METHODOLOGY_AUTHORITY_AUDIT.md`.
 
 
 ## Outcome
@@ -19,7 +28,7 @@ frozen commit: 60055a7 (agent code identical to 6ae2da5; only the live runner li
 | halt | `INPUT_BOUND_EXCEEDED_NO_CALL_MADE est=29680 > 28181` |
 | provider calls | 72 of 300 |
 | expenditure | USD 0.3311064 of 3.00 (ledger cap 2.985785); nothing reserved |
-| trades / entries proposed | 0 / 0 |
+| entry proposals written / submitted to gates / orders / fills | 1 / 0 / 0 / 0 |
 | final equity | 266.67 (unchanged), drawdown 0 |
 | after-cost result | USD 0 trading P&L, minus USD 0.3311 inference |
 | journal and PTDP chains | verify OK |
@@ -37,11 +46,11 @@ The last reply (call 72) was a decision that declared MISSING_EVIDENCE with tool
 ## The eight measurements (13 reviews and 8 wakes only; 20 journaled decisions)
 1. **Opportunities detected and missed.** Monitor: 1,842 observations, 247 unique events, 104 delivered, 59 followed by investigation, 45 delivered and not investigated. The agent qualified 0 and executed 0. The monitor detects events, not qualified opportunities, so "missed opportunities" cannot be established without an independent labelled review. Its 94 "expired unseen" includes events after the halt and overstates misses.
 2. **Investigation completeness.** Labels: 14 NO_TRADE_EVIDENCED, 3 INVESTIGATION_PENDING, 3 NO_TRADE_FOCUS_NOT_EXAMINED. 124 tool requests (2 failed, 0 refused). The coverage follow-up fired 8 times; of 20 named-but-unexamined symbols the agent then requested evidence for 19 (the other one stayed named and unexamined). This is the first real-model sign the follow-up changes behaviour; it does not show decisions got better.
-3. **Knowledge utilization.** 6 knowledge searches and 12 `rules` calls; knowledge in 4 of 21 reviews; units shown in 2 of 20 decisions; 0 citations (no entry was proposed).
+3. **Knowledge utilization.** 6 knowledge searches and 12 `rules` calls; knowledge in 4 of 21 reviews; units shown in 2 of 20 decisions; 0 citations (the one written proposal carried none that reached a gate).
 4. **Market structure interpretation.** 121 structured observations: 69 verified, 31 unverifiable (frame not approved for D-116), 11 malformed, 10 "contradicted". **Those 10 are not reliable evidence of misreading.** All 5 candle contradictions are a host defect: the model sent the price as a string (`"350.62"`), the host requires a number and marks it contradicted although the values are equal. Of the 5 structure contradictions, 4 state the host's own label followed by detail text (exact-string comparison), and 1 is prose in the value field. These false contradictions were fed back to the agent in the next brief and can block an entry.
-5. **Correct and incorrect trade qualifications.** No entry was proposed, so none can be judged correct or incorrect.
+5. **Correct and incorrect trade qualifications.** No proposal reached a gate and no order existed, so the host qualified and refused nothing. The one written proposal (META, above) was withdrawn by the agent; it has not been independently judged correct or incorrect.
 6. **Justified and unsupported abstentions.** At least one decision is unsupported. On 2026-12-08 10:30 the agent stood aside on META saying no cited level at or above about 683 (the 2R target) existed and the only swing high above price was 669.30. The visible daily history at that cutoff has 36 sessions with highs at or above 683 and 10 daily swing highs there (713.22 on 2026-10-21, up to 779.82). The agent had requested META's daily frame once, at 12-04 09:45, and only for structure; `nearby` was used on 15m. So the evidence was available and not retrieved. This does not show that a trade would have qualified or won: seller-zone, PTDP and target-evidence gates were never reached. The other abstentions have not been independently reviewed; labels measure process only. The coverage follow-up works per symbol, not per timeframe, so it could not catch this.
-7. **Entry repair outcomes.** Not exercised (0 entries).
+7. **Entry repair outcomes.** Not exercised (no proposal reached the repair step).
 8. **Risk and after-cost performance.** No position, no risk taken, no drawdown, inference cost USD 0.3311. Nothing about profitability can be concluded.
 
 Losing trades: none, so none was classified.

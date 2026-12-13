@@ -21,7 +21,7 @@ TOOL_MENU = {
                      "note": "time-ordered facts for one origin-candle area from `areas`: closes relative to its range, departure, re-entries after a close outside; no verdict"},
     "events": {"call": {"tool": "events", "symbol": "optional", "kind": "optional", "scope": "queue|history|log", "state": "optional: actionable|superseded|invalidated|historical", "offset": 0, "limit": 10},
                "note": "queue = fresh events the batch could not show; history = events that left the queue (superseded, invalidated, expired, evicted) with exact reasons; log = generic area crossings and touches kept as observations. Neutral measurements, not signals"},
-    "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
+    "rules": {"call": {"tool": "rules"}, "note": "every supported buy zone and bullish pattern (none preferred), what each must show, its teacher unit ids, and what else must be assessed for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
     "journal": {"call": {"tool": "journal", "op": "recent|get", "n": 2, "offset": 0, "tick": "for get", "fields": ["optional"]}, "note": "your earlier decisions exactly as recorded (summary, notes, uncertainty, checked claims); get returns one review by its tick"},
 }
@@ -104,11 +104,14 @@ class ToolHost:
             return {"ok": True, "results": out[0]["results"]}
         if tool == "rules":
             from atie.contract import MANDATORY_FOR_ENTER, RULE_ROLE_REGISTRY
-            rows = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "passes_enter_with": v.get("passing_status_for_enter"),
-                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER,
-                     "his_words_retrieval_candidates_unreviewed": his_words_candidates(self.kt.lib, rid) if self.kt is not None else [], "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
-                    for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if v.get("scope") == "V1_ENTRY"]
-            return {"ok": True, "rules": rows, "other_ids": "any other registry id may be assessed as an OBSERVATION",
+            from atie.methodology import BULL_PATTERNS, BUYER_ZONES, SUPPORT_ONLY
+            def row(rid, shows, sources):
+                v = RULE_ROLE_REGISTRY.get(rid) or {}
+                return {"rule_id": rid, "term_ar": v.get("term"), "must_show": shows, "teacher_units": list(sources)}
+            fixed = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "question": v["question"], "authority": v["authority"]}
+                     for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if rid in MANDATORY_FOR_ENTER or rid in ("zone.prior_high", "volume.below", "method.entry")]
+            return {"ok": True, "choose_one_buy_zone": [row(r, w, src) for r, (src, w) in BUYER_ZONES.items()], "choose_one_bullish_pattern": [row(r, w, src) for r, (src, w) in BULL_PATTERNS.items()],
+                    "supporting_only": sorted(SUPPORT_ONLY), "always_assessed_or_disqualifying": fixed, "note": "no zone or pattern is preferred; list the one you chose as MET or OBSERVED. Read his words by unit_id with the knowledge tool",
                     "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": ["<rule_id>"]}}
         if tool == "portfolio":
             return {"ok": True, **self.portfolio_view()}

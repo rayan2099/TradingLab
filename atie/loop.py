@@ -13,7 +13,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from atie import contract as C
 from atie import report as RPT
@@ -25,6 +25,7 @@ from atie.monitor import Monitor, NOTE as EVENT_NOTE
 from atie import context as CTX
 from atie import brief_memory as BM
 from atie import investigation as INV
+from atie import methodology as METH
 import hashlib
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
@@ -38,13 +39,15 @@ RAW_REPLY_CAP = 20000          # a reply is journaled whole up to this size (its
 SYSTEM = """You are an autonomous trading analyst operating a PAPER portfolio (no real money) on US stocks with Abu Abdullah's methodology (zones, volume, candles, patterns). You decide what to look at. Nothing here tells you which symbol or setup to choose.
 Reply with ONE JSON object and nothing else, in one of two forms.
 A) Ask for information: {"requests":[{"tool":"market","symbol":"AAPL","op":"structure","frame":60}, {"tool":"knowledge","op":"search","query":"..."}, {"tool":"portfolio"}, {"tool":"journal","op":"recent","n":5}]}
-B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember","observations":[{"symbol":"NVDA","frame":1440,"kind":"structure_state","value":"ESTABLISHED_UP","status":"confirmed|hypothesis|unresolved","source":"tool|event|brief|memory|inference","source_ref":"event id if source is event"}]}
-Observations (optional, recommended for every structural or numerical statement a decision rests on): one per symbol and frame, never grouped. "confirmed" = measured this tick (a tool answer, an event or the brief's symbol_context); a memory or an inference is at most a hypothesis. kind candle_value takes candle (id) and field o|h|l|c|v. The host compares confirmed values with its own measurement and rejects an event attributed to the wrong symbol; contradictions come back in the next brief. The brief's symbol_context is measured for EVERY symbol at this cutoff: use it instead of remembering. Your notes are not evidence. If you declare MISSING_EVIDENCE while tool rounds remain, investigate first.
+B) Decide for this tick: {"summary":"what you understand now","focus":["SYMBOLS you looked at"],"entries":[...],"manage":[...],"uncertainty":{"kind":"NONE|MISSING_EVIDENCE|UNRESOLVED_CONFLICT|CONFIRMED_NEGATIVE","missing":["what you could not establish"]},"notes_for_next_tick":"what to remember","observations":[{"symbol":"NVDA","frame":1440,"kind":"structure_state","value":"ESTABLISHED_UP","status":"confirmed|hypothesis|unresolved","source":"tool|event|brief|memory|inference","source_ref":"event id if source is event","evidence":["only to challenge a structure reading: the closed candle ids you read it from"]}]}
+Observations (optional, recommended for every structural or numerical statement a decision rests on): one per symbol and frame, never grouped. "confirmed" = measured this tick (a tool answer, an event or the brief's symbol_context); a memory or an inference is at most a hypothesis. kind candle_value takes candle (id) and field o|h|l|c|v. The host compares confirmed values with its own measurement and rejects an event attributed to the wrong symbol; contradictions come back in the next brief. The brief's symbol_context is measured for EVERY symbol at this cutoff: use it rather than memory, but it is one engineering reading (D-116), not the teacher's, and you may dispute it. Your notes are not evidence. If you declare MISSING_EVIDENCE while tool rounds remain, investigate first.
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
-pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{lo,hi,rule_id,type_ar,timeframe:"يومي|أسبوعي",formed,state:"بكر|مختبرة|مخترقة|ملغاة",state_evidence_ar,why_ar}; seller_zone? ; trigger{rule_id,tf:15,at:"candle id of the closed 15m bar that triggers, e.g. 15m:2025-06-02T14:45, copied from a tool answer",level,candles:["candle ids of the pattern bars, same form"],pattern_low,detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
+pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{rule_id,frame:5|15|60|1440|10080,origin:["candle ids on that frame"],lo,hi,ratio (Fibonacci only),type_ar,state:"بكر|مختبرة|ملغاة",state_evidence_ar,why_ar}; seller_zone?{lo,hi,type_ar}; trigger{rule_id,tf:5|15|60,at:"id of the closed candle that completes the pattern, e.g. 15m:2025-06-02T14:45, copied from a tool answer",level:"the pattern's line",candles:["key candle first (mother, selling, buying, volume, pin, doji, engulfed or earlier low), then the rest"],pattern_low:"lowest point from the key candle to the completing one",detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
+Method: YOU find and choose the buy zone and the bullish pattern. Tool "rules" lists every supported zone and pattern, what each must show and the teacher units behind it; none is preferred or exclusive. The host checks only that the candles, prices and order of events you cite are real; it does not choose or grade a zone. Tool answers (areas, structure, swings, shapes) are candidate readings, not authority. A zone sits on the pattern's frame or a higher one. The stop is at or below pattern_low (his stop is that point). 5m candles exist only where the data has them.
+Qualification and execution are separate: a sound setup can still be refused by the owner's execution rules below.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
-Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on market evidence you cite in pretrade.target_evidence {kind:candle_high|area_low|area_high,frame,ref:candle or area-origin id you were shown,price} and must not exceed that level, the host verifies it and never moves the target; the seller-zone clearance judgement stays separate and yours).
-ENTER needs every mandatory rule (tool "rules") assessed: REQUIREMENTs MET, DISQUALIFIERs ABSENT; an omitted mandatory rule blocks the entry, the host never fills one in.
+Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on market evidence you cite in pretrade.target_evidence {kind:candle_high|area_low|area_high,frame,ref:candle or area-origin id you were shown,price} and must not exceed that level, the host verifies it and never moves the target; the seller-zone clearance judgement stays separate and yours). Also refused: an established downtrend on 60m or daily by the D-116 measurement (owner restriction, not the teacher's rule), and a seller_zone you yourself state within 2R while marking zone.seller ABSENT.
+rule_assessments must include method.stop, zone.downtrend, zone.seller and the zone and pattern ids you chose (MET or OBSERVED; DISQUALIFIERs ABSENT); an omitted one blocks the entry, the host never fills one in. knowledge_refs are optional.
 Rule statuses by role: REQUIREMENT MET|NOT_MET|INSUFFICIENT; DISQUALIFIER PRESENT|ABSENT|INSUFFICIENT; OBSERVATION OBSERVED|NOT_OBSERVED|INSUFFICIENT|NA.
 Events: the brief may carry `events`, neutral measurements made by a host monitor that watches every symbol at every completed 15m bar. They are not signals and say nothing about whether a trade is valid; you may ignore them, look into them, or look elsewhere. A brief of kind "event_wake" is an extra, bounded look between the hourly reviews: decide as at any tick (not trading is valid) and keep tool rounds few."""
 
@@ -96,6 +99,9 @@ class Examination:
         self.wake_usd = 0.0
         self._tools: Optional[ToolHost] = None
         self._tick_flags: Dict[str, Any] = {}
+        self.proposal_seq = 0
+        self._review_proposals: List[Dict[str, Any]] = []
+        self.invalidation: Dict[str, float] = {}
         self._delivered_now: List[Dict[str, Any]] = []
         self.monitor_report: Optional[Dict[str, Any]] = None
 
@@ -192,6 +198,12 @@ class Examination:
 
     # ------------------------------------------------------------------ one tick
     def run_tick(self, t: int, n: int, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> TickOutcome:
+        self._review_proposals = []
+        out = self._run_review(t, n, events, wake)
+        self.close_proposals(t, out)
+        return out
+
+    def _run_review(self, t: int, n: int, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> TickOutcome:
         out, cx = TickOutcome(t, "no_decision"), self.cfg.context
         ep = C.Episode()
         tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep, self.monitor)
@@ -220,6 +232,7 @@ class Examination:
             drop = bool(obj.get("entries")) and (asked_again or kind in ("model_halted", "abstain_transport"))
             if drop:
                 self.journal.append("held_entry_not_executed", {"tick": iso_et(t), "symbol": str((obj["entries"][0] or {}).get("symbol")) if isinstance(obj["entries"][0], dict) else None, "why": why})
+                self.proposal_status(t, self._pid(obj["entries"][0]), "not_executed", {"review_ended": kind, "why": why, "agent_had_asked_for_more_evidence": asked_again})
                 obj["entries"] = []
             self._tick_flags["investigation"] = {"complete": False, "reason": why}
             self.apply_decision(t, n, obj, ep, out)
@@ -264,6 +277,13 @@ class Examination:
                 raw = comp.text or ""
                 self.journal.append("malformed_reply", {"tick": iso_et(t), "error": str(e), "raw_head": raw[:200], "raw": raw[:RAW_REPLY_CAP], "raw_truncated": len(raw) > RAW_REPLY_CAP,
                                                         "raw_sha256": hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest(), "raw_chars": len(raw)})
+                try:                                                     # a proposal inside an unusable reply is still a proposal and is kept
+                    fenced = C.FENCE.match(raw.strip())
+                    attempted = json.loads(fenced.group(1) if fenced else raw.strip())
+                except ValueError:
+                    attempted = None
+                if isinstance(attempted, dict) and isinstance(attempted.get("entries"), list) and attempted["entries"]:
+                    self.record_proposal(t, attempted["entries"], raw, "written in a malformed reply")
                 if repaired:
                     return finish("abstain_malformed", "malformed reply twice")   # fail closed, loop continues
                 repaired = True
@@ -298,12 +318,14 @@ class Examination:
                 else:
                     msgs += add
                 continue
+            if obj.get("entries"):
+                self.record_proposal(t, obj["entries"], comp.text)
             unc = obj.get("uncertainty") or {}
             cov = INV.coverage(obj, tools.request_log, self.data.symbols)
             room = out.tool_rounds < rounds_cap and rnd < rounds_cap
             missing = unc.get("kind") == "MISSING_EVIDENCE" and unc.get("missing") and not obj.get("entries")
-            facts = INV.follow_up_text(cov, rounds_cap - out.tool_rounds, bool(obj.get("entries")) and cov["knowledge_requests_answered"] == 0) if cx.coverage_follow_up else None
-            if not nudged and room and (missing or facts):
+            facts = INV.follow_up_text(cov, rounds_cap - out.tool_rounds) if cx.coverage_follow_up else None
+            if not nudged and room and not obj.get("entries") and (missing or facts):            # a written proposal goes straight to the gates: no investigation message may displace it
                 if missing:
                     text = (f"INVESTIGATE_NOW: you declared MISSING_EVIDENCE and still have {rounds_cap - out.tool_rounds} tool round(s) this tick. "
                             "If your tools can obtain what is missing, request it now (form A). If you judge it should not or cannot be obtained now, reply again with form B and say why in the summary. Nothing here suggests any conclusion."
@@ -348,62 +370,154 @@ class Examination:
         self.journal.append("model_reply", {"tick": iso_et(t), "role": role, "raw": raw[:RAW_REPLY_CAP], "raw_truncated": len(raw) > RAW_REPLY_CAP,
                                             "raw_sha256": hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest(), "raw_chars": len(raw)})
 
+    def price_and_risk_reasons(self, sym: str, e: Dict[str, Any]) -> Tuple[List[str], bool]:
+        """(reasons, below_minimum_R). Owner risk limits and the 2R economic policy, on the agent's own prices."""
+        reasons = list(self.guard.refuse_reasons(self.account, sym, e["entry"], e["stop"], self.pending_entries, self.prices))
+        low_r = False
+        if e["target"] <= e["entry"]:
+            reasons.append("target must be above entry")
+        elif 0 < e["stop"] < e["entry"]:
+            gross = (e["target"] - e["entry"]) / (e["entry"] - e["stop"])                  # OWNER_ECONOMIC_POLICY, prices only, costs not subtracted
+            if gross < self.cfg.portfolio.min_gross_rr - 1e-12:
+                low_r = True
+                reasons.append(f"OWNER_ECONOMIC_POLICY: gross reward-to-risk {gross:.3f} is below the {self.cfg.portfolio.min_gross_rr}R minimum (target-entry)/(entry-stop); the target was not moved by the host")
+        return reasons, low_r
+
+    def evaluate_entry(self, t: int, e: Dict[str, Any], ep: C.Episode, claims: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+        """Every reason against one proposal, by kind, with no side effects: integrity (what it cites was never shown or is false), methodology (the zone, pattern or stop claims do not hold) and
+        policy (owner execution rules). Methodological qualification and execution eligibility are reported separately."""
+        out: Dict[str, Any] = {"integrity": [], "methodology": [], "policy": [], "rows": [], "warnings": [], "evidence": None, "target_evidence": {}, "low_r": False, "target_evidence_failed": False,
+                               "cross_symbol": False, "contradicted": False}
+        sym = str(e.get("symbol"))
+        if sym not in self.data.symbols:
+            out["integrity"].append(f"symbol {sym!r} is not in the universe")
+            return out
+        ids = e.get("evidence_ids") or []
+        if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+            out["integrity"].append("evidence_ids must be a list of candle ids")
+            ids = []
+        bad_ev = [i for i in ids if i not in ep.candle_ids]
+        if bad_ev:
+            out["integrity"].append(f"evidence ids not shown to the model this tick: {bad_ev[:5]}")
+        shown_for = ep.candle_ids_by_symbol.get(sym, set())
+        cross = [i for i in ids if i in ep.candle_ids and i not in shown_for]
+        if cross:
+            out["cross_symbol"] = True
+            out["integrity"].append(f"cross-symbol evidence attribution: candle ids {cross[:5]} were not shown for {sym} this tick (a candle id carries no symbol: the same id exists on every symbol; they were shown for another symbol or only in notes)")
+        if not ids:
+            out["integrity"].append("no evidence ids cited")
+        false_facts = [c for c in claims or [] if (str(c.get("verdict")).startswith("rejected_") or (c.get("verdict") == "contradicted" and c["observation"].get("kind") == "candle_value"))
+                       and c["observation"].get("symbol") == sym and c.get("declared_status") == "confirmed"]          # a disputed CLASSIFICATION (structure_state) is not a false fact
+        if false_facts:
+            out["contradicted"] = True
+            out["integrity"] += [f"the entry rests on a confirmed observation the host measurement contradicts or that is mis-attributed: {c['verdict']} {json.dumps(c['observation'], ensure_ascii=False)[:120]} host value {c.get('host_value')}" for c in false_facts[:3]]
+        pt = e.get("pretrade") if isinstance(e.get("pretrade"), dict) else {}
+        rows, block, warn = C.check_assessments(e.get("rule_assessments"))
+        out["rows"], out["warnings"] = rows, warn
+        if block or not rows:
+            out["methodology"] += block or ["no rule assessments"]
+        else:
+            chosen = [pt.get(k).get("rule_id") if isinstance(pt.get(k), dict) else None for k in ("zone", "trigger")]
+            for x in C.entry_blockers(rows, *chosen):
+                policy = any(x.startswith(r + " ") for r in C.POLICY_DISQUALIFIERS)
+                out["policy" if policy else "methodology"].append(x)
+        evidence = METH.verify_entry(e, self.data, sym, t)
+        out["evidence"] = evidence
+        out["methodology"] += evidence["pattern_problems"] + evidence["zone_problems"] + evidence["stop_problems"]
+        risk, out["low_r"] = self.price_and_risk_reasons(sym, e)
+        out["policy"] += risk
+        if self.cfg.portfolio.require_target_evidence and not risk:
+            from atie.target_evidence import verify_target_evidence
+            te_errs, out["target_evidence"] = verify_target_evidence(pt.get("target_evidence"), float(e["entry"]), float(e["target"]), self.data.frames_at(sym, t), sym, t)
+            if te_errs:
+                out["target_evidence_failed"] = True
+                out["policy"] += ["OWNER_ECONOMIC_POLICY target evidence: " + r for r in te_errs]
+        down = [name for frame, name in ((1440, "daily"), (60, "60m")) if CTX.measure_structure(self.data, sym, t, frame) == "ESTABLISHED_DOWN"]
+        if down:
+            out["policy"].append(f"OWNER_EXECUTION_RESTRICTION (D-112, D-116; not a teacher rule): established downtrend on {' and '.join(down)}; no long is executed, whatever the setup's quality")
+        sz = pt.get("seller_zone")
+        if isinstance(sz, dict) and METH.number(sz.get("lo")) is not None and METH.number(sz.get("hi")) is not None and 0 < e["stop"] < e["entry"]:
+            says_absent = any(r["rule_id"] == "zone.seller" and r["status"] == "ABSENT" for r in rows)
+            if says_absent and sz["hi"] >= e["entry"] and sz["lo"] - e["entry"] < 2 * (e["entry"] - e["stop"]):
+                out["policy"].append(f"OWNER_EXECUTION_RESTRICTION: you state a seller zone from {sz['lo']} within 2R of the entry and also mark zone.seller ABSENT")
+        return out
+
     def entry_repair_problems(self, t: int, e: Any, ep: C.Episode) -> List[str]:
         """Problems with an entry that are about its COMPLETENESS or the evidence it cites, in the exact words `try_entry` would refuse with, found WITHOUT side effects so the agent can be told once
-        and may correct them from evidence it was shown. Price and risk problems are never repairable here: if any price/risk gate would refuse the entry, this returns [] and `try_entry` refuses as before
+        and may correct them from evidence it was shown. Price, risk and policy problems are never repairable here: if any would refuse the entry this returns [] and `try_entry` refuses as before
         (no target, stop or entry is ever suggested, adjusted or filled in by the host)."""
         if not isinstance(e, dict) or "symbol" not in e:
             return []
-        sym = str(e["symbol"])
-        if sym not in self.data.symbols:
-            return [f"symbol {sym!r} is not in the universe"]
         try:
-            risk = self.guard.refuse_reasons(self.account, sym, e["entry"], e["stop"], self.pending_entries, self.prices)
-            if e["target"] <= e["entry"]:
-                risk.append("target must be above entry")
-            elif 0 < e["stop"] < e["entry"] and (e["target"] - e["entry"]) / (e["entry"] - e["stop"]) < self.cfg.portfolio.min_gross_rr - 1e-12:
-                risk.append("min gross R")
+            if str(e["symbol"]) in self.data.symbols and self.price_and_risk_reasons(str(e["symbol"]), e)[0]:
+                return []
+            ev = self.evaluate_entry(t, e, ep)
         except Exception:
             return []
-        if risk:
-            return []
-        out: List[str] = []
-        bad_ev = [i for i in (e.get("evidence_ids") or []) if i not in ep.candle_ids]
-        if bad_ev:
-            out.append(f"evidence ids not shown to the model this tick: {bad_ev[:5]}")
-        shown_for = ep.candle_ids_by_symbol.get(sym, set())
-        cross = [i for i in (e.get("evidence_ids") or []) if i in ep.candle_ids and i not in shown_for]
-        if cross:
-            out.append(f"candle ids {cross[:5]} were not shown for {sym} this tick (a candle id carries no symbol: the same id exists on every symbol)")
-        if not e.get("evidence_ids"):
-            out.append("no evidence ids cited")
-        rows, block, _warn = C.check_assessments(e.get("rule_assessments"))
-        if block or not rows:
-            out += (block or ["no rule assessments"])
-        else:
-            out += [x for x in C.entry_blockers(rows) if x.startswith("mandatory ")]      # an omitted mandatory rule is repairable; a REQUIREMENT that is NOT_MET is the agent's own finding and is not
-        if out:
+        evidence = ev["evidence"] or {}
+        stop_claims = set(evidence.get("stop_problems") or [])
+        out = list(ev["integrity"]) + [x for x in ev["methodology"] if x not in stop_claims and " REQUIREMENT is " not in x and " DISQUALIFIER is " not in x]
+        te = [x for x in ev["policy"] if x.startswith("OWNER_ECONOMIC_POLICY target evidence")]
+        out += te
+        if out or ev["policy"] or stop_claims:
             return out
         pt = e.get("pretrade")
-        if self.cfg.portfolio.require_target_evidence:
-            from atie.target_evidence import verify_target_evidence
-            try:
-                te_errs, _ = verify_target_evidence(pt.get("target_evidence") if isinstance(pt, dict) else None, float(e["entry"]), float(e["target"]), self.data.frames_at(sym, t), sym, t)
-            except Exception:
-                te_errs = []
-            out += ["OWNER_ECONOMIC_POLICY target evidence: " + r for r in te_errs]
-        bars15 = self.data.closed_15m(sym, t)
-        out += RPT.verify_trigger(pt.get("trigger") or {}, bars15, t) if isinstance(pt, dict) and isinstance(pt.get("trigger"), dict) else ["pretrade.trigger missing"]
-        if out:
-            return out
         try:
-            rule_ids = [r["rule_id"] for r in rows if r["status"] in ("MET", "OBSERVED")]
+            sym = str(e["symbol"])
+            rule_ids = [r["rule_id"] for r in ev["rows"] if r["status"] in C.PRESENT]
             eq = self.account.equity(self.prices)
-            _rep, miss = RPT.assemble(report_id=f"atie-{sym}-{t}", protocol=self.cfg.protocol_id, symbol=sym, plan=e, pt=RPT.with_iso_trigger(pt, bars15), analysis_ms=t, equity=eq, cash=self.account.cash,
+            view = METH.report_view(pt, ev["evidence"], self.data, sym, t)
+            _rep, miss = RPT.assemble(report_id=f"atie-{sym}-{t}", protocol=self.cfg.protocol_id, symbol=sym, plan=e, pt=view, analysis_ms=t, equity=eq, cash=self.account.cash,
                                       costs=self.cfg.portfolio.costs, max_risk_pct=self.cfg.portfolio.risk_per_trade, rule_ids=rule_ids, chart_to=iso_et(t))
         except Exception:
             return []
         return [f"missing or empty pretrade field (yours to write, never completed by the host): {m}" for m in miss[:8]]
+
+    # ------------------------------------------------------------------ the proposal record: every proposal, revision, withdrawal, refusal and its reason
+    @staticmethod
+    def _key(e: Any) -> str:
+        return json.dumps(e, sort_keys=True, ensure_ascii=False, default=str)
+
+    def record_proposal(self, t: int, entries: List[Any], raw: str, note: str = "written") -> None:
+        for e in entries[:1]:
+            key = self._key(e)
+            if any(p["key"] == key for p in self._review_proposals):
+                continue
+            self.proposal_seq += 1
+            pid = f"P{self.proposal_seq:04d}"
+            self._review_proposals.append({"id": pid, "key": key, "final": None})
+            self.stats["proposals_written"] += 1
+            self.journal.append("proposal", {"proposal_id": pid, "tick": iso_et(t), "version": len(self._review_proposals), "symbol": e.get("symbol") if isinstance(e, dict) else None, "entry_as_written": e,
+                                             "other_entries_in_reply": entries[1:], "reply_sha256": hashlib.sha256((raw or "").encode("utf-8", "replace")).hexdigest(), "how": note})
+
+    def proposal_status(self, t: int, pid: Optional[str], status: str, reasons: Any = None) -> None:
+        if pid is None:
+            return
+        for p in getattr(self, "_review_proposals", []):
+            if p["id"] == pid:
+                p["final"] = status
+        self.stats["proposal_" + status] += 1
+        self.journal.append("proposal_status", {"proposal_id": pid, "tick": iso_et(t), "status": status, "reasons": reasons})
+
+    def _pid(self, e: Any) -> Optional[str]:
+        key = self._key(e)
+        return next((p["id"] for p in self._review_proposals if p["key"] == key), None)
+
+    def close_proposals(self, t: int, out: "TickOutcome") -> None:
+        """A proposal that never reached the gates is recorded as revised, withdrawn or not submitted, with the reason. None disappears."""
+        open_ = [p for p in self._review_proposals if p["final"] is None]
+        if not open_:
+            return
+        last = self.journal.recent("decision", 1)
+        summary = last[-1].get("summary") if last and last[-1].get("tick") == iso_et(t) else None
+        for p in open_:
+            later = self._review_proposals[self._review_proposals.index(p) + 1:]
+            if later:
+                self.proposal_status(t, p["id"], "revised", {"replaced_by": later[-1]["id"]})
+            elif summary is not None and out.kind == "decision":
+                self.proposal_status(t, p["id"], "withdrawn", {"agent_said": summary, "review_notes": out.notes})
+            else:
+                self.proposal_status(t, p["id"], "not_submitted", {"review_ended": out.kind, "review_notes": out.notes})
 
     # ------------------------------------------------------------------ decision handling
     def apply_decision(self, t: int, n: int, d: Dict[str, Any], ep: C.Episode, out: TickOutcome) -> None:
@@ -473,69 +587,44 @@ class Examination:
     def try_entry(self, t: int, e: Dict[str, Any], ep: C.Episode) -> None:
         sym = str(e["symbol"])
         self.stats["entries_proposed"] += 1
-        if sym not in self.data.symbols:
-            return self.refuse(t, sym, "symbol not in the universe")
-        bad_ev = [i for i in (e.get("evidence_ids") or []) if i not in ep.candle_ids]
-        if bad_ev:
-            return self.refuse(t, sym, f"evidence ids not shown to the model this tick: {bad_ev[:5]}")
-        shown_for = ep.candle_ids_by_symbol.get(sym, set())
-        cross = [i for i in (e.get("evidence_ids") or []) if i not in shown_for]
-        if cross:
-            self.stats["rejected_cross_symbol_evidence"] += 1
-            return self.refuse(t, sym, f"cross-symbol evidence attribution: candle ids {cross[:5]} were not shown for {sym} this tick (a candle id carries no symbol: the same id exists on every symbol; they were shown for another symbol or only in notes)")
-        bad_claims = [c for c in self._tick_claims if c.get("verdict") in ("contradicted", "rejected_cross_symbol_attribution", "rejected_unknown_event", "rejected_candle_not_visible") and c["observation"].get("symbol") == sym
-                      and c["declared_status"] == "confirmed"]
-        if bad_claims:
-            self.stats["rejected_entry_on_contradicted_claim"] += 1
-            return self.refuse(t, sym, [f"the entry rests on a confirmed observation the host measurement contradicts or that is mis-attributed: {c['verdict']} {json.dumps(c['observation'], ensure_ascii=False)[:120]} host value {c.get('host_value')}" for c in bad_claims[:3]])
-        if not e.get("evidence_ids"):
-            return self.refuse(t, sym, "no evidence ids cited")
-        rows, block, warn = C.check_assessments(e.get("rule_assessments"))
-        if block or not rows:
-            return self.refuse(t, sym, block or ["no rule assessments"])
-        eb = C.entry_blockers(rows)
-        if eb:
-            return self.refuse(t, sym, eb, assessments=rows)
+        pid = self._pid(e)
+        ev = self.evaluate_entry(t, e, ep, self._tick_claims)
+        rows, warn = ev["rows"], ev["warnings"]
+        evidence = ev["evidence"] or {}
+        qualified = not ev["integrity"] and not ev["methodology"]
+        self.stats["rejected_cross_symbol_evidence"] += int(ev["cross_symbol"])
+        self.stats["rejected_entry_on_contradicted_claim"] += int(ev["contradicted"])
+        self.stats["rejected_min_gross_rr"] += int(ev["low_r"])
+        self.stats["rejected_target_evidence"] += int(ev["target_evidence_failed"])
+        self.stats["methodology_qualified" if qualified else "methodology_not_qualified"] += 1
+        self.journal.append("qualification", {"tick": iso_et(t), "symbol": sym, "proposal_id": pid,
+                                              "methodology": {"qualified": qualified, "problems": ev["integrity"] + ev["methodology"], "zone": evidence.get("zone"), "pattern": evidence.get("pattern"),
+                                                              "note": "mechanical verification of the agent's own claims; it does not judge whether the zone is a good one"},
+                                              "execution": {"eligible": qualified and not ev["policy"], "owner_and_safeguard_reasons": ev["policy"]}})
         cites, problems = C.resolve_knowledge(e.get("knowledge_refs"), ep)
         self.citations += [{"tick": iso_et(t), "symbol": sym, **c} for c in cites]
         if problems:
             self.stats["citation_problems"] += len(problems)
             self.journal.append("citation_problems", {"tick": iso_et(t), "symbol": sym, "problems": problems, "note": "invalid citations dropped, nothing substituted"})
-        reasons = self.guard.refuse_reasons(self.account, sym, e["entry"], e["stop"], self.pending_entries, self.prices)
-        if e["target"] <= e["entry"]:
-            reasons.append("target must be above entry")
-        elif 0 < e["stop"] < e["entry"]:
-            gross = (e["target"] - e["entry"]) / (e["entry"] - e["stop"])                  # OWNER_ECONOMIC_POLICY, prices only, costs not subtracted
-            if gross < self.cfg.portfolio.min_gross_rr - 1e-12:
-                self.stats["rejected_min_gross_rr"] += 1
-                reasons.append(f"OWNER_ECONOMIC_POLICY: gross reward-to-risk {gross:.3f} is below the {self.cfg.portfolio.min_gross_rr}R minimum (target-entry)/(entry-stop); the target was not moved by the host")
-        te_facts: Dict[str, Any] = {}
-        if self.cfg.portfolio.require_target_evidence and not reasons:
-            from atie.target_evidence import verify_target_evidence
-            pt0 = e.get("pretrade")
-            te_errs, te_facts = verify_target_evidence(pt0.get("target_evidence") if isinstance(pt0, dict) else None, float(e["entry"]), float(e["target"]),
-                                                       self.data.frames_at(sym, t), sym, t)
-            if te_errs:
-                self.stats["rejected_target_evidence"] += 1
-                reasons += ["OWNER_ECONOMIC_POLICY target evidence: " + r for r in te_errs]
+        reasons = ev["integrity"] + ev["methodology"] + ev["policy"]
         if reasons:
-            return self.refuse(t, sym, reasons)
-        pt = e.get("pretrade")
-        bars15 = self.data.closed_15m(sym, t)
-        terrs = RPT.verify_trigger(pt.get("trigger") or {}, bars15, t) if isinstance(pt, dict) and isinstance(pt.get("trigger"), dict) else ["pretrade.trigger missing"]
-        if terrs:
-            return self.refuse(t, sym, terrs, stage="trigger_verification")
-        pt = RPT.with_iso_trigger(pt, bars15)                                   # formatting only: candle ids become the ISO end times the PTDP report uses
-        rule_ids = [r["rule_id"] for r in rows if r["status"] in ("MET", "OBSERVED")]
+            stage = "integrity" if ev["integrity"] else ("methodology" if ev["methodology"] else "policy")
+            self.proposal_status(t, pid, "refused", {"stage": stage, "reasons": reasons})
+            return self.refuse(t, sym, reasons, stage=stage, assessments=rows)
+        pt = METH.report_view(e["pretrade"], evidence, self.data, sym, t)          # mechanical fields only, from verified facts
+        rule_ids = [r["rule_id"] for r in rows if r["status"] in C.PRESENT]
         eq = self.account.equity(self.prices)
         rep, miss = RPT.assemble(report_id=f"atie-{sym}-{t}", protocol=self.cfg.protocol_id, symbol=sym, plan=e, pt=pt, analysis_ms=t, equity=eq, cash=self.account.cash,
                                  costs=self.cfg.portfolio.costs, max_risk_pct=self.cfg.portfolio.risk_per_trade, rule_ids=rule_ids, chart_to=iso_et(t))
         review = self.gate.submit(rep, self.gate_account(eq))
         self.journal.append("ptdp_review", {"tick": iso_et(t), "symbol": sym, "ok": review.ok, "status": review.status, "errors": review.errors[:8], "missing": miss[:8], "sha256": review.sha256})
         if miss or not review.ok or review.permit is None:
-            return self.refuse(t, sym, (miss or review.errors or ["no permit issued"])[:8], stage="ptdp")
+            why = (miss or review.errors or ["no permit issued"])[:8]
+            self.proposal_status(t, pid, "refused", {"stage": "ptdp", "reasons": why})
+            return self.refuse(t, sym, why, stage="ptdp")
         self.pending_entries[sym] = {"entry": float(e["entry"]), "stop": float(e["stop"]), "target": float(e["target"]), "permit": review.permit, "decided_ms": t, "sha": review.sha256,
-                                     "hypothesis": e["hypothesis"], "assessments": rows, "citations": cites, "warnings": warn}
+                                     "hypothesis": e["hypothesis"], "assessments": rows, "citations": cites, "warnings": warn, "proposal_id": pid,
+                                     "analytical_invalidation": evidence["pattern"]["lowest_point"]}
         sz = pt.get("seller_zone") if isinstance(pt.get("seller_zone"), dict) else {}
         rr = reward_to_risk(float(e["entry"]), float(e["stop"]), float(e["target"]), eq, self.cfg.portfolio.costs, self.cfg.portfolio.risk_per_trade, sz.get("lo"))
         self.pending_entries[sym]["rr"] = rr
@@ -546,12 +635,13 @@ class Examination:
         self.pending_entries[sym]["refs"] = refs
         if self.monitor is not None:
             self.monitor.mark_symbol_outcome(sym, qualified=True)
-        hist_hi = max([b["h"] for b in bars15] or [0.0])
-        rr["target_evidence_verified"] = te_facts or {"checked": False, "reason": "require_target_evidence is off in this configuration"}
+        hist_hi = max([b["h"] for b in self.data.closed_15m(sym, t)] or [0.0])
+        rr["target_evidence_verified"] = ev["target_evidence"] or {"checked": False, "reason": "require_target_evidence is off in this configuration"}
         rr["target_vs_visible_history"] = {"highest_high_in_15m_history_held": hist_hi, "target_above_every_held_high": float(e["target"]) > hist_hi,
                                            "note": "fact only: the target needs methodological and market evidence in target_rationale_ar; the host does not move it or judge it"}
         self.stats["entries_accepted"] += 1
-        self.journal.append("entry_queued", {"tick": iso_et(t), "symbol": sym, "entry": e["entry"], "stop": e["stop"], "target": e["target"], "sha256": review.sha256, "warnings": warn, "rr": rr})
+        self.proposal_status(t, pid, "order_queued", {"ptdp_sha256": review.sha256})
+        self.journal.append("entry_queued", {"tick": iso_et(t), "symbol": sym, "entry": e["entry"], "stop": e["stop"], "target": e["target"], "sha256": review.sha256, "warnings": warn, "rr": rr, "proposal_id": pid})
 
     def gate_account(self, eq: float):
         s = self.account.state(self.prices)
@@ -565,6 +655,7 @@ class Examination:
             del self.pending_entries[sym]
             if b["t"] - pend["decided_ms"] > self.cfg.context.order_valid_minutes * 60_000:
                 self.stats["orders_expired"] += 1
+                self.proposal_status(b["t"], pend.get("proposal_id"), "order_expired")
                 self.journal.append("order_expired", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "decided": iso_et(pend["decided_ms"])})
                 pend = None
         if pend is not None and b["t"] >= pend["decided_ms"]:
@@ -576,12 +667,15 @@ class Examination:
             if gap_refusal:
                 self.stats["fills_refused"] += 1; self.stats["fills_refused_min_gross_rr_at_open"] += 1
                 self.journal.append("fill_refused", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "reason": gap_refusal, "planned_entry": pend["entry"], "open": b["o"]})
+                self.proposal_status(b["t"], pend.get("proposal_id"), "fill_refused", gap_refusal)
                 pend = None
         if pend is not None and b["t"] >= pend["decided_ms"]:
             try:
                 pos = self.account.open_long(sym, b["o"], pend["stop"], pend["target"], iso_et(b["t"]), permit=pend["permit"])
                 pos["hypothesis"] = pend["hypothesis"]
                 pos["refs"] = pend.get("refs") or {}
+                self.invalidation[sym] = pend.get("analytical_invalidation")
+                self.proposal_status(b["t"], pend.get("proposal_id"), "filled", {"price": b["o"], "qty": pos["qty"]})
                 if self.monitor is not None:
                     self.monitor.mark_symbol_outcome(sym, executed=True)
                 self.journal.append("fill", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "price": b["o"], "qty": pos["qty"], "position_id": pos["id"], "sha256": pend["sha"]})
@@ -589,6 +683,7 @@ class Examination:
             except (PTDPError, RiskLimitError) as ex:
                 self.stats["fills_refused"] += 1
                 self.journal.append("fill_refused", {"symbol": sym, "bar_open_et": iso_et(b["t"]), "reason": str(ex)[:200]})
+                self.proposal_status(b["t"], pend.get("proposal_id"), "fill_refused", str(ex)[:200])
         for pid, ex in list(self.pending_exits.items()):
             pos = self.account.positions.get(pid)
             if pos is None:
@@ -598,7 +693,12 @@ class Examination:
         self.account.on_bar(sym, b, self.prices)
         while self._closed_seen < len(self.account.closed_trades):
             tr = self.account.closed_trades[self._closed_seen]; self._closed_seen += 1
-            self.journal.append("outcome", {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"], "entry_fill": tr["entry_fill"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4)})
+            extra = {}
+            level = self.invalidation.pop(tr["symbol"], None)
+            if level is not None and tr["symbol"] == sym:
+                extra = {"analytical_invalidation": level, "bar_closed_below_it": b["c"] < level,
+                         "note": "protective execution stops on a touch; his pattern fails only on a close below the lowest point (MSG.2482)"}
+            self.journal.append("outcome", {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"], "entry_fill": tr["entry_fill"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4), **extra})
             self.record_gate_outcome(tr)
             self.stats["closed_trades"] += 1
 

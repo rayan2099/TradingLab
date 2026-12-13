@@ -173,11 +173,11 @@ class InTheLoop(unittest.TestCase):
                 out = A.EnterOnce.__call__(s, m, n)
                 o = json.loads(out)
                 if o.get("entries"):
-                    o["observations"] = [obs("AAA", 1440, "ESTABLISHED_DOWN", source="tool")]
+                    cid = o["entries"][0]["pretrade"]["trigger"]["at"]                       # a FALSE FACT: a close that the candle did not have
+                    o["observations"] = [{"symbol": "AAA", "frame": 15, "kind": "candle_value", "value": 1.0, "status": "confirmed", "source": "tool", "candle": cid, "field": "c"}]
                     return json.dumps(o)
                 return out
-        with mock.patch.object(X, "measure_structure", lambda d, s, t, f: "ESTABLISHED_UP"):
-            ex, *_ = run(self.td, ClaimAgent(data, "AAA", 20), data=data)
+        ex, *_ = run(self.td, ClaimAgent(data, "AAA", 20), data=data)
         ref = [r["payload"] for r in ex.journal.rows if r["kind"] == "entry_refused"]
         self.assertTrue(any("contradicts or that is mis-attributed" in json.dumps(x["reasons"]) for x in ref), ref)
         self.assertEqual(ex.stats["rejected_entry_on_contradicted_claim"], 1)

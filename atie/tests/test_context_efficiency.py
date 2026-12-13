@@ -162,7 +162,9 @@ class InTheLoop(unittest.TestCase):
             return json.dumps({"requests": [{"tool": "rules"}]})
         self.go(s)
         self.assertEqual(seen[0]["search_his_words_with"]["op"], "search")
-        self.assertTrue(all("search_his_words_with" not in r and r["rule_id"] and r["question"] for r in seen[0]["rules"]))
+        choices = seen[0]["choose_one_buy_zone"] + seen[0]["choose_one_bullish_pattern"]
+        self.assertTrue(all("search_his_words_with" not in r and r["rule_id"] and r["must_show"] and r["teacher_units"] for r in choices))
+        self.assertTrue(all(r["rule_id"] and r["question"] for r in seen[0]["always_assessed_or_disqualifying"]))
 
 
 if __name__ == "__main__":

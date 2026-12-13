@@ -84,7 +84,7 @@ def coverage(decision: Dict[str, Any], request_log: List[Dict[str, Any]], univer
             "level_claims_without_higher_frame_search": level_claims(decision, request_log, universe), "knowledge_requests_answered": knowledge, "market_requests": sum(1 for r in request_log if r.get("tool") in MARKET_EVIDENCE_TOOLS), "tool_requests": len(request_log)}
 
 
-def follow_up_text(cov: Dict[str, Any], rounds_left: int, entry_without_knowledge: bool) -> Optional[str]:
+def follow_up_text(cov: Dict[str, Any], rounds_left: int) -> Optional[str]:
     """One neutral message, or None when there is nothing factual to report. Never says what to conclude, never requires a tool."""
     parts: List[str] = []
     if cov["named_without_market_evidence"]:
@@ -93,8 +93,6 @@ def follow_up_text(cov: Dict[str, Any], rounds_left: int, entry_without_knowledg
     for c in cov.get("level_claims_without_higher_frame_search") or []:
         parts.append(f"your decision says a price level or target is missing or limited for {c['symbol']}; your level searches for {c['symbol']} this review covered "
                      + (", ".join(_frame(f) for f in c["level_search_frames"]) or "no frame") + " and none on " + ", ".join(_frame(f) for f in c["frames_not_searched"]))
-    if entry_without_knowledge:
-        parts.append("your decision proposes an entry and no knowledge request was answered this tick; the rules you assess are cited by unit_id only when you have been shown the unit")
     if not parts:
         return None
     return ("COVERAGE_FACTS: " + "; ".join(parts) + f". You have {rounds_left} tool round(s) left. If your tools can supply what a conclusion on these symbols rests on, request it now (form A). "

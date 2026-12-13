@@ -16,6 +16,7 @@ import math
 import re
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
+from core import perception as PERC
 from core.market_tools import MarketView
 
 STATUSES = ("confirmed", "hypothesis", "unresolved")
@@ -81,7 +82,7 @@ def structure_context(data, cutoff_ms: int, previous: Optional[Dict[str, Dict[st
 def validate_observation_shape(o: Any) -> Optional[str]:
     if not isinstance(o, dict):
         return "observation must be an object"
-    allowed = {"symbol", "frame", "kind", "value", "status", "source", "source_ref", "candle", "field"}
+    allowed = {"symbol", "frame", "kind", "value", "status", "source", "source_ref", "candle", "field", "evidence"}
     if set(o) - allowed:
         return f"observation has unknown keys {sorted(set(o) - allowed)}"
     if not isinstance(o.get("symbol"), str) or o.get("frame") not in (15, 60, 1440) or o.get("kind") not in KINDS or o.get("status") not in STATUSES or o.get("source") not in SOURCES:
@@ -130,6 +131,11 @@ def check_observations(obs: List[Dict[str, Any]], *, data, cutoff_ms: int, unive
                         r["host_value"] = host
                         r["parsed_value"] = label
                         r["verdict"] = "verified" if host == label else "contradicted"
+                        ev = o.get("evidence")
+                        if r["verdict"] == "contradicted" and isinstance(ev, list) and len(ev) >= 2 and all(isinstance(x, str) for x in ev):
+                            seen = {PERC.candle_id(b, o["frame"]) for b in data.frames_at(sym, cutoff_ms).get(o["frame"], [])} if data is not None else set()
+                            if seen and all(x in seen for x in ev):                # the agent disputes the CLASSIFICATION and names the closed candles it reads it from
+                                r.update(verdict="challenged", challenge_evidence=ev, why="your reading differs from the D-116 classification and cites visible candles; recorded as a challenge")
             else:
                 bars = data.frames_at(sym, cutoff_ms).get(o["frame"], [])
                 from core import perception as PERC
