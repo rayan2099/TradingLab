@@ -351,3 +351,6 @@ Owner decision needed: authorize a data window from 2026-12-04, a new run id and
 
 ## After the ATIE-002A-LIVE-002 correction
 Owner decision only: whether to authorize a new window, id and limits. Open question for that decision: brief size versus the 31,000 input bound.
+
+## Before any further paid replay
+Owner decision: whether to authorize one, and on what window length. The V1 screen passed about two cases a month on these six symbols in exposed data, so a six-session window can barely test detection.

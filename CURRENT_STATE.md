@@ -365,3 +365,6 @@ EXECUTED once, HALTED EARLY (FAILED as a full replay). Window 2026-12-04..11 now
 
 ## ATIE-002A-LIVE-002 targeted correction (2026-12-13)
 IMPLEMENTED and TESTED offline: the three production defects from the halted run. UNVERIFIED with a real model. A new replay needs a new unseen window, id and owner authorization.
+
+## Context efficiency correction (2026-12-13)
+IMPLEMENTED and TESTED offline; UNVERIFIED with a real model. Opportunity inventory for 12-04..11: no mechanically qualified case; NOT independently validated.

@@ -1346,3 +1346,6 @@ Owner authorization cmsg_01HQSEBXCPjGGo16mFvVNwDuU7D7hJ2Jg6SHYU9TYDgdfA. Frozen 
 
 ## D-175 (2026-12-13): ATIE-002A-LIVE-002 targeted correction (offline)
 Owner approval cmsg_01HQSEBXCPjGGo16mFvVNwDu94EKDg9jzUcZAHWfQxQRJ2. Input limit checked on every appending path; a review-size limit ends only that review and keeps the decision in hand; spending, integrity and risk halts unchanged. Numeric strings and recognised structure labels parsed; malformed and unverifiable separated from contradicted. Coverage follow-up also states unsearched higher-frame levels behind level or target claims. Audit now covers all alpaca_sip datasets. 297 atie tests pass. Record: docs/atie/ATIE_002A_LIVE_002_CORRECTION.md. No replay, fetch or paid inference.
+
+## D-176 (2026-12-13): Context efficiency correction and independent opportunity inventory (offline)
+Owner instruction cmsg_01HQSEBXCPjGGo16mFvVNwDuYLg62XV8CN4wiqTZkTdVxY. Compact memory and factored events, investigation and closing reserves, journal returns originals by tick; input limit unchanged. Recorded META review: opening 14,949 to 9,011 and a follow-up plus a further tool round fit. 306 atie tests pass. Inventory with the pre-existing V1 screen on 12-04..11: 0 of 11 protocol fakeys and 0 of 22 wider sequences pass. Record: docs/atie/CONTEXT_EFFICIENCY_CORRECTION.md. No fetch, paid inference or trading.
