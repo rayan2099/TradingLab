@@ -41,6 +41,7 @@ class Base(unittest.TestCase):
         self.n += 1
         d = self.td / f"r{self.n}"; d.mkdir()
         cfg = ATIEConfig(); cfg.context.max_input_tokens_per_call = limit
+        cfg.context.closing_reserve_tokens = 0; cfg.context.investigation_reserve_tokens = 0          # these tests probe the hard limit itself
         if rounds is not None:
             cfg.context.max_tool_rounds = rounds
         stub = ScriptedModel(script)

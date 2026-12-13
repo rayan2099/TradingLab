@@ -23,6 +23,7 @@ from atie.models import BudgetBreach, BudgetedModel
 from atie.economics import reward_to_risk
 from atie.monitor import Monitor, NOTE as EVENT_NOTE
 from atie import context as CTX
+from atie import brief_memory as BM
 from atie import investigation as INV
 import hashlib
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
@@ -120,13 +121,19 @@ class Examination:
 
     def brief(self, t: int, rounds: Optional[int] = None, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> str:
         held = {p["symbol"] for p in self.account.positions.values()} | set(self.pending_entries)
-        mem = []
-        for d in self.journal.recent("decision", self.cfg.context.memory_decisions):
-            row = {"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")}
-            cl = [c for c in (d.get("observations_checked") or []) if c.get("kind") == "structure_state"][:12]
-            if cl:
-                row["claims_restated_with_the_current_host_value"] = CTX.restate_claims(cl, data=self.data, cutoff_ms=t)
-            mem.append(row)
+        cx = self.cfg.context
+        decisions = self.journal.recent("decision", cx.memory_decisions)
+        omissions = None
+        if cx.compact_brief:
+            mem, omissions = BM.memory_view(decisions, data=self.data, cutoff_ms=t, already_reported=self.last_claim_check)
+        else:
+            mem = []
+            for d in decisions:
+                row = {"tick": d.get("tick"), "summary": d.get("summary"), "notes": d.get("notes")}
+                cl = [c for c in (d.get("observations_checked") or []) if c.get("kind") == "structure_state"][:12]
+                if cl:
+                    row["claims_restated_with_the_current_host_value"] = CTX.restate_claims(cl, data=self.data, cutoff_ms=t)
+                mem.append(row)
         sc = CTX.structure_context(self.data, t, self.prev_struct)
         self.prev_struct = {s_: {k: v for k, v in row.items() if k in ("60m", "1d")} for s_, row in sc.items()}
         b = {"tick_et": iso_et(t), "portfolio": self.portfolio_view(), "memory": mem,
@@ -136,12 +143,25 @@ class Examination:
              "claims_contradicted_or_rejected_last_tick": self.last_claim_check,
              "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds if rounds is None else rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
                                              "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
+        if cx.compact_brief:
+            b["memory_note"], b["memory_omissions"] = BM.MEMORY_NOTE, omissions
         if self.monitor is not None:
+            batch, legend = BM.compact_events(events or [], t) if cx.compact_brief else (events or [], None)
             b["kind"] = "event_wake" if wake else "scheduled_review"
-            b["events"] = {"note": EVENT_NOTE, "batch": events or [], "still_queued_not_shown": len(self.monitor.undelivered()),
+            b["events"] = {"note": EVENT_NOTE, "batch": batch, "still_queued_not_shown": len(self.monitor.undelivered()),
                            "retrievable_not_proactively_delivered": self.monitor.retrievable_counts(),
                            "pull_more": {"tool": "events", "scope": "queue|history|log", "symbol": "optional", "kind": "optional", "state": "optional", "limit": 10}}
-        return json.dumps(b, ensure_ascii=False, separators=(",", ":"))
+            if legend:
+                b["events"]["legend"] = legend
+        dump = lambda: json.dumps(b, ensure_ascii=False, separators=(",", ":"))
+        opening = lambda text: estimate_tokens(SYSTEM + "\n" + text)
+        text, dropped = dump(), 0
+        ceiling = self.input_limit() - cx.investigation_reserve_tokens
+        while cx.compact_brief and opening(text) > ceiling and BM.drop_for_reserve(mem, dropped):
+            text, dropped = dump(), dropped + 1
+        self.journal.append("context_budget", {"tick": iso_et(t), "opening_estimated_tokens": opening(text), "input_limit": self.input_limit(), "investigation_reserve": cx.investigation_reserve_tokens,
+                                               "items_left_out_for_reserve": dropped, "over_reserve": opening(text) > ceiling, "compact": cx.compact_brief})
+        return text
 
     def held_symbols(self) -> set:
         return set(self.pending_entries) | {p["symbol"] for p in self.account.positions.values()}
@@ -263,10 +283,17 @@ class Examination:
                 out.tool_rounds += 1
                 self._tick_flags["tool_rounds"] = out.tool_rounds
                 self.stats["tool_requests"] += len(obj["requests"])
-                if estimate_tokens("\n".join(m["content"] for m in msgs + add)) > self.input_limit():
+                may_follow_up = cx.coverage_follow_up and not (nudged or entry_repaired) and out.tool_rounds < rounds_cap
+                keep = cx.closing_reserve_tokens if may_follow_up else 0
+                size = estimate_tokens("\n".join(m["content"] for m in msgs + add))
+                if size > self.input_limit() - keep:
                     ep.candle_ids, ep.units = snap                              # the model will not see these results, so nothing from them is citable
                     self.stats["context_full"] += 1
-                    if not self.extend_if_fits(t, msgs, [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound and were not delivered. Decide with what you have (form B) or ask for less."}], "context_full"):
+                    used = estimate_tokens("\n".join(m["content"] for m in msgs))
+                    note = (f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound"
+                            + (" (part of it is kept for checking your decision)" if size <= self.input_limit() else "")
+                            + f" and were not delivered: they need about {size - used} tokens and about {max(0, self.input_limit() - keep - used)} are free. Decide with what you have (form B) or ask for less.")
+                    if not self.extend_if_fits(t, msgs, [{"role": "assistant", "content": comp.text}, {"role": "user", "content": note}], "context_full"):
                         return finish("abstain_context", "context limit: tool results not delivered")
                 else:
                     msgs += add

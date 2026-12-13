@@ -23,7 +23,7 @@ TOOL_MENU = {
                "note": "queue = fresh events the batch could not show; history = events that left the queue (superseded, invalidated, expired, evicted) with exact reasons; log = generic area crossings and touches kept as observations. Neutral measurements, not signals"},
     "rules": {"call": {"tool": "rules"}, "note": "the rule registry: id, role, status vocabulary, question, applicability, and which ids must be evaluated for an ENTER"},
     "portfolio": {"call": {"tool": "portfolio"}, "note": "equity, cash, drawdown, open positions with stops and targets, pending orders, limits"},
-    "journal": {"call": {"tool": "journal", "op": "recent", "n": 5}, "note": "your earlier decisions and notes_for_next_tick"},
+    "journal": {"call": {"tool": "journal", "op": "recent|get", "n": 2, "offset": 0, "tick": "for get", "fields": ["optional"]}, "note": "your earlier decisions exactly as recorded (summary, notes, uncertainty, checked claims); get returns one review by its tick"},
 }
 
 
@@ -105,15 +105,27 @@ class ToolHost:
         if tool == "rules":
             from atie.contract import MANDATORY_FOR_ENTER, RULE_ROLE_REGISTRY
             rows = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "passes_enter_with": v.get("passing_status_for_enter"),
-                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER, "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": [rid]},
+                     "mandatory_for_enter": rid in MANDATORY_FOR_ENTER,
                      "his_words_retrieval_candidates_unreviewed": his_words_candidates(self.kt.lib, rid) if self.kt is not None else [], "applicability": v["applicability"], "question": v["question"], "authority": v["authority"]}
                     for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if v.get("scope") == "V1_ENTRY"]
-            return {"ok": True, "rules": rows, "other_ids": "any other registry id may be assessed as an OBSERVATION"}
+            return {"ok": True, "rules": rows, "other_ids": "any other registry id may be assessed as an OBSERVATION",
+                    "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": ["<rule_id>"]}}
         if tool == "portfolio":
             return {"ok": True, **self.portfolio_view()}
         if tool == "journal":
-            n = max(1, min(20, int(r.get("n", 5))))
-            return {"ok": True, "recent": self.journal.recent("decision", n)}
+            rows = self.journal.recent("decision", 10 ** 9)
+            fields = r.get("fields")
+            if fields is not None and not (isinstance(fields, list) and all(isinstance(x, str) for x in fields)):
+                raise ValueError("fields must be a list of names")
+            pick = (lambda d: {k: v for k, v in d.items() if k == "tick" or k in fields}) if fields else (lambda d: d)
+            if r.get("op") == "get":
+                found = [pick(d) for d in rows if d.get("tick") == r.get("tick")]
+                if not found:
+                    return {"ok": False, "error": f"no decision recorded for tick {r.get('tick')!r}", "recorded_ticks": [d.get("tick") for d in rows[-12:]]}
+                return {"ok": True, "entries": found}
+            n, offset = max(1, min(20, int(r.get("n", 5)))), max(0, int(r.get("offset", 0)))
+            end = max(0, len(rows) - offset)
+            return {"ok": True, "recent": [pick(d) for d in rows[max(0, end - n):end]], "offset": offset, "total": len(rows)}
         return {"ok": False, "error": f"unknown tool {tool!r}; tools: {sorted(TOOL_MENU)}"}
 
     def run(self, requests: List[Dict[str, Any]]) -> List[Dict[str, Any]]:

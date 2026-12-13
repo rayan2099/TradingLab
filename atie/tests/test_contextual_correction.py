@@ -128,8 +128,8 @@ class InTheLoop(unittest.TestCase):
         self.assertEqual(seen[0]["claims_contradicted_or_rejected_last_tick"], [])
         c = seen[1]["claims_contradicted_or_rejected_last_tick"]
         self.assertEqual((c[0]["verdict"], c[0]["host_value"]), ("contradicted", "ESTABLISHED_UP"))
-        mem = seen[1]["memory"][-1]["claims_restated_with_the_current_host_value"][0]
-        self.assertEqual((mem["value"], mem["host_value_now"], mem["still_true"]), ("ESTABLISHED_DOWN", "ESTABLISHED_UP", False))
+        # the compact brief (2026-12-13) does not repeat in memory what the contradiction list of the same brief already shows with the host value
+        self.assertEqual((c[0]["value"], seen[1]["memory_omissions"]["claims_superseded_or_already_listed"]), ("ESTABLISHED_DOWN", 1))
         dec = [r["payload"] for r in ex.journal.rows if r["kind"] == "decision"][0]
         self.assertEqual(dec["observations_checked"][0]["verdict"], "contradicted")
 
