@@ -359,3 +359,6 @@ IMPLEMENTED and TESTED offline: contextual correction; wire-contract adapter (ki
 
 ## Production intelligence correction (2026-12-12)
 IMPLEMENTED and TESTED offline (276 atie tests pass, 18 new): coverage follow-up, entry repair round, raw reply preservation, tool-request journaling, decision-basis measurement. UNVERIFIED: any effect on a real model. BLOCKED: unseen-market replay (no unseen data on disk, no owner authorization). Report: docs/atie/PRODUCTION_INTELLIGENCE_CORRECTION.md; evidence: artifacts/production_intelligence/.
+
+## ATIE-002A-LIVE-002 (2026-12-13)
+EXECUTED once, HALTED EARLY (FAILED as a full replay). Window 2026-12-04..11 now EXPOSED. Three production defects UNFIXED (see docs/atie/ATIE_002A_LIVE_002_DIAGNOSTIC.md). The authorization id is consumed.
