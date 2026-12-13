@@ -373,10 +373,14 @@ class T12T13Preserved(unittest.TestCase):
         frozen = ["core/deterministic_engine.py", "core/structural_trend.py", "core/zone_verifier.py", "core/decision_turn_guard.py", "scripts/v1_paper_trader.py", "runtime/ptdp.py",
                   "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_RAW_MODEL_RESPONSES.jsonl", "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_LIVE_PILOT_RESULTS.json",
                   "registries/TL_ISSUE_002_CORRECTED_PILOT_DATASET.json", "scripts/run_tl_issue_002_live_pilot.py", "scripts/score_tl_issue_002_live_pilot.py"]
-        r = subprocess.run(["git", "diff", "--name-only", "32bf1d0", "--"] + frozen, capture_output=True, text=True, cwd=repo)
-        if r.returncode != 0:
-            self.skipTest("git not available")
-        self.assertEqual(r.stdout.split(), [], "frozen or baseline files changed")
+        # content comparison, not `git diff`: the two pilot artifacts stay on disk but are deliberately untracked (they hold model responses and a machine path)
+        def blob(*args):
+            r = subprocess.run(["git", *args], capture_output=True, text=True, cwd=repo)
+            return r.stdout.strip() if r.returncode == 0 else None
+        if blob("cat-file", "-t", "32bf1d0") != "commit":
+            self.skipTest("git or the verified base not available")
+        changed = [f for f in frozen if not (repo / f).exists() or blob("hash-object", f) != blob("rev-parse", f"32bf1d0:{f}")]
+        self.assertEqual(changed, [], "frozen or baseline files changed")
 
     def test_legacy_provider_path_keeps_the_frozen_prompt_and_9000(self):
         from core.ai_decision_provider import AIDecisionProvider

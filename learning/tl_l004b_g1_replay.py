@@ -8,15 +8,15 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-LEARNING_DIR = Path("~/TradingLab-Training/research-code/learning")
+LEARNING_DIR = (Path.home() / "TradingLab-Training/research-code/learning")
 if str(LEARNING_DIR) not in sys.path:
     sys.path.insert(0, str(LEARNING_DIR))
 
 from tl_l003 import unique_object
 from tl_l004a3 import decode as base_decode
 
-RUN_DIR = Path("~/TradingLab-Training/experiments/TL-L004B-20261206T071459445137")
-OUT_DIR = Path("~/TradingLab-Training/experiments/TL-L004B-G1-PhaseA-Replay")
+RUN_DIR = (Path.home() / "TradingLab-Training/experiments/TL-L004B-20261206T071459445137")
+OUT_DIR = (Path.home() / "TradingLab-Training/experiments/TL-L004B-G1-PhaseA-Replay")
 
 MAX_TOKENS = 4096
 TERMINAL_TOKEN_IDS = [200010, 200006]  # <|end_message|><|content_model_end_sampling|>

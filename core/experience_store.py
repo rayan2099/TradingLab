@@ -31,10 +31,13 @@ class ExperienceStore:
                interpretation: str, outcome: Optional[Dict[str, Any]] = None,
                diagnosed_mistake: Optional[str] = None, proposed_improvement: Optional[str] = None,
                known_at_decision: Optional[Dict[str, Any]] = None,
-               discovered_after: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+               discovered_after: Optional[Dict[str, Any]] = None,
+               decision_kind: Optional[str] = None, decision_cutoff_ms: Optional[int] = None) -> Dict[str, Any]:
         rec = {
             "id": f"EXP-{len(self._read()) + 1:04d}",
             "decision": decision,
+            "decision_kind": decision_kind,
+            "decision_cutoff_ms": decision_cutoff_ms,
             "cited_units": cited_units,
             "observed": observed,
             "interpretation": interpretation,
@@ -72,17 +75,57 @@ class ExperienceStore:
                 return r
         raise KeyError(exp_id)
 
-    def retrieve_reviewed(self, term: str) -> List[Dict[str, Any]]:
-        """Return REVIEWED_CASE_MEMORY records whose text mentions the term (simple lexical match)."""
+    def retrieve_reviewed(self, term: str, max_cutoff_ms: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Return REVIEWED_CASE_MEMORY records whose text mentions the term AND whose decision cutoff is
+        chronologically available (strictly before max_cutoff_ms when given). Fail-closed: records missing
+        a decision cutoff are excluded when max_cutoff_ms is enforced."""
         t = term.lower()
         out = []
         for r in self._read():
             if r["learning_state"] != "REVIEWED_CASE_MEMORY":
                 continue
+            if max_cutoff_ms is not None:
+                cut = r.get("decision_cutoff_ms")
+                if cut is None or cut >= max_cutoff_ms:
+                    continue
             blob = " ".join(str(x) for x in (r.get("interpretation"), r.get("proposed_improvement"), r.get("diagnosed_mistake")) if x)
             if t in blob.lower():
                 out.append(r)
         return out
+
+    def link_lifecycle(self, exp_id: str, event_type: str, payload: Dict[str, Any]) -> Dict[str, Any]:
+        """Append a lifecycle event (proposal, order, fill, outcome, review, position_management) to an
+        experience record. The original decision fields are never rewritten; lifecycle events accumulate
+        in an immutable `lifecycle` list."""
+        recs = self._read()
+        for r in recs:
+            if r["id"] == exp_id:
+                r.setdefault("lifecycle", []).append({"event_type": event_type, "payload": payload})
+                self.path.write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in recs) + "\n", encoding="utf-8")
+                return r
+        raise KeyError(exp_id)
+
+    def export_trajectories(self, out_path: str, *, exclude_years=(2022, 2023), exclude_tags=("LUCKY_VIOLATION",)) -> int:
+        """Export complete multi-turn training trajectories from REVIEWED experiences, preserving provenance.
+        Excludes protected years and any record tagged as a Lucky Violation (survivorship filter)."""
+        recs = self._read()
+        n = 0
+        with open(out_path, "w", encoding="utf-8") as f:
+            for r in recs:
+                if r["learning_state"] != "REVIEWED_CASE_MEMORY":
+                    continue
+                tags = r.get("tags") or []
+                if any(t in exclude_tags for t in tags):
+                    continue
+                cut = r.get("decision_cutoff_ms")
+                if cut is not None:
+                    from datetime import datetime, timezone
+                    y = datetime.fromtimestamp(cut / 1000, tz=timezone.utc).year
+                    if y in exclude_years:
+                        continue
+                f.write(json.dumps(self.training_record(r), ensure_ascii=False) + "\n")
+                n += 1
+        return n
 
     def all(self) -> List[Dict[str, Any]]:
         return self._read()

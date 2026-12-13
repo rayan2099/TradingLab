@@ -17,7 +17,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-REPO_ROOT = Path("~/TradingLab_Master/01_Repository")
+REPO_ROOT = (Path.home() / "TradingLab_Master/01_Repository")
 for _p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice"), str(REPO_ROOT / "terminal")):
     if _p not in sys.path:
         sys.path.insert(0, _p)

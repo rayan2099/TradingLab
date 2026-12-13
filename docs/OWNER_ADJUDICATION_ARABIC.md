@@ -15,14 +15,14 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## السؤال (1): سلبية فاصل الساعة + تكرار الزيارات + القرب الشديد من البائع — حالة `A01-CASE-05` (`AMZN`)
 
 ### أ. الشارتات المرفقة
-- اليومي: [A01-CASE-05_daily.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_daily.png)
-- الساعة (`60m`): [A01-CASE-05_60m.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_60m.png)
-- الربع ساعة (`15m`): [A01-CASE-05_15m.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_15m.png)
+- اليومي: [A01-CASE-05_daily.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_daily.png)
+- الساعة (`60m`): [A01-CASE-05_60m.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_60m.png)
+- الربع ساعة (`15m`): [A01-CASE-05_15m.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_15m.png)
 
 ### ب. التعليم المنهجي الأصلي
-- المسار العرضي مقبول مع منطقة مشترين ([CANDLES_VOLUME_RULES.md#L79-L91](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L79)).
-- الإغلاق أعلى قمة الأم دون تشدد شكلي: «ولا نحجر واسعاً» ([CANDLES_VOLUME_RULES.md#L174, #L200](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L174)).
-- ضعف الإيجابية عند الابتلاعية البيعية / الكسر الوهمي على الفاصل الأكبر ([CANDLES_VOLUME_RULES.md#L553, #L596](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L553)) وهشاشة الدعم بكثرة الزيارات `g#17014` ([CANDLES_VOLUME_RULES.md#L549](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L549)).
+- المسار العرضي مقبول مع منطقة مشترين ([CANDLES_VOLUME_RULES.md#L79-L91](../docs/CANDLES_VOLUME_RULES.md#L79)).
+- الإغلاق أعلى قمة الأم دون تشدد شكلي: «ولا نحجر واسعاً» ([CANDLES_VOLUME_RULES.md#L174, #L200](../docs/CANDLES_VOLUME_RULES.md#L174)).
+- ضعف الإيجابية عند الابتلاعية البيعية / الكسر الوهمي على الفاصل الأكبر ([CANDLES_VOLUME_RULES.md#L553, #L596](../docs/CANDLES_VOLUME_RULES.md#L553)) وهشاشة الدعم بكثرة الزيارات `g#17014` ([CANDLES_VOLUME_RULES.md#L549](../docs/CANDLES_VOLUME_RULES.md#L549)).
 
 ### ج. التفسيران المتعارضان
 - **الضابط الهندسي المؤقت (`ENTER`):** المسار اليومي والساعة عرضيان (`sideways`)، الإغلاق `257.41 > 257.40` (`+0.01$`)، وقف `0.2836% <= 3%`، والعائد الإسمي `2.274R >= 2.0R` قبل `SZ-1` (`259.07–261.12`).
@@ -36,11 +36,11 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## السؤال (2): أولوية `NO_TRADE` مقابل `ABSTAIN` عند اجتماع اتساع المنطقة (`>8%`) مع دليل سلبي مرجّح — `A01-CASE-01` (`NN`) و`A01-CASE-03` (`WULF`)
 
 ### أ. الشارتات المرفقة
-- `A01-CASE-01`: [daily](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_daily.png) | [60m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_60m.png) | [15m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_15m.png)
-- `A01-CASE-03`: [daily](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_daily.png) | [60m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_60m.png) | [15m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_15m.png)
+- `A01-CASE-01`: [daily](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_daily.png) | [60m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_60m.png) | [15m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_15m.png)
+- `A01-CASE-03`: [daily](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_daily.png) | [60m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_60m.png) | [15m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_15m.png)
 
 ### ب. التعليم المنهجي والتفسيران
-- تحذير الأستاذ: «لا ترسم المنطقة واسعة» ([CANDLES_VOLUME_RULES.md#L253](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L253))؛ لا يوجد حد رقمي منصوص عند الأستاذ لـ `8%` (المعيار `>8% -> ABSTAIN` هو **سياسة تقييم هندسية**).
+- تحذير الأستاذ: «لا ترسم المنطقة واسعة» ([CANDLES_VOLUME_RULES.md#L253](../docs/CANDLES_VOLUME_RULES.md#L253))؛ لا يوجد حد رقمي منصوص عند الأستاذ لـ `8%` (المعيار `>8% -> ABSTAIN` هو **سياسة تقييم هندسية**).
 - **السياسة الهندسية (`ABSTAIN`):** عندما تتجاوز المنطقة `8%` دون مانع آلي في المرجع الحتمي، يُصنف امتناعاً.
 - **قراءة النموذج (`NO_TRADE`):** في `NN` و`WULF` رصد بصرياً شمعة فجوة بيعية وإغلاقاً أدنى شمعة الفوليوم على الساعة فاختار الرفض الصريح (`NO_TRADE`).
 
@@ -52,11 +52,11 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## السؤال (3): الحد المقبول لاتساع المنطقة اليومية من شمعة واحدة (`>9% – 17%`) مع وقف ربع ساعة `<= 3%` — حالات `TL-EXAM-008/019/028/030` و`A02-CASE-02` (`OUST`)
 
 ### أ. الشارتات المرفقة
-- [TL-EXAM-008.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-008.png) (`12.312%`) | [TL-EXAM-019.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-019.png) (`9.652%`) | [TL-EXAM-028.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-028.png) (`9.265%`) | [TL-EXAM-030.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-030.png) (`10.666%`)
-- `A02-CASE-02` (`17.182%`): [daily](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/a02_part_a/charts/A02-CASE-02_daily.png) | [60m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/a02_part_a/charts/A02-CASE-02_60m.png) | [15m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/a02_part_a/charts/A02-CASE-02_15m.png)
+- [TL-EXAM-008.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-008.png) (`12.312%`) | [TL-EXAM-019.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-019.png) (`9.652%`) | [TL-EXAM-028.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-028.png) (`9.265%`) | [TL-EXAM-030.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-030.png) (`10.666%`)
+- `A02-CASE-02` (`17.182%`): [daily](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/a02_part_a/charts/A02-CASE-02_daily.png) | [60m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/a02_part_a/charts/A02-CASE-02_60m.png) | [15m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/a02_part_a/charts/A02-CASE-02_15m.png)
 
 ### ب. التعليم المنهجي والتفسيران
-- الأصل: القمة المخترقة (`zone.broken_high`, [CANDLES_VOLUME_RULES.md#L93](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L93)) مع نهي الأستاذ عن توسيع رسم المنطقة ([CANDLES_VOLUME_RULES.md#L253](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L253)) واشتراط وقف النموذج `<= 3%` (#L157).
+- الأصل: القمة المخترقة (`zone.broken_high`, [CANDLES_VOLUME_RULES.md#L93](../docs/CANDLES_VOLUME_RULES.md#L93)) مع نهي الأستاذ عن توسيع رسم المنطقة ([CANDLES_VOLUME_RULES.md#L253](../docs/CANDLES_VOLUME_RULES.md#L253)) واشتراط وقف النموذج `<= 3%` (#L157).
 - **التعارض:** هل تبقى المنطقة الواسعة جداً صالحة ما دام وقف النموذج اللحظي `<= 3%` (`ENTER`) أم تُستبعد بحد اتساع (`NO_TRADE` / رسم الجزء الأهم منها فقط) أم تبقى قيد الامتناع (`ABSTAIN`)؟
 
 ### ج. القرار المطلوب
@@ -67,10 +67,10 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## السؤال (4): تقادم المنطقة اليومية (`>90–141` يوماً دون كسر إغلاق) — حالات `TL-EXAM-008` و`TL-EXAM-009`
 
 ### أ. الشارتات المرفقة
-- [TL-EXAM-008.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-008.png) (`129` يوماً) | [TL-EXAM-009.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-009.png) (`121` و`141` يوماً)
+- [TL-EXAM-008.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-008.png) (`129` يوماً) | [TL-EXAM-009.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-009.png) (`121` و`141` يوماً)
 
 ### ب. التعليم المنهجي والتفسيران
-- الأصل: صلاحية المنطقة تستمر ما لم تُكسر بإغلاق ([CANDLES_VOLUME_RULES.md#L411, #L425](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L411)) مقابل تنبيه `g#17014` حول إضعاف المنطقة بكثرة الاختبارات ([CANDLES_VOLUME_RULES.md#L549](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L549)).
+- الأصل: صلاحية المنطقة تستمر ما لم تُكسر بإغلاق ([CANDLES_VOLUME_RULES.md#L411, #L425](../docs/CANDLES_VOLUME_RULES.md#L411)) مقابل تنبيه `g#17014` حول إضعاف المنطقة بكثرة الاختبارات ([CANDLES_VOLUME_RULES.md#L549](../docs/CANDLES_VOLUME_RULES.md#L549)).
 
 ### ج. القرار المطلوب
 > هل تظل المنطقة اليومية غير المكسورة بإغلاق والبالغ عمرها `121–141` يوماً صالحة كلياً ما لم يتعدد ارتدادها، أم يلزم سقف عمر زمني؟
@@ -80,11 +80,11 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## السؤال (5): التداخل الداخلي للبائع وإغلاق التأكيد تحت قاع المنطقة بهامش `0.5%` — حالة `TL-EXAM-030` (`ASST`)
 
 ### أ. الشارت المرفق
-- [TL-EXAM-030.png](file://~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-030.png)
+- [TL-EXAM-030.png](~/TradingLab_Data/benchmarks/TL-L003-RESET/v1_audit_deliverables/ai_qualification_prep/charts/TL-EXAM-030.png)
 
 ### ب. المعطيات والتفسيران
 - منطقة المشتري اليومية `[13.82 – 15.47]` تحوي بداخلها منطقة بائع `[15.28 – 15.38]` أعلى سعر التأكيد `13.765`، كما أغلق الفاكي أسفل `13.82` عند `13.765` (تُقبل فقط بهامش تقارب `0.5%` لا بسحب ذيل مع إغلاق داخل المنطقة).
-- القواعد الأصلية: «داخل المنطقة» ([CANDLES_VOLUME_RULES.md#L21-L23, #L159](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L21)), وقاعدة التداخل مع البائع (#L596 `g#3686`).
+- القواعد الأصلية: «داخل المنطقة» ([CANDLES_VOLUME_RULES.md#L21-L23, #L159](../docs/CANDLES_VOLUME_RULES.md#L21)), وقاعدة التداخل مع البائع (#L596 `g#3686`).
 - **ملاحظة هندسية:** السياسة الهندسية الحالية للمالك ترفض أصلاً `confirm_close < zone.lo` وتمنع تداخل البائع داخل منطقة المشتري — والمطلوب هو تأكيد أن ذلك يتطابق مع حكم الأستاذ المستقل أم يحتاج تخفيفاً في الهامش أو التداخل.
 
 ### ج. القرار المطلوب

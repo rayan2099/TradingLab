@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
-REPO_ROOT = Path("~/TradingLab_Master/01_Repository")
+REPO_ROOT = (Path.home() / "TradingLab_Master/01_Repository")
 for _p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice"), str(REPO_ROOT / "scripts")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -825,9 +825,9 @@ class RoleBController:
         self.timeout_seconds = int(timeout_seconds)
         self.requested_model = requested_model
         self._custom_agentapi = agentapi_bin is not None
-        self.agentapi_bin = Path(agentapi_bin or "~/.gemini/antigravity/bin/agentapi")
+        self.agentapi_bin = Path(agentapi_bin or Path.home() / ".gemini/antigravity/bin/agentapi")
         self.project_id = project_id
-        self.workspace_dir = Path(workspace_dir) if workspace_dir else Path("~/TradingLab_Data/role_b_pilot/role_b_workspace")
+        self.workspace_dir = Path(workspace_dir) if workspace_dir else Path.home() / "TradingLab_Data/role_b_pilot/role_b_workspace"
         self.max_input_plus_cache_tokens = max_input_plus_cache_tokens
         self.max_output_tokens = max_output_tokens
         self.calls_made = 0

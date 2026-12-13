@@ -27,7 +27,7 @@ from atie import metrics as M  # noqa: E402
 from atie import novelty_audit  # noqa: E402
 from atie.config import ATIEConfig, validate_config  # noqa: E402
 from atie.loop import SYSTEM, Examination  # noqa: E402
-from atie.models import BudgetedModel, ChatCompletionsClient, ScriptedModel  # noqa: E402
+from atie.models import BudgetedModel, ChatCompletionsClient, GeminiCompletionsClient, ScriptedModel  # noqa: E402
 from atie.replay import ReplayData  # noqa: E402
 from core.ai_decision_provider import BudgetReservationLedger, estimate_tokens  # noqa: E402
 from ptdp import Gate, ReportStore, load_protocols  # noqa: E402
@@ -189,7 +189,12 @@ AUTH_LIMITS = {"ATIE-001-LIVE-001": {"cap_usd": 0.50, "max_calls": 105, "max_inp
                "ATIE-002A-LIVE-002": {"cap_usd": 3.00, "max_calls": 300, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 6, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True,
                                       "data_dir": "alpaca_sip_live002", "window_last_date": "2026-12-11", "window_dates": ["2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"], "run_class": "UNSEEN_WINDOW_REPLAY"},
                # offline dress rehearsal only: refused from the command line (needs an injected client)
-               "ATIE-002A-REHEARSAL-OFFLINE": {"cap_usd": 3.00, "max_calls": 220, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True}}
+               "ATIE-002A-REHEARSAL-OFFLINE": {"cap_usd": 3.00, "max_calls": 220, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True},
+                # GTC-001 controlled 3-arm behavioral comparison on the LOCAL alpaca_sip 5-session window (2026-11-25..12-02). NOT AUTHORIZED.
+                "ATIE-002A-GTC001-CTRL-DS": {"cap_usd": 0.60, "max_calls": 130, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "data_dir": "alpaca_sip", "window_last_date": "2026-12-02", "run_class": "BEHAVIORAL_COMPARISON_EXPOSED_WINDOW"},
+                "ATIE-002A-GTC001-GEM-TXT": {"cap_usd": 2.50, "max_calls": 130, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "gemini-4-hydrogen", "provider": "gemini", "data_dir": "alpaca_sip", "window_last_date": "2026-12-02", "run_class": "BEHAVIORAL_COMPARISON_EXPOSED_WINDOW"},
+                "ATIE-002A-GTC001-GEM-MM": {"cap_usd": 3.00, "max_calls": 130, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "gemini-4-hydrogen", "provider": "gemini", "multimodal_charts": True, "data_dir": "alpaca_sip", "window_last_date": "2026-12-02", "run_class": "BEHAVIORAL_COMPARISON_EXPOSED_WINDOW"},
+}
 
 
 def live(args, client=None) -> int:
@@ -197,18 +202,20 @@ def live(args, client=None) -> int:
     from atie import freeze as FZ
     from atie import review_package as RP
     lim = AUTH_LIMITS.get(args.auth_id)
+    offline = client is not None                  # an injected client never reaches a provider: a dry run validates everything but consumes no authorization id
     cfgm = json.loads(Path(args.model_config).read_text())
     cfg = ATIEConfig(); cfg.budget.cap_usd, cfg.budget.max_calls = args.cap_usd, args.max_calls
     cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = (lim or {}).get("run_class", "DEVELOPMENT_SMOKE_TEST")
     if getattr(args, "monitor", False) or (lim or {}).get("monitor"):
         cfg.monitor.enabled = cfg.monitor.wake_enabled = True
+    cfg.context.multimodal_charts = bool((lim or {}).get("multimodal_charts"))
     validate_config(cfg)
     bad = []
     if "REHEARSAL" in (args.auth_id or "") and client is None:
         bad.append("a rehearsal id may only be used with an injected offline client, never against the provider")
     if not cfg.portfolio.require_target_evidence:
         bad.append("target-evidence enforcement is off in the production configuration")
-    if "REHEARSAL" not in (args.auth_id or ""):
+    if "REHEARSAL" not in (args.auth_id or "") and not offline:
         dirty = FZ.git_state()["dirty_tracked_files"]
         if dirty:
             bad.append(f"the working tree has uncommitted tracked changes ({len(dirty)}); the frozen commit must be the committed code: {dirty[:3]}")
@@ -223,6 +230,8 @@ def live(args, client=None) -> int:
             bad.append("token bounds above the authorization")
         if cfgm["model"] != lim["model"] or sorted((args.symbols or "").split(",")) != sorted(lim["universe"]) or args.sessions != lim["sessions"]:
             bad.append("model, universe or session count differs from the authorization")
+        if cfgm.get("provider", "deepseek") != lim.get("provider", "deepseek"):
+            bad.append("provider differs from the authorization")
     if bad:
         print("LIVE REFUSED:\n- " + "\n- ".join(bad), file=sys.stderr); return 2
     from atie.models import _secrets_file_value
@@ -257,12 +266,14 @@ def live(args, client=None) -> int:
     # one maximum call above its own reservation (the halt guards and the provider's max_tokens make that outside the tested envelope).
     one_max_call = cfg.context.max_input_tokens_per_call / 1e6 * cfg.budget.pricing_usd_per_1m["input_cache_miss"] + cfg.context.max_output_tokens / 1e6 * cfg.budget.pricing_usd_per_1m["output"]
     ledger_cap = round(args.cap_usd - one_max_call, 6)
-    if "REHEARSAL" not in (args.auth_id or ""):
+    if "REHEARSAL" not in (args.auth_id or "") and not offline:
         CONSUMED_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(CONSUMED_FILE, "a") as fh:
             fh.write(args.auth_id + "\n")                           # single use: consumed from the moment the ledger is bound, whatever happens next
     ledger = BudgetReservationLedger(out / "budget_ledger.json")
-    client = client or ChatCompletionsClient(cfgm["base_url"], cfgm["model"], cfgm["key_env"], name=cfgm.get("name"))
+    if client is None:
+        client = (GeminiCompletionsClient(cfgm["model"], key_env=cfgm["key_env"], base_url=cfgm["base_url"]) if cfgm.get("provider") == "gemini"
+                  else ChatCompletionsClient(cfgm["base_url"], cfgm["model"], cfgm["key_env"], name=cfgm.get("name")))
     model = BudgetedModel(client, ledger=ledger, auth_id=args.auth_id, cap_usd=ledger_cap, max_calls=args.max_calls, pricing=cfg.budget.pricing_usd_per_1m,
                           safety=cfg.context.provider_token_safety, input_bound=cfg.context.max_input_tokens_per_call)
     model.transcript_path = out / "transcripts.jsonl"

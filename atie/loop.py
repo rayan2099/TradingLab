@@ -19,7 +19,7 @@ from atie import contract as C
 from atie import report as RPT
 from atie.config import ATIEConfig, validate_config
 from atie.journal import Journal
-from atie.models import BudgetBreach, BudgetedModel
+from atie.models import IMAGE_TOKENS, BudgetBreach, BudgetedModel, estimate_messages_tokens
 from atie.economics import reward_to_risk
 from atie.monitor import Monitor, NOTE as EVENT_NOTE
 from atie import context as CTX
@@ -27,6 +27,7 @@ from atie import brief_memory as BM
 from atie import investigation as INV
 from atie import methodology as METH
 from core import perception as PERC
+import base64
 import hashlib
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
@@ -73,6 +74,10 @@ class Examination:
         self.journal = Journal(self.out / "journal.jsonl")
         from core.experience_store import ExperienceStore  # TL-KI-002: continuous experiential learning
         self.experience = ExperienceStore(self.out / "experience.jsonl")
+        self._last_experience_id = None
+        self._images: List[Dict[str, str]] = []
+        self._pid_experience: Dict[str, str] = {}
+        self._symbol_experience: Dict[str, str] = {}
         p = cfg.portfolio
         self.account = RealisticAccount(p.initial_capital_usd, fee_rate=p.costs["commission_pct"], slippage=p.costs["slippage_pct"], risk_per_trade=p.risk_per_trade,
                                         hard_drawdown=p.hard_drawdown, max_stop=p.max_stop_pct)
@@ -151,7 +156,7 @@ class Examination:
              "symbol_context": {"note": "host measurements at this cutoff (D-116 operational definition, owner-approved on 60m and daily only; not teacher doctrine) for EVERY symbol; your notes are not evidence, these are measurements; `changed_since_last_brief` lists flips",
                                 "as_of": iso_et(t), "rows": sc},
              "claims_contradicted_or_rejected_last_tick": self.last_claim_check,
-             "tools": TOOL_MENU, "limits": {"tool_rounds": self.cfg.context.max_tool_rounds if rounds is None else rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
+             "tools": self.tool_menu(), "limits": {"tool_rounds": self.cfg.context.max_tool_rounds if rounds is None else rounds, "requests_per_round": self.cfg.context.max_requests_per_round,
                                              "result_token_cap": self.cfg.context.max_result_tokens, "call_input_token_bound": self.cfg.context.max_input_tokens_per_call}}
         if cx.compact_brief:
             b["memory_note"], b["memory_omissions"] = BM.MEMORY_NOTE, omissions
@@ -188,17 +193,33 @@ class Examination:
 
     # ------------------------------------------------------------------ context bound (one review's size limit is never a run-level halt)
     def input_limit(self) -> int:
-        return min(self.cfg.context.max_input_tokens_per_call, getattr(self.model, "input_bound", 10 ** 9))
+        limit = min(self.cfg.context.max_input_tokens_per_call, getattr(self.model, "input_bound", 10 ** 9))
+        return limit - len(self._images) * (IMAGE_TOKENS + 40)                  # charts travel with every later call of the review, so they are reserved here
 
     def extend_if_fits(self, t: int, msgs: List[Dict[str, str]], add: List[Dict[str, str]], path: str) -> bool:
-        """Appends `add` only if the COMPLETE next request stays inside the input limit. Otherwise nothing is appended and the skip is journaled."""
-        est = estimate_tokens("\n".join(m["content"] for m in msgs + add))
+        """Appends `add` only if the COMPLETE next request stays inside the input limit."""
+        est = estimate_messages_tokens(msgs + add)
         if est <= self.input_limit():
             msgs.extend(add)
             return True
         self.stats["context_bound_skips"] += 1
         self.journal.append("context_bound", {"tick": iso_et(t), "path": path, "estimated_input_tokens": est, "limit": self.input_limit(), "appended": False})
         return False
+
+    @staticmethod
+    def _attach(msgs: List[Dict[str, Any]], images: List[Dict[str, str]]) -> List[Dict[str, Any]]:
+        """The request with this review's charts as one extra user message in the chat-completions multi-part form (inline PNG data URIs). `msgs` itself stays text only."""
+        parts: List[Dict[str, Any]] = [{"type": "text", "text": "CHARTS you asked for this review: " + ", ".join(a["name"] for a in images)}]
+        parts += [{"type": "image_url", "image_url": {"url": "data:image/png;base64," + base64.b64encode(Path(a["path"]).read_bytes()).decode("ascii")}} for a in images]
+        return msgs + [{"role": "user", "content": parts}]
+
+    def tool_menu(self) -> Dict[str, Any]:
+        menu = dict(TOOL_MENU)
+        if self.cfg.context.multimodal_charts:
+            menu["chart"] = {"call": {"tool": "market", "symbol": "AAPL", "op": "chart"}, "note": "a candle picture (weekly, daily, 60m, 15m) up to this cutoff, attached for the rest of this review; candle ids and exact prices still come from the text tools"}
+        if self.cfg.context.experience_retrieval:
+            menu["experience"] = {"call": {"tool": "experience", "term": "..."}, "note": "reviewed earlier cases; not rules"}
+        return menu
 
     # ------------------------------------------------------------------ one tick
     def run_tick(self, t: int, n: int, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> TickOutcome:
@@ -212,6 +233,7 @@ class Examination:
         ep = C.Episode()
         tools = ToolHost(self.data, self.library, self.journal, self.portfolio_view, cx, t, ep, self.monitor)
         self._tools = tools
+        self._images, self._last_experience_id = [], None
         out.tool_requests = tools.request_log
         self._tick_flags = {"nudged": False, "entry_repair": False, "tool_rounds": 0, "event_symbols": sorted({e.get("symbol") for e in events or [] if isinstance(e, dict) and e.get("symbol")})}
         rounds_cap = self.tool_round_cap(n)
@@ -254,7 +276,7 @@ class Examination:
             if force and not self.extend_if_fits(t, msgs, [{"role": "user", "content": "TOOL_ROUNDS_EXHAUSTED: reply with your decision JSON now (form B)."}], "tool_rounds_exhausted"):
                 return finish("abstain_context", "context limit before the forced decision")
             try:
-                comp = self.model.complete(msgs, cx.max_output_tokens)
+                comp = self.model.complete(self._attach(msgs, self._images) if self._images else msgs, cx.max_output_tokens)
             except BudgetBreach as e:
                 if str(e).startswith("INPUT_BOUND_EXCEEDED_NO_CALL_MADE"):      # this review's size, not the run's money: no call was made
                     self.stats["context_bound_skips"] += 1
@@ -307,11 +329,16 @@ class Examination:
                 out.tool_rounds += 1
                 self._tick_flags["tool_rounds"] = out.tool_rounds
                 self.stats["tool_requests"] += len(obj["requests"])
+                charts = tools.take_attachments()
+                self._images += charts
                 may_follow_up = cx.coverage_follow_up and not (nudged or entry_repaired) and out.tool_rounds < rounds_cap
                 keep = cx.closing_reserve_tokens if may_follow_up else 0
                 size = estimate_tokens("\n".join(m["content"] for m in msgs + add))
                 if size > self.input_limit() - keep:
                     ep.candle_ids, ep.units = snap                              # the model will not see these results, so nothing from them is citable
+                    if charts:
+                        del self._images[-len(charts):]
+                        self.journal.append("chart_not_attached", {"tick": iso_et(t), "charts": [c["name"] for c in charts], "why": "context limit"})
                     self.stats["context_full"] += 1
                     used = estimate_tokens("\n".join(m["content"] for m in msgs))
                     note = (f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound"
@@ -321,6 +348,9 @@ class Examination:
                         return finish("abstain_context", "context limit: tool results not delivered")
                 else:
                     msgs += add
+                    if charts:
+                        self.stats["charts_attached"] += len(charts)
+                        self.journal.append("charts_attached", {"tick": iso_et(t), "charts": [{"name": c["name"], "sha256": c["sha256"]} for c in charts]})
                 continue
             if obj.get("entries"):
                 self.record_proposal(t, obj["entries"], comp.text)
@@ -501,6 +531,12 @@ class Examination:
             if p["id"] == pid:
                 p["final"] = status
         self.stats["proposal_" + status] += 1
+        exp_id = self._pid_experience.get(pid) or self._last_experience_id          # a later fill or expiry belongs to the review that wrote the proposal
+        if exp_id:
+            try:
+                self.experience.link_lifecycle(exp_id, "proposal_status", {"proposal_id": pid, "status": status, "reasons": reasons})
+            except Exception as e:
+                self.journal.append("experience_record_failure", {"tick": iso_et(t), "error": str(e)[:200]})
         self.journal.append("proposal_status", {"proposal_id": pid, "tick": iso_et(t), "status": status, "reasons": reasons})
 
     def _pid(self, e: Any) -> Optional[str]:
@@ -546,17 +582,23 @@ class Examination:
         self.journal.append("decision", {"tick": iso_et(t), "n": n, "summary": d["summary"], "focus": d.get("focus") or [], "uncertainty": d.get("uncertainty"),
                                          "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored, "basis": basis,
                                          "investigation": fl.get("investigation") or {"complete": True}})
-        # TL-KI-002: auto-record the decision as a unit_linked experience (cited units from the episode)
+        # TL-KI-002: auto-record the decision as a unit_linked experience
+        entries0 = (d.get("entries") or [None])[0]
+        cited = list((entries0 or {}).get("knowledge_refs") or d.get("knowledge_refs") or [])[:20]
+        dk = "ENTER" if entries0 else ("MANAGE" if d.get("manage") else "ABSTAIN")
         try:
-            self.experience.record(
-                decision=d.get("summary") or (d.get("entries") or [{}])[0].get("action", "abstain") if isinstance(d.get("entries"), list) and d.get("entries") else "abstain",
-                cited_units=list(getattr(ep, "units", []) or [])[:20],
+            rec = self.experience.record(
+                decision=d.get("summary", ""),
+                decision_kind=dk,
+                cited_units=cited,
                 observed={"symbols": d.get("focus") or [], "uncertainty": d.get("uncertainty")},
                 interpretation=d.get("summary", ""),
                 known_at_decision={"tick": iso_et(t), "evidence_seen": len(ep.candle_ids)},
+                decision_cutoff_ms=t,
             )
-        except Exception:
-            pass  # experience recording must never break the trading loop
+            self._last_experience_id = rec["id"]
+        except Exception as e:
+            self.journal.append("experience_record_failure", {"tick": iso_et(t), "error": str(e)[:200]})  # never silently suppress
         if d.get("focus"):
             self.stats["focus_symbols"] += len(set(d["focus"]))
         if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):
@@ -622,6 +664,8 @@ class Examination:
         sym = str(e["symbol"])
         self.stats["entries_proposed"] += 1
         pid = self._pid(e)
+        if self._last_experience_id:
+            self._pid_experience[pid] = self._last_experience_id
         ev = self.evaluate_entry(t, e, ep, self._tick_claims)
         rows, warn = ev["rows"], ev["warnings"]
         evidence = ev["evidence"] or {}
@@ -673,6 +717,8 @@ class Examination:
         sz = pt.get("seller_zone") if isinstance(pt.get("seller_zone"), dict) else {}
         rr = reward_to_risk(float(e["entry"]), float(e["stop"]), float(e["target"]), eq, self.cfg.portfolio.costs, self.cfg.portfolio.risk_per_trade, sz.get("lo"))
         self.pending_entries[sym]["rr"] = rr
+        if self._last_experience_id:
+            self._symbol_experience[sym] = self._last_experience_id
         refs = {}
         for name, val in (("zone_lo", (pt.get("zone") or {}).get("lo")), ("pattern_low", (pt.get("trigger") or {}).get("pattern_low")), ("level", (pt.get("trigger") or {}).get("level"))):
             if isinstance(val, (int, float)) and not isinstance(val, bool):
@@ -751,6 +797,14 @@ class Examination:
         sha = tr.get("ptdp_report_sha256")
         if sha:
             self.gate.record_outcome(sha, {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4)})
+        exp_id = self._symbol_experience.get(tr["symbol"])
+        if exp_id:
+            try:
+                self.experience.link_lifecycle(exp_id, "fill_outcome",
+                    {"symbol": tr["symbol"], "pnl": round(tr["pnl"], 4), "reason": tr["reason"],
+                     "entry_fill": tr["entry_fill"], "exit_fill": tr["exit_fill"], "fees": round(tr["fees"], 4)})
+            except Exception as e:
+                self.journal.append("experience_record_failure", {"error": str(e)[:200]})
 
     # ------------------------------------------------------------------ event wake-ups
     def after_call(self, t: int, o: TickOutcome, events: Optional[List[Dict[str, Any]]]) -> None:
@@ -873,5 +927,10 @@ class Examination:
             self.journal.append("monitor_report", self.monitor_report)
         res = {"ticks": n_ticks, "stats": dict(self.stats), "halt_reason": self.halt_reason, "account_halted": self.account.halted, "human_interventions": self.human_interventions,
                "journal_ok": Journal.verify(self.journal.path), "ptdp_chain_ok": self.gate.store.verify_chain()}
+        try:
+            n_traj = self.experience.export_trajectories(self.out / "trajectories.jsonl")
+            res["trajectories_exported"] = n_traj
+        except Exception as e:
+            res["trajectories_error"] = str(e)[:200]
         self.journal.append("end", res)
         return res

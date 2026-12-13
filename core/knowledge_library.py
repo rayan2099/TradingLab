@@ -439,6 +439,10 @@ def load_library(directory):
     """Load a library built by scripts/build_knowledge_library.py (units, source texts, expansions)."""
     d = Path(directory)
     units = [json.loads(l) for l in (d / "units.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
+    for u in units:                      # units merged from other builders lack the neighbour and cue fields; absent means "none", never a crash at delivery
+        u.setdefault("has_exception_cue", False)
+        u.setdefault("prev", None)
+        u.setdefault("next", None)
     texts = json.loads((d / "source_texts.json").read_text(encoding="utf-8")) if (d / "source_texts.json").exists() else {}
     exp = json.loads((d / "expansions.json").read_text(encoding="utf-8")) if (d / "expansions.json").exists() else {}
     return Library(units, texts, exp)

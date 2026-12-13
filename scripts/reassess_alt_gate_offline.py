@@ -15,7 +15,7 @@ import json
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path("~/TradingLab_Master/01_Repository")
+REPO_ROOT = (Path.home() / "TradingLab_Master/01_Repository")
 for p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice"), str(REPO_ROOT / "terminal")):
     if p not in sys.path:
         sys.path.insert(0, p)
@@ -24,9 +24,9 @@ from core.ai_decision_provider import CONTRACT_V2, build_blinded_ai_payload, rul
 from core.role_b_file_exchange import atomic_write_json  # noqa: E402
 from scripts.run_alt_model_gate import build_cases  # noqa: E402
 
-SUB = Path("~/TradingLab_Data/role_b_pilot/role_b_workspace/submissions/alt_gate")
-OUT = Path("~/TradingLab_Data/role_b_pilot/owner_sealed_alt_gate/err023_offline_reassessment_r2.json")
-PACKETS = Path("~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/alt_gate")
+SUB = (Path.home() / "TradingLab_Data/role_b_pilot/role_b_workspace/submissions/alt_gate")
+OUT = (Path.home() / "TradingLab_Data/role_b_pilot/owner_sealed_alt_gate/err023_offline_reassessment_r2.json")
+PACKETS = (Path.home() / "TradingLab_Data/role_b_pilot/role_b_workspace/inputs/alt_gate")
 
 # Auditable per-item vocabulary translations (rule -> new status), each tied to the model's own basis text.
 TRANSLATIONS = {

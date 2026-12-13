@@ -46,6 +46,8 @@ class ContextConfig:
     investigation_reserve_tokens: int = 17000    # the opening (system + brief) should leave at least this much of the input limit free; optional earlier memory is left out, named, to keep it
     closing_reserve_tokens: int = 4500           # while a follow-up is still possible, tool results may not use the last of the input limit: it is kept for the follow-up, one more tool round and the decision
     coverage_follow_up: bool = True              # one neutral message per tick when a terminal decision names a symbol the agent requested no market evidence for (atie/investigation.py); never forces a tool or a conclusion
+    multimodal_charts: bool = False              # GTC-001: opt-in cutoff-safe PNG chart attachments (op="chart"); text-only models still get the view table
+    experience_retrieval: bool = False           # GTC-001: opt-in retrieval of reviewed experiences (op="experience") via ExperienceStore.retrieve_reviewed(max_cutoff_ms)
     entry_repair_rounds: int = 1                 # 0 = off; at most this many (1) exact-feedback rounds per tick for an entry's completeness or evidence problems; price and risk gates are never repaired
 
 

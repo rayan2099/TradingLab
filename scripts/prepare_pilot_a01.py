@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-REPO_ROOT = Path("~/TradingLab_Master/01_Repository")
+REPO_ROOT = (Path.home() / "TradingLab_Master/01_Repository")
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -271,8 +271,8 @@ def main() -> int:
     rng = random.Random(2026120701)
 
     sip_roots = [
-        Path("~/TradingLab_Data/alpaca_sip"),
-        Path("~/TradingLab_Data/alpaca_sip_r3"),
+        (Path.home() / "TradingLab_Data/alpaca_sip"),
+        (Path.home() / "TradingLab_Data/alpaca_sip_r3"),
     ]
     part_a_records = _find_candidate_records(sip_roots, excluded, rng)
     used_a = {r["symbol"] for r in part_a_records}

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List
 
-from core.perception import candle_id
+from core.market_tools import MarketView
 
 
 def _rel(c: float, lo: float, hi: float) -> str:
@@ -13,7 +13,8 @@ def _rel(c: float, lo: float, hi: float) -> str:
 
 
 def area_history(bars: List[Dict[str, Any]], frame: int, origin: str, offset: int = 0, limit: int = 30) -> Dict[str, Any]:
-    idx = {candle_id(b, frame): i for i, b in enumerate(bars)}
+    cid = MarketView.cid                      # weekly ids are "1w:<first day>", not the intraday form
+    idx = {cid(b, frame): i for i, b in enumerate(bars)}
     if origin not in idx:
         raise ValueError(f"origin candle {origin!r} is not among the {len(bars)} closed {frame}m candles held at this cutoff")
     i0 = idx[origin]
@@ -30,9 +31,9 @@ def area_history(bars: List[Dict[str, Any]], frame: int, origin: str, offset: in
         if touch and not prev_touch and prev_rel in ("above", "below"):
             kinds.append(f"range_reentered_after_close_{prev_rel}")
         if kinds:
-            rows.append({"candle": candle_id(b, frame), "facts": kinds, "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"]})
+            rows.append({"candle": cid(b, frame), "facts": kinds, "o": b["o"], "h": b["h"], "l": b["l"], "c": b["c"], "v": b["v"]})
             if first_out is None and rel in ("above", "below"):
-                first_out, first_out_dir = candle_id(b, frame), rel
+                first_out, first_out_dir = cid(b, frame), rel
         prev_rel, prev_touch = (rel if rel != "inside" or prev_rel is not None else None), touch
     sel = rows[offset:offset + limit]
     return {"kind": "fact", "origin": origin, "frame": frame,

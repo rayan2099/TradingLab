@@ -22,7 +22,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List
 
-REPO_ROOT = Path("~/TradingLab_Master/01_Repository")
+REPO_ROOT = (Path.home() / "TradingLab_Master/01_Repository")
 for _p in (str(REPO_ROOT), str(REPO_ROOT / "runtime"), str(REPO_ROOT / "practice"), str(REPO_ROOT / "terminal")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
@@ -492,7 +492,7 @@ def _select_and_stage_part_b_a02(
 
 def main() -> int:
     ctx = ensure_role_b_context()
-    data_root = Path("~/TradingLab_Data")
+    data_root = (Path.home() / "TradingLab_Data")
     sip_roots = [data_root / "alpaca_sip", data_root / "alpaca_sip_r3"]
     owner_a02 = ctx.pilot_root / "owner_sealed_a02"
     in_a02 = ctx.inputs_dir / "a02_part_a"

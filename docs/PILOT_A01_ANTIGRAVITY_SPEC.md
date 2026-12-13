@@ -40,7 +40,7 @@ status: PILOT SPECIFICATION PREPARED — NO EXECUTION OR PAID INFERENCE AUTHORIZ
 Prompt rules alone are insufficient. Role A and Role B are enforced via **OS process, filesystem, and Antigravity project boundaries**:
 
 1. **Separate Workspace & Project Settings:**
-   - **Role A (Principal Systems Engineer):** Runs in `~/TradingLab_Master/01_Repository/` with repo read/write permissions.
+   - **Role A (Principal Systems Engineer):** Runs in `../` with repo read/write permissions.
    - **Role B (Pilot A01 Examinee):** Runs inside an isolated dedicated workspace folder (e.g., `~/TradingLab_RoleB_Pilot/`) configured in Antigravity Project-Level Settings with:
      - **Non-Workspace File Access:** **`deny`** (physically blocks `core/`, `registries/`, `07_Private_Exams/`, `~/TradingLab_Data/benchmarks/`, and `~/.tradinglab_secrets.env`).
      - **Terminal Sandbox:** **enabled** (`strict` / explicit allowlist only; zero wildcard `command(*)`, `read_file(*)`, or `write_file(*)`).

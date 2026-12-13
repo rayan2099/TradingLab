@@ -21,10 +21,10 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## أولاً: حالة `A01-CASE-06` (`SITM`) — إشكالية تشكّل النموذج خارج منطقة المشتري
 
 ### 1. الشارتات المرفقة
-- شارت اليومي: [A01-CASE-06_daily.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-06_daily.png)
-- شارت الساعة (`60m`): [A01-CASE-06_60m.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-06_60m.png)
-- شارت الربع ساعة (`15m`): [A01-CASE-06_15m.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-06_15m.png)
-- ملف البيانات المعمّى: [A01-CASE-06.json](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/A01-CASE-06.json)
+- شارت اليومي: [A01-CASE-06_daily.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-06_daily.png)
+- شارت الساعة (`60m`): [A01-CASE-06_60m.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-06_60m.png)
+- شارت الربع ساعة (`15m`): [A01-CASE-06_15m.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-06_15m.png)
+- ملف البيانات المعمّى: [A01-CASE-06.json](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/A01-CASE-06.json)
 
 ### 2. المعطيات الرقمية الثابتة عند لحظة القطع (`2026-06-29 18:30 UTC`)
 - **منطقة المشتري (`BZ-1`، قمة مخترقة على الساعة):** `[673.10 – 690.00]` (`width = 2.449%`)، **تاريخ الكسر/الإغلاق أعلاها:** `2026-06-29 17:30 UTC`، **`htf_retested = False`**.
@@ -40,12 +40,12 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 
 ### 3. الاستشهادات المنهجية الأصلية
 - **قاعدة الطريقة الأساسية (`msg 7 / msg 43`):**  
-  > **«حدد منطقة صناع السوق على الفاصل الأكبر (يومي/أسبوعي)، انتظر عودة السعر إليها، ثم ادخل فقط عند ظهور نموذج لحظي (ربع ساعة / خمس دقائق) داخل المنطقة»** — [CANDLES_VOLUME_RULES.md#L21-23](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L21-L23).
+  > **«حدد منطقة صناع السوق على الفاصل الأكبر (يومي/أسبوعي)، انتظر عودة السعر إليها، ثم ادخل فقط عند ظهور نموذج لحظي (ربع ساعة / خمس دقائق) داخل المنطقة»** — [CANDLES_VOLUME_RULES.md#L21-23](../docs/CANDLES_VOLUME_RULES.md#L21-L23).
 - **منطقة القمة المخترقة (`zone.broken_high`):**  
-  > *"Only a strong buyer can break a previous high and rise after it"* — وشرط الدخول يكون عند **عودة السعر لاختبارها**؛ الإغلاق فوق القمة وحده لا يعني دخولاً مباشراً (`zone.current`) — [CANDLES_VOLUME_RULES.md#L93, #L159](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L93).
+  > *"Only a strong buyer can break a previous high and rise after it"* — وشرط الدخول يكون عند **عودة السعر لاختبارها**؛ الإغلاق فوق القمة وحده لا يعني دخولاً مباشراً (`zone.current`) — [CANDLES_VOLUME_RULES.md#L93, #L159](../docs/CANDLES_VOLUME_RULES.md#L93).
 
 ### 4. سبب التعارض بين المرجع الحتمي والذكاء الاصطناعي
-- **قرار المرجع الحتمي (`ENTER`):** احتسب الدالة البرمجية `_touch_recent_bars` في [deterministic_engine.py#L453-455](file://~/TradingLab_Master/01_Repository/core/deterministic_engine.py#L453-L455) آخر `8` شموع ربع ساعة (`ltf_bars[-8:]` من `16:30` حتى `18:15`) بدلاً من الاقتصار على شموع النموذج (`17:30 – 18:15`) أو شموع ما بعد الاختراق الساعي؛ فالتقطت قاع `16:30` (`684.98`) الذي وقع **أثناء تشكّل شمعة الاختراق الساعية نفسها وقبل نهايتها عند `17:30`**، رغم أن النموذج بأكمله تشكل أعلى من `690.00` (`698.01`).
+- **قرار المرجع الحتمي (`ENTER`):** احتسب الدالة البرمجية `_touch_recent_bars` في [deterministic_engine.py#L453-455](../core/deterministic_engine.py#L453-L455) آخر `8` شموع ربع ساعة (`ltf_bars[-8:]` من `16:30` حتى `18:15`) بدلاً من الاقتصار على شموع النموذج (`17:30 – 18:15`) أو شموع ما بعد الاختراق الساعي؛ فالتقطت قاع `16:30` (`684.98`) الذي وقع **أثناء تشكّل شمعة الاختراق الساعية نفسها وقبل نهايتها عند `17:30`**، رغم أن النموذج بأكمله تشكل أعلى من `690.00` (`698.01`).
 - **قرار الذكاء الاصطناعي (`NO_TRADE`):** رفض الصفقة لأن المنطقة لم يُعَد اختبارها بعد الكسر (`htf_retested = False`) ولأن قاع نموذج الفاكي (`698.01`) لم يلامس حدود `BZ-1` (`673.10–690.00`).
 
 ### 5. أسئلة التحكيم المحددة (CASE-06)
@@ -57,10 +57,10 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## ثانياً: حالة `A01-CASE-05` (`AMZN`) — الترجيح عند سلبية الساعة وقرب البائعين والإغلاق الهامشي
 
 ### 1. الشارتات المرفقة
-- شارت اليومي: [A01-CASE-05_daily.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_daily.png)
-- شارت الساعة (`60m`): [A01-CASE-05_60m.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_60m.png)
-- شارت الربع ساعة (`15m`): [A01-CASE-05_15m.png](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_15m.png)
-- ملف البيانات المعمّى: [A01-CASE-05.json](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/A01-CASE-05.json)
+- شارت اليومي: [A01-CASE-05_daily.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_daily.png)
+- شارت الساعة (`60m`): [A01-CASE-05_60m.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_60m.png)
+- شارت الربع ساعة (`15m`): [A01-CASE-05_15m.png](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-05_15m.png)
+- ملف البيانات المعمّى: [A01-CASE-05.json](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/A01-CASE-05.json)
 
 ### 2. المعطيات الرقمية الثابتة عند لحظة القطع (`2026-09-04 18:15 UTC`)
 - **السياق الأكبر:** اليومي والساعة في مسار `sideways` (مع `4` قيعان يومية هابطة متتالية: `257.73 -> 257.035 -> 255.02 -> 251.93`).
@@ -73,10 +73,10 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 - **منطقة البائعين القريبة (`SZ-1`):** `259.07–261.12` (تبعد **`+0.645%`** عن الإغلاق، أي `2.274R >= 2.0R` وفق السياسة الهندسية، مع كلفة تقديرية ذهاباً وإياباً `0.40%`).
 
 ### 3. الاستشهادات المنهجية الأصلية
-- **المسار العرضي:** [CANDLES_VOLUME_RULES.md#L79, #L91](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L79) — النموذج في منطقة مشترين بعد مسار هابط أو عرضي مقبول.
-- **الإغلاق فوق قمة الأم:** [CANDLES_VOLUME_RULES.md#L174, #L200](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L174) — **«إغلاق أعلى قمتها»** و**«ولا نحجر واسعاً»** (الإغلاق الأعلى بأي فرق رقمي مستوفٍ شكلياً، مع حساسية تنفيذية عند `+0.01`).
-- **تأثير الابتلاعية البيعية / الفشل على الفاصل الأكبر:** [CANDLES_VOLUME_RULES.md#L553, #L596](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L553) — الابتلاعية البيعية والكسر الوهمي على الساعة يضعفان الإيجابية ما لم يغلق السعر أعلاها، ومناطق البكر القريبة قد تعترض السعر.
-- **تكرار اختبار الدعم (`g#17014`):** [CANDLES_VOLUME_RULES.md#L549](file://~/TradingLab_Master/01_Repository/docs/CANDLES_VOLUME_RULES.md#L549) — «الدعم الذي يُزار كثيراً يصبح هشاً».
+- **المسار العرضي:** [CANDLES_VOLUME_RULES.md#L79, #L91](../docs/CANDLES_VOLUME_RULES.md#L79) — النموذج في منطقة مشترين بعد مسار هابط أو عرضي مقبول.
+- **الإغلاق فوق قمة الأم:** [CANDLES_VOLUME_RULES.md#L174, #L200](../docs/CANDLES_VOLUME_RULES.md#L174) — **«إغلاق أعلى قمتها»** و**«ولا نحجر واسعاً»** (الإغلاق الأعلى بأي فرق رقمي مستوفٍ شكلياً، مع حساسية تنفيذية عند `+0.01`).
+- **تأثير الابتلاعية البيعية / الفشل على الفاصل الأكبر:** [CANDLES_VOLUME_RULES.md#L553, #L596](../docs/CANDLES_VOLUME_RULES.md#L553) — الابتلاعية البيعية والكسر الوهمي على الساعة يضعفان الإيجابية ما لم يغلق السعر أعلاها، ومناطق البكر القريبة قد تعترض السعر.
+- **تكرار اختبار الدعم (`g#17014`):** [CANDLES_VOLUME_RULES.md#L549](../docs/CANDLES_VOLUME_RULES.md#L549) — «الدعم الذي يُزار كثيراً يصبح هشاً».
 
 ### 4. سبب التعارض
 - **المرجع الحتمي (`ENTER`):** تحققت لديه الشروط الآلية (`sideways` مسموح، `257.41 > 257.40`، الوقف `0.2836% <= 3%`، `rr_to_seller = 2.274R >= 2R`، ولا تداخل لـ `SZ-1` داخل `BZ-1`).
@@ -91,7 +91,7 @@ status: PENDING_OWNER_OR_TEACHER_ADJUDICATION
 ## ثالثاً: حالتا `A01-CASE-01` (`NN`) و`A01-CASE-03` (`WULF`) — حدود `ABSTAIN` مقابل `NO_TRADE`
 
 - **الشارتات المرفقة:**
-  - `A01-CASE-01`: [daily](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_daily.png) | [60m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_60m.png) | [15m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_15m.png)
-  - `A01-CASE-03`: [daily](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_daily.png) | [60m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_60m.png) | [15m](file://~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_15m.png)
+  - `A01-CASE-01`: [daily](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_daily.png) | [60m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_60m.png) | [15m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-01_15m.png)
+  - `A01-CASE-03`: [daily](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_daily.png) | [60m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_60m.png) | [15m](~/TradingLab_Data/role_b_pilot/role_b_workspace/inputs/part_a/charts/A01-CASE-03_15m.png)
 - **التشخيص:** المرجع الحتمي أعطاهما `ABSTAIN` بسبب اتساع المنطقة (`8.916%` و`8.188%` > `8.0%`) في غياب مبطل حتمي مسجل. غير أن الذكاء الاصطناعي لاحظ اتساع المنطقتين رقمياً، **وأضاف** قراءةً بصرية لسلبيات فاعلة (شمعة فجوة بيعية وكسر فوليوم في `NN`؛ كسر فوليوم يوم `08-21` وكسر قاع ساعة `08-28` وتقدم اختبار القمة قبل القاع في `WULF`) فاختار `NO_TRADE` لا `ABSTAIN`.
 - **السؤال (1/3-أ):** إذا اجتمع في الحالة غموض اتساع المنطقة (`>8%`) مع دليل سلبي مرجّح على فاصل الساعة (مثل شمعة فجوة بيعية أو إغلاق دون شمعة فوليوم)، فهل التصنيف الصحيح منهجياً هو **`NO_TRADE`** (رفض لوجود سبب مانع) أم **`ABSTAIN`** (امتناع لاتساع المنطقة)؟

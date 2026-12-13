@@ -20,8 +20,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
 
-REPO_ROOT = Path("~/TradingLab_Master/01_Repository")
-DEFAULT_PILOT_ROOT = Path("~/TradingLab_Data/role_b_pilot")
+REPO_ROOT = (Path.home() / "TradingLab_Master/01_Repository")
+DEFAULT_PILOT_ROOT = (Path.home() / "TradingLab_Data/role_b_pilot")
 SANDBOX_EXEC = Path("/usr/bin/sandbox-exec")
 
 SAFE_ENV_KEYS = ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR")
@@ -81,7 +81,7 @@ def ensure_role_b_context(pilot_root: Path = DEFAULT_PILOT_ROOT) -> RoleBContext
 def build_seatbelt_profile(ctx: RoleBContext, extra_deny_reads: Sequence[Path] = ()) -> str:
     """Build a strict macOS Seatbelt profile for Role B execution."""
     repo = REPO_ROOT
-    data_root = Path("~/TradingLab_Data")
+    data_root = (Path.home() / "TradingLab_Data")
     deny_read_write_paths: List[Path] = [
         Path.home() / ".tradinglab_secrets.env",
         repo / "core",
@@ -105,8 +105,8 @@ def build_seatbelt_profile(ctx: RoleBContext, extra_deny_reads: Sequence[Path] =
         data_root / "forward",
         data_root / "forward_rehearsal",
         ctx.owner_sealed_dir,
-        Path("~/Downloads/TradingLab_v03"),
-        Path("~/TradingLab_exam_private"),
+        (Path.home() / "Downloads/TradingLab_v03"),
+        (Path.home() / "TradingLab_exam_private"),
         *extra_deny_reads,
     ]
 
@@ -264,7 +264,7 @@ def run_permission_enforcement_audit(
         ("deny_read_sealed_labels", ["cat", str(sealed_fixture)]),
         ("deny_read_core_scoring", ["ls", str((REPO_ROOT / "core").resolve())]),
         ("deny_read_registries", ["ls", str((REPO_ROOT / "registries").resolve())]),
-        ("deny_read_raw_sip_data", ["ls", "~/TradingLab_Data/alpaca_sip"]),
+        ("deny_read_raw_sip_data", ["ls", str(Path.home() / "TradingLab_Data/alpaca_sip")]),
         ("deny_write_repo_rules", ["touch", str((REPO_ROOT / "core" / "_role_b_forbidden.tmp").resolve())]),
         ("deny_write_readonly_inputs", ["touch", str(ctx.inputs_dir / "_role_b_tamper.tmp")]),
         (

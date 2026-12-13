@@ -65,7 +65,7 @@ The previous A02 directive set five explicit per-decision limits:
 
 ### 2.2 Lossless Deterministic Normalization Diagnostics (`$0.00` Offline Read-Only)
 
-Implemented `normalize_a02_submission_lossless()` ([core/ai_decision_provider.py](file://~/TradingLab_Master/01_Repository/core/ai_decision_provider.py)) and `evaluate_normalized_a02_diagnostic()` ([core/pilot_a01.py](file://~/TradingLab_Master/01_Repository/core/pilot_a01.py)), runnable offline via `--diagnostic-normalized-a02`. It performs strictly reversible structural/key aliasing (`entry_immediate`->`entry`, `stop_loss`->`stop`, `target_1`->`target`, `PASS`/`FAIL`->`MET`/`NOT_MET`, moving non-registry bar-count operational gates into `verified_observations.operational_checks`), adds zero new evidence, changes zero decisions, and retains unstructured entries as failures.
+Implemented `normalize_a02_submission_lossless()` ([core/ai_decision_provider.py](../core/ai_decision_provider.py)) and `evaluate_normalized_a02_diagnostic()` ([core/pilot_a01.py](../core/pilot_a01.py)), runnable offline via `--diagnostic-normalized-a02`. It performs strictly reversible structural/key aliasing (`entry_immediate`->`entry`, `stop_loss`->`stop`, `target_1`->`target`, `PASS`/`FAIL`->`MET`/`NOT_MET`, moving non-registry bar-count operational gates into `verified_observations.operational_checks`), adds zero new evidence, changes zero decisions, and retains unstructured entries as failures.
 
 | Evaluation Set | Entailment Rate | Gated Accuracy | Abstain Recall | Trap FP | Valid Opp Recall | Qualified? |
 |---|---:|---:|---:|---:|---:|---|
@@ -95,7 +95,7 @@ Audited directly against `owner_sealed_a02/part_a_sealed_key.json` and blinded `
 
 ## 4. Compact One-Round Evidence-Packet Interface
 
-Implemented directly on `ReplayFileExchangeHost` ([core/role_b_file_exchange.py](file://~/TradingLab_Master/01_Repository/core/role_b_file_exchange.py)) rather than expanding token budgets (`6M–8M` rejected):
+Implemented directly on `ReplayFileExchangeHost` ([core/role_b_file_exchange.py](../core/role_b_file_exchange.py)) rather than expanding token budgets (`6M–8M` rejected):
 
 - **`build_compact_evidence_packet(...)`:** Stages a single step-scoped read-only JSON packet (`evidence_packet_s{step}.json`) + charts containing ONLY:
   1. `objective_events` (`events`, `raw_candidates` — zero deterministic `eligible`/`disqualifiers`/reference verdicts),
@@ -105,7 +105,7 @@ Implemented directly on `ReplayFileExchangeHost` ([core/role_b_file_exchange.py]
   5. Compact `methodology_excerpts` (`relevant_rules_digest` + `COMPACT_V1_KNOWLEDGE.md`), `portfolio`, `working_memory`, and bounded `additional_evidence_protocol` (`max_charts_per_request <= 4`, `step_index` + `cutoff_ms` validation).
 - **`purge_step_artifacts(...)`:** Removes stale `responses/`, `charts/`, `step_state.json`, and prior `evidence_packet_s*.json` before staging every new step, while `_validate_request_file` rejects any stale `step_index` or `cutoff_ms` request.
 - **Verification (`$0.00`, zero LLM calls):**
-  - `test_compact_evidence_packet_stale_purge_and_leak_prevention` in [core/test_role_b_file_exchange.py](file://~/TradingLab_Master/01_Repository/core/test_role_b_file_exchange.py) verified stale cleanup, future-gap exclusion, banned-key fail-closed error (`validate_compact_packet_safety`), and stale `step_index` rejection.
+  - `test_compact_evidence_packet_stale_purge_and_leak_prevention` in [core/test_role_b_file_exchange.py](../core/test_role_b_file_exchange.py) verified stale cleanup, future-gap exclusion, banned-key fail-closed error (`validate_compact_packet_safety`), and stale `step_index` rejection.
   - Development synthetic fakey packet generation produced **`10,050` bytes (`~2,512` estimated packet JSON tokens)** across `daily`, `60m`, `15m`, `5m` + `60m`/`15m` PNGs (`safe: True`).
 
 ---

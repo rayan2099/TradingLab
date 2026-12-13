@@ -3,6 +3,7 @@ agent loop; `ChatCompletionsClient` speaks the common chat-completions JSON dial
 It cannot be constructed paid-enabled without an explicit authorization id, and `BudgetedModel` reserves the worst case before every call."""
 from __future__ import annotations
 
+import hashlib
 import json
 import math
 import os
@@ -37,7 +38,7 @@ class ScriptedModel:
         self.calls.append([dict(m) for m in messages])
         n = len(self.calls) - 1
         text = self.script(messages, n) if callable(self.script) else self.script[min(n, len(self.script) - 1)]
-        pt = estimate_tokens("\n".join(m["content"] for m in messages))
+        pt = estimate_messages_tokens(messages)
         return Completion(text, {"prompt_tokens": pt, "completion_tokens": estimate_tokens(text), "total_tokens": pt + estimate_tokens(text)})
 
 
@@ -81,6 +82,90 @@ class ChatCompletionsClient:
         return Completion(text, raw.get("usage") or {}, raw, finish)
 
 
+IMAGE_TOKENS = 1120          # engineering assumption, deliberately high: reserved per attached image (providers bill images by tiles); a bill above the reservation still halts the run
+
+
+def message_text(m: Dict[str, Any]) -> str:
+    c = m.get("content", "")
+    return "\n".join(str(x.get("text", "")) for x in c if x.get("type") == "text") if isinstance(c, list) else str(c)
+
+
+def image_count(messages: List[Dict[str, Any]]) -> int:
+    return sum(1 for m in messages if isinstance(m.get("content"), list) for x in m["content"] if x.get("type") == "image_url")
+
+
+def estimate_messages_tokens(messages: List[Dict[str, Any]]) -> int:
+    """Token estimate over chat messages, string or multi-part: the text plus IMAGE_TOKENS for each attached image."""
+    return estimate_tokens("\n".join(message_text(m) for m in messages)) + IMAGE_TOKENS * image_count(messages)
+
+
+def redact_images(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """For transcripts: an inline image becomes its sha256, so no picture bytes are written."""
+    def part(x):
+        url = (x.get("image_url") or {}).get("url", "")
+        return {"type": "image_url", "image_url": {"url": "sha256:" + hashlib.sha256(url.encode()).hexdigest()}} if url.startswith("data:") else x
+    return [{**m, "content": [part(x) for x in m["content"]]} if isinstance(m.get("content"), list) else m for m in messages]
+
+
+class GeminiCompletionsClient:
+    """Gemini provider via the OpenAI-compatible endpoint (or google-genai when present).
+
+    Billing: Gemini's `thoughts_token_count` is folded into `completion_tokens` so thinking tokens
+    are never free; `raw` is normalized to plain JSON (no SDK objects in transcripts). Image parts
+    are passed as inline base64 data URIs (PNG/JPEG bytes), never SVG text.
+    """
+    name = "gemini"
+
+    def __init__(self, model: str, key_env: str = "GOOGLE_API_KEY", base_url: Optional[str] = None,
+                 http: Optional[Callable] = None):
+        self.model, self.key_env, self._http = model, key_env, http
+        self.base_url = base_url or "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
+
+    def complete(self, messages, max_output_tokens):
+        key = os.environ.get(self.key_env, "") or _secrets_file_value(self.key_env)
+        if self._http is None and not key:
+            raise InferenceAuthorizationError(f"no key in ${self.key_env}")
+        body = {"model": self.model, "max_tokens": max_output_tokens, "messages": messages,
+                "response_format": {"type": "json_object"}}
+        if self._http is not None:
+            raw = self._http(body)
+        else:
+            req = urllib.request.Request(self.base_url, data=json.dumps(body).encode(),
+                                         headers={"Content-Type": "application/json", "Authorization": f"Bearer {key}"})      # the OpenAI-compatible endpoint takes a bearer key
+            with urllib.request.urlopen(req, timeout=180) as r:
+                raw = json.loads(r.read().decode())
+        raw = _plain_json(raw)
+        choice = (raw.get("choices") or [{}])[0]
+        text = choice.get("message", {}).get("content") or ""
+        finish = choice.get("finish_reason")
+        if finish != "stop":
+            text = ""
+        usage = raw.get("usage") or {}
+        # fold Gemini thinking tokens into completion tokens so they are billed
+        tt = usage.pop("thoughts_token_count", 0) if isinstance(usage, dict) else 0
+        usage = dict(usage)
+        if not tt:      # the compatible endpoint reports thinking only as total - prompt - completion
+            tt = max(0, int(usage.get("total_tokens") or 0) - int(usage.get("prompt_tokens") or 0) - int(usage.get("completion_tokens") or 0))
+        usage["completion_tokens"] = int(usage.get("completion_tokens", 0)) + int(tt or 0)
+        usage["thoughts_token_count"] = int(tt or 0)
+        return Completion(text, usage, raw, finish)
+
+
+def _plain_json(obj: Any) -> Any:
+    """Recursively convert SDK objects to plain JSON-serializable values (no bytes, no protobuf)."""
+    if isinstance(obj, dict):
+        return {k: _plain_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_plain_json(v) for v in obj]
+    if isinstance(obj, (bytes, bytearray)):
+        return None  # never embed binary in transcripts
+    if hasattr(obj, "to_dict"):
+        return _plain_json(obj.to_dict())
+    if isinstance(obj, (str, int, float, bool)) or obj is None:
+        return obj
+    return str(obj)
+
+
 class BudgetBreach(RuntimeError):
     pass
 
@@ -109,7 +194,7 @@ class BudgetedModel:
             ledger.bind_authorization(authorization_id=auth_id, max_budget_usd=cap_usd, max_requests=max_calls)
 
     def estimate(self, messages):
-        return estimate_tokens("\n".join(m["content"] for m in messages))
+        return estimate_messages_tokens(messages)
 
     def complete(self, messages, max_output_tokens):
         if self.halted:
@@ -134,7 +219,7 @@ class BudgetedModel:
                 self.ledger.settle_call(res_id, usage=None, pricing=self.pricing, success=False)
             if self.transcript_path is not None:
                 with open(self.transcript_path, "a", encoding="utf-8") as fh:
-                    fh.write(json.dumps({"call": self.calls + 1, "tick": self.tag, "messages": messages, "transport_error": str(exc)[:300], "reserved_usd": round(worst, 6)}, ensure_ascii=False) + "\n")
+                    fh.write(json.dumps({"call": self.calls + 1, "tick": self.tag, "messages": redact_images(messages), "transport_error": str(exc)[:300], "reserved_usd": round(worst, 6)}, ensure_ascii=False) + "\n")
             raise
         self.calls += 1
         u = out.usage or {}
@@ -149,7 +234,7 @@ class BudgetedModel:
         self.log.append({"est_in": est, "reserved_usd": round(worst, 6), "usage": u})
         if self.transcript_path is not None:
             with open(self.transcript_path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps({"call": self.calls, "tick": self.tag, "messages": messages, "reply_text": out.text, "finish_reason": getattr(out, "finish_reason", None),
+                fh.write(json.dumps({"call": self.calls, "tick": self.tag, "messages": redact_images(messages), "reply_text": out.text, "finish_reason": getattr(out, "finish_reason", None),
                                      "usage": u, "reasoning_tokens": ((u.get("completion_tokens_details") or {}).get("reasoning_tokens")), "estimated_input_tokens": est,
                                      "reserved_usd": round(worst, 6), "raw": out.raw}, ensure_ascii=False) + "\n")
         return out

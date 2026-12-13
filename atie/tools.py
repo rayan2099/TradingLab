@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import statistics
+from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from atie.contract import Episode
@@ -63,6 +64,7 @@ class ToolHost:
         self.symbols_requested: set = set()
         self.monitor = monitor
         self.request_log: List[Dict[str, Any]] = []        # what was asked this tick and what came back (counts only, no content): the basis for measuring investigation, never a gate
+        self._attachments: List[Dict[str, str]] = []       # GTC-001: PNG chart attachments produced this tick, forwarded to a multimodal model via take_attachments()
 
     def _view(self, symbol: str) -> MarketView:
         if symbol not in self.data.symbols:
@@ -70,6 +72,11 @@ class ToolHost:
         if symbol not in self._views:
             self._views[symbol] = MarketView(self.data.frames_at(symbol, self.cutoff), symbol, self.cutoff)
         return self._views[symbol]
+
+    def take_attachments(self) -> List[Dict[str, str]]:
+        """Return and clear this tick's PNG chart attachments (paths/URIs only, no bytes) for a multimodal model."""
+        out, self._attachments = self._attachments, []
+        return out
 
     def _one(self, r: Dict[str, Any]) -> Dict[str, Any]:
         tool = r.get("tool")
@@ -85,8 +92,8 @@ class ToolHost:
             sym = str(r.get("symbol"))
             self.symbols_requested.add(sym)
             frame = r.get("frame")
-            if frame not in (15, 60, 1440):
-                raise ValueError("frame must be 15, 60 or 1440")
+            if frame not in (15, 60, 1440, 10080):
+                raise ValueError("frame must be 15, 60, 1440 or 10080")
             lim, off = r.get("limit", 30), r.get("offset", 0)
             if not all(isinstance(x, int) and not isinstance(x, bool) for x in (lim, off)) or not (1 <= lim <= 100) or off < 0:
                 raise ValueError("limit must be an integer in [1, 100] and offset an integer >= 0")
@@ -94,9 +101,27 @@ class ToolHost:
         if tool == "market":
             self.symbols_requested.add(str(r.get("symbol")))
             params = {k: v for k, v in r.items() if k not in ("tool", "symbol")}
+            if params.get("op") == "chart":
+                if not self.cfg.multimodal_charts:
+                    return {"ok": False, "error": "multimodal charts are disabled in this run"}
+                from atie.chart_render import render_png
+                sym = str(r.get("symbol"))
+                view = self._view(sym)
+                out = render_png({f: view.bars(f) for f in (10080, 1440, 60, 15)}, self.cutoff, str(Path(self.journal.path).parent / "charts"), title=sym)
+                if not out:
+                    return {"ok": False, "error": "no chart could be drawn; use the text tools"}
+                self._attachments.append(out)
+                return {"ok": True, "chart": out["name"], "note": "attached as an image for the rest of this review"}      # the local path stays on this machine
             if params.get("op") == "shapes" and "limit" not in params:
                 params["limit"] = DEFAULT_SHAPES_LIMIT                 # bounded by default: a full 30-row page is 11-13K tokens (ATIE-001-LIVE-001)
             return self._view(str(r.get("symbol"))).execute([params])[0]["results"][0]
+        if tool == "experience":
+            if not self.cfg.experience_retrieval:
+                return {"ok": False, "error": "experience retrieval is disabled in this run"}
+            from core.experience_store import ExperienceStore
+            store = ExperienceStore(str(Path(self.journal.path).parent / "experience.jsonl"))
+            hits = store.retrieve_reviewed(str(r.get("term", "")), max_cutoff_ms=self.cutoff)
+            return {"ok": True, "results": hits[: int(r.get("limit", 5))]}
         if tool == "knowledge":
             if self.kt is None:
                 return {"ok": False, "error": "knowledge library not loaded in this run"}
