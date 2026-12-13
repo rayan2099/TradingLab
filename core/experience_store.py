@@ -86,3 +86,27 @@ class ExperienceStore:
 
     def all(self) -> List[Dict[str, Any]]:
         return self._read()
+
+    def training_record(self, exp: Dict[str, Any]) -> Dict[str, Any]:
+        """Emit a reusable supervised/RL training record from a REVIEWED experience.
+
+        Supports future SFT / preference / RL on platforms such as Tinker: keeps observed market facts,
+        cited knowledge units, investigation/tool responses, the original decision, the verified outcome,
+        the diagnosed error, the corrected reasoning, and source authority/validation status.
+        """
+        return {
+            "type": "training_record",
+            "experience_id": exp["id"],
+            "decision": exp["decision"],
+            "observed_market": exp.get("observed"),
+            "available_evidence": exp.get("known_at_decision"),
+            "discovered_after": exp.get("discovered_after"),
+            "cited_knowledge_units": exp.get("cited_units"),
+            "original_reasoning": exp.get("interpretation"),
+            "verified_outcome": exp.get("outcome"),
+            "diagnosed_error": exp.get("diagnosed_mistake"),
+            "corrected_reasoning": exp.get("proposed_improvement"),
+            "learning_state": exp.get("learning_state"),
+            "source_authority": "EXPERIENCE_EMPIRICAL_NOT_A_RULE",
+            "validation_status": "REVIEWED_CASE_MEMORY" if exp.get("learning_state") == "REVIEWED_CASE_MEMORY" else "UNREVIEWED",
+        }
