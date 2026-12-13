@@ -24,6 +24,11 @@
     {"from": "2021-01-01", "to": "2021-12-31", "status": "EXPOSED", "use": "development; H1 outcome run D-136", "evidence": "D-132, D-136"},
     {"from": "2022-01-01", "to": "2022-12-31", "status": "PROTECTED", "use": "validation partition; needs new owner authorization", "evidence": "D-132; owner ruling 2026-12-09"},
     {"from": "2023-01-01", "to": "2023-12-31", "status": "PROTECTED", "use": "reserve partition; needs new owner authorization", "evidence": "D-132; owner ruling 2026-12-09"}
+   ]},
+  {"id": "alpaca_sip_live002", "root": "~/TradingLab_Data/alpaca_sip_live002", "symbols": "AAPL, MSFT, NVDA, AMZN, META, GOOGL",
+   "windows": [
+    {"from": "2025-12-08", "to": "2026-12-03", "status": "EXPOSED", "use": "history copied from alpaca_sip, plus the 2026-12-03 session fetched as warm-up context only", "evidence": "ATIE-002A-LIVE-002 preparation"},
+    {"from": "2026-12-04", "to": "2026-12-11", "status": "EXPOSED", "use": "ATIE-002A-LIVE-002 replay window: fetched 2026-12-13 for this run; no bar files or journals with these dates were found on this machine before the fetch; exposed from the first model call of this run", "evidence": "owner authorization cmsg_01HQSEBXCPjGGo16mFvVNwDuU7D7hJ2Jg6SHYU9TYDgdfA"}
    ]}
  ],
  "other_leakage_channels": [

@@ -146,7 +146,8 @@ def live_guards(args) -> List[str]:
     out = Path(args.out)
     if out.exists() and any(out.iterdir()):
         errs.append("output directory must be new or empty")
-    if novelty_audit.audit()["run_classification"] == "DEVELOPMENT_SMOKE_TEST" and not args.accept_smoke_test:
+    lim = AUTH_LIMITS.get(args.auth_id) or {}
+    if not lim.get("window_dates") and novelty_audit.audit()["run_classification"] == "DEVELOPMENT_SMOKE_TEST" and not args.accept_smoke_test:
         errs.append("no unseen data: the run is a DEVELOPMENT_SMOKE_TEST; pass --accept-smoke-test only on the owner's explicit decision")
     return errs
 
@@ -184,6 +185,9 @@ _UNIVERSE = ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"]
 AUTH_LIMITS = {"ATIE-001-LIVE-001": {"cap_usd": 0.50, "max_calls": 105, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash"},
                # PREPARED for ATIE-002A, NOT AUTHORIZED: the limits proposed by the owner on 2026-12-12 (220 calls, USD 3.00). The runner still refuses without --owner-authorization-ref.
                "ATIE-002A-LIVE-001": {"cap_usd": 3.00, "max_calls": 220, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True},
+               # ATIE-002A-LIVE-002: owner authorization cmsg_01HQSEBXCPjGGo16mFvVNwDuU7D7hJ2Jg6SHYU9TYDgdfA (2026-12-13): 6 sessions 2026-12-04..11, 300 attempts, USD 3.00, monitor on, simulated only
+               "ATIE-002A-LIVE-002": {"cap_usd": 3.00, "max_calls": 300, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 6, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True,
+                                      "data_dir": "alpaca_sip_live002", "window_last_date": "2026-12-11", "window_dates": ["2026-12-04", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"], "run_class": "UNSEEN_WINDOW_REPLAY"},
                # offline dress rehearsal only: refused from the command line (needs an injected client)
                "ATIE-002A-REHEARSAL-OFFLINE": {"cap_usd": 3.00, "max_calls": 220, "max_input_tokens": 31000, "max_output_tokens": 4096, "sessions": 5, "universe": _UNIVERSE, "model": "deepseek-flash", "monitor": True}}
 
@@ -195,7 +199,7 @@ def live(args, client=None) -> int:
     lim = AUTH_LIMITS.get(args.auth_id)
     cfgm = json.loads(Path(args.model_config).read_text())
     cfg = ATIEConfig(); cfg.budget.cap_usd, cfg.budget.max_calls = args.cap_usd, args.max_calls
-    cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = "DEVELOPMENT_SMOKE_TEST"
+    cfg.budget.pricing_usd_per_1m = cfgm["pricing_usd_per_1m"]; cfg.run_class = (lim or {}).get("run_class", "DEVELOPMENT_SMOKE_TEST")
     if getattr(args, "monitor", False) or (lim or {}).get("monitor"):
         cfg.monitor.enabled = cfg.monitor.wake_enabled = True
     validate_config(cfg)
@@ -232,9 +236,11 @@ def live(args, client=None) -> int:
         except OSError as e:
             print(f"LIVE REFUSED: network unreachable before the ledger was bound: {e}", file=sys.stderr); return 2
     syms = args.symbols.split(",")
-    root = Path.home() / "TradingLab_Data" / "alpaca_sip"
+    root = Path.home() / "TradingLab_Data" / lim.get("data_dir", "alpaca_sip")
     full = ReplayData(root, syms)
-    win = FZ.window(full, syms, args.sessions)
+    win = FZ.window(full, syms, args.sessions, lim.get("window_last_date", FZ.LAST_EXPOSED_DATE))
+    if lim.get("window_dates") and win["dates"] != lim["window_dates"]:
+        print(f"LIVE REFUSED: the data does not yield the authorized window {lim['window_dates']} (got {win['dates']})", file=sys.stderr); return 2
     data = ReplayData(root, syms, win["start_ms"], win["end_ms"])
     from atie.loop import SYSTEM
     from atie.tools import TOOL_MENU
@@ -243,7 +249,8 @@ def live(args, client=None) -> int:
     out = Path(args.out); out.mkdir(parents=True, exist_ok=True)
     public = {k: v for k, v in cfgm.items() if k != "key_env"}
     freeze = FZ.write_freeze(out, cfg_json=cfg.to_json(), model_cfg_public=public, auth={"id": args.auth_id, **lim}, symbols=syms, win=win, system_prompt=SYSTEM, tool_menu=TOOL_MENU,
-                             novelty=novelty_audit.audit()["classification"])
+                             novelty=novelty_audit.audit()["classification"], run_class=cfg.run_class,
+                             **({"data_note": "The window was fetched for this run under the owner's authorization and was not present on this machine before; see atie/data_exposure_registry.json. Protected 2022/2023 partitions are not used."} if lim.get("window_dates") else {}))
     print("FROZEN", json.dumps({"window": win["dates"], "freeze_sha256": freeze["freeze_file_sha256"], "git": freeze["git"]["head"]}))
     # USD hard ceiling: the ledger refuses a call whose worst case would pass its cap, and settles at the provider's billed usage. A call billed ABOVE its reservation can pass the cap by at most that
     # excess, and the run halts at once. The ledger cap is therefore the authorized cap minus one maximum call, so the authorized figure itself cannot be passed unless one call is billed more than
@@ -280,11 +287,11 @@ def run_report(cfg, data, ex, res, model, out: Path, win) -> Dict[str, Any]:
     init = cfg.portfolio.initial_capital_usd
     perf = M.performance(ex.account, ex.equity_curve, init, model.spent_usd)
     shapes = M.agent_trade_shapes(ex.account)
-    report = {"schema": "atie.results.v1", "label": "LIVE_MODEL_DEVELOPMENT_SMOKE_TEST", "run_class": cfg.run_class, "model": model.name, "window": win["dates"], "loop": res, "performance": perf,
+    report = {"schema": "atie.results.v1", "label": "LIVE_MODEL_" + cfg.run_class, "run_class": cfg.run_class, "model": model.name, "window": win["dates"], "loop": res, "performance": perf,
               "baselines": {"cash": {"return_pct": 0.0}, "buy_and_hold": M.buy_and_hold(data, init, cfg.portfolio.costs),
                             "random_matched": M.random_matched(data, shapes, init, cfg.portfolio.risk_per_trade, cfg.portfolio.costs, reps=200, seed=7)},
               **M.autonomy_intelligence(ex.stats, ex.ticks, ex.citations, ex.human_interventions),
-              "verdict_rules": ["Development smoke test on exposed data: no out-of-sample, generalization or profitability claim.", "P&L is not the primary evaluation."]}
+              "verdict_rules": [("Short unseen-window replay: six sessions support no generalization or profitability claim." if cfg.run_class == "UNSEEN_WINDOW_REPLAY" else "Development smoke test on exposed data: no out-of-sample, generalization or profitability claim."), "P&L is not the primary evaluation."]}
     (out / "citations.json").write_text(json.dumps(ex.citations, indent=1, ensure_ascii=False), encoding="utf-8")
     (out / "equity_curve.json").write_text(json.dumps(ex.equity_curve), encoding="utf-8")
     (out / "ATIE_001_RESULTS.json").write_text(json.dumps(report, indent=1, ensure_ascii=False, default=str), encoding="utf-8")

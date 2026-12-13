@@ -1,0 +1,24 @@
+{
+ "one_max_call_usd": 0.014215,
+ "ledger_cap_usd": 2.985785,
+ "cases": [
+  {
+   "case": "worst_input_worst_output",
+   "estimated_input_tokens": 28000,
+   "calls_made": 210,
+   "committed_usd": 2.972655,
+   "stopped_by": "LEDGER_REFUSED_NO_CALL_MADE: Persistent budget ceiling exceeded: projected $2.986811 > $2.",
+   "within_usd_3": true,
+   "within_300": true
+  },
+  {
+   "case": "small_prompt_typical_output",
+   "estimated_input_tokens": 8000,
+   "calls_made": 300,
+   "committed_usd": 1.224,
+   "stopped_by": "LEDGER_REFUSED_NO_CALL_MADE: Persistent request ceiling reached (300/300)",
+   "within_usd_3": true,
+   "within_300": true
+  }
+ ]
+}

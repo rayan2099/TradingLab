@@ -27,11 +27,11 @@ def eligible_sessions(data: ReplayData, symbols: Sequence[str], last_date: str =
     return sorted(d for d in set.intersection(*per.values()) if d <= last_date)
 
 
-def window(data: ReplayData, symbols: Sequence[str], sessions: int) -> Dict[str, Any]:
-    dates = eligible_sessions(data, symbols)[-sessions:]
+def window(data: ReplayData, symbols: Sequence[str], sessions: int, last_date: str = LAST_EXPOSED_DATE) -> Dict[str, Any]:
+    dates = eligible_sessions(data, symbols, last_date)[-sessions:]
     bars = [b for s in symbols for b in data.market[s].bars_15m if b["et_date"] in dates]
     return {"dates": dates, "start_ms": min(b["t"] for b in bars), "end_ms": max(b["end"] for b in bars), "start_et": iso_et(min(b["t"] for b in bars)),
-            "end_et": iso_et(max(b["end"] for b in bars)), "rule": f"last {sessions} sessions, <= {LAST_EXPOSED_DATE}, trading days per atie/calendar.py with the calendar's expected regular 15m bar count for every symbol and none flagged short; chosen without reference to prices or outcomes"}
+            "end_et": iso_et(max(b["end"] for b in bars)), "rule": f"last {sessions} sessions, <= {last_date}, trading days per atie/calendar.py with the calendar's expected regular 15m bar count for every symbol and none flagged short; chosen without reference to prices or outcomes"}
 
 
 def sha256_file(p: Path) -> str:
@@ -51,12 +51,12 @@ def git_state() -> Dict[str, Any]:
 
 
 def write_freeze(out: Path, *, cfg_json: str, model_cfg_public: Dict[str, Any], auth: Dict[str, Any], symbols: Sequence[str], win: Dict[str, Any], system_prompt: str, tool_menu: Any,
-                 novelty: str) -> Dict[str, Any]:
-    rec = {"schema": "atie.freeze.v1", "frozen_at_utc": datetime.now(timezone.utc).isoformat(), "run_class": "DEVELOPMENT_SMOKE_TEST", "novelty_audit": novelty,
+                 novelty: str, run_class: str = "DEVELOPMENT_SMOKE_TEST", data_note: str = "Protected 2022/2023 partitions and new fetches are not used.") -> Dict[str, Any]:
+    rec = {"schema": "atie.freeze.v1", "frozen_at_utc": datetime.now(timezone.utc).isoformat(), "run_class": run_class, "novelty_audit": novelty,
            "authorization": auth, "symbols": list(symbols), "window": win, "config_sha256": hashlib.sha256(cfg_json.encode()).hexdigest(), "config": json.loads(cfg_json),
            "model": model_cfg_public, "system_prompt_sha256": hashlib.sha256(system_prompt.encode()).hexdigest(), "tool_menu_sha256": hashlib.sha256(json.dumps(tool_menu, sort_keys=True).encode()).hexdigest(),
            "code_sha256": code_fingerprint(), "git": git_state(),
-           "statement": "Window, prompts, contract, configuration and methodology are frozen before the first model call. Nothing here was selected using prices or outcomes. Protected 2022/2023 partitions and new fetches are not used."}
+           "statement": "Window, prompts, contract, configuration and methodology are frozen before the first model call. Nothing here was selected using prices or outcomes. " + data_note}
     out.mkdir(parents=True, exist_ok=True)
     p = out / "window_freeze.json"
     if p.exists():
