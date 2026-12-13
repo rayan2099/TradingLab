@@ -26,6 +26,7 @@ from atie import context as CTX
 from atie import brief_memory as BM
 from atie import investigation as INV
 from atie import methodology as METH
+from core import perception as PERC
 import hashlib
 from atie.replay import ET, PortfolioGuard, RealisticAccount, ReplayData, can_decide, is_tick, iso_et
 from atie.tools import TOOL_MENU, ToolHost, universe_overview
@@ -44,7 +45,7 @@ Observations (optional, recommended for every structural or numerical statement 
 entries (at most one per tick, long only): {"symbol","entry","stop","target","hypothesis","evidence_ids":["candle ids you were shown"],"knowledge_refs":[{"unit_id":"...","span":[start,end]?,"claim":"what it supports"}],"rule_assessments":[{"rule_id":"...","status":"..."}],"pretrade":{...}}
 pretrade (Arabic narrative written by you, every analytical claim yours): trend_ar; zone{rule_id,frame:5|15|60|1440|10080,origin:["candle ids on that frame"],lo,hi,ratio (Fibonacci only),type_ar,state:"بكر|مختبرة|ملغاة",state_evidence_ar,why_ar}; seller_zone?{lo,hi,type_ar}; trigger{rule_id,tf:5|15|60,at:"id of the closed candle that completes the pattern, e.g. 15m:2025-06-02T14:45, copied from a tool answer",level:"the pattern's line",candles:["key candle first (mother, selling, buying, volume, pin, doji, engulfed or earlier low), then the rest"],pattern_low:"lowest point from the key candle to the completing one",detail_ar,relation_ar,volume_ar?}; golden_rule{kind:"positive|negation",factor_ar,how_ar}; opposing[{factor_ar,kind,blocking,why_not_blocking_ar}]; stop_reason_ar; target_rationale_ar; scenarios{positive_ar,negative_ar,neutral_ar}; reasons_ar[]; invalidate_if_ar.
 Method: YOU find and choose the buy zone and the bullish pattern. Tool "rules" lists every supported zone and pattern, what each must show and the teacher units behind it; none is preferred or exclusive. The host checks only that the candles, prices and order of events you cite are real; it does not choose or grade a zone. Tool answers (areas, structure, swings, shapes) are candidate readings, not authority. A zone sits on the pattern's frame or a higher one. The stop is at or below pattern_low (his stop is that point). 5m candles exist only where the data has them.
-Qualification and execution are separate: a sound setup can still be refused by the owner's execution rules below.
+Qualification and execution are separate: a sound setup can still be refused by the owner's execution rules below. Refusals say who they come from: [teacher] his stated requirement; [engineering reading] the project's own number or shape, not his, kept for independent review; [evidence] what you cited does not match the data; OWNER_ an owner rule.
 manage: [{"position_id":1,"action":"HOLD|EXIT|TIGHTEN_STOP","new_stop":..,"reason":".."}]  (a stop can only be raised).
 Facts: you cite candle ids and knowledge unit_ids that you were actually shown; the host renders quotes, assigns rule roles and statuses vocab, sizes the order and checks risk. Unknown ids are refused, never repaired. If evidence is missing, say so in uncertainty and ask for it with requests, then revise. Not trading is a valid decision. Orders fill at the next 15-minute bar open; stops may gap. Limits (host-enforced): 1% risk per trade, stop within 3% of entry, at most 3 positions, 5% drawdown halt, long only, no leverage, and gross reward-to-risk (target-entry)/(entry-stop) of at least 2.0 (owner economic policy, mechanical; the target must rest on market evidence you cite in pretrade.target_evidence {kind:candle_high|area_low|area_high,frame,ref:candle or area-origin id you were shown,price} and must not exceed that level, the host verifies it and never moves the target; the seller-zone clearance judgement stays separate and yours). Also refused: an established downtrend on 60m or daily by the D-116 measurement (owner restriction, not the teacher's rule), and a seller_zone you yourself state within 2R while marking zone.seller ABSENT.
 rule_assessments must include method.stop, zone.downtrend, zone.seller and the zone and pattern ids you chose (MET or OBSERVED; DISQUALIFIERs ABSENT); an omitted one blocks the entry, the host never fills one in. knowledge_refs are optional.
@@ -100,6 +101,7 @@ class Examination:
         self._tools: Optional[ToolHost] = None
         self._tick_flags: Dict[str, Any] = {}
         self.proposal_seq = 0
+        self._tick_challenges: List[Dict[str, Any]] = []
         self._review_proposals: List[Dict[str, Any]] = []
         self.invalidation: Dict[str, float] = {}
         self._delivered_now: List[Dict[str, Any]] = []
@@ -532,6 +534,9 @@ class Examination:
         self.stats["observations_checked"] += len(checked)
         self.stats["observations_contradicted_or_rejected"] += len(bad)
         self.last_claim_check = [c for c in stored if c["verdict"] in ("contradicted", "malformed") or str(c["verdict"]).startswith("rejected")]
+        self._tick_challenges = [self.challenge_record(t, c) for c in stored if c["verdict"] == "challenged"]
+        for c in self._tick_challenges:
+            self.review_item(t, "structure_challenge", c["symbol"], {k: v for k, v in c.items() if k != "symbol"})
         fl = getattr(self, "_tick_flags", {}) or {}
         cov = INV.coverage(d, self._tools.request_log if self._tools is not None else [], self.data.symbols)
         basis = INV.decision_basis(d, cov, fl.get("tool_rounds", 0), bool(fl.get("entry_repair")), bool(fl.get("nudged")), fl.get("event_symbols", []))
@@ -562,6 +567,13 @@ class Examination:
         self.stats["host_exceptions"] += 1
         self.journal.append("host_exception", {"tick": iso_et(t), "where": where, "type": type(ex).__name__, "error": str(ex)[:300], **extra})
 
+    def challenge_record(self, t: int, c: Dict[str, Any]) -> Dict[str, Any]:
+        """The agent's disputed reading with the candles it named, copied with their prices so a reviewer can judge it without the run's data."""
+        sym, frame = c["symbol"], c["frame"]
+        bars = {PERC.candle_id(b, frame): b for b in self.data.frames_at(sym, t).get(frame, [])}
+        return {"symbol": sym, "frame": frame, "host_reading_D116": c["host_value"], "agent_reading": c["value"],
+                "cited_candles": [{"id": i, **{k: bars[i][k] for k in "ohlc"}} for i in c["challenge_evidence"] if i in bars]}
+
     def apply_manage(self, t: int, mg: Dict[str, Any]) -> None:
         pid = mg["position_id"]
         pos = self.account.positions.get(pid)
@@ -577,6 +589,15 @@ class Examination:
                 pos["stop"] = float(ns)
             else:
                 self.journal.append("manage_refused", {"tick": iso_et(t), "position_id": pid, "reason": "a stop can only be raised, and must stay below the last close"})
+        elif mg["action"] == "HOLD":
+            self.journal.append("position_held", {"tick": iso_et(t), "position_id": pid, "symbol": pos["symbol"], "last": self.prices.get(pos["symbol"]), "stop": pos["stop"], "target": pos["target"], "reason": mg.get("reason", "")})
+        else:
+            self.journal.append("manage_refused", {"tick": iso_et(t), "position_id": pid, "reason": f"unknown action {mg['action']!r}"})
+
+    def review_item(self, t: int, kind: str, sym: str, detail: Dict[str, Any]) -> None:
+        """Questions only a person can settle, kept apart from the decisions: challenges to the structure measure, downtrend refusals, and refusals resting on engineering readings. Nothing here changes a decision."""
+        self.stats["review_items_" + kind] += 1
+        self.journal.append("independent_review", {"tick": iso_et(t), "symbol": sym, "type": kind, **detail})
 
     def refuse(self, t: int, sym: str, why: Any, **extra) -> None:
         self.stats["entries_refused"] += 1
@@ -596,11 +617,22 @@ class Examination:
         self.stats["rejected_entry_on_contradicted_claim"] += int(ev["contradicted"])
         self.stats["rejected_min_gross_rr"] += int(ev["low_r"])
         self.stats["rejected_target_evidence"] += int(ev["target_evidence_failed"])
-        self.stats["methodology_qualified" if qualified else "methodology_not_qualified"] += 1
+        # a refusal resting ONLY on the project's own numbers or shapes is not a finding that the teacher's method disqualifies the setup: it is recorded as undetermined and kept for independent review
+        by = {a: [x for x in ev["integrity"] + ev["methodology"] if METH.authority(x) == a] for a in ("teacher", "engineering_reading", "evidence")}
+        undetermined = bool(by["engineering_reading"]) and not by["teacher"] and not by["evidence"]
+        status = "qualified" if qualified else ("undetermined_engineering_reading" if undetermined else "not_qualified")
+        self.stats["methodology_" + status] += 1
         self.journal.append("qualification", {"tick": iso_et(t), "symbol": sym, "proposal_id": pid,
-                                              "methodology": {"qualified": qualified, "problems": ev["integrity"] + ev["methodology"], "zone": evidence.get("zone"), "pattern": evidence.get("pattern"),
-                                                              "note": "mechanical verification of the agent's own claims; it does not judge whether the zone is a good one"},
+                                              "methodology": {"qualified": None if undetermined else qualified, "status": status, "problems": ev["integrity"] + ev["methodology"], "by_authority": by,
+                                                              "relied_on_engineering_readings": sorted(set((evidence.get("zone") or {}).get("relied_on_engineering_readings", []) + (evidence.get("pattern") or {}).get("relied_on_engineering_readings", []))),
+                                                              "zone": evidence.get("zone"), "pattern": evidence.get("pattern"), "note": "mechanical verification of the agent's own claims; it does not judge whether the zone is a good one"},
                                               "execution": {"eligible": qualified and not ev["policy"], "owner_and_safeguard_reasons": ev["policy"]}})
+        if undetermined:
+            self.review_item(t, "engineering_reading_refusal", sym, {"proposal_id": pid, "readings": by["engineering_reading"]})
+        if any("OWNER_EXECUTION_RESTRICTION (D-112" in x for x in ev["policy"]):
+            self.review_item(t, "downtrend_refusal", sym, {"proposal_id": pid, "methodology_status": status, "reasons": [x for x in ev["policy"] if "D-112" in x],
+                                                           "agent_challenges_this_review": [c for c in self._tick_challenges if c["symbol"] == sym],
+                                                           "override": "none: the restriction stands (owner 2026-12-13)"})
         cites, problems = C.resolve_knowledge(e.get("knowledge_refs"), ep)
         self.citations += [{"tick": iso_et(t), "symbol": sym, **c} for c in cites]
         if problems:
@@ -608,7 +640,7 @@ class Examination:
             self.journal.append("citation_problems", {"tick": iso_et(t), "symbol": sym, "problems": problems, "note": "invalid citations dropped, nothing substituted"})
         reasons = ev["integrity"] + ev["methodology"] + ev["policy"]
         if reasons:
-            stage = "integrity" if ev["integrity"] else ("methodology" if ev["methodology"] else "policy")
+            stage = "integrity" if ev["integrity"] else ("engineering_reading" if undetermined else ("methodology" if ev["methodology"] else "policy"))
             self.proposal_status(t, pid, "refused", {"stage": stage, "reasons": reasons})
             return self.refuse(t, sym, reasons, stage=stage, assessments=rows)
         pt = METH.report_view(e["pretrade"], evidence, self.data, sym, t)          # mechanical fields only, from verified facts

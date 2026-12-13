@@ -104,14 +104,16 @@ class ToolHost:
             return {"ok": True, "results": out[0]["results"]}
         if tool == "rules":
             from atie.contract import MANDATORY_FOR_ENTER, RULE_ROLE_REGISTRY
-            from atie.methodology import BULL_PATTERNS, BUYER_ZONES, SUPPORT_ONLY
+            from atie.methodology import BULL_PATTERNS, BUYER_ZONES, ENGINEERING_BY_ID, SUPPORT_ONLY
             def row(rid, shows, sources):
                 v = RULE_ROLE_REGISTRY.get(rid) or {}
-                return {"rule_id": rid, "term_ar": v.get("term"), "must_show": shows, "teacher_units": list(sources)}
+                extra = {"engineering_reading": ENGINEERING_BY_ID[rid]} if rid in ENGINEERING_BY_ID else {}
+                return {"rule_id": rid, "term_ar": v.get("term"), "must_show": shows, "teacher_units": list(sources), **extra}
             fixed = [{"rule_id": rid, "role": v["role"], "statuses": sorted(v["allowed_statuses"]), "question": v["question"], "authority": v["authority"]}
                      for rid, v in sorted(RULE_ROLE_REGISTRY.items()) if rid in MANDATORY_FOR_ENTER or rid in ("zone.prior_high", "volume.below", "method.entry")]
             return {"ok": True, "choose_one_buy_zone": [row(r, w, src) for r, (src, w) in BUYER_ZONES.items()], "choose_one_bullish_pattern": [row(r, w, src) for r, (src, w) in BULL_PATTERNS.items()],
                     "supporting_only": sorted(SUPPORT_ONLY), "always_assessed_or_disqualifying": fixed, "note": "no zone or pattern is preferred; list the one you chose as MET or OBSERVED. Read his words by unit_id with the knowledge tool",
+                    "authority": "must_show and teacher_units come from the teacher; engineering_reading is the project's own number or shape, not his; 2R, 3% stop, downtrend refusal and risk limits are owner rules",
                     "search_his_words_with": {"tool": "knowledge", "op": "search", "rule_ids": ["<rule_id>"]}}
         if tool == "portfolio":
             return {"ok": True, **self.portfolio_view()}

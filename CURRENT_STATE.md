@@ -371,3 +371,6 @@ IMPLEMENTED and TESTED offline; UNVERIFIED with a real model. Opportunity invent
 
 ## TL-MAC-001 methodology authority correction (2026-12-13)
 IMPLEMENTED and TESTED offline (342 atie tests pass). UNVERIFIED with a real model; the reading of teacher units is not independently validated. ATIE production accepts any supported zone and pattern; see docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md. BLOCKED on owner review before ATIE-003.
+
+## TL-MAC-001 final production readiness (2026-12-13)
+IMPLEMENTED and TESTED offline (350 atie, 299 runtime with 4 skipped, 393 core tests pass). Production transaction demonstrated with a SCRIPTED agent on exposed data: not model intelligence. BLOCKED before ATIE-003: an independent reviewer must fill the review packet, and the owner must authorize the run. See docs/atie/TL_MAC_001_FINAL_READINESS.md.

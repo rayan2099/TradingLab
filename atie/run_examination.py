@@ -91,7 +91,7 @@ def readiness(out: Path, data_kind: str, symbols: Optional[List[str]] = None, se
         first_day = days[-1]
         start = next(t for t in probe.event_times if t // 86_400_000 == first_day)   # counts sessions, not 26-bar blocks
         data, label, lib = ReplayData(root, syms, start, end), "REAL_DATA_DEVELOPMENT_SMOKE_TEST_STUB_AGENT_NOT_A_MODEL", None
-    model = BudgetedModel(ScriptedModel(A.BreakoutStub(data)))
+    model = BudgetedModel(ScriptedModel(A.ScriptedAgent()))                       # wiring smoke only: it never enters; a transaction is demonstrated by scripts/tl_mac_001_transaction.py
     gate = Gate(ReportStore(out / "ptdp"), protocols={cfg.protocol_id: {"id": cfg.protocol_id, "note": "readiness only; NOT registered in runtime/ptdp_protocols.json"}})
     rep = run_and_report(cfg, data, lib, model, out / "run", gate, label=label)
     rep["novelty_audit"] = novelty_audit.audit()["run_classification"]

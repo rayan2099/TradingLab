@@ -137,6 +137,9 @@ def build(out: Path, data, cfg, win: Dict[str, Any], model, ex, res: Dict[str, A
             "entries_proposed": ex.stats.get("entries_proposed", 0), "entries_accepted": ex.stats.get("entries_accepted", 0), "entries_refused": ex.stats.get("entries_refused", 0),
             "fills": ex.stats.get("fills", 0), "closed_trades": ex.stats.get("closed_trades", 0), "stats": dict(ex.stats)}
     (out / "ATIE_001_DECISION_BY_DECISION_AUDIT.json").write_text(json.dumps(audit, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
+    review = {"schema": "atie.independent_review.v1", "note": "for a person who did not build or run the agent: challenges to the D-116 structure reading, downtrend refusals, refusals resting only on engineering readings. Nothing here changed a decision.",
+              "items": [r["payload"] for r in journal if r["kind"] == "independent_review"]}
+    (out / "ATIE_INDEPENDENT_REVIEW_ITEMS.json").write_text(json.dumps(review, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     (out / "ATIE_001_FAILURE_CLASSIFICATION.json").write_text(json.dumps(fail, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     (out / "ATIE_001_COST_AND_AUTONOMY_REPORT.json").write_text(json.dumps(cost, indent=1, ensure_ascii=False, default=str), encoding="utf-8")
     sums = {}

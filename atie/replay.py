@@ -106,7 +106,13 @@ def can_decide(end_ms: int) -> bool:
 
 
 class RealisticAccount(Account):
-    """paper.Account with gap-aware exits. Entry, sizing, fees, slippage, halt latch and the PTDP permit requirement are inherited unchanged."""
+    """paper.Account with gap-aware exits. Entry, fees, slippage, halt latch and the PTDP permit requirement are inherited unchanged. Sizing is inherited and then limited to what cash can pay for."""
+
+    def size_qty(self, entry, stop, equity=None, price_by_symbol=None):
+        """With a tight stop the 1% risk size costs more than the cash held (no leverage), and the permit's cash cap ignored slippage and a higher open, so such an order could never fill
+        (found by the TL-MAC-001 transaction: cost 266.68 > cash 266.67). This only ever REDUCES the quantity, at the actual fill price."""
+        affordable = self.cash / (entry * (1 + self.slippage) * (1 + self.fee_rate)) * (1 - 1e-9)
+        return min(super().size_qty(entry, stop, equity, price_by_symbol), affordable)
 
     def on_bar(self, symbol, bar, prices):
         events = []

@@ -87,38 +87,36 @@ class EnterOnce:
         return json.dumps({**base, "uncertainty": {"kind": "NONE"}})
 
 
-class BreakoutStub:
-    """NOT a model: a deterministic stand-in that exercises the loop on real bars (investigate, enter, hold). Wiring evidence only."""
+class ScriptedAgent:
+    """NOT a model and no evidence of any model's ability. It replays ONE DECLARED setup through the production loop: asks for the evidence, states the claims written in the setup, then manages the
+    position by the setup's fixed rule. It searches for nothing and changes no market data. Without a setup it only investigates and stands aside (wiring smoke).
 
-    def __init__(self, data, lookback=12, max_entries=3):
-        self.data, self.lookback, self.entries, self.max_entries = data, lookback, 0, max_entries
-        self.target = None
+    setup: {"symbol", "review": tick ISO, "exit_by": tick ISO, "rounds": [[requests], ...], "entry": {entry fields except "symbol"}}"""
+
+    def __init__(self, setup=None):
+        self.setup, self.sent, self.log = setup, False, []
 
     def __call__(self, messages, n):
-        from atie.replay import iso_et
         brief = json.loads(messages[1]["content"])
-        t_iso, last = brief["tick_et"], messages[-1]["content"]
-        base = {"summary": "stub scan", "focus": [], "notes_for_next_tick": "stub"}
-        held = {p["symbol"] for p in brief["portfolio"]["positions"]}
-        if not last.startswith("RESULTS:"):
-            for s in self.data.symbols:
-                if s in held or self.entries >= self.max_entries:
-                    continue
-                bars = [b for b in self.data.bars15[s] if iso_et(b["end"]) <= t_iso]
-                if len(bars) <= self.lookback + 1:
-                    continue
-                b, prev = bars[-1], bars[-1 - self.lookback:-1]
-                if b["c"] > max(x["h"] for x in prev) and b["et_date"] == prev[-1]["et_date"] and len(brief["portfolio"]["positions"]) < 3:
-                    self.target = (s, b, min(x["l"] for x in prev))
-                    return json.dumps({"requests": [{"tool": "market", "symbol": s, "op": "candles", "frame": 15, "n": 4}]})
-            return json.dumps({**base, "uncertainty": {"kind": "NONE"}})
-        s, b, low = self.target
-        t_iso_bar = iso_et(b["end"])
-        entry, stop = round(b["c"], 2), round(min(low, b["c"] * 0.99), 2)
-        stop = max(stop, round(entry * 0.97, 2))
-        pt = json.loads(json.dumps(PRETRADE))
-        pt["zone"].update({"lo": round(low * 0.99, 2), "hi": round(low, 2)})
-        pt["trigger"].update({"at": t_iso_bar, "level": round(max(x["h"] for x in self.data.closed_15m(s, b["end"])[-13:-1]), 2), "candles": [t_iso_bar], "pattern_low": stop})
-        self.entries += 1
-        return json.dumps({**base, "focus": [s], "entries": [{"symbol": s, "entry": entry, "stop": stop, "target": round(entry + 2.05 * (entry - stop), 2), "hypothesis": "breakout stub",
-                                                                 "evidence_ids": CANDLE_ID.findall(last)[:2], "rule_assessments": ASSESS, "pretrade": pt}]})
+        now, last = brief["tick_et"], messages[-1]["content"]
+        st = self.setup
+        if st is None:
+            return json.dumps({"summary": "scripted agent without a setup: no entry", "focus": []})
+        sym = st["symbol"]
+        base = {"summary": f"scripted: review {now}", "focus": []}
+        held = [p for p in brief["portfolio"]["positions"] if p["symbol"] == sym]
+        answered = sum(1 for m in messages if m["role"] == "user" and m["content"].startswith("RESULTS:"))
+        if held:
+            p = held[0]
+            if now == st["exit_by"]:
+                return json.dumps({**base, "manage": [{"position_id": p["position_id"], "action": "EXIT", "reason": "the declared last review of the demonstration"}]})
+            risk = p["entry_fill"] - p["stop"]
+            if brief.get("kind", "scheduled_review") == "scheduled_review" and risk > 0 and p["last"] >= p["entry_fill"] + risk:
+                return json.dumps({**base, "manage": [{"position_id": p["position_id"], "action": "TIGHTEN_STOP", "new_stop": p["entry_fill"], "reason": "declared rule: at +1R the stop moves to the fill price"}]})
+            return json.dumps({**base, "manage": [{"position_id": p["position_id"], "action": "HOLD", "reason": "declared rule: hold until stop, target or the last review"}]})
+        if now == st["review"] and not self.sent:
+            if answered < len(st["rounds"]):
+                return json.dumps({"requests": st["rounds"][answered]})
+            self.sent = True
+            return json.dumps({"summary": st["summary"], "focus": [sym], "entries": [{"symbol": sym, **st["entry"]}]}, ensure_ascii=False)
+        return json.dumps(base)

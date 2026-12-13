@@ -228,14 +228,14 @@ class T(unittest.TestCase):
         self.assertNotIn('"o":', seen[0])
 
     def test_context_full_is_explicit_and_results_withheld(self):
-        cfg = ATIEConfig(); cfg.context.max_input_tokens_per_call = 5500; cfg.context.max_result_tokens = 30000
+        cfg = ATIEConfig(); cfg.context.max_input_tokens_per_call = 5600; cfg.context.max_result_tokens = 30000      # 5600: the system prompt grew by about 100 tokens (authority tags)
         got = []
         def f(messages, n):
             tick = json.loads(messages[1]["content"])["tick_et"]
             if tick >= "2026-03-12" and not any("CONTEXT_FULL" in m["content"] for m in messages) and not messages[-1]["content"].startswith("RESULTS:"):
                 return json.dumps({"requests": [{"tool": "market", "symbol": "AAA", "op": "candles", "frame": 15, "n": 200}]})
             got.append(messages[-1]["content"][:40]); return json.dumps({"summary": "s"})
-        ex, _, _, _ = run(self.td, f, cfg=cfg, max_ticks=70, model=BudgetedModel(ScriptedModel(f), input_bound=5500))
+        ex, _, _, _ = run(self.td, f, cfg=cfg, max_ticks=70, model=BudgetedModel(ScriptedModel(f), input_bound=5600))
         self.assertGreaterEqual(ex.stats["context_full"], 1)
         self.assertTrue(any(g.startswith("CONTEXT_FULL") for g in got))
 

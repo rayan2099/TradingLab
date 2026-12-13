@@ -357,3 +357,6 @@ Owner decision: whether to authorize one, and on what window length. The V1 scre
 
 ## After TL-MAC-001
 Owner review of docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md, including whether an evidence-backed challenge should override the D-116 downtrend refusal. ATIE-003 stays paused until then; a replay needs a new owner authorization.
+
+## Before ATIE-003
+1. Owner names an independent reviewer for the packet. 2. Owner decides the event monitor option. 3. Owner authorizes window, cap and attempts, or changes them. See docs/atie/TL_MAC_001_FINAL_READINESS.md.

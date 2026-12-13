@@ -528,3 +528,106 @@ class ProposalRecord(unittest.TestCase):
         self.assertEqual(self.payloads(ex, "proposal")[0]["how"], "written in a malformed reply")
         self.assertEqual(len(self.statuses(ex)), 1)
         self.assertIn(self.statuses(ex)[0][1], ("withdrawn", "not_submitted"))
+
+
+# ------------------------------------------------------------------ who a refusal comes from, and what is kept for independent review
+class Authority(unittest.TestCase):
+    def test_every_problem_says_who_it_comes_from(self):
+        cases = [check("zone.broken_high", "pattern.fakey", mutate=m) for m in (lambda pt: pt["zone"].update(lo=98.11, hi=101.37), lambda pt: pt["trigger"].update(tf=1440), lambda pt: pt.update(zone="x"),
+                                                                                lambda pt: pt["trigger"].update(level=55), lambda pt: pt["zone"].update(state="ملغاة"))]
+        cases.append(check("zone.broken_high", "pattern.fakey", stop=101.0))
+        for res in cases:
+            self.assertTrue(problems(res))
+            for x in problems(res):
+                self.assertTrue(x.startswith((M.TEACHER, M.READING, M.EVIDENCE)), x)
+
+    def test_the_stated_percents_are_the_teachers_only_on_fifteen_minutes_and_daily(self):
+        self.assertEqual(M.VERBATIM_PCT, (15, 1440))
+        rows = list(build_setup("zone.broken_high", "pattern.above_sell")[0])
+        rows[5] = r(102.6, 102.7, 100.5, 102.5)
+        self.assertTrue(any(x.startswith(M.TEACHER) and "not a selling candle" in x for x in problems(check("zone.broken_high", "pattern.above_sell", rows=rows))))
+
+    def test_a_pass_says_which_project_readings_it_rested_on(self):
+        res = check("zone.broken_high", "pattern.pin")
+        self.assertTrue(any("pin shape" in x for x in res["pattern"]["relied_on_engineering_readings"]))
+        self.assertTrue(any("one candle on each side" in x for x in res["zone"]["relied_on_engineering_readings"]))
+
+    def test_the_rules_answer_marks_engineering_readings(self):
+        from atie.config import ATIEConfig
+        from atie.tools import ToolHost
+        got = ToolHost(None, None, None, None, ATIEConfig().context, 0, C.Episode())._one({"tool": "rules"})
+        rows = {x["rule_id"]: x for x in got["choose_one_bullish_pattern"]}
+        self.assertIn("engineering_reading", rows["pattern.pin"])
+        self.assertNotIn("engineering_reading", rows["pattern.engulf_bull"])
+        self.assertIn("owner rules", got["authority"])
+
+
+class IndependentReviewRecord(unittest.TestCase):
+    def go(self, pattern="pattern.fakey", tweak=None, structure="UNDETERMINED", observations=None, rows_hook=None):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            data = build(td)
+
+            class Agent(PlantedAgent):
+                def __call__(inner, messages, n):
+                    o = json.loads(super().__call__(messages, n))
+                    if o.get("entries") and observations:
+                        o["observations"] = observations(o["entries"][0])
+                    return json.dumps(o)
+            with mock.patch("atie.context.measure_structure", lambda d, s, t, f: structure):
+                ex, _, _, _ = run(td, Agent(data, "zone.broken_high", pattern, tweak), data=data, target_evidence=True, max_ticks=21)
+            return ex
+
+    def payloads(self, ex, kind):
+        return [x["payload"] for x in ex.journal.rows if x["kind"] == kind]
+
+    def test_a_challenged_downtrend_is_still_refused_and_recorded_for_review(self):
+        def reading(e):
+            day = e["pretrade"]["target_evidence"]["ref"]                              # the daily candle the run was shown
+            return [{"symbol": "AAA", "frame": 1440, "kind": "structure_state", "value": "ESTABLISHED_UP", "status": "confirmed", "source": "tool", "evidence": [day, "1d:2026-03-03"]}]
+        ex = self.go(structure="ESTABLISHED_DOWN", observations=reading)
+        self.assertEqual(ex.stats["entries_accepted"], 0)
+        items = {i["type"]: i for i in self.payloads(ex, "independent_review")}
+        self.assertEqual(set(items), {"structure_challenge", "downtrend_refusal"})
+        ch = items["structure_challenge"]
+        self.assertEqual((ch["host_reading_D116"], ch["agent_reading"], len(ch["cited_candles"])), ("ESTABLISHED_DOWN", "ESTABLISHED_UP", 2))
+        self.assertEqual(items["downtrend_refusal"]["agent_challenges_this_review"][0]["cited_candles"], ch["cited_candles"])
+        self.assertIn("none", items["downtrend_refusal"]["override"])
+
+    def test_a_refusal_resting_only_on_a_project_reading_is_undetermined_not_disqualified(self):
+        def no_wick(e):
+            e["pretrade"]["trigger"]["rule_id"] = "pattern.pin"                        # the mother candle has no long lower wick under the project's shape
+            e["rule_assessments"] = [dict(a, rule_id="pattern.pin", status="OBSERVED") if a["rule_id"] == "pattern.fakey" else a for a in e["rule_assessments"]]
+        ex = self.go(tweak=no_wick)
+        q = self.payloads(ex, "qualification")[0]["methodology"]
+        self.assertEqual((q["status"], q["qualified"]), ("undetermined_engineering_reading", None), q["problems"])
+        self.assertEqual(self.payloads(ex, "entry_refused")[0]["stage"], "engineering_reading")
+        self.assertEqual([i["type"] for i in self.payloads(ex, "independent_review")], ["engineering_reading_refusal"])
+        self.assertEqual(ex.stats["entries_accepted"], 0)
+
+    def test_a_hold_is_journaled(self):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            data = build(td)
+
+            class Holder(PlantedAgent):
+                def __call__(inner, messages, n):
+                    pos = json.loads(messages[1]["content"])["portfolio"]["positions"]
+                    if pos:
+                        return json.dumps({"summary": "h", "manage": [{"position_id": pos[0]["position_id"], "action": "HOLD", "reason": "r"}]})
+                    return super().__call__(messages, n)
+            with mock.patch("atie.context.measure_structure", lambda d, s, t, f: "UNDETERMINED"):
+                ex, _, _, _ = run(td, Holder(data, "zone.broken_high", "pattern.fakey"), data=data, target_evidence=True, max_ticks=23)
+            self.assertTrue(self.payloads(ex, "position_held") or not ex.stats["fills"], ex.stats)
+
+
+class TightStopFills(unittest.TestCase):
+    def test_a_stop_so_tight_that_one_percent_risk_exceeds_cash_still_fills_with_less(self):
+        from atie.replay import RealisticAccount
+        a = RealisticAccount(266.67, fee_rate=0.0005, slippage=0.001, risk_per_trade=0.01, hard_drawdown=0.05, max_stop=0.03)
+        entry, stop = 91.11, 90.775
+        qty = a.size_qty(entry, stop, price_by_symbol={})
+        cost = entry * (1 + a.slippage) * qty * (1 + a.fee_rate)
+        self.assertLessEqual(cost, a.cash)
+        self.assertGreater(cost, a.cash * 0.99)
+        self.assertLess((entry - stop) * qty, 266.67 * 0.01)
