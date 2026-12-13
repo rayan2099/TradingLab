@@ -374,3 +374,6 @@ IMPLEMENTED and TESTED offline (342 atie tests pass). UNVERIFIED with a real mod
 
 ## TL-MAC-001 final production readiness (2026-12-13)
 IMPLEMENTED and TESTED offline (350 atie, 299 runtime with 4 skipped, 393 core tests pass). Production transaction demonstrated with a SCRIPTED agent on exposed data: not model intelligence. BLOCKED before ATIE-003: an independent reviewer must fill the review packet, and the owner must authorize the run. See docs/atie/TL_MAC_001_FINAL_READINESS.md.
+
+## Track A (2026-12-13)
+CLOSED by the owner (D-188): no tested entry rule made reliable money after costs. See docs/TRACK_A_CLOSURE_REPORT.md. Paid runs, training, fetching and 2022/2023 access are off.

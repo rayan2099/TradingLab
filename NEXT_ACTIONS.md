@@ -360,3 +360,6 @@ Owner review of docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md, including whether
 
 ## Before ATIE-003
 1. Owner names an independent reviewer for the packet. 2. Owner decides the event monitor option. 3. Owner authorizes window, cap and attempts, or changes them. See docs/atie/TL_MAC_001_FINAL_READINESS.md.
+
+## After Track A closure
+No trading experiment is authorized. ATIE-003 and Track B stay paused. Any restart needs a new idea or new information and an owner decision (docs/TRACK_A_CLOSURE_REPORT.md, section 6).
