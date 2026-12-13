@@ -362,3 +362,6 @@ IMPLEMENTED and TESTED offline (276 atie tests pass, 18 new): coverage follow-up
 
 ## ATIE-002A-LIVE-002 (2026-12-13)
 EXECUTED once, HALTED EARLY (FAILED as a full replay). Window 2026-12-04..11 now EXPOSED. Three production defects UNFIXED (see docs/atie/ATIE_002A_LIVE_002_DIAGNOSTIC.md). The authorization id is consumed.
+
+## ATIE-002A-LIVE-002 targeted correction (2026-12-13)
+IMPLEMENTED and TESTED offline: the three production defects from the halted run. UNVERIFIED with a real model. A new replay needs a new unseen window, id and owner authorization.

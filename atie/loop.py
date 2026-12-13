@@ -156,6 +156,20 @@ class Examination:
                 out[p["symbol"]] = p["refs"]
         return out
 
+    # ------------------------------------------------------------------ context bound (one review's size limit is never a run-level halt)
+    def input_limit(self) -> int:
+        return min(self.cfg.context.max_input_tokens_per_call, getattr(self.model, "input_bound", 10 ** 9))
+
+    def extend_if_fits(self, t: int, msgs: List[Dict[str, str]], add: List[Dict[str, str]], path: str) -> bool:
+        """Appends `add` only if the COMPLETE next request stays inside the input limit. Otherwise nothing is appended and the skip is journaled."""
+        est = estimate_tokens("\n".join(m["content"] for m in msgs + add))
+        if est <= self.input_limit():
+            msgs.extend(add)
+            return True
+        self.stats["context_bound_skips"] += 1
+        self.journal.append("context_bound", {"tick": iso_et(t), "path": path, "estimated_input_tokens": est, "limit": self.input_limit(), "appended": False})
+        return False
+
     # ------------------------------------------------------------------ one tick
     def run_tick(self, t: int, n: int, events: Optional[List[Dict[str, Any]]] = None, wake: bool = False) -> TickOutcome:
         out, cx = TickOutcome(t, "no_decision"), self.cfg.context
@@ -172,25 +186,52 @@ class Examination:
         repaired = False
         nudged = False
         entry_repaired = False
+        held: Optional[Dict[str, Any]] = None           # the last valid decision that was followed up; kept if the review cannot finish the follow-up
+        asked_again = False                             # the agent asked for more evidence after `held`, so `held`'s entry no longer stands as its conclusion
         if hasattr(self.model, "tag"):
             self.model.tag = iso_et(t)
+
+        def finish(kind: str, why: str) -> TickOutcome:
+            """The review ends without a newer decision. A held decision is applied (its entry only if the agent never asked for more evidence after it and the run is not halting)."""
+            out.kind = kind
+            if held is None:
+                return out
+            obj = dict(held)
+            drop = bool(obj.get("entries")) and (asked_again or kind in ("model_halted", "abstain_transport"))
+            if drop:
+                self.journal.append("held_entry_not_executed", {"tick": iso_et(t), "symbol": str((obj["entries"][0] or {}).get("symbol")) if isinstance(obj["entries"][0], dict) else None, "why": why})
+                obj["entries"] = []
+            self._tick_flags["investigation"] = {"complete": False, "reason": why}
+            self.apply_decision(t, n, obj, ep, out)
+            if kind != "model_halted":
+                out.kind = "decision"
+            out.notes.append("investigation_incomplete: " + why)
+            return out
+
+        if estimate_tokens("\n".join(m["content"] for m in msgs)) > self.input_limit():
+            self.stats["context_bound_skips"] += 1
+            self.journal.append("context_bound", {"tick": iso_et(t), "path": "brief", "limit": self.input_limit(), "appended": False})
+            out.kind = "abstain_context"; return out
         for rnd in range(rounds_cap + 2):
             force = rnd >= rounds_cap + 1
-            if force:
-                msgs.append({"role": "user", "content": "TOOL_ROUNDS_EXHAUSTED: reply with your decision JSON now (form B)."})
+            if force and not self.extend_if_fits(t, msgs, [{"role": "user", "content": "TOOL_ROUNDS_EXHAUSTED: reply with your decision JSON now (form B)."}], "tool_rounds_exhausted"):
+                return finish("abstain_context", "context limit before the forced decision")
             try:
                 comp = self.model.complete(msgs, cx.max_output_tokens)
             except BudgetBreach as e:
-                self.halt_reason = str(e); out.kind = "model_halted"; out.notes.append(str(e)); return out
+                if str(e).startswith("INPUT_BOUND_EXCEEDED_NO_CALL_MADE"):      # this review's size, not the run's money: no call was made
+                    self.stats["context_bound_skips"] += 1
+                    self.journal.append("context_bound", {"tick": iso_et(t), "path": "model_refused", "detail": str(e), "limit": self.input_limit()})
+                    return finish("abstain_context", "context limit")
+                self.halt_reason = str(e); out.notes.append(str(e)); return finish("model_halted", "run halted: " + str(e)[:120])
             except Exception as e:                                           # provider or transport failure: infrastructure, never an intelligence failure
                 self.stats["transport_errors"] += 1; self.consecutive_transport += 1
                 self.journal.append("transport_error", {"tick": iso_et(t), "type": type(e).__name__, "error": str(e)[:200], "consecutive": self.consecutive_transport})
                 out.notes.append(f"transport_error {type(e).__name__}")
                 if self.consecutive_transport >= 2:
-                    self.halt_reason = "TRANSPORT_FAILURES_TWICE_IN_A_ROW"; out.kind = "model_halted"
-                else:
-                    out.kind = "abstain_transport"
-                return out
+                    self.halt_reason = "TRANSPORT_FAILURES_TWICE_IN_A_ROW"
+                    return finish("model_halted", "run halted: transport failures")
+                return finish("abstain_transport", "transport failure")
             self.consecutive_transport = 0
             out.calls += 1
             try:
@@ -204,65 +245,75 @@ class Examination:
                 self.journal.append("malformed_reply", {"tick": iso_et(t), "error": str(e), "raw_head": raw[:200], "raw": raw[:RAW_REPLY_CAP], "raw_truncated": len(raw) > RAW_REPLY_CAP,
                                                         "raw_sha256": hashlib.sha256(raw.encode("utf-8", "replace")).hexdigest(), "raw_chars": len(raw)})
                 if repaired:
-                    out.kind = "abstain_malformed"; return out                  # fail closed: no decision, loop continues
+                    return finish("abstain_malformed", "malformed reply twice")   # fail closed, loop continues
                 repaired = True
-                msgs += ([{"role": "assistant", "content": comp.text}] if comp.text else []) + [{"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B). Do not add a \"type\" key; use only the keys of the forms."}]
+                add = ([{"role": "assistant", "content": comp.text}] if comp.text else []) + [{"role": "user", "content": f"FORMAT_ERROR: {e}. Reply again with one valid JSON object (form A or B). Do not add a \"type\" key; use only the keys of the forms."}]
+                if not self.extend_if_fits(t, msgs, add, "format_error"):
+                    return finish("abstain_context", "context limit before the format repair")
                 continue
             if form == "tools":
+                asked_again = asked_again or held is not None
                 if force:
-                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "No more requests. Decide now (form B)."}]; continue
+                    if not self.extend_if_fits(t, msgs, [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "No more requests. Decide now (form B)."}], "no_more_requests"):
+                        return finish("abstain_context", "context limit after the last round")
+                    continue
                 snap = (set(ep.candle_ids), dict(ep.units))
                 res = tools.run(obj["requests"])
                 add = [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "RESULTS:" + json.dumps(res, ensure_ascii=False, separators=(",", ":"))}]
-                est = estimate_tokens("\n".join(m["content"] for m in msgs + add))
-                if est > min(cx.max_input_tokens_per_call, getattr(self.model, "input_bound", 10 ** 9)):
-                    ep.candle_ids, ep.units = snap                              # the model will not see these results, so nothing from them is citable
-                    self.stats["context_full"] += 1
-                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound and were not delivered. Decide with what you have (form B) or ask for less."}]
-                else:
-                    msgs += add
                 out.tool_rounds += 1
                 self._tick_flags["tool_rounds"] = out.tool_rounds
                 self.stats["tool_requests"] += len(obj["requests"])
+                if estimate_tokens("\n".join(m["content"] for m in msgs + add)) > self.input_limit():
+                    ep.candle_ids, ep.units = snap                              # the model will not see these results, so nothing from them is citable
+                    self.stats["context_full"] += 1
+                    if not self.extend_if_fits(t, msgs, [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"CONTEXT_FULL: those results would exceed the {cx.max_input_tokens_per_call}-token call bound and were not delivered. Decide with what you have (form B) or ask for less."}], "context_full"):
+                        return finish("abstain_context", "context limit: tool results not delivered")
+                else:
+                    msgs += add
                 continue
             unc = obj.get("uncertainty") or {}
-            if (not nudged and unc.get("kind") == "MISSING_EVIDENCE" and unc.get("missing") and not obj.get("entries") and out.tool_rounds < rounds_cap and rnd < rounds_cap):
-                nudged = True
-                self._tick_flags["nudged"] = True
-                self.stats["investigation_nudges"] += 1
-                msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": f"INVESTIGATE_NOW: you declared MISSING_EVIDENCE and still have {rounds_cap - out.tool_rounds} tool round(s) this tick. "
-                         "If your tools can obtain what is missing, request it now (form A). If you judge it should not or cannot be obtained now, reply again with form B and say why in the summary. Nothing here suggests any conclusion."}]
-                continue
             cov = INV.coverage(obj, tools.request_log, self.data.symbols)
-            if cx.coverage_follow_up and not nudged and out.tool_rounds < rounds_cap and rnd < rounds_cap:
-                fu = INV.follow_up_text(cov, rounds_cap - out.tool_rounds, bool(obj.get("entries")) and cov["knowledge_requests_answered"] == 0)
-                if fu:
-                    nudged = True
+            room = out.tool_rounds < rounds_cap and rnd < rounds_cap
+            missing = unc.get("kind") == "MISSING_EVIDENCE" and unc.get("missing") and not obj.get("entries")
+            facts = INV.follow_up_text(cov, rounds_cap - out.tool_rounds, bool(obj.get("entries")) and cov["knowledge_requests_answered"] == 0) if cx.coverage_follow_up else None
+            if not nudged and room and (missing or facts):
+                if missing:
+                    text = (f"INVESTIGATE_NOW: you declared MISSING_EVIDENCE and still have {rounds_cap - out.tool_rounds} tool round(s) this tick. "
+                            "If your tools can obtain what is missing, request it now (form A). If you judge it should not or cannot be obtained now, reply again with form B and say why in the summary. Nothing here suggests any conclusion."
+                            + (" " + facts if facts else ""))
+                else:
+                    text = facts
+                if self.extend_if_fits(t, msgs, [{"role": "assistant", "content": comp.text}, {"role": "user", "content": text}], "investigate_now" if missing else "coverage_follow_up"):
+                    nudged, held, asked_again = True, obj, False
                     self._tick_flags["nudged"] = True
-                    self.stats["coverage_nudges"] += 1
-                    self.journal.append("coverage_follow_up", {"tick": iso_et(t), "facts": cov, "text": fu})
-                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": fu}]
+                    if missing:
+                        self.stats["investigation_nudges"] += 1
+                    if facts:
+                        self.stats["coverage_nudges"] += 1
+                        self.journal.append("coverage_follow_up", {"tick": iso_et(t), "facts": cov, "text": text})
                     continue
+                self._tick_flags["investigation"] = {"complete": False, "reason": "follow-up not sent: context limit"}
+                out.notes.append("investigation_incomplete: follow-up not sent (context limit)")
             if obj.get("entries") and cx.entry_repair_rounds > 0 and rnd < rounds_cap + 1:
                 probs = [] if entry_repaired else self.entry_repair_problems(t, obj["entries"][0], ep)
                 if probs:
-                    entry_repaired = True
-                    self._tick_flags["entry_repair"] = True
-                    self.stats["entry_repair_rounds"] += 1
-                    self.journal_reply(t, comp.text, "entry_as_first_written")
-                    self.journal.append("entry_repair_offered", {"tick": iso_et(t), "problems": probs})
-                    msgs += [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "ENTRY_NOT_ACCEPTABLE_AS_WRITTEN: the host found these problems with your entry, quoted exactly: " + json.dumps(probs, ensure_ascii=False)
-                             + ". Nothing was changed, filled in or substituted by the host, and no price was touched. You may re-send your decision with the problems corrected only from evidence you were actually shown, "
-                             "request more evidence (form A), or reply with a decision that has no entry. Risk limits and the owner economic policy are unchanged."}]
-                    continue
+                    add = [{"role": "assistant", "content": comp.text}, {"role": "user", "content": "ENTRY_NOT_ACCEPTABLE_AS_WRITTEN: the host found these problems with your entry, quoted exactly: " + json.dumps(probs, ensure_ascii=False)
+                            + ". Nothing was changed, filled in or substituted by the host, and no price was touched. You may re-send your decision with the problems corrected only from evidence you were actually shown, "
+                            "request more evidence (form A), or reply with a decision that has no entry. Risk limits and the owner economic policy are unchanged."}]
+                    if self.extend_if_fits(t, msgs, add, "entry_repair"):
+                        entry_repaired, held, asked_again = True, obj, False
+                        self._tick_flags["entry_repair"] = True
+                        self.stats["entry_repair_rounds"] += 1
+                        self.journal_reply(t, comp.text, "entry_as_first_written")
+                        self.journal.append("entry_repair_offered", {"tick": iso_et(t), "problems": probs})
+                        continue
             if entry_repaired and obj.get("entries"):
                 self.journal_reply(t, comp.text, "entry_after_repair_message")
                 self.stats["entry_repairs_resent"] += 1
             out.kind = "decision"
             self.apply_decision(t, n, obj, ep, out)
             return out
-        out.kind = "abstain_rounds"
-        return out
+        return finish("abstain_rounds", "tool rounds exhausted without a decision")
 
     # ------------------------------------------------------------------ investigation support (atie/investigation.py)
     def journal_reply(self, t: int, raw: str, role: str) -> None:
@@ -333,8 +384,10 @@ class Examination:
         self._tick_claims = checked
         stored = [{"tick": iso_et(t)[5:16], "symbol": c["observation"].get("symbol"), "frame": c["observation"].get("frame"), "kind": c["observation"].get("kind"), "value": c["observation"].get("value"),
                    "declared_status": c.get("declared_status"), "effective_status": c.get("effective_status"), "verdict": c["verdict"], "source": c["observation"].get("source"), "host_value": c.get("host_value"),
-                   "why": c.get("why")} for c in checked if isinstance(c.get("observation"), dict)]
-        bad = [c for c in stored if c["verdict"] not in ("verified", "unverified", "unverifiable")]
+                   "parsed_value": c.get("parsed_value"), "why": c.get("why")} for c in checked if isinstance(c.get("observation"), dict)]
+        bad = [c for c in stored if c["verdict"] == "contradicted" or str(c["verdict"]).startswith("rejected")]
+        self.stats["observations_malformed"] += sum(1 for c in stored if c["verdict"] == "malformed")
+        self.stats["observations_unverifiable"] += sum(1 for c in stored if c["verdict"] == "unverifiable")
         self.stats["observations_checked"] += len(checked)
         self.stats["observations_contradicted_or_rejected"] += len(bad)
         self.last_claim_check = [c for c in stored if c["verdict"] in ("contradicted", "malformed") or str(c["verdict"]).startswith("rejected")]
@@ -343,7 +396,8 @@ class Examination:
         basis = INV.decision_basis(d, cov, fl.get("tool_rounds", 0), bool(fl.get("entry_repair")), bool(fl.get("nudged")), fl.get("event_symbols", []))
         self.stats["basis_" + basis["label"]] += 1
         self.journal.append("decision", {"tick": iso_et(t), "n": n, "summary": d["summary"], "focus": d.get("focus") or [], "uncertainty": d.get("uncertainty"),
-                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored, "basis": basis})
+                                         "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored, "basis": basis,
+                                         "investigation": fl.get("investigation") or {"complete": True}})
         if d.get("focus"):
             self.stats["focus_symbols"] += len(set(d["focus"]))
         if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):

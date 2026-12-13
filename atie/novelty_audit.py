@@ -57,7 +57,7 @@ def audit(registry_path: Path = REGISTRY, home: Path = Path.home()):
         root = Path(ds["root"].replace("~", str(home), 1)) if ds["root"][:1] in ("~", "/") else None
         protected = [w for w in ds["windows"] if w["status"] == "PROTECTED"]
         row = {"dataset": ds["id"], "symbols": ds["symbols"], "windows": ds["windows"], "protected_windows_opened": 0, "metadata": None, "unregistered_gaps": []}
-        if root is not None and root.exists() and ds["id"] in ("alpaca_sip", "alpaca_sip_r3"):
+        if root is not None and root.exists() and ds["id"].startswith("alpaca_sip"):
             meta = extent(root)
             row["metadata"] = {"symbols_found": len(meta), "first_min": min(m["first"] for m in meta.values()), "last_max": max(m["last"] for m in meta.values())}
             gaps = uncovered(_d(row["metadata"]["first_min"]), _d(row["metadata"]["last_max"]), [w for w in ds["windows"] if w["status"] != "PROTECTED"])

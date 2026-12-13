@@ -250,7 +250,7 @@ def live(args, client=None) -> int:
     public = {k: v for k, v in cfgm.items() if k != "key_env"}
     freeze = FZ.write_freeze(out, cfg_json=cfg.to_json(), model_cfg_public=public, auth={"id": args.auth_id, **lim}, symbols=syms, win=win, system_prompt=SYSTEM, tool_menu=TOOL_MENU,
                              novelty=novelty_audit.audit()["classification"], run_class=cfg.run_class,
-                             **({"data_note": "The window was fetched for this run under the owner's authorization and was not present on this machine before; see atie/data_exposure_registry.json. Protected 2022/2023 partitions are not used."} if lim.get("window_dates") else {}))
+                             **({"data_note": "UNSEEN_WINDOW_REPLAY is the class declared by the authorization (the window was fetched for this run and checked absent from local files before the fetch); it is NOT established by novelty_audit, which reports registered exposure and lists this window as registered. Protected 2022/2023 partitions are not used."} if lim.get("window_dates") else {}))
     print("FROZEN", json.dumps({"window": win["dates"], "freeze_sha256": freeze["freeze_file_sha256"], "git": freeze["git"]["head"]}))
     # USD hard ceiling: the ledger refuses a call whose worst case would pass its cap, and settles at the provider's billed usage. A call billed ABOVE its reservation can pass the cap by at most that
     # excess, and the run halts at once. The ledger cap is therefore the authorized cap minus one maximum call, so the authorized figure itself cannot be passed unless one call is billed more than

@@ -1343,3 +1343,6 @@ Owner assignment 2026-12-12 (consolidated production intelligence correction). T
 
 ## D-174 (2026-12-13): ATIE-002A-LIVE-002 executed once; halted early by a production defect
 Owner authorization cmsg_01HQSEBXCPjGGo16mFvVNwDuU7D7hJ2Jg6SHYU9TYDgdfA. Frozen commit 60055a7. 72 calls, USD 0.3311, 13 of 36 reviews plus 8 wakes, no entries, no trades. Halt: an unchecked INVESTIGATE_NOW append exceeded the input bound and the loop halted the whole run. Also found: numeric-string observations marked contradicted; one unsupported META abstention. Not resumed or repeated. Report: docs/atie/ATIE_002A_LIVE_002_DIAGNOSTIC.md. Evidence (market data and transcripts) kept outside git.
+
+## D-175 (2026-12-13): ATIE-002A-LIVE-002 targeted correction (offline)
+Owner approval cmsg_01HQSEBXCPjGGo16mFvVNwDu94EKDg9jzUcZAHWfQxQRJ2. Input limit checked on every appending path; a review-size limit ends only that review and keeps the decision in hand; spending, integrity and risk halts unchanged. Numeric strings and recognised structure labels parsed; malformed and unverifiable separated from contradicted. Coverage follow-up also states unsearched higher-frame levels behind level or target claims. Audit now covers all alpaca_sip datasets. 297 atie tests pass. Record: docs/atie/ATIE_002A_LIVE_002_CORRECTION.md. No replay, fetch or paid inference.

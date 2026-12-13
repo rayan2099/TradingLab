@@ -12,7 +12,9 @@ What this module provides, all host-side and neutral, none of it a trading rule 
 4. `restate_claims`: stored claims are re-evaluated against the CURRENT host measurement whenever they are shown again, so a stale claim is visibly stale and a contradicted claim is visibly contradicted."""
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional
+import math
+import re
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from core.market_tools import MarketView
 
@@ -22,6 +24,34 @@ KINDS = ("structure_state", "candle_value")
 CANDLE_FIELDS = ("o", "h", "l", "c", "v")
 STRUCTURE_FRAMES = (60, 1440)
 TICK = 0.005
+STRUCTURE_LABELS = ("ESTABLISHED_UP", "ESTABLISHED_DOWN", "CORRECTIVE_IN_UPTREND", "UNDETERMINED", "INSUFFICIENT")     # core/structural_trend.STATES
+_NUMBER = re.compile(r"^\s*-?\d+(?:\.\d+)?\s*$")
+_LABEL_DETAIL = re.compile(r"^(?:[\s_(),;:./\-→>]|\d|HH|HL|LH|LL|last close)*$", re.I)     # what may follow a label: swing names and numbers only, never words that could qualify or reverse it
+
+
+def as_number(v: Any) -> Optional[float]:
+    """A finite number, or a string that is nothing but one. Anything else (bool, prose, several numbers, thousands separators) is None."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v) if math.isfinite(v) else None
+    return float(v) if isinstance(v, str) and _NUMBER.match(v) else None
+
+
+def parse_structure_label(v: Any) -> Tuple[Optional[str], str]:
+    """(label, "ok") for a recognised label, alone or followed only by swing detail; (None, "ambiguous") for a label with any other text; (None, "malformed") otherwise."""
+    if not isinstance(v, str):
+        return None, "malformed"
+    t = v.strip()
+    for lab in sorted(STRUCTURE_LABELS, key=len, reverse=True):
+        if t.upper().startswith(lab):
+            rest = t[len(lab):]
+            if not rest:
+                return lab, "ok"
+            if rest[0] in " _(,;:" and _LABEL_DETAIL.match(rest):
+                return lab, "ok"
+            return None, "ambiguous"
+    return None, "malformed"
 
 
 def measure_structure(data, symbol: str, cutoff_ms: int, frame: int) -> Optional[str]:
@@ -91,9 +121,15 @@ def check_observations(obs: List[Dict[str, Any]], *, data, cutoff_ms: int, unive
                 if o["frame"] not in STRUCTURE_FRAMES:
                     r.update(verdict="unverifiable", why="D-116 is approved on 60m and daily only")
                 else:
-                    host = measure_structure(data, sym, cutoff_ms, o["frame"])
-                    r["host_value"] = host
-                    r["verdict"] = "verified" if host == o["value"] else "contradicted"
+                    label, how = parse_structure_label(o["value"])
+                    if label is None:
+                        r.update(verdict="unverifiable" if how == "ambiguous" else "malformed", effective_status="unresolved",
+                                 why=("a structure label followed by other text the host will not interpret" if how == "ambiguous" else "not a structure label") + f"; give one of {', '.join(STRUCTURE_LABELS)}")
+                    else:
+                        host = measure_structure(data, sym, cutoff_ms, o["frame"])
+                        r["host_value"] = host
+                        r["parsed_value"] = label
+                        r["verdict"] = "verified" if host == label else "contradicted"
             else:
                 bars = data.frames_at(sym, cutoff_ms).get(o["frame"], [])
                 from core import perception as PERC
@@ -103,7 +139,12 @@ def check_observations(obs: List[Dict[str, Any]], *, data, cutoff_ms: int, unive
                 else:
                     host = found[o["field"]]
                     r["host_value"] = host
-                    r["verdict"] = "verified" if isinstance(o["value"], (int, float)) and abs(float(o["value"]) - float(host)) <= max(TICK, 1e-6 * abs(host)) else "contradicted"
+                    num = as_number(o["value"])
+                    if num is None:
+                        r.update(verdict="malformed", effective_status="unresolved", why="a candle value must be one number")
+                    else:
+                        r["parsed_value"] = num
+                        r["verdict"] = "verified" if abs(num - float(host)) <= max(TICK, 1e-6 * abs(host)) else "contradicted"
         except Exception as e:                                   # a failed measurement is reported, never turned into a verdict
             r.update(verdict="unverifiable", why=f"{type(e).__name__}")
         if r["verdict"] == "contradicted":
@@ -120,7 +161,8 @@ def restate_claims(stored: List[Dict[str, Any]], *, data, cutoff_ms: int) -> Lis
         if c.get("kind") == "structure_state" and c.get("frame") in STRUCTURE_FRAMES and c.get("symbol") in getattr(data, "symbols", []):
             try:
                 now = measure_structure(data, c["symbol"], cutoff_ms, c["frame"])
-                row["host_value_now"], row["still_true"] = now, now == c.get("value")
+                label = parse_structure_label(c.get("value"))[0]
+                row["host_value_now"], row["still_true"] = now, (None if label is None else now == label)
             except Exception:
                 row["host_value_now"], row["still_true"] = None, None
         out.append(row)

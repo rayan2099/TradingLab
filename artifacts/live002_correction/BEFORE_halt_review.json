@@ -1,0 +1,39 @@
+{
+ "code_tree": "old.umt0",
+ "review": "2026-12-08T10:30:00-05:00",
+ "input_limit": 28181,
+ "recorded_calls": 3,
+ "calls_built": [
+  {
+   "call": 1,
+   "estimated_input_tokens": 14949,
+   "messages": 2,
+   "identical_to_recorded": true,
+   "last_message_head": "{\"tick_et\":\"2026-12-08T10:30:00-05:00\",\"portfolio\":{\"equity\""
+  },
+  {
+   "call": 2,
+   "estimated_input_tokens": 22042,
+   "messages": 4,
+   "identical_to_recorded": true,
+   "last_message_head": "RESULTS:[{\"request\":{\"tool\":\"market\",\"symbol\":\"META\",\"op\":\"n"
+  },
+  {
+   "call": 3,
+   "estimated_input_tokens": 27766,
+   "messages": 6,
+   "identical_to_recorded": true,
+   "last_message_head": "RESULTS:[{\"request\":{\"tool\":\"knowledge\",\"op\":\"search\",\"query"
+  }
+ ],
+ "outcome": "model_halted",
+ "notes": [
+  "INPUT_BOUND_EXCEEDED_NO_CALL_MADE est=29680 > 28181 (authorized 31000 / 1.1)"
+ ],
+ "halt_reason_for_run": "INPUT_BOUND_EXCEEDED_NO_CALL_MADE est=29680 > 28181 (authorized 31000 / 1.1)",
+ "decision_journaled": false,
+ "investigation": null,
+ "other_journal_records": [
+  "transport_artifact_removed"
+ ]
+}

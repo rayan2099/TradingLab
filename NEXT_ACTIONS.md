@@ -348,3 +348,6 @@ Owner/examiner: decisions in docs/atie/TL_INT_48_READINESS_REPORT.md section 9; 
 
 ## Production intelligence correction follow-up
 Owner decision needed: authorize a data window from 2026-12-04, a new run id and limits (proposal in docs/atie/PRODUCTION_INTELLIGENCE_CORRECTION.md section 7). Until then no replay. The closed TL-INT-48 sitting awaits the examiner's grading.
+
+## After the ATIE-002A-LIVE-002 correction
+Owner decision only: whether to authorize a new window, id and limits. Open question for that decision: brief size versus the 31,000 input bound.
