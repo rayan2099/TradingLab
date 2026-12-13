@@ -71,6 +71,8 @@ class Examination:
         self.out = Path(out_dir)
         self.out.mkdir(parents=True, exist_ok=True)
         self.journal = Journal(self.out / "journal.jsonl")
+        from core.experience_store import ExperienceStore  # TL-KI-002: continuous experiential learning
+        self.experience = ExperienceStore(self.out / "experience.jsonl")
         p = cfg.portfolio
         self.account = RealisticAccount(p.initial_capital_usd, fee_rate=p.costs["commission_pct"], slippage=p.costs["slippage_pct"], risk_per_trade=p.risk_per_trade,
                                         hard_drawdown=p.hard_drawdown, max_stop=p.max_stop_pct)
@@ -544,6 +546,17 @@ class Examination:
         self.journal.append("decision", {"tick": iso_et(t), "n": n, "summary": d["summary"], "focus": d.get("focus") or [], "uncertainty": d.get("uncertainty"),
                                          "notes": d.get("notes_for_next_tick"), "evidence_seen": len(ep.candle_ids), "units_seen": len(ep.units), "observations_checked": stored, "basis": basis,
                                          "investigation": fl.get("investigation") or {"complete": True}})
+        # TL-KI-002: auto-record the decision as a unit_linked experience (cited units from the episode)
+        try:
+            self.experience.record(
+                decision=d.get("summary") or (d.get("entries") or [{}])[0].get("action", "abstain") if isinstance(d.get("entries"), list) and d.get("entries") else "abstain",
+                cited_units=list(getattr(ep, "units", []) or [])[:20],
+                observed={"symbols": d.get("focus") or [], "uncertainty": d.get("uncertainty")},
+                interpretation=d.get("summary", ""),
+                known_at_decision={"tick": iso_et(t), "evidence_seen": len(ep.candle_ids)},
+            )
+        except Exception:
+            pass  # experience recording must never break the trading loop
         if d.get("focus"):
             self.stats["focus_symbols"] += len(set(d["focus"]))
         if (d.get("uncertainty") or {}).get("kind") in ("MISSING_EVIDENCE", "UNRESOLVED_CONFLICT"):
