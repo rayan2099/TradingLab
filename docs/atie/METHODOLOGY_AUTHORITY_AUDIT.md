@@ -24,21 +24,21 @@ Teacher text is cited by unit id. The original Arabic of every cited unit is cop
 - The mandatory requirement `zone.broken_high` is satisfied by the agent writing MET. No code checks that a broken top exists (`atie/contract.py:166-180`).
 - Its one real proposal drew the zone from the fakey's own mother range on 15m and labelled it daily. That is not a broken top on a higher timeframe, and nothing would have caught it.
 - Its written seller judgements lean on the tools' candidate swing points and areas. I found no case where an independent examiner graded a zone it drew.
-- The nearest direct measure, the TL-INT-48 sitting, was assessed internally at 37% overall and 5 of 92 on raw-market items. Those marks are not independently ratified.
+- The nearest direct measure, the TL-INT-48 sitting, was assessed internally at 37% of available marks, and 5 of 92 marks on the raw-market section. Those marks are not independently ratified.
 
 ## 2. Can it challenge what its tools return?
 **Mostly yes in code; it has not been seen to.**
 - It may mark `zone.downtrend` or `zone.seller` ABSENT whatever the tools say (probes 2 and 5). The host computes no seller clearance in this path.
 - **One exception.** If it records a structure reading as `confirmed` that differs from the host's D-116 state, any entry on that symbol is refused (`atie/loop.py:486-490`; probe 3). The same reading marked `hypothesis` passes (probe 4).
 - The system prompt tells it to use the host's structure measurements instead of remembering (`atie/loop.py:42`).
-- In 73 recorded decisions I found no statement disputing a tool or host label. That search was by wording, so it could miss a quiet disagreement.
+- In 73 recorded final replies from the two live runs I found no statement disputing a tool or host label. That search was by wording, so it could miss a quiet disagreement.
 
 ## 3. Engineering interpretations that can stop a methodologically valid trade
 Each was probed on the real loop with scripted replies (no model). "Refused" means the host blocks the order.
 
 | what blocks | code | teacher's position | who introduced it |
 |---|---|---|---|
-| `zone.broken_high` must be MET, so no other buy zone can carry an entry (probe 6: refused) | `core/rule_roles.py:33`, `atie/contract.py:30` | a broken top is **one** of several buy zones; previous bottoms, Fibonacci, the positive candles and more also qualify (AAL.L1.004.05, AAL.L2.005.00, MSG.1975) | developer scope (V1 = fakey at broken top). I found no owner decision choosing it; D-129 recorded the owner saying no further fakey-only work |
+| `zone.broken_high` must be MET, so no other buy zone can carry an entry (probe 6: refused) | `core/rule_roles.py:33`, `atie/contract.py:30` | a broken top is **one** of several buy zones; previous bottoms, Fibonacci, the positive candles and more also qualify (AAL.L1.004.05, AAL.L2.005.00, MSG.1975) | developer scope (V1 = fakey at broken top). I found no owner decision choosing it; D-129 records the owner saying no further fakey-only optimisation |
 | `pattern.fakey` must be MET, so no other pattern can (probe 7: refused) | `core/rule_roles.py:36` | the fakey is one of the buy patterns of lesson 3 (12 listed in `docs/CANDLES_VOLUME_RULES.md:161`, a project compilation) | same developer scope |
 | trigger must be 15m (probe 8: refused) | `atie/report.py:84` | 15m preferred, 5m and others allowed with more risk (MSG.4769, MSG.1919, MSG.4257) | developer; narrower than the project's own V1, which allowed 5m |
 | buyer zone state `مخترقة` or `ملغاة` refuses a long (probe 9: refused) | `runtime/ptdp.py:494-495`; states listed without meanings in the prompt | his buy zone is literally the **broken** top (AAL.L1.004.05) | developer wording inside the owner-mandated PTDP gate. An agent using his term is refused |
