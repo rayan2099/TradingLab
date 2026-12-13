@@ -8,6 +8,9 @@ frozen commit: 60055a7 (agent code identical to 6ae2da5; only the live runner li
 ---
 # ATIE-002A-LIVE-002 diagnostic
 
+> **Erratum (2026-12-13).** Items 5 and 7 and the "trades / entries proposed" row are wrong where they say no entry was proposed. At call 63 (2026-12-08 09:45) the agent wrote a META entry (668.13, stop 651.37, target 700). The coverage follow-up for "entry with no knowledge request" answered it, the knowledge results did not fit the input bound, and the agent withdrew the entry, so it never reached a gate or the entry count. Run offline, the gates would have refused it (gross R 1.90; target evidence on a 15m area; PTDP zone state). See `METHODOLOGY_AUTHORITY_AUDIT.md`.
+
+
 ## Outcome
 | item | value |
 |---|---|
