@@ -21,3 +21,6 @@ setup_report.json
 .trash/
 .tradinglab_secrets.env
 artifacts/atie_001_live/*/transcripts.jsonl
+
+# TL-KI-002: run artifacts are confidential (model transcripts, journals, ledgers, decision audits); kept local, never published
+artifacts/
