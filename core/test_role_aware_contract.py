@@ -370,16 +370,28 @@ class T12T13Preserved(unittest.TestCase):
         import subprocess
         from pathlib import Path
         repo = Path(__file__).resolve().parents[1]
-        frozen = ["core/deterministic_engine.py", "core/structural_trend.py", "core/zone_verifier.py", "core/decision_turn_guard.py", "scripts/v1_paper_trader.py", "runtime/ptdp.py",
-                  "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_RAW_MODEL_RESPONSES.jsonl", "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_LIVE_PILOT_RESULTS.json",
-                  "registries/TL_ISSUE_002_CORRECTED_PILOT_DATASET.json", "scripts/run_tl_issue_002_live_pilot.py", "scripts/score_tl_issue_002_live_pilot.py"]
-        # content comparison, not `git diff`: the two pilot artifacts stay on disk but are deliberately untracked (they hold model responses and a machine path)
-        def blob(*args):
-            r = subprocess.run(["git", *args], capture_output=True, text=True, cwd=repo)
+        # git blob ids at the verified base (commit 32bf1d0 before the 2026-12-13 path scrub rewrote history). Pinned, so the check needs no commit and works on any clone.
+        frozen = {
+            "core/deterministic_engine.py": "8e51660791c43c156573aa69802b8a8128605dad",
+            "core/structural_trend.py": "8ad752e80c2f5b7003805c5ed183b2f030d0b42b",
+            "core/zone_verifier.py": "defe6c2aad8139a1ecd73c5647d0b468587fa1f1",
+            "core/decision_turn_guard.py": "04cdb264a369a12ec645aaf3a4a0012219e30e79",
+            "scripts/v1_paper_trader.py": "944dd82af8783bcd981a319d3f1a5802527826ab",
+            "runtime/ptdp.py": "d775ed5bd0b941bde8a1197c0d11a312adedcd11",
+            "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_RAW_MODEL_RESPONSES.jsonl": "cf9640f37a87b7106b2f5534b58cc5f8b207afdf",
+            "artifacts/tl_issue_002_live_pilot/TL_ISSUE_002_LIVE_PILOT_RESULTS.json": "297ff8f3606a8294964a617f208cf039b04a94f9",
+            "registries/TL_ISSUE_002_CORRECTED_PILOT_DATASET.json": "4355c687c42022eb92d3b7ce725b6f7f6f681dd5",
+            "scripts/run_tl_issue_002_live_pilot.py": "634e605948244177ad6407bd3d1e9f7bc7bee3b5",
+            "scripts/score_tl_issue_002_live_pilot.py": "52aeb8f18defaeed27c3b2774b0b744c39261a91",
+        }
+        # the two pilot artifacts are kept on disk but deliberately untracked (model responses): absent only on a fresh clone, checked whenever present
+        local_only = {f for f in frozen if f.startswith("artifacts/")}
+        def blob(f):
+            r = subprocess.run(["git", "hash-object", f], capture_output=True, text=True, cwd=repo)
             return r.stdout.strip() if r.returncode == 0 else None
-        if blob("cat-file", "-t", "32bf1d0") != "commit":
-            self.skipTest("git or the verified base not available")
-        changed = [f for f in frozen if not (repo / f).exists() or blob("hash-object", f) != blob("rev-parse", f"32bf1d0:{f}")]
+        if not (repo / ".git").exists():
+            self.skipTest("not a git checkout")
+        changed = [f for f, h in frozen.items() if not (f in local_only and not (repo / f).exists()) and blob(f) != h]
         self.assertEqual(changed, [], "frozen or baseline files changed")
 
     def test_legacy_provider_path_keeps_the_frozen_prompt_and_9000(self):
