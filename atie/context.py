@@ -138,7 +138,6 @@ def check_observations(obs: List[Dict[str, Any]], *, data, cutoff_ms: int, unive
                                 r.update(verdict="challenged", challenge_evidence=ev, why="your reading differs from the D-116 classification and cites visible candles; recorded as a challenge")
             else:
                 bars = data.frames_at(sym, cutoff_ms).get(o["frame"], [])
-                from core import perception as PERC
                 found = next((b for b in bars if PERC.candle_id(b, o["frame"]) == o["candle"]), None)
                 if found is None:
                     r.update(verdict="rejected_candle_not_visible", why=f"{o['candle']} is not a closed {o['frame']}m candle of {sym} at this cutoff")

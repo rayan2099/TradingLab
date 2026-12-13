@@ -4,6 +4,9 @@ status: IMPLEMENTED and TESTED offline. NOT validated with a real model. Not evi
 date: 2026-12-12
 base commit: d4ea016 (branch atie-002/integrated, local, never pushed)
 ---
+
+> **Superseded in part (2026-12-13, TL-MAC-001).** The mandatory `zone.broken_high` and `pattern.fakey`, and the 15m-only trigger, no longer apply to ATIE. See `docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md`. The text below is the historical design.
+
 # Production intelligence correction (owner assignment 2026-12-12)
 
 Scope followed: start from the production path (`atie/loop.py`), not the examination adapter; reuse existing capabilities; change only where a production gap is demonstrated; no new examination system; no deterministic signal bot; no change to risk controls, the owner economic policy, PTDP or methodological authority. No paid inference, no real trading, no protected data, no budget reset, no push. The closed TL-INT-48 sitting and its evidence were not touched.

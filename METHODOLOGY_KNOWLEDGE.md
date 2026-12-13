@@ -94,3 +94,6 @@ silently fabricated rules.
 | Rule *entailment* (does evidence support a claim) | **implemented + tested** (`runtime/entail.py`; structural entailment, wired into `semantic_v53`) |
 | Rule *empirical* validation | **null** — no independent labels |
 | Visual chart review | ~1 chart visually opened (per `RESEARCH_PROGRESS.json`); corpus otherwise unreviewed |
+
+## Buy zones and bullish patterns in production (2026-12-13)
+Which teacher sources back each zone and pattern the ATIE agent may use, and what the host verifies: [traceability](docs/atie/METHODOLOGY_AUTHORITY_TRACEABILITY.md). The deterministic V1 inventory is not the methodology.

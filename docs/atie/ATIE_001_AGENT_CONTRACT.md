@@ -1,3 +1,5 @@
+> **Superseded in part (2026-12-13, TL-MAC-001).** The mandatory `zone.broken_high` and `pattern.fakey`, and the 15m-only trigger, no longer apply to ATIE. See `docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md`. The text below is the historical design.
+
 # ATIE-001 simplified agent response contract (`atie_v1`)
 
 One JSON object per reply, either tool form A or decision form B. Parsing is strict: duplicate keys, NaN, unknown keys, a mixed form, a missing `summary`, a bad `uncertainty.kind` fail closed. One repair message per tick is allowed; a second failure records `abstain_malformed` and the loop continues.

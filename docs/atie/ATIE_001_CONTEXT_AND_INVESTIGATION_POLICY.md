@@ -1,3 +1,5 @@
+> **Superseded in part (2026-12-13, TL-MAC-001).** The mandatory `zone.broken_high` and `pattern.fakey`, and the 15m-only trigger, no longer apply to ATIE. See `docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md`. The text below is the historical design.
+
 # ATIE-001 dynamic context and investigation policy
 
 Replaces the context-saturation approach (TL-ISSUE-002/003 packed the 31,000-token bound with observations, leaving about 1,000 characters for round 2).

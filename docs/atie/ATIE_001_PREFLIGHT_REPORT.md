@@ -1,3 +1,5 @@
+> **Superseded in part (2026-12-13, TL-MAC-001).** The mandatory `zone.broken_high` and `pattern.fakey`, and the 15m-only trigger, no longer apply to ATIE. See `docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md`. The text below is the historical design.
+
 # ATIE-001 mandatory preflight (owner ruling 2026-12-10, authorization ATIE-001-LIVE-001)
 
 Status: all eight items PASSED before any paid call. Tests: `atie/tests/test_preflight.py` (27 focused regressions) plus `atie/tests/test_atie.py` (22); `core` 385, `runtime` 59, `practice` 40 unchanged and green. A real-data dress rehearsal of the live path (frozen window, injected fake provider, no network, USD 0.00) completed 30 of 30 ticks.

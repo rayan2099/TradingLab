@@ -370,4 +370,4 @@ IMPLEMENTED and TESTED offline: the three production defects from the halted run
 IMPLEMENTED and TESTED offline; UNVERIFIED with a real model. Opportunity inventory for 12-04..11: no mechanically qualified case; NOT independently validated.
 
 ## TL-MAC-001 methodology authority correction (2026-12-13)
-IMPLEMENTED and TESTED offline (335 atie tests pass). UNVERIFIED with a real model; the reading of teacher units is not independently validated. ATIE production accepts any supported zone and pattern; see docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md. BLOCKED on owner review before ATIE-003.
+IMPLEMENTED and TESTED offline (342 atie tests pass). UNVERIFIED with a real model; the reading of teacher units is not independently validated. ATIE production accepts any supported zone and pattern; see docs/atie/METHODOLOGY_AUTHORITY_CORRECTION.md. BLOCKED on owner review before ATIE-003.

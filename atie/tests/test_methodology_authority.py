@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 from zoneinfo import ZoneInfo
 
+from atie import context as X
 from atie import contract as C
 from atie import methodology as M
 from atie.config import ATIEConfig
@@ -246,6 +247,87 @@ class UnsupportedClaimsCannotPass(unittest.TestCase):
     def test_five_minute_evidence_is_never_built_from_fifteen(self):
         self.assertRefused(check("zone.broken_high", "pattern.fakey", mutate=lambda pt: pt["trigger"].update(tf=5)), "no 5m data")
         self.assertRefused(check("zone.broken_high", "pattern.fakey", mutate=lambda pt: pt["trigger"].update(tf=1440)), "trigger.tf must be one of")
+
+
+class NothingStaleQualifies(unittest.TestCase):
+    """The setup completed earlier; what closed since then counts."""
+
+    def after(self, *rows):
+        return check_late(list(rows))
+
+    def test_a_close_below_the_patterns_lowest_point_after_completion_fails_the_pattern(self):
+        res = self.after(r(102.8, 103, 100, 100.2))                  # below the pattern low 100.5, still above the zone
+        self.assertTrue(any("has failed since it completed" in x for x in res["pattern_problems"]), res)
+        self.assertEqual(res["zone_problems"], [])
+
+    def test_a_close_below_the_zone_after_completion_invalidates_the_zone(self):
+        res = self.after(r(102.8, 103, 98, 98.5))
+        self.assertTrue(any("invalidated" in x for x in res["zone_problems"]), res)
+        self.assertEqual(res["zone"]["computed_state"], "ملغاة")
+
+    def test_a_wick_below_that_does_not_close_below_changes_nothing(self):
+        self.assertEqual(problems(self.after(r(102.8, 103, 98, 102))), [])
+
+
+def check_late(extra):
+    rows, claims = build_setup("zone.broken_high", "pattern.fakey")
+    bars = series(rows + extra)
+    zone, trigger = claims(bars[:len(rows)])
+    return M.verify_entry({"stop": trigger["pattern_low"], "pretrade": {"zone": zone, "trigger": trigger}}, Data({15: bars}), "AAA", bars[-1]["end"])
+
+
+class StructureChallenges(unittest.TestCase):
+    def one(self, evidence, value="ESTABLISHED_UP"):
+        rows = series([r(100, 101, 99, 100)] * 3, minutes=60)
+        o = {"symbol": "AAA", "frame": 60, "kind": "structure_state", "value": value, "status": "confirmed", "source": "tool"}
+        if evidence is not None:
+            o["evidence"] = evidence
+        with mock.patch.object(X, "measure_structure", lambda d, s, t, f: "ESTABLISHED_DOWN"):
+            got = X.check_observations([o], data=Data({60: rows}), cutoff_ms=rows[-1]["end"], universe=["AAA"], shown_events={})[0]
+        return got, [MarketView.cid(b, 60) for b in rows]
+
+    def test_a_reading_that_cites_visible_candles_is_a_recorded_challenge(self):
+        ids = self.one(None)[1]
+        got, _ = self.one(ids[:2])
+        self.assertEqual((got["verdict"], got["challenge_evidence"], got["host_value"]), ("challenged", ids[:2], "ESTABLISHED_DOWN"))
+
+    def test_unseen_missing_or_malformed_evidence_is_no_challenge_and_never_raises(self):
+        ids = self.one(None)[1]
+        for ev in (None, [], ids[:1], ["60m:2001-01-01T10:00", "60m:2001-01-01T11:00"], [ids[0], "60m:2001-01-01T10:00"], [1, 2], {"a": 1}, "60m", 7):
+            with self.subTest(ev=ev):
+                got, _ = self.one(ev)
+                self.assertNotEqual(got["verdict"], "challenged", got)
+
+
+class FailureRecord(unittest.TestCase):
+    """The protective stop acts on a touch; the record says separately whether the bar closed below the pattern's failure point."""
+
+    def outcome(self, low, close):
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            data = build(td)
+
+            class Agent(PlantedAgent):
+                def __call__(inner, messages, n):
+                    out = super().__call__(messages, n)
+                    for e in json.loads(out).get("entries") or []:
+                        from atie.replay import iso_et
+                        i = next(i for i, b in enumerate(data.bars15["AAA"]) if iso_et(b["end"]) == inner.last_brief["tick_et"])
+                        fill, later = data.bars15["AAA"][i + 1], data.bars15["AAA"][i + 2]
+                        fill.update(o=e["entry"], h=e["entry"] * 1.001, l=e["entry"] * 0.999, c=e["entry"])
+                        later.update(o=e["entry"], h=e["entry"] * 1.001, l=e["stop"] * low, c=e["stop"] * close)
+                    return out
+            with mock.patch("atie.context.measure_structure", lambda d, s, t, f: "UNDETERMINED"):
+                ex, _, _, _ = run(td, Agent(data, "zone.broken_high", "pattern.fakey"), data=data, target_evidence=True, max_ticks=23)
+            return [x["payload"] for x in ex.journal.rows if x["kind"] == "outcome"]
+
+    def test_touch_only(self):
+        o = self.outcome(0.999, 1.002)
+        self.assertEqual((o[0]["bar_closed_below_it"], o[0]["analytical_invalidation"] > 0), (False, True), o)
+
+    def test_close_below(self):
+        o = self.outcome(0.998, 0.999)
+        self.assertEqual(o[0]["bar_closed_below_it"], True, o)
 
 
 class OtherFrames(unittest.TestCase):

@@ -525,7 +525,7 @@ class Examination:
         self._tick_claims = checked
         stored = [{"tick": iso_et(t)[5:16], "symbol": c["observation"].get("symbol"), "frame": c["observation"].get("frame"), "kind": c["observation"].get("kind"), "value": c["observation"].get("value"),
                    "declared_status": c.get("declared_status"), "effective_status": c.get("effective_status"), "verdict": c["verdict"], "source": c["observation"].get("source"), "host_value": c.get("host_value"),
-                   "parsed_value": c.get("parsed_value"), "why": c.get("why")} for c in checked if isinstance(c.get("observation"), dict)]
+                   "parsed_value": c.get("parsed_value"), "why": c.get("why"), **({"challenge_evidence": c["challenge_evidence"]} if c.get("challenge_evidence") else {})} for c in checked if isinstance(c.get("observation"), dict)]
         bad = [c for c in stored if c["verdict"] == "contradicted" or str(c["verdict"]).startswith("rejected")]
         self.stats["observations_malformed"] += sum(1 for c in stored if c["verdict"] == "malformed")
         self.stats["observations_unverifiable"] += sum(1 for c in stored if c["verdict"] == "unverifiable")

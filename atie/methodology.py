@@ -205,6 +205,9 @@ def verify_pattern(trigger: Any, frames: Frames) -> Tuple[List[str], Dict[str, A
     stated = number(trigger.get("pattern_low"))
     if stated is None or not _close(stated, low):
         errs.append(f"trigger.pattern_low must be the lowest point from the key candle to the completing candle; {trigger.get('pattern_low')!r} is not it")
+    failed = next((i for i in range(end + 1, len(bars)) if bars[i]["c"] < low - TOL), None)          # MSG.2482: a completed pattern fails on a CLOSE below its lowest point
+    if failed is not None:
+        errs.append(f"the pattern has failed since it completed: {frames.cid(tf, bars[failed])} closed below its lowest point")
     facts = {"rule_id": rid, "tf": tf, "key_index": k, "confirm_index": end, "line": level, "confirm_close": conf["c"], "lowest_point": low, "key_candle": frames.cid(tf, bars[k]),
              "confirm_candle": at, "start_ms": bars[k]["t"], "confirm_end_ms": conf["end"], "low_from_key": low, "sources": list(BULL_PATTERNS[rid][0])}
     return errs, facts
@@ -331,7 +334,7 @@ def verify_zone(zone: Any, frames: Frames, pattern: Dict[str, Any]) -> Tuple[Lis
             errs.append("zone.current is positivity formed now: use it with volume.above or pattern.above_sell, origin = that pattern's key candle on the same frame")
 
     break_from = confirm_positive if confirm_positive is not None and rid in ("zone.broken_high", "candle.sell") else after_from
-    below = next((j for j in range(break_from + 1, len(bars)) if bars[j]["c"] < lo_break - TOL and bars[j]["end"] <= confirm_end), None)
+    below = next((j for j in range(break_from + 1, len(bars)) if bars[j]["c"] < lo_break - TOL), None)          # up to the cutoff, so a zone lost after the pattern completed is lost
     if below is not None and not current:
         errs.append(f"the zone was invalidated: {frames.cid(frame, bars[below])} closed below it")
     returns_needed = not current and not (rid == "candle.sell" and pattern["key_candle"] == ids[0])
