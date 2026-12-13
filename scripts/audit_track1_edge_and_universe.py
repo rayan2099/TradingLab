@@ -35,6 +35,7 @@ from core.structural_trend import classify_structure                     # noqa:
 
 SYMS = ["AAPL", "MSFT", "NVDA", "AMZN", "META", "GOOGL"]
 END_DATE = "2026-08-01"
+FIRST_MS = 0                  # no signal before this time (history before it is still used); only the frozen validation runner sets it
 ZONE_FRAMES = (1440, 10080, 60)
 ZONE_LOOKBACK, KEY_LOOKBACK, PATTERN_PAD = 40, 12, 20
 ZONE_TYPES = ("zone.broken_high", "zone.prior_low", "volume.definition", "candle.prominent_buy", "candle.gap_down_buy", "candle.sell", "pattern.engulf_bull", "zone.fib", "zone.uptrend")
@@ -304,7 +305,7 @@ def row(setups, series, mode=None, seed=7, control_draws=10, prefiltered=False):
         for x, _r in taken:
             s = series[x["symbol"]]
             for _try in range(20):
-                e = rng.randrange(PATTERN_PAD, len(s.bars[15]) - 1)
+                e = rng.randrange(max(PATTERN_PAD, bisect.bisect_left(s.ends[15], FIRST_MS)), len(s.bars[15]) - 1)
                 close = s.bars[15][e]["c"]
                 res = run_one({"symbol": x["symbol"], "e": e, "close": close, "stop": close * (1 - x["stop_pct"])}, series, mode)
                 if res and res != "open":
@@ -360,6 +361,8 @@ def build(series, tf):
             held_high.append(max(x["h"], held_high[-1] if held_high else 0))
         for e in range(PATTERN_PAD + KEY_LOOKBACK, len(b)):
             cut = b[e]["end"]
+            if cut < FIRST_MS:
+                continue
             e15 = bisect.bisect_right(ends15, cut) - 1
             if e15 < PATTERN_PAD or e15 >= len(b15) - 1 or ends15[e15] != cut:
                 continue
