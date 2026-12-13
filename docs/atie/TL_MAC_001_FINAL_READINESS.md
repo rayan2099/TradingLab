@@ -18,7 +18,7 @@ Kept. No challenge overrides it. Every challenge to the D-116 reading that cites
 | Owner policy (`OWNER_…`) | 2R gross, 3% stop, 1% risk, position, daily loss and drawdown limits, downtrend refusal (D-112, D-116), stated seller zone within 2R, target evidence, PTDP |
 | Evidence (tag `[evidence]`) | cited candles, prices and lines must exist and match |
 
-A refusal that rests only on engineering readings is still not executed, but it is recorded as `undetermined_engineering_reading` (not "disqualified") and queued for independent review. A passing setup lists the readings it relied on. The `rules` tool shows the agent which requirements carry one. Making these readings advisory instead of blocking is an owner decision.
+A refusal that rests only on engineering readings is still not executed, but it is recorded as `undetermined_engineering_reading` (not "disqualified") and queued for independent review. A passing setup lists the readings it relied on but is still recorded as plain `qualified`. The shape readings are very permissive: on 38,538 in-session 15m candles of the six symbols, 56% pass the doji reading, 46% the volume-candle reading and 23% the pin reading. Whether such passes stay eligible is an owner decision. The `rules` tool shows the agent which requirements carry one. Making these readings advisory instead of blocking is an owner decision.
 
 ## 3. Event monitor: discovery is not fair
 | supported type | pushed to the agent | wakes it | can ask for it |
@@ -26,7 +26,8 @@ A refusal that rests only on engineering readings is still not executed, but it 
 | fakey | yes (15m, 60m), highest pattern class | yes | yes |
 | inside bar | yes, lower class | no | yes |
 | engulfing, pin, doji | no | no | yes (`shapes`) |
-| failed bearish engulfing, above selling candle, above volume candle, broken buying candle, false break | no | no | only by reading candles |
+| above selling candle, broken buying candle, false break | no | no | yes (`patterns`, 5/15/60, within one session) |
+| failed bearish engulfing, above volume candle | no | no | not confirmed; candles and `volume` at least |
 | zones (60m, daily): tops, bottoms, strong change and volume candles | only when price closes back below the zone | only that | yes (`areas`) |
 | price returning to a zone | logged, not pushed (unless held) | no | yes |
 | zones on 5m, 15m, weekly; engulfing, gap-down, Fibonacci, uptrend, current-price zones | no | no | only by reading candles |
@@ -70,10 +71,17 @@ Zone: daily buying candle of 02-27 (+13.8%, low 90.58; MSG.1264). Pattern: 15m b
 The eleventh clear case (JNJ 10-01 15:30, one hour after the tenth of that symbol) was not run. No conclusion about profit can be drawn: I chose the cases, the narrative is scripted and there are too few. No run reached +1R at a review, so stop raising and agent exit were not exercised on real candles (tests cover them).
 
 ### Defect found and fixed
-With a stop tighter than about 1%, 1% risk needs more money than the account holds. The permit's cash cap ignored slippage, so the fill failed (cost 266.68 against 266.67) and such an order could never fill. The quantity is now limited to what cash pays for at the actual price. It only ever reduces size.
+With a stop tighter than about 1%, 1% risk needs more money than the account holds. The permit's cash cap ignored slippage, so the fill failed (cost 266.68 against 266.67) and such an order could never fill. The quantity is now limited to what cash pays for at the actual price. It only ever reduces size, but it is an execution change nobody asked for: tight-stop orders that used to fail now fill with nearly all the cash. It can be reverted.
 
 ### Also added
 Holds are now journaled (`position_held`).
+
+## Open items found in review, not done (usage limit)
+- **The review packet is not blind:** each chart runs to the end of the day. It must be cut at each review time before anyone uses it, and its `-04:00` offset is wrong for winter dates.
+- The proposed window contains two of my search's hits (MSFT 10-14, AMZN 10-16) whose outcomes I have seen. 2026-11-16 to 11-20 has none.
+- The review-package export (`ATIE_INDEPENDENT_REVIEW_ITEMS.json`) has not been run on a full run, and its refusal classifier does not know the new stage names.
+- Passes on engineering readings have no status of their own. The fill record lacks the planned quantity (`entry_queued` shows the uncapped one).
+- The traceability file still calls every percentage the teacher's; the earlier correction report still names `BreakoutStub`.
 
 ## 5. ATIE-003 proposal
 - **Ground truth:** a blind review packet (`scripts/atie003_review_packet.py`): 30 symbol-days of charts with the six review times and an empty sheet. No detector or verdict. **It is not yet reviewed.** I built the checks, so I cannot be the independent reviewer. A person you name should fill it in before any run.
