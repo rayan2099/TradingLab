@@ -1,8 +1,8 @@
 ---
 type: closure report
 track: A (does any price-and-volume entry rule have an edge worth trading?)
-status: CLOSED 2026-12-13 by the owner
-authorization: cmsg_01HQSEBXCPjGGo16mFvVNwDuUHGs4P4hKiY73z7tKbYV5G
+status: CLOSED by the owner (2026-12-13; final 2026-12-14, after the ETF test)
+authorization: cmsg_01HQSEBXCPjGGo16mFvVNwDuUHGs4P4hKiY73z7tKbYV5G, cmsg_01HQSEBXCPjGGo16mFvVNwDuEbeNfezyQiYuUqpK2paUzf
 cost: USD 0.00
 ---
 # Track A closure report
@@ -13,7 +13,7 @@ All results come from past data and coded rules. They do not prove that no edge 
 
 ## 1. What was tested
 
-R is the amount risked on one trade. "Net" includes costs (0.30% round trip for Track A, 0.20% for Phase 1 and 2).
+R is the amount risked on one trade. "Net" includes costs (round trip: 0.30% for Track A stocks and crypto, 0.10% for ETFs with 0.30% as a check, 0.20% for Phase 1 and 2).
 
 ### Phase 1 and 2: crypto indicator strategies (BTC, ETH, SOL)
 | tested | result on 2025-01 to 2026-11 (start SAR 1,000) |
@@ -38,7 +38,7 @@ None passed the scorecard. Two notes: the machine-learning slot was only a place
 
 Also ruled out: seller-zone clearance, fresh zones only, wider stops, pattern confluence, volume rank, the 200-bar average, breakeven stops, partial exits with a trail, and each pattern on its own. `above_sell` looked good on 29 trades (+0.51R) and then failed on the 16 other large caps and on 2021.
 
-### Track A, daily bars (100 rows)
+### Track A, daily bars: stocks and crypto (100 rows)
 | set | result |
 |---|---|
 | 2021, about 1,850 liquid US stocks a day (56 rows) | 54 rows lost. The two positive rows (EMA pullback, first half) turned negative in the second half |
@@ -48,10 +48,10 @@ Also ruled out: seller-zone clearance, fresh zones only, wider stops, pattern co
 
 **Tight-base breakouts were the one repeatable signal.** They beat random entries in both halves of 2021 with the 2R and 10-day-low exits, but still lost money, even before costs.
 
-**One of the 201 rows from v3 onward had a net range above zero:** impulse plus pullback in 2026, with a 5% stop and 12 trades. It rests on a few large winners in the pre-selected stocks, and its advantage over random is not reliable. With this many rows, a few false positives are expected.
+**One of these 201 stock and crypto rows from v3 onward had a net range above zero:** impulse plus pullback in 2026, with a 5% stop and 12 trades. It rests on a few large winners in the pre-selected stocks, and its advantage over random is not reliable. With this many rows, a few false positives are expected.
 
-### Addendum, 2026-12-14: 22 major US ETFs, 2021 daily bars, 0.35% risk a trade
-One last test the owner asked for (30 rows; rules committed before the run). At 0.05% cost a side, full 2021:
+### Track A, daily bars: 22 major US ETFs, 2021, 0.35% risk a trade (30 rows)
+The last test, run once on 2026-12-14 with the rules committed first. Full 2021 at 0.05% cost a side:
 
 | rule | trades | net R (95% range) | better than a random ETF? | account return | largest fall | 5% halt |
 |---|---|---|---|---|---|---|
@@ -63,7 +63,8 @@ One last test the owner asked for (30 rows; rules committed before the run). At 
 
 SPY returned +26.9% and 60/40 (SPY/IEF) +13.7%, price only. Holding SPY at each rule's own average invested share would have returned 5.0% to 8.7%, more than every rule. Lower risk and calmer assets
 reduced the damage, but three of the five accounts still crossed 5%. ETF_2 with a 3R target made money in a rising year, but no more than random ETFs bought on the same days, and not reliably so at 0.15% a side.
-**Conclusion unchanged.**
+Four of the 30 rows had a net range above zero: ETF_1 with the SMA50 exit in the first half (both cost levels), and ETF_2 3R in the first half and the full year (low cost only). None was reliably better than random
+ETFs, and ETF_1 reversed to a reliable loss in the second half.
 
 ## 2. Why paid Track B was not justified
 
@@ -76,9 +77,9 @@ Track B would pay a language model to choose among these setups. The evidence do
 
 This does not show that a model has no skill. It shows there was no measured base worth paying to build on.
 
-## 3. Why every 2021 daily run hit the 5% halt
+## 3. Why every 2021 daily stock run hit the 5% halt
 
-All 56 daily account simulations for 2021 crossed the 5% line: between 2021-01-11 and 02-16 for the first half, and between 07-19 and 11-05 for the second. The 2021 15m/60m tests measured single trades, not an account, so they say nothing about the halt.
+All 56 daily stock account simulations for 2021 (1% risk a trade) crossed the 5% line: between 2021-01-11 and 02-16 for the first half, and between 07-19 and 11-05 for the second. The 2021 15m/60m tests measured single trades, not an account, so they say nothing about the halt.
 
 - **Losing streaks.** With 1% risk a trade, about five net losses in a row reach 5%. These strategies won only 12% to 34% of their trades.
 - **Negative average.** 54 of the 56 rows lost money per trade, so the account drifted down.
@@ -93,7 +94,7 @@ All 56 daily account simulations for 2021 crossed the 5% line: between 2021-01-1
 | break-even after costs | 0.00R | 99% |
 | a genuinely good system | +0.20R | 93% |
 
-So the halt alone does not show that a strategy is bad; the negative average does. The halt did its job by stopping losing systems early. Whether 1% risk and a 5% halt fit together is a question for any future project. No limit was changed.
+So the halt alone does not show that a strategy is bad; the negative average does. The halt did its job by stopping losing systems early. Whether 1% risk and a 5% halt fit together is a question for any future project. The ETF test tried 0.35% risk: three of its five full-year accounts still crossed 5%. No production limit was changed.
 
 ## 4. Limits of this evidence
 - The zones, patterns and several thresholds are coded readings of written lessons.
@@ -102,12 +103,12 @@ So the halt alone does not show that a strategy is bad; the negative average doe
 - Daily bars cannot show whether a stop was hit before or after a same-day entry; those cases were counted as losses. The opposite assumption did not make tight base profitable.
 
 ## 5. Repository state
-Checked on 2026-12-13 on `dev/2026-12-13-full-integration`:
+Checked on 2026-12-14 on `dev/2026-12-13-full-integration`:
 - Working tree clean after this commit.
 - No local machine path in any tracked file or anywhere in the branch history.
 - All 11 frozen files match their pinned versions, including the six frozen code files.
 - All suites pass: 1,148 tests, 4 skipped.
-- The branch on GitHub is at 3a6c739 (pushed 2026-12-13). The ETF addendum is later and local.
+- The branch is pushed to GitHub with the owner's approval. This is the only copy of the report in the repository.
 - `backup/` branches still hold the old paths. They are local only and must never be pushed.
 
 ## 6. If this is ever reopened
