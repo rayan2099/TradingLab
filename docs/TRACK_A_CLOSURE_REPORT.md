@@ -50,6 +50,21 @@ Also ruled out: seller-zone clearance, fresh zones only, wider stops, pattern co
 
 **One of the 201 rows from v3 onward had a net range above zero:** impulse plus pullback in 2026, with a 5% stop and 12 trades. It rests on a few large winners in the pre-selected stocks, and its advantage over random is not reliable. With this many rows, a few false positives are expected.
 
+### Addendum, 2026-12-14: 22 major US ETFs, 2021 daily bars, 0.35% risk a trade
+One last test the owner asked for (30 rows; rules committed before the run). At 0.05% cost a side, full 2021:
+
+| rule | trades | net R (95% range) | better than a random ETF? | account return | largest fall | 5% halt |
+|---|---|---|---|---|---|---|
+| ETF_1 momentum, trail | 70 | -0.08 (-0.43, +0.29) | no | -0.7% | 6.8% | 2021-12-01 |
+| ETF_1 momentum, close under SMA50 | 49 | +0.10 (-0.36, +0.63) | no | +1.8% | 6.4% | 2021-12-01 |
+| ETF_2 trend pullback, 3R | 79 | +0.52 (+0.01, +1.08) | no (-0.01R) | +2.9% | 2.3% | never |
+| ETF_2 trend pullback, trail | 124 | +0.05 (-0.20, +0.30) | no | -1.1% | 3.2% | never |
+| ETF_3 tight range, trail | 114 | +0.13 (-0.27, +0.57) | no | +3.3% | 5.4% | 2021-09-14 |
+
+SPY returned +26.9% and 60/40 (SPY/IEF) +13.7%, price only. Holding SPY at each rule's own average invested share would have returned 5.0% to 8.7%, more than every rule. Lower risk and calmer assets
+reduced the damage, but three of the five accounts still crossed 5%. ETF_2 with a 3R target made money in a rising year, but no more than random ETFs bought on the same days, and not reliably so at 0.15% a side.
+**Conclusion unchanged.**
+
 ## 2. Why paid Track B was not justified
 
 Track B would pay a language model to choose among these setups. The evidence does not support that:
@@ -92,10 +107,10 @@ Checked on 2026-12-13 on `dev/2026-12-13-full-integration`:
 - No local machine path in any tracked file or anywhere in the branch history.
 - All 11 frozen files match their pinned versions, including the six frozen code files.
 - All suites pass: 1,148 tests, 4 skipped.
-- The branch on GitHub is at 774b88e. Later commits are local and not pushed.
+- The branch on GitHub is at 3a6c739 (pushed 2026-12-13). The ETF addendum is later and local.
 - `backup/` branches still hold the old paths. They are local only and must never be pushed.
 
 ## 6. If this is ever reopened
 Start only with a new idea or new information, not another filter on the same prices. Fix the rules first, test once on data not used before, and keep 2022/2023 sealed until a rule has already made money elsewhere.
 
-**Records:** decisions D-180 to D-188; scripts `audit_track1_edge_and_universe.py`, `validate_above_sell_frozen.py`, `track_a_local_checks.py`, `track_a_structural.py`, `track_a_daily.py`. Result files are kept outside git.
+**Records:** decisions D-180 to D-189; scripts `audit_track1_edge_and_universe.py`, `validate_above_sell_frozen.py`, `track_a_local_checks.py`, `track_a_structural.py`, `track_a_daily.py`, `track_a_etf.py`. Result files are kept outside git.

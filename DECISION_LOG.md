@@ -1392,3 +1392,6 @@ Owner message cmsg_01HQSEBXCPjGGo16mFvVNwDuN23QRf5VbkHuUd65o6pdy3: 15m/60m mecha
 
 ## D-188 (2026-12-13): Track A closed
 Owner message cmsg_01HQSEBXCPjGGo16mFvVNwDuUHGs4P4hKiY73z7tKbYV5G. Track A is closed: no tested entry rule made reliable money after costs. Paid inference, training, data fetching and 2022/2023 access stay off; tight base will not be run on 2022. Report: docs/TRACK_A_CLOSURE_REPORT.md.
+
+## D-189 (2026-12-14): Final ETF test at 0.35% risk (USD 0.00); Track A stays closed
+Owner message cmsg_01HQSEBXCPjGGo16mFvVNwDuVPryfMjuNSBkc73y2HWV46. 22 ETFs, 2021 daily bars already on disk, specification committed first (scripts/track_a_etf.py, a40d450). No rule reliably beat random ETFs over the full year, and every account returned less than SPY held at the same average invested share. ETF_2 with a 3R target: +0.52R net (0.01 to 1.08), equal to random ETFs on the same days. At 0.05% a side three of five full-year accounts crossed 5%. The 0.35% risk was used in this simulation only; no production limit changed. 2022/2023 not opened. Results: ~/Downloads/track_a_etf.json. Addendum in docs/TRACK_A_CLOSURE_REPORT.md.
